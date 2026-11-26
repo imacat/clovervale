@@ -31,6 +31,7 @@ import type { MonsterKindId } from '@clovervale/shared';
 import { CHARACTER_FILES, MONSTER_MODELS } from './model-catalog.ts';
 import type { LoadedModel } from './model-loader.ts';
 import type { Figure } from './player-figures.ts';
+import { castFarShadows } from './shadow-layers.ts';
 
 /**
  * Makes a model cast and receive shadows, wherever its animation takes it.
@@ -47,7 +48,8 @@ export function prepareModel(model: Object3D): void {
 }
 
 /**
- * Makes a copy of a model to show a figure with, ready to stand in any map.
+ * Makes a copy of a model to show a figure with, ready to stand in any map,
+ * casting both the near and the far shadows.
  *
  * @param {readonly LoadedModel[]} models - The models.
  * @param {string | undefined} file - The file name of the model.
@@ -66,6 +68,7 @@ function copyFigure(
   }
   const root: Object3D = clone(model.root);
   prepareModel(root);
+  castFarShadows(root);
   return { root, clips: model.clips };
 }
 

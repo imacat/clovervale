@@ -44,7 +44,7 @@ function createModel(model: ModelId): LoadedModel {
 }
 
 describe('createVillageScene', () => {
-  it('casts the far shadows of the large models alone', () => {
+  it('casts the far shadows of the large models and villagers alone', () => {
     const { scene, populate } = createVillageScene();
     const lights: DirectionalLight[] = scene.children.filter(
       (child: Object3D): child is DirectionalLight =>
@@ -57,16 +57,24 @@ describe('createVillageScene', () => {
     if (far === undefined) {
       throw new Error('The village has no far shadows.');
     }
-    const large: ModelId[] = ['great-tree', 'chief-house', 'palisade-gate'];
-    const small: ModelId[] = ['barrel', 'herb-crate', 'nancy', 'fence'];
-    const models: LoadedModel[] = [...large, ...small].map(createModel);
+    const farCasters: ModelId[] = [
+      'great-tree',
+      'chief-house',
+      'palisade-gate',
+      'nancy',
+      'guard',
+    ];
+    const nearCasters: ModelId[] = ['barrel', 'herb-crate', 'fence'];
+    const models: LoadedModel[] = [...farCasters, ...nearCasters].map(
+      createModel,
+    );
     populate(models);
     models.forEach((model: LoadedModel, index: number) => {
-      const isLarge: boolean = index < large.length;
+      const isFarCaster: boolean = index < farCasters.length;
       model.root.traverse((node: Object3D) => {
         expect([model.file, node.layers.test(far)]).toEqual([
           model.file,
-          isLarge,
+          isFarCaster,
         ]);
       });
     });
