@@ -31,6 +31,7 @@ import {
   FARM_FIELD_IDS,
   FIELD_BED_WIDTH,
   FIELD_FLOOR_HEIGHT,
+  MODEL_FILES,
   PLAYER_RADIUS,
   VILLAGE_TERRAIN,
   findPlacement,
@@ -41,7 +42,6 @@ import type {
   GroundVector,
   Placement,
 } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import { FOOTPRINT_TOLERANCE } from './constants.ts';
 import type { StrikeResult } from './constants.ts';

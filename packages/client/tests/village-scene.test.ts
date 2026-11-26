@@ -25,9 +25,9 @@ import { DirectionalLight, Group, Mesh } from 'three';
 import type { Layers, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { MODEL_FILES } from '@clovervale/shared';
 import type { ModelId } from '@clovervale/shared';
 
-import { MODEL_FILES } from '../src/model-catalog.ts';
 import type { LoadedModel } from '../src/model-loader.ts';
 import { createVillageScene } from '../src/village-scene.ts';
 

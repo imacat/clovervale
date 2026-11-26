@@ -24,12 +24,12 @@
 
 import type { Scene, Vector3 } from 'three';
 
+import { MODEL_FILES } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import type { FigureSet } from './figure-set.ts';
 import { findHeadTop } from './head-top.ts';
 import type { PlainMessageId } from './messages/en.ts';
-import { MODEL_FILES } from './model-catalog.ts';
 import type { ModelLibrary } from './model-library.ts';
 import type { PlayerRecord } from './player-record.ts';
 import type { SpeechView } from './speech-bubble.ts';

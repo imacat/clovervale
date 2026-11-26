@@ -23,14 +23,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { findSpawnPoint } from '@clovervale/shared';
-
 import {
   CHARACTER_FILES,
   MODEL_FILES,
   MONSTER_FILE,
   REQUIRED_MODEL_FILES,
-} from '../src/model-catalog.ts';
+  findSpawnPoint,
+} from '@clovervale/shared';
+
 import { layoutVillage } from '../src/village-layout.ts';
 import type { Placement } from '../src/village-layout.ts';
 

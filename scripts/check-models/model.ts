@@ -32,11 +32,11 @@ import {
   FARM_FIELDS,
   FARM_FIELD_IDS,
   FIELD_FLOOR_HEIGHT,
+  MODEL_FILES,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
 } from '@clovervale/shared';
 import type { FarmFieldId } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import { checkClips } from './clips.ts';
 import { TOLERANCE, modelsDir } from './constants.ts';

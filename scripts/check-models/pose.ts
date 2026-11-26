@@ -31,10 +31,14 @@ import type { AnimationAction, AnimationClip, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { findFootprints, findTurn, turnVector } from '@clovervale/shared';
+import {
+  MODEL_FILES,
+  findFootprints,
+  findTurn,
+  turnVector,
+} from '@clovervale/shared';
 import type { GroundVector, Placement, Shape } from '@clovervale/shared';
 
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 import { getItem } from '../models/items.ts';
 import { modelsDir } from './constants.ts';
 

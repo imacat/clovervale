@@ -28,6 +28,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLOVER_PATCHES,
   FARM_FIELDS,
+  MODEL_FILES,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
   findTurn,
@@ -54,7 +55,6 @@ import {
   scatterCloverCover,
 } from '../src/clover-cover.ts';
 import type { CloverSpot } from '../src/clover-cover.ts';
-import { MODEL_FILES } from '../src/model-catalog.ts';
 import { FAR_SHADOW_LAYER } from '../src/shadow-layers.ts';
 import { createVillageScene } from '../src/village-scene.ts';
 

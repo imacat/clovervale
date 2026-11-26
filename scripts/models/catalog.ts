@@ -21,15 +21,16 @@
  * @module scripts/models/catalog The list of every model to generate.
  */
 
-import { FARM_FIELD_IDS } from '@clovervale/shared';
-import type { FarmFieldId } from '@clovervale/shared';
 import {
   CHARACTER_FILES,
+  FARM_FIELD_IDS,
   LYING_ITEM_MODELS,
   LYING_PITCHFORK_FILE,
   MODEL_FILES,
   MONSTER_FILE,
-} from '../../packages/client/src/model-catalog.ts';
+} from '@clovervale/shared';
+import type { FarmFieldId } from '@clovervale/shared';
+
 import {
   buildBarrel,
   buildHerbCrate,

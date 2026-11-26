@@ -26,12 +26,11 @@ import { Box3, BoxGeometry, Mesh, Scene } from 'three';
 import type { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { FIELD_FLOOR_HEIGHT } from '@clovervale/shared';
+import { FIELD_FLOOR_HEIGHT, LYING_ITEM_MODELS } from '@clovervale/shared';
 import type { GroundItem, WorldItems } from '@clovervale/shared';
 
 import type { FigureFrame } from '../src/figure-set.ts';
 import { ItemFigures } from '../src/item-figures.ts';
-import { LYING_ITEM_MODELS } from '../src/model-catalog.ts';
 
 /** An item on the ground. */
 const ITEM: GroundItem = { id: 3, kind: 'clover', x: 2.5, z: -9.25 };

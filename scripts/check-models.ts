@@ -27,14 +27,12 @@ import {
   CAVE_CONTAINER_MODELS,
   CAVE_PLACEMENTS,
   FARM_FIELD_IDS,
+  MODEL_FILES,
   compareCodeUnits,
+  isModelUsed,
 } from '@clovervale/shared';
 import type { FarmFieldId, ModelId, Placement } from '@clovervale/shared';
 
-import {
-  MODEL_FILES,
-  isModelUsed,
-} from '../packages/client/src/model-catalog.ts';
 import { checkApothecary } from './check-models/apothecary.ts';
 import { checkCaveFixtures } from './check-models/cave-fixtures.ts';
 import { checkCave } from './check-models/cave.ts';

@@ -26,9 +26,10 @@
 import type { Object3D } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
+import { CHARACTER_FILES } from '@clovervale/shared';
 import type { MonsterKindId } from '@clovervale/shared';
 
-import { CHARACTER_FILES, MONSTER_MODELS } from './model-catalog.ts';
+import { MONSTER_MODELS } from './model-catalog.ts';
 import type { LoadedModel } from './model-loader.ts';
 import type { Figure } from './player-figures.ts';
 import { castFarShadows } from './shadow-layers.ts';

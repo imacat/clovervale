@@ -26,16 +26,14 @@ import { Camera, Group, Layers, Mesh } from 'three';
 import type { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { CHARACTER_FILES, MODEL_FILES } from '@clovervale/shared';
+
 import {
   createMonsterFigure,
   createPlayerFigure,
   createVillagerFigure,
 } from '../src/figure-copies.ts';
-import {
-  CHARACTER_FILES,
-  MODEL_FILES,
-  MONSTER_MODELS,
-} from '../src/model-catalog.ts';
+import { MONSTER_MODELS } from '../src/model-catalog.ts';
 import type { LoadedModel } from '../src/model-loader.ts';
 import type { Figure } from '../src/player-figures.ts';
 import { FAR_SHADOW_LAYER } from '../src/shadow-layers.ts';

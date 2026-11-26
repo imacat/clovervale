@@ -35,7 +35,7 @@ import {
 } from 'three';
 import type { Color, Object3D } from 'three';
 
-import { VILLAGERS } from '@clovervale/shared';
+import { MODEL_FILES, VILLAGERS } from '@clovervale/shared';
 import type { GroundVector, ModelId, Villager } from '@clovervale/shared';
 
 import { Actor } from './actor.ts';
@@ -54,7 +54,6 @@ import { createFortress, tintFortress } from './fortress.ts';
 import { FountainGlow } from './fountain-glow.ts';
 import { createHills, tintHills } from './hills.ts';
 import type { MapScene } from './map-scene.ts';
-import { MODEL_FILES } from './model-catalog.ts';
 import { findModelRoot } from './model-library.ts';
 import type { LoadedModel } from './model-loader.ts';
 import { createModelPlacer } from './model-placement.ts';

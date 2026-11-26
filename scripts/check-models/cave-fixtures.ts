@@ -32,6 +32,7 @@ import {
   CAVE_CONTAINER_MODELS,
   CAVE_FIXTURE_FOOTPRINTS,
   CAVE_PLACEMENTS,
+  MODEL_FILES,
   placePoint,
   placeShape,
 } from '@clovervale/shared';
@@ -42,7 +43,6 @@ import type {
   Placement,
   Shape,
 } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import { findCavePlacement } from './cave.ts';
 import { FOOTPRINT_TOLERANCE } from './constants.ts';

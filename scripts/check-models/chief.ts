@@ -27,12 +27,12 @@ import type { AnimationClip, AnimationMixer, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
 import {
+  MODEL_FILES,
   VILLAGE_PLACEMENTS,
   findPlacement,
   placePoint,
 } from '@clovervale/shared';
 import type { GroundVector, ModelId, Placement } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import type { StrikeResult } from './constants.ts';
 import { CHIEF_FILE } from './files.ts';

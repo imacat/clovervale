@@ -26,6 +26,7 @@ import type { AnimationClip, AnimationMixer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
 import {
+  MODEL_FILES,
   PLAYER_RADIUS,
   SPAWN_POINT_COUNT,
   TOBY_ENDS,
@@ -44,7 +45,6 @@ import type {
   Placement,
   Shape,
 } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import { FOOTPRINT_TOLERANCE } from './constants.ts';
 import type { StrikeResult } from './constants.ts';

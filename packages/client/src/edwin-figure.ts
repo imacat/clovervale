@@ -24,12 +24,11 @@
 
 import type { Object3D, Vector3 } from 'three';
 
-import { getVillager } from '@clovervale/shared';
+import { MODEL_FILES, getVillager } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import { EdwinCall, areDogsDead } from './edwin-call.ts';
 import type { FigureFrame } from './figure-set.ts';
-import { MODEL_FILES } from './model-catalog.ts';
 import { isOnScreen } from './on-screen.ts';
 import { findStandingHead } from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';

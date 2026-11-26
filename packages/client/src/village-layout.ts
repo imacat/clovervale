@@ -21,10 +21,12 @@
  * @module client/village-layout Arranging the models into a village.
  */
 
-import { VILLAGERS, VILLAGE_PLACEMENTS } from '@clovervale/shared';
+import {
+  MODEL_FILES,
+  VILLAGERS,
+  VILLAGE_PLACEMENTS,
+} from '@clovervale/shared';
 import type { Placement, Villager } from '@clovervale/shared';
-
-import { MODEL_FILES } from './model-catalog.ts';
 
 export type { Placement } from '@clovervale/shared';
 

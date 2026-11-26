@@ -24,11 +24,14 @@
 
 import type { Object3D, Scene, Vector3 } from 'three';
 
-import { getVillager } from '@clovervale/shared';
+import {
+  LYING_PITCHFORK_FILE,
+  MODEL_FILES,
+  getVillager,
+} from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import type { FigureFrame } from './figure-set.ts';
-import { LYING_PITCHFORK_FILE, MODEL_FILES } from './model-catalog.ts';
 import { findStandingHead } from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
 

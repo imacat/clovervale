@@ -31,6 +31,7 @@ import type {
 } from 'three';
 
 import {
+  MODEL_FILES,
   TOBY_ACTIVITY_STEPS,
   TOBY_FOUND_LINE,
   TOBY_GRAB_STEPS,
@@ -49,7 +50,6 @@ import type {
 import { createVillagerFigure } from './figure-copies.ts';
 import type { FigureFrame } from './figure-set.ts';
 import { createHeldClover } from './item-figures.ts';
-import { MODEL_FILES } from './model-catalog.ts';
 import { isOnScreen } from './on-screen.ts';
 import type { Figure } from './player-figures.ts';
 import { hasTobyFound } from './toby-finds.ts';

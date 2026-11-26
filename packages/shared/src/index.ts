@@ -157,6 +157,16 @@ export type {
   VillagePropId,
 } from './models.ts';
 export {
+  CHARACTER_FILES,
+  LYING_CLOVER_MODEL,
+  LYING_ITEM_MODELS,
+  LYING_PITCHFORK_FILE,
+  MODEL_FILES,
+  MONSTER_FILE,
+  REQUIRED_MODEL_FILES,
+  isModelUsed,
+} from './model-files.ts';
+export {
   SIMULATION_RATE,
   STEP_MILLISECONDS,
   WALK_SPEED,

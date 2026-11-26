@@ -42,6 +42,7 @@ import {
   CAVE_PLACEMENTS,
   CAVE_ROPE,
   CAVE_TERRAIN,
+  MODEL_FILES,
   PLAYER_RADIUS,
   Terrain,
   placePoint,
@@ -55,7 +56,6 @@ import type {
   Placement,
   Shape,
 } from '@clovervale/shared';
-import { MODEL_FILES } from '../../packages/client/src/model-catalog.ts';
 
 import { modelsDir } from './constants.ts';
 import type { StrikeResult } from './constants.ts';

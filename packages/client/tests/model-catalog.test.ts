@@ -18,51 +18,21 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/model-catalog Tests for knowing the model files.
+ * @module client/tests/model-catalog Tests for knowing which models the
+ *   page shows.
  */
 
 import { describe, expect, it } from 'vitest';
 
-import { VILLAGERS, VILLAGE_PLACEMENTS } from '@clovervale/shared';
-import type { Placement, Villager } from '@clovervale/shared';
-
 import {
   MODEL_FILES,
   REQUIRED_MODEL_FILES,
-  isModelUsed,
-  planModels,
-} from '../src/model-catalog.ts';
+  VILLAGERS,
+  VILLAGE_PLACEMENTS,
+} from '@clovervale/shared';
+import type { Placement, Villager } from '@clovervale/shared';
 
-describe('isModelUsed', () => {
-  it('knows the required models', () => {
-    expect(isModelUsed('character-01.glb')).toBe(true);
-    expect(isModelUsed('character-08.glb')).toBe(true);
-    expect(isModelUsed('npc-nancy.glb')).toBe(true);
-    expect(isModelUsed('wild-dog.glb')).toBe(true);
-    expect(isModelUsed('weapon-shop.glb')).toBe(true);
-    expect(isModelUsed('fountain.glb')).toBe(true);
-  });
-
-  it('takes any properly named NPC', () => {
-    expect(isModelUsed('npc-ada.glb')).toBe(true);
-    expect(isModelUsed('npc-old-tom.glb')).toBe(true);
-  });
-
-  it('takes any properly named prop', () => {
-    expect(isModelUsed('prop-rock.glb')).toBe(true);
-    expect(isModelUsed('prop-great-tree.glb')).toBe(true);
-  });
-
-  it('rejects the files the game does not use', () => {
-    expect(isModelUsed('character-09.glb')).toBe(false);
-    expect(isModelUsed('npc-.glb')).toBe(false);
-    expect(isModelUsed('npc-Nancy.glb')).toBe(false);
-    expect(isModelUsed('prop-.glb')).toBe(false);
-    expect(isModelUsed('prop-Rock.glb')).toBe(false);
-    expect(isModelUsed('prop-rock.gltf')).toBe(false);
-    expect(isModelUsed('index.json')).toBe(false);
-  });
-});
+import { planModels } from '../src/model-catalog.ts';
 
 describe('planModels', () => {
   it('shows everything when all the required models are available', () => {

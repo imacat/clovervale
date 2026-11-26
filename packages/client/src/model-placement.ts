@@ -25,9 +25,9 @@
 import type { Object3D, Scene } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
+import { MODEL_FILES } from '@clovervale/shared';
 import type { Placement } from '@clovervale/shared';
 
-import { MODEL_FILES } from './model-catalog.ts';
 import type { LoadedModel } from './model-loader.ts';
 
 /**
