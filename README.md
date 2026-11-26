@@ -1,7 +1,7 @@
 Clovervale
 ==========
 
-![Clovervale concept art](packages/client/public/og-image.jpg)
+![Clovervale concept art](packages/client/public/cover.jpg)
 
 Clovervale is a small MMORPG world to tuck stories into.
 

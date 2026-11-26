@@ -1,7 +1,7 @@
 四葉谷
 ======
 
-![四葉谷概念圖](packages/client/public/og-image.jpg)
+![四葉谷概念圖](packages/client/public/cover.jpg)
 
 四葉谷是一個小小的 MMORPG 世界，可以把故事一個個藏進去。
 
