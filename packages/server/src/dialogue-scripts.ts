@@ -319,10 +319,11 @@ const SPY_TOKEN: ItemKindId = 'spy-token';
  * {@link GATE_OUTSIDE_STAND}.  To any other player in the valley who
  * carries both {@link EDWIN_MESSAGE} and {@link SPY_TOKEN}, she says that
  * nobody gets through, which the player answers by showing her the token
- * and telling her of the spy and of the message; she knows the token and
- * lets the player through.  The player is moved to
- * {@link GATE_OUTSIDE_STAND} and reaches the end of the story.  To any
- * other player, she says only in passing that nobody gets through.
+ * and telling her of the spy and of the message; if the player still
+ * carries both, she knows the token and lets the player through.  The
+ * player is moved to {@link GATE_OUTSIDE_STAND} and reaches the end of the
+ * story.  To any other player, she says only in passing that nobody gets
+ * through.
  */
 const GUARD_SCRIPT: DialogueScript = {
   nodes: {
@@ -346,6 +347,7 @@ const GUARD_SCRIPT: DialogueScript = {
       replies: [{ text: 'dialogue.guard.showToken', next: 'pass' }],
     },
     pass: {
+      condition: { carries: [EDWIN_MESSAGE, SPY_TOKEN] },
       line: 'dialogue.guard.pass',
       replies: [],
       outcome: { endsStory: true, moves: GATE_OUTSIDE_STAND },

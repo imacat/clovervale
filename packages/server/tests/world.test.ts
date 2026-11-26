@@ -4574,6 +4574,21 @@ describe('a player who talks to the gate guard', () => {
     expectStanding(world, id, GATE_OUTSIDE_STAND);
   });
 
+  it('is not let through once it puts the token down in the dialogue', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, id);
+    dropItem(world, id, 1);
+    world.step();
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'clovervale-message',
+    ]);
+    expect(isBeyondGate(findPlayer(world, id))).toBe(false);
+    expect(isEndingReached(world, id)).toBe(false);
+  });
+
   it('is let back in by her from beyond the gate, with no ending', () => {
     const world: World = createVillage();
     const { id } = admitOutsider(world, 1);
