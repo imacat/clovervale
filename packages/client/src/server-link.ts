@@ -53,26 +53,25 @@ export class ServerLink {
   readonly #incoming: DelayLine<string>;
   /** The lines the player of the page is yet to say, each in its turn. */
   readonly #sayQueue = new SayQueue();
+  /** Handles a message from the server, once the page has connected. */
+  #receive: ((data: string) => void) | null = null;
 
   /**
    * Starts without a connection.
    *
    * @param {Readonly<NetworkSettings>} network - How long the panel has the
    *   messages held back, as set whenever one is sent or received.
-   * @param {(data: string) => void} receive - Handles a message from the
-   *   server, once it has been held back.
    */
-  constructor(
-    network: Readonly<NetworkSettings>,
-    receive: (data: string) => void,
-  ) {
+  constructor(network: Readonly<NetworkSettings>) {
     this.#network = network;
     this.#outgoing = new DelayLine<string>((data: string) => {
       if (this.isOpen) {
         this.#socket?.send(data);
       }
     });
-    this.#incoming = new DelayLine<string>(receive);
+    this.#incoming = new DelayLine<string>((data: string) => {
+      this.#receive?.(data);
+    });
   }
 
   /**
@@ -88,11 +87,18 @@ export class ServerLink {
    * Opens the connection to a game server.
    *
    * @param {string} url - The address of the server.
+   * @param {(data: string) => void} receive - Handles a message from the
+   *   server, once it has been held back.
    * @param {() => void} close - Called once the connection closes.
    * @throws {SyntaxError} If the address names no server a page can
    *   connect to.
    */
-  connect(url: string, close: () => void): void {
+  connect(
+    url: string,
+    receive: (data: string) => void,
+    close: () => void,
+  ): void {
+    this.#receive = receive;
     const socket = new WebSocket(url);
     this.#socket = socket;
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {

@@ -45,7 +45,8 @@ import { DayClock } from './day-clock.ts';
 import { exposeDebugHook } from './debug-hook.ts';
 import { EdwinFigure } from './edwin-figure.ts';
 import { createMonsterFigure, createPlayerFigure } from './figure-copies.ts';
-import { GameSession } from './game-session.ts';
+import { FramePresenter } from './frame-presenter.ts';
+import { InputSender } from './input-sender.ts';
 import { createItemNotices } from './item-notices.ts';
 import type { ItemNotices } from './item-notices.ts';
 import { chooseLanguage, readSavedLanguage, saveLanguage } from './language.ts';
@@ -54,6 +55,7 @@ import { createMapFade } from './map-fade.ts';
 import type { MapScene } from './map-scene.ts';
 import { MapStage } from './map-stage.ts';
 import { MarthaFigure } from './martha-figure.ts';
+import { MessageRouter } from './message-router.ts';
 import { ModelLibrary } from './model-library.ts';
 import type { ModelProblem } from './model-report.ts';
 import { createObstacleOutlines } from './obstacle-outlines.ts';
@@ -77,8 +79,8 @@ import { Translator } from './translator.ts';
 import type { FigureContext } from './villager-figure.ts';
 import { createVillageScene } from './village-scene.ts';
 import type { VillageScene } from './village-scene.ts';
-import { showScene } from './viewport.ts';
-import type { Viewport } from './viewport.ts';
+import { prepareViewport } from './viewport.ts';
+import type { PreparedViewport } from './viewport.ts';
 
 /** The URL of the directory of the models, relative to the page. */
 const MODELS_URL = `${import.meta.env.BASE_URL}models/`;
@@ -109,38 +111,42 @@ const panel: Panel = createPanel(settings, translator, switchLanguage);
 /** The player of the page as the page draws it. */
 const ownPlayer = new OwnPlayer(settings);
 /** The connection to the game server, once the page has opened it. */
-const link = new ServerLink(settings.network, (data: string) => {
-  session.receiveMessage(data);
-});
+const link = new ServerLink(settings.network);
 const music = new BackgroundMusic(new Audio(MUSIC_URL));
+const village: VillageScene = createVillageScene();
+const cave: CaveScene = createCaveScene();
+/** Each map, as it is shown whoever is connected. */
+const scenes: Readonly<Record<MapId, MapScene>> = { village, cave };
+/** The view the page shows, once everything over it is on the page. */
+const viewport: PreparedViewport = prepareViewport(
+  scenes[HOME_MAP].scene,
+  findSpawnPoint(0),
+  settings.trailingCamera,
+);
 /** The controls of play, and the sheets and the boxes over play. */
 const controls: PlayControls = new PlayControls(
   document.body,
   translator,
   storage,
   {
-    sendInput: (input: PlayerInput): boolean => session.sendInput(input),
+    // What the player sends reads the stage, which comes only after the
+    // controls, so that the fade of the map lies over them on the page.
+    sendInput: (input: PlayerInput): boolean => sender.sendInput(input),
     sayLine: (line: string) => {
-      session.sayLine(line);
+      sender.sayLine(line);
     },
     hasPlayer: () => record.playerId !== null,
     isPlayerDead: () => ownPlayer.prediction?.motion.action === 'Die',
-    findSpaceInput: (): PlayerInput | null => session.findSpaceInput(),
+    findSpaceInput: (): PlayerInput | null => sender.findSpaceInput(),
     allowMusic: () => {
       music.allow(settings.music);
     },
-    readHeading: () => viewport.getHeading(),
-    zoom: (factor: number) => {
-      viewport.zoom(factor);
-    },
+    readHeading: viewport.getHeading,
+    zoom: viewport.zoom,
   },
 );
 /** The notices of the items and the silver coins the player gets. */
 const itemNotices: ItemNotices = createItemNotices(document.body, translator);
-const village: VillageScene = createVillageScene();
-const cave: CaveScene = createCaveScene();
-/** Each map, as it is shown whoever is connected. */
-const scenes: Readonly<Record<MapId, MapScene>> = { village, cave };
 /** What goes with the player of the page from map to map. */
 const stageRoot = new Group();
 /** The bubbles of what the villagers and the players say. */
@@ -186,17 +192,26 @@ const outlines: Object3D[] = Object.values(WORLD_MAPS).map(
 );
 /** What the settings panel reads out of the play of the page. */
 const readouts = new PanelReadouts(panel, translator, record);
-const viewport: Viewport = showScene(
-  scenes[HOME_MAP].scene,
-  findSpawnPoint(0),
-  settings.trailingCamera,
-  controls.cameraHolds,
-  (seconds: number) => {
-    session.showFrame(seconds);
-  },
-);
-/** The play of the page with the game server. */
-const session: GameSession = new GameSession({
+/** What the player of the page sends the game server. */
+const sender = new InputSender({ settings, record, ownPlayer, link, stage });
+/** What the page shows at every frame. */
+const presenter = new FramePresenter({
+  translator,
+  settings,
+  readouts,
+  record,
+  ownPlayer,
+  stage,
+  scenes,
+  controls,
+  music,
+  dayClock,
+  outlines,
+  viewport,
+  input: sender,
+});
+/** What the page does with every message from the game server. */
+const router = new MessageRouter({
   translator,
   settings,
   readouts,
@@ -204,15 +219,14 @@ const session: GameSession = new GameSession({
   ownPlayer,
   link,
   stage,
-  scenes,
   story,
   controls,
   itemNotices,
-  music,
   dayClock,
-  outlines,
   showLooted: cave.showLooted,
-  readViewport: () => viewport,
+});
+viewport.show(controls.cameraHolds, (seconds: number) => {
+  presenter.showFrame(seconds);
 });
 
 /** Draws the bubbles above the villagers at the size for the view. */
@@ -234,7 +248,7 @@ exposeDebugHook({
   toby,
   martha,
   dayClock,
-  readShownTime: () => session.shownTime,
+  readShownTime: () => presenter.shownTime,
 });
 
 /**
@@ -296,11 +310,14 @@ async function connectToServer(): Promise<void> {
     import.meta.env.BASE_URL,
   );
   const showDisconnected = (): void => {
-    session.showDisconnected();
+    router.showDisconnected();
   };
   try {
     link.connect(
       resolveServerUrl(new URL(window.location.href), config.serverUrl),
+      (data: string) => {
+        router.receiveMessage(data);
+      },
       showDisconnected,
     );
   } catch {
@@ -312,9 +329,9 @@ async function connectToServer(): Promise<void> {
 // at the end.
 const serverConnected: Promise<void> = connectToServer();
 
-session.relabel();
+presenter.relabel();
 translator.addListener(() => {
-  session.relabel();
+  presenter.relabel();
 });
 
 controls.listen(window);

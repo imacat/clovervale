@@ -96,6 +96,23 @@ export interface Viewport {
   ) => void;
 }
 
+/** A view of a scene, set up to be shown in the browser window. */
+export interface PreparedViewport extends Viewport {
+  /**
+   * Shows the scene in the browser window from now on, drawing a frame
+   * whenever the browser is ready for one.
+   *
+   * @param {readonly CameraHold[]} holds - What the owner holds to turn the
+   *   camera, the arrow keys among them, as they are at every frame.
+   * @param {(seconds: number) => void} update - Called before every frame
+   *   is drawn, with the time since the last one, in seconds.
+   */
+  readonly show: (
+    holds: readonly CameraHold[],
+    update: (seconds: number) => void,
+  ) => void;
+}
+
 /**
  * The farthest the camera can be from what it looks at, zoomed out, in
  * meters.
@@ -121,7 +138,8 @@ export const SWITCH_ELEVATION = 45;
 const FOCUS_HEIGHT = 1.2;
 
 /**
- * Shows a scene in the browser window, for the owner to look around in.
+ * Sets up a view of a scene for the owner to look around in, which is
+ * shown in the browser window once {@link PreparedViewport.show} is called.
  *
  * Dragging with the left mouse button orbits around what the camera looks
  * at, as do the arrow keys held and the other holds of the camera, within
@@ -135,23 +153,16 @@ const FOCUS_HEIGHT = 1.2;
  *   first.
  * @param {Readonly<TrailingCameraSettings>} trailing - How the owner has
  *   the camera turn after what it looks at, as set at every frame.
- * @param {readonly CameraHold[]} holds - What the owner holds to turn the
- *   camera, the arrow keys among them, as they are at every frame.
- * @param {(seconds: number) => void} update - Called before every frame is
- *   drawn, with the time since the last one, in seconds.
- * @returns {Viewport} The view.
+ * @returns {PreparedViewport} The view.
  */
-export function showScene(
+export function prepareViewport(
   scene: Scene,
   focus: GroundVector,
   trailing: Readonly<TrailingCameraSettings>,
-  holds: readonly CameraHold[],
-  update: (seconds: number) => void,
-): Viewport {
+): PreparedViewport {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  document.body.append(renderer.domElement);
 
   const camera = new PerspectiveCamera(40, 1, 0.5, CAMERA_FAR);
   camera.position.set(focus.x, 7.5, focus.z + 13);
@@ -192,7 +203,10 @@ export function showScene(
   controls.addEventListener('end', () => {
     isHeld = false;
   });
-  const steerCamera = (seconds: number): void => {
+  const steerCamera = (
+    seconds: number,
+    holds: readonly CameraHold[],
+  ): void => {
     // The arrow keys held, and the other holds, turn the camera as a drag
     // does.
     for (const hold of holds) {
@@ -228,18 +242,25 @@ export function showScene(
   };
 
   let shown: Scene = scene;
-  let lastTime: number = performance.now();
-  renderer.setAnimationLoop((time: number) => {
-    // A page left in the background must not leap ahead when it comes back.
-    const seconds: number = Math.min((time - lastTime) / 1000, 0.1);
-    lastTime = time;
-    update(seconds);
-    steerCamera(seconds);
-    controls.update();
-    renderer.render(shown, camera);
-  });
 
   return {
+    show: (
+      holds: readonly CameraHold[],
+      update: (seconds: number) => void,
+    ): void => {
+      document.body.append(renderer.domElement);
+      let lastTime: number = performance.now();
+      renderer.setAnimationLoop((time: number) => {
+        // A page left in the background must not leap ahead when it comes
+        // back.
+        const seconds: number = Math.min((time - lastTime) / 1000, 0.1);
+        lastTime = time;
+        update(seconds);
+        steerCamera(seconds, holds);
+        controls.update();
+        renderer.render(shown, camera);
+      });
+    },
     getHeading: readHeading,
     getFocus: (): GroundVector => ({
       x: controls.target.x,
