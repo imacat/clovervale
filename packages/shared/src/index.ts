@@ -163,6 +163,7 @@ export {
   LYING_PITCHFORK_FILE,
   MODEL_FILES,
   MONSTER_FILE,
+  PITCHFORK_BONE,
   REQUIRED_MODEL_FILES,
   isModelUsed,
 } from './model-files.ts';

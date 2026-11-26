@@ -24,11 +24,10 @@
 import { AnimationClip, NumberKeyframeTrack, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MONSTER_KINDS } from '@clovervale/shared';
+import { MONSTER_KINDS, PITCHFORK_BONE } from '@clovervale/shared';
 import type { MonsterState } from '@clovervale/shared';
 
 import type { FigureFrame } from '../src/figure-set.ts';
-import { PITCHFORK_BONE } from '../src/model-catalog.ts';
 import { MonsterFigures } from '../src/monster-figures.ts';
 import type { MonsterView } from '../src/monster-figures.ts';
 import type { Figure } from '../src/player-figures.ts';

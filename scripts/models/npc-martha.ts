@@ -25,6 +25,8 @@
 
 import { Quaternion, Vector3 } from 'three';
 
+import { PITCHFORK_BONE } from '@clovervale/shared';
+
 import {
   SIDES,
   SKINS,
@@ -321,7 +323,7 @@ class MarthaPoser {
       { t: 7.2, pose: this.rig.createPose(rest) },
     ];
     this.#hand = model.findBone('HandR');
-    this.#fork = model.findBone('Pitchfork');
+    this.#fork = model.findBone(PITCHFORK_BONE);
   }
 
   /**
@@ -507,7 +509,7 @@ function addBones(model: Model): void {
     model.addBone(`ForeArm${side}`, `UpperArm${side}`, [0.25 * x, 0.73, 0]);
     model.addBone(`Hand${side}`, `ForeArm${side}`, [0.25 * x, 0.57, 0]);
   }
-  model.addBone('Pitchfork', 'HandR', FORK_GRIP);
+  model.addBone(PITCHFORK_BONE, 'HandR', FORK_GRIP);
 }
 
 /**
@@ -894,7 +896,7 @@ function bakeSit(poser: MarthaPoser, guardStart: Pose): void {
   const guardFork: Quaternion = findWorldTurn(
     model,
     guardStart,
-    model.findBone('Pitchfork'),
+    model.findBone(PITCHFORK_BONE),
   );
   const sitHips: Quaternion = createRotation([SIT_HIPS, 0, 0]);
   const sitChest: Quaternion = createRotation(SIT_CHEST);
@@ -949,7 +951,7 @@ export function buildNpcMartha(): BuiltModel {
   addBody(model);
   addArms(model);
   // The pitchfork, gripped in her right fist.
-  addPitchfork(model, 'Pitchfork', FORK_GRIP);
+  addPitchfork(model, PITCHFORK_BONE, FORK_GRIP);
 
   const poser = new MarthaPoser(model);
   bakeIdles(poser);

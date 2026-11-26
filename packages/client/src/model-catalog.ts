@@ -25,6 +25,7 @@
 import {
   MODEL_FILES,
   MONSTER_FILE,
+  PITCHFORK_BONE,
   REQUIRED_MODEL_FILES,
   compareCodeUnits,
   isModelUsed,
@@ -38,12 +39,6 @@ export interface ModelPlan {
   /** The file names of the required models that are not available. */
   readonly missing: readonly string[];
 }
-
-/**
- * The name of the bone of the pitchfork in the hands of Martha, who holds
- * it only while she is out to deal with a player.
- */
-export const PITCHFORK_BONE = 'Pitchfork';
 
 /**
  * How high above the ground the number of a hit on a dog starts, in meters,

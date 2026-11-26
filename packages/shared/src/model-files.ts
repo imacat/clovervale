@@ -95,6 +95,12 @@ export const MONSTER_FILE = 'wild-dog.glb';
 export const LYING_PITCHFORK_FILE = 'prop-pitchfork-lying.glb';
 
 /**
+ * The name of the bone of the pitchfork in the hands of Martha, who holds
+ * it only while she is out to deal with a player.
+ */
+export const PITCHFORK_BONE = 'Pitchfork';
+
+/**
  * The name the model of a four-leaf clover lying on the ground goes by
  * among the models, which the page draws itself instead of loading it.
  */
