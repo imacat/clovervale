@@ -23,7 +23,12 @@
  *   comes of it.
  */
 
-import { CLOVER_KIND, HEALING_POTION_PRICE } from '@clovervale/shared';
+import {
+  CLOVER_KIND,
+  GATE_INSIDE_STAND,
+  GATE_OUTSIDE_STAND,
+  HEALING_POTION_PRICE,
+} from '@clovervale/shared';
 import type { ItemKindId, QuestId, VillagerId } from '@clovervale/shared';
 
 import type {
@@ -73,7 +78,7 @@ const EDWIN_SCRIPT: DialogueScript = {
       outcome: { gives: EDWIN_MESSAGE, emits: 'message-given' },
     },
     reminder: {
-      condition: { isAcquainted: true, carries: EDWIN_MESSAGE },
+      condition: { isAcquainted: true, carries: [EDWIN_MESSAGE] },
       line: 'dialogue.edwin.reminder',
       replies: [],
       isRemark: true,
@@ -119,7 +124,7 @@ const TOBY_SCRIPT: DialogueScript = {
     ache: {
       condition: {
         quest: ON_TOBY_HURT,
-        carries: MARTHA_OINTMENT,
+        carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.toby.moan',
       replies: [{ text: 'dialogue.toby.dress', next: 'thank' }],
@@ -127,7 +132,7 @@ const TOBY_SCRIPT: DialogueScript = {
     thank: {
       condition: {
         quest: ON_TOBY_HURT,
-        carries: MARTHA_OINTMENT,
+        carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.toby.thanks',
       replies: [],
@@ -222,7 +227,7 @@ const MARTHA_SCRIPT: DialogueScript = {
     hurry: {
       condition: {
         quest: ON_TOBY_HURT,
-        carries: MARTHA_OINTMENT,
+        carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.martha.hurry',
       replies: [],
@@ -301,6 +306,59 @@ const BASIL_SCRIPT: DialogueScript = {
   openings: ['offer'],
 };
 
+/** The item Martha, the enemy spy, gives up once beaten. */
+const SPY_TOKEN: ItemKindId = 'spy-token';
+
+/**
+ * What the gate guard says, who lets nobody through the palisade gate by
+ * the order of the king.  To a player who calls to her through the gate
+ * from the road beyond, she says in passing to come on in, and lets it
+ * back in, which moves it to {@link GATE_INSIDE_STAND}.  To a player in the
+ * valley who has reached the end of the story, she says in passing to take
+ * care on the long road, and lets it through, which moves it to
+ * {@link GATE_OUTSIDE_STAND}.  To any other player in the valley who
+ * carries both {@link EDWIN_MESSAGE} and {@link SPY_TOKEN}, she says that
+ * nobody gets through, which the player answers by showing her the token
+ * and telling her of the spy and of the message; she knows the token and
+ * lets the player through.  The player is moved to
+ * {@link GATE_OUTSIDE_STAND} and reaches the end of the story.  To any
+ * other player, she says only in passing that nobody gets through.
+ */
+const GUARD_SCRIPT: DialogueScript = {
+  nodes: {
+    welcomeBack: {
+      condition: { isBeyondGate: true },
+      line: 'dialogue.guard.welcomeBack',
+      replies: [],
+      outcome: { moves: GATE_INSIDE_STAND },
+      isRemark: true,
+    },
+    farewell: {
+      condition: { isEndingReached: true },
+      line: 'dialogue.guard.farewell',
+      replies: [],
+      outcome: { moves: GATE_OUTSIDE_STAND },
+      isRemark: true,
+    },
+    halt: {
+      condition: { carries: [EDWIN_MESSAGE, SPY_TOKEN] },
+      line: 'villager.guard.line.1',
+      replies: [{ text: 'dialogue.guard.showToken', next: 'pass' }],
+    },
+    pass: {
+      line: 'dialogue.guard.pass',
+      replies: [],
+      outcome: { endsStory: true, moves: GATE_OUTSIDE_STAND },
+    },
+    turnBack: {
+      line: 'villager.guard.line.1',
+      replies: [],
+      isRemark: true,
+    },
+  },
+  openings: ['welcomeBack', 'farewell', 'halt', 'turnBack'],
+};
+
 /**
  * What the villagers with something to tell say, by villager.  A villager
  * without a script says nothing the server chooses.
@@ -312,4 +370,5 @@ export const DIALOGUE_SCRIPTS: Readonly<
   edwin: EDWIN_SCRIPT,
   martha: MARTHA_SCRIPT,
   basil: BASIL_SCRIPT,
+  guard: GUARD_SCRIPT,
 };

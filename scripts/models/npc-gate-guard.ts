@@ -19,7 +19,7 @@
 
 /**
  * @module scripts/models/npc-gate-guard The gate guard, a soldier of the
- *   kingdom who keeps the palisade gate at the end of the mountain road.
+ *   kingdom who keeps the palisade gate across the mountain road.
  */
 
 import {

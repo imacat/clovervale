@@ -177,8 +177,8 @@ const ROAD_STEP = 4;
 /**
  * How far out along the mountain road from the middle of the boundary the
  * hills beside it start to sink into the ground, in meters: well beyond the
- * palisade gate at the end of the road where the players walk, so that the
- * road seems to run on between them.
+ * dead end past the palisade gate where the players walk, so that the road
+ * seems to run on between them.
  */
 const ROAD_HILLS_FADE = 115;
 /**

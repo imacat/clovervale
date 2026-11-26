@@ -34,10 +34,13 @@ import {
   CLOVER_REGROW_DURATION,
   DEATH_DURATION,
   FOUNTAIN_HEALING,
+  GATE_INSIDE_STAND,
+  GATE_OUTSIDE_STAND,
   GROUND_ITEM_DURATION,
   HEALING_POTION_PRICE,
   INVENTORY_SIZE,
   MONSTER_KINDS,
+  PALISADE_GATE_HALF_DEPTH,
   PLAYER_HEALTH,
   PLAYER_RADIUS,
   PLAZA_CENTER,
@@ -66,9 +69,9 @@ import {
   createInteractMessage,
   createMotion,
   createMoveMessage,
-  findCorridorMouth,
   findPlacement,
   findSpawnPoint,
+  isBeyondGate,
   findTobyGrab,
   findTobyPose,
   findInteraction,
@@ -96,7 +99,6 @@ import type {
 import { SLASH_DURATION } from '../../shared/src/actions.ts';
 import { NavigationGraph } from '../../shared/src/navigation.ts';
 import { DRINK_STEPS } from '../../shared/src/player-motion.ts';
-import { VILLAGE_BOUNDARY } from '../../shared/src/village-layout.ts';
 
 import { MONSTER_APPROACH_DISTANCE } from '../src/monster.ts';
 import type { MonsterSpawn } from '../src/monster.ts';
@@ -4405,73 +4407,77 @@ describe('a player who says a phrase', () => {
   });
 });
 
-describe('a player leaving the valley along the mountain road', () => {
-  /**
-   * How far along the mountain road it leaves the valley, in meters: the
-   * farther of the corners where the hills meet the sides of the road.
-   */
-  const MOUTH_Z: number =
-    VILLAGE_BOUNDARY.z +
-    Math.max(
-      findCorridorMouth(VILLAGE_BOUNDARY, 1).z,
-      findCorridorMouth(VILLAGE_BOUNDARY, -1).z,
-    );
+describe('a player who talks to the gate guard', () => {
+  /** Where the gate guard stands. */
+  const GUARD: Placement = findPlacement('guard');
 
-  /** A point on the road a little way inside the valley. */
-  const INSIDE: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z - 2 };
-
-  /** A point on the road a little way out of the valley. */
-  const OUTSIDE: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z + 2 };
+  /** Where a player stands before the gate guard, facing her. */
+  const BEFORE_GUARD: GroundVector = { x: GUARD.x, z: GUARD.z - 1 };
 
   /** The message from Clovervale and the token of the spy. */
   const EVIDENCE: readonly ItemKindId[] = ['clovervale-message', 'spy-token'];
 
   /**
-   * Makes a village without its wild dog, and brings a player onto the
-   * road inside the valley, facing out along it.
+   * Makes a village without its wild dog.
    *
-   * @param {readonly ItemKindId[]} inventory - The items the player
-   *   carries.
-   * @param {readonly Quest[]} [quests] - The quests the player has opened,
-   *   none by default.
-   * @returns {[World, Player]} The village, and the player.
+   * @returns {World} The village.
    */
-  function admitTraveler(
-    inventory: readonly ItemKindId[],
-    quests: readonly Quest[] = [],
-  ): [World, Player] {
-    const world = new World(createRandom(), RESIDENT_FACTORIES, {
-      monsters: [],
-    });
-    const player = new Player({
-      id: 1,
-      appearance: 1,
-      mover: new AuthoritativePlayer(createMotion(INSIDE, 0)),
-      inventory,
-      quests,
-    });
-    world.admitPlayer(player, { ...INSIDE, yaw: 0 });
-    return [world, player];
+  function createVillage(): World {
+    return new World(createRandom(), RESIDENT_FACTORIES, { monsters: [] });
   }
 
   /**
-   * Walks a player of a world straight along the road to a point, and
-   * stops it there.
+   * Brings a player into a village, before the gate guard, facing her.
    *
-   * @param {World} world - The world.
-   * @param {number} id - The identifier of the player.
-   * @param {GroundVector} to - The point.
+   * @param {World} world - The village.
+   * @param {readonly ItemKindId[]} inventory - The items the player
+   *   carries.
+   * @returns {Player} The player.
    */
-  function walkAlongRoad(world: World, id: number, to: GroundVector): void {
-    for (let step = 0; step < 10 * SIMULATION_RATE; step++) {
-      const { x, z }: PlayerState = findPlayer(world, id);
-      if (Math.hypot(to.x - x, to.z - z) <= STEP_DISTANCE) {
-        break;
-      }
-      steerPlayer(world, id, { x: to.x - x, z: to.z - z });
-      world.step();
-    }
-    steerPlayer(world, id, { x: 0, z: 0 });
+  function admitTraveler(
+    world: World,
+    inventory: readonly ItemKindId[],
+  ): Player {
+    const player = new Player({
+      id: 1,
+      appearance: 1,
+      mover: new AuthoritativePlayer(createMotion(BEFORE_GUARD, 0)),
+      inventory,
+    });
+    world.admitPlayer(player, { ...BEFORE_GUARD, yaw: 0 });
+    return player;
+  }
+
+  /**
+   * Has a player talk to the gate guard, and waits for the talk to end.
+   *
+   * @param {World} world - The village.
+   * @param {number} id - The identifier of the player.
+   * @returns {string[]} What is said to the player in passing meanwhile.
+   */
+  function talkToGuard(world: World, id: number): string[] {
+    interactPlayer(world, id);
+    world.step();
+    expect(findPlayer(world, id).action).toBe('Talk');
+    stepTimes(world, TALK_STEPS);
+    return world
+      .takeSpeeches(id)
+      .map(({ villager, line }) => `${villager}:${line}`);
+  }
+
+  /**
+   * Has a player choose the first reply in its dialogue, and takes a step.
+   *
+   * @param {World} world - The village.
+   * @param {number} id - The identifier of the player.
+   */
+  function reply(world: World, id: number): void {
+    world.receiveInput(id, {
+      type: 'reply',
+      choice: 0,
+      sequence: ++lastSequence,
+      after: 0,
+    });
     world.step();
   }
 
@@ -4488,51 +4494,192 @@ describe('a player leaving the valley along the mountain road', () => {
     return world.describePrivateView(id)?.isEndingReached;
   }
 
-  it('reaches the end of the story once out with both items', () => {
-    const [world, { id }] = admitTraveler(EVIDENCE);
+  /**
+   * Brings a player into a village, on the road beyond the palisade gate,
+   * right up against it, facing it.
+   *
+   * @param {World} world - The village.
+   * @param {number} id - The identifier of the player.
+   * @returns {Player} The player.
+   */
+  function admitOutsider(world: World, id: number): Player {
+    const gate: Placement = findPlacement('palisade-gate');
+    const pose: Pose = {
+      x: gate.x,
+      z: gate.z + PALISADE_GATE_HALF_DEPTH + PLAYER_RADIUS,
+      yaw: 180,
+    };
+    const player = new Player({
+      id,
+      appearance: 1,
+      mover: new AuthoritativePlayer(createMotion(pose, pose.yaw)),
+    });
+    world.admitPlayer(player, pose);
+    return player;
+  }
+
+  /**
+   * Has a player talk to the gate guard, who may move it at once, and
+   * waits for as long as a talk lasts.
+   *
+   * @param {World} world - The village.
+   * @param {number} id - The identifier of the player.
+   * @returns {string[]} What is said to the player in passing meanwhile.
+   */
+  function talkInPassing(world: World, id: number): string[] {
+    interactPlayer(world, id);
+    stepTimes(world, TALK_STEPS + 1);
+    return world
+      .takeSpeeches(id)
+      .map(({ villager, line }) => `${villager}:${line}`);
+  }
+
+  /**
+   * Expects a player of a world to stand somewhere, facing some way.
+   *
+   * @param {World} world - The world.
+   * @param {number} id - The identifier of the player.
+   * @param {Pose} pose - Where it is to stand, and which way it is to face.
+   */
+  function expectStanding(world: World, id: number, pose: Pose): void {
+    const { x, z, yaw }: PlayerState = findPlayer(world, id);
+    expect(x).toBeCloseTo(pose.x, 6);
+    expect(z).toBeCloseTo(pose.z, 6);
+    expect(yaw).toBeCloseTo(pose.yaw, 6);
+  }
+
+  it('is let through with both items, and the story ends for it', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    expect(talkToGuard(world, id)).toEqual([]);
+    expect(world.describePrivateView(id)?.dialogue).toEqual({
+      villager: 'guard',
+      line: 'villager.guard.line.1',
+      replies: ['dialogue.guard.showToken'],
+      turn: 1,
+    });
     expect(isEndingReached(world, id)).toBe(false);
-    walkAlongRoad(world, id, OUTSIDE);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toEqual({
+      villager: 'guard',
+      line: 'dialogue.guard.pass',
+      replies: [],
+      turn: 2,
+    });
     expect(isEndingReached(world, id)).toBe(true);
-    expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
+    expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
+    expectStanding(world, id, GATE_OUTSIDE_STAND);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expectStanding(world, id, GATE_OUTSIDE_STAND);
   });
 
-  it('does not reach it in the valley with both items', () => {
-    const [world, { id }] = admitTraveler(EVIDENCE);
-    walkAlongRoad(world, id, { x: INSIDE.x, z: INSIDE.z - 4 });
-    stepTimes(world, 5 * SIMULATION_RATE);
+  it('is let back in by her from beyond the gate, with no ending', () => {
+    const world: World = createVillage();
+    const { id } = admitOutsider(world, 1);
+    expect(talkInPassing(world, id)).toEqual([
+      'guard:dialogue.guard.welcomeBack',
+    ]);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expectStanding(world, id, GATE_INSIDE_STAND);
     expect(isEndingReached(world, id)).toBe(false);
   });
 
-  it('does not reach it out of the valley with one item missing', () => {
-    for (const inventory of [['clovervale-message'], ['spy-token']] as const) {
-      const [world, { id }] = admitTraveler(inventory);
-      walkAlongRoad(world, id, OUTSIDE);
+  it('goes back and forth through the gate after the ending', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, id);
+    reply(world, id);
+    reply(world, id);
+    turnPlayer(world, id, findPlacement('palisade-gate'));
+    expect(talkInPassing(world, id)).toEqual([
+      'guard:dialogue.guard.welcomeBack',
+    ]);
+    expectStanding(world, id, GATE_INSIDE_STAND);
+    walkPlayer(world, id, BEFORE_GUARD);
+    turnPlayer(world, id, GUARD);
+    expect(talkInPassing(world, id)).toEqual(['guard:dialogue.guard.farewell']);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expectStanding(world, id, GATE_OUTSIDE_STAND);
+    expect(isEndingReached(world, id)).toBe(true);
+  });
+
+  it('bids farewell after the ending, whatever the player carries', () => {
+    const world: World = createVillage();
+    const player: Player = admitTraveler(world, []);
+    player.reachEnding();
+    expect(talkInPassing(world, player.id)).toEqual([
+      'guard:dialogue.guard.farewell',
+    ]);
+    expect(world.describePrivateView(player.id)?.dialogue).toBeNull();
+    expectStanding(world, player.id, GATE_OUTSIDE_STAND);
+  });
+
+  it('keeps the players in the valley from getting out by the gate', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    walkPlayer(world, id, GATE_INSIDE_STAND);
+    for (let step = 0; step < 5 * SIMULATION_RATE; step++) {
+      steerPlayer(world, id, { x: 0, z: 1 });
+      world.step();
+    }
+    expect(isBeyondGate(findPlayer(world, id))).toBe(false);
+    turnPlayer(world, id, findPlacement('palisade-gate'));
+    expect(talkToGuard(world, id)).toEqual([]);
+    expect(isBeyondGate(findPlayer(world, id))).toBe(false);
+  });
+
+  it("is turned back by the king's order without both items", () => {
+    for (const inventory of [
+      [],
+      ['clovervale-message'],
+      ['spy-token'],
+    ] as const) {
+      const world: World = createVillage();
+      const { id } = admitTraveler(world, inventory);
+      expect(talkToGuard(world, id)).toEqual(['guard:villager.guard.line.1']);
+      expect(world.describePrivateView(id)?.dialogue).toBeNull();
       expect(isEndingReached(world, id)).toBe(false);
-      expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
     }
   });
 
-  it('does not reach it out of the valley with the items dropped', () => {
-    const [world, { id }] = admitTraveler([], [new ClovervaleQuest('done')]);
-    walkAlongRoad(world, id, OUTSIDE);
-    expect(isEndingReached(world, id)).toBe(false);
-    expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
+  it('ends the story for no other player', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    const other = new Player({
+      id: 2,
+      appearance: 1,
+      mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
+      inventory: EVIDENCE,
+    });
+    world.admitPlayer(other, null);
+    talkToGuard(world, id);
+    reply(world, id);
+    expect(isEndingReached(world, id)).toBe(true);
+    expect(isEndingReached(world, other.id)).toBe(false);
   });
 
-  it('lets a player go back and forth out of the valley freely', () => {
-    const [world, { id }] = admitTraveler(EVIDENCE);
-    walkAlongRoad(world, id, OUTSIDE);
-    walkAlongRoad(world, id, INSIDE);
-    expect(findPlayer(world, id).z).toBeCloseTo(INSIDE.z, 0);
-    expect(isEndingReached(world, id)).toBe(true);
-    walkAlongRoad(world, id, OUTSIDE);
-    expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
-    expect(isEndingReached(world, id)).toBe(true);
+  it('reaches no end walking up the mountain road with both items', () => {
+    const world: World = createVillage();
+    const player = new Player({
+      id: 1,
+      appearance: 1,
+      mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
+      inventory: EVIDENCE,
+    });
+    world.admitPlayer(player, null);
+    walkPlayer(world, player.id, BEFORE_GUARD);
+    expect(
+      measureDistance(findPlayer(world, player.id), BEFORE_GUARD),
+    ).toBeLessThan(STEP_DISTANCE);
+    expect(isEndingReached(world, player.id)).toBe(false);
   });
 
   it('carries the end of the story into another world', () => {
-    const [world, player] = admitTraveler(EVIDENCE);
-    walkAlongRoad(world, player.id, OUTSIDE);
+    const world: World = createVillage();
+    const player: Player = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, player.id);
+    reply(world, player.id);
     world.removePlayer(player.id);
     const cave = new World(createRandom(), RESIDENT_FACTORIES, {
       map: 'cave',

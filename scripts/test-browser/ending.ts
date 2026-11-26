@@ -23,9 +23,17 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { WALK_SPEED, findCorridorMouth } from '@clovervale/shared';
+import {
+  GATE_INSIDE_STAND,
+  GATE_OUTSIDE_STAND,
+  PALISADE_GATE_HALF_DEPTH,
+  PLAYER_RADIUS,
+  findCorridorMouth,
+  findPlacement,
+} from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
 import { VILLAGE_BOUNDARY } from '../../packages/shared/src/village-layout.ts';
+import type { DialogueShown } from '../../packages/client/src/dialogue-view.ts';
 import {
   ROLL_DURATION,
   ROLL_PAUSE,
@@ -36,6 +44,7 @@ import type { FigureView } from '../../packages/client/src/player-figures.ts';
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
+  BAG_KEYS,
   CREDITS_PAGE,
   DIALOGUE_HOLD_DURATION,
   ENDING_WORDS,
@@ -60,15 +69,15 @@ import {
 import { checkBrowserKeys, describeHelpLook, readHelpLook } from './help.ts';
 import type { HelpLook } from './help.ts';
 import { chooseLanguage } from './language.ts';
+import { evaluateInPage, saveView, sendKey, tapKey, waitFor } from './page.ts';
+import type { SpeechWordsView } from './page.ts';
 import {
-  evaluateInPage,
-  saveView,
-  sendKey,
-  sendKeys,
-  tapKey,
-  waitFor,
-} from './page.ts';
-import { findWalkKeys, readQuestLook, walkInVillage } from './village-walk.ts';
+  describeQuestLook,
+  faceInVillage,
+  readQuestLook,
+  turnCameraTo,
+  walkInVillage,
+} from './village-walk.ts';
 import type { QuestLook } from './village-walk.ts';
 
 /** How a page shows its ending sheet. */
@@ -208,17 +217,96 @@ const MOUTH_Z: number =
   );
 /** A point on the mountain road a little way inside the valley. */
 const INSIDE_MOUTH: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z - 3 };
+/** Where the gate guard stands, before the palisade gate. */
+const GUARD_SPOT: GroundVector = findPlacement('guard');
+/** Where a player stands before the gate guard to talk to her. */
+const BEFORE_GUARD: GroundVector = { x: GUARD_SPOT.x, z: GUARD_SPOT.z - 1 };
+/** Where the palisade gate stands across the mountain road. */
+const GATE_SPOT: GroundVector = findPlacement('palisade-gate');
 /**
- * How far past the mouth of the road a player is walked out of the valley,
- * in meters.
+ * Where a player walks on the road beyond the palisade gate to look up it
+ * toward the pass: near its dead end.
  */
-const ROAD_WALK_MARGIN = 2;
+const NEAR_DEAD_END: GroundVector = { x: GATE_SPOT.x, z: GATE_SPOT.z + 8 };
 /**
- * How long a player is walked out along the mountain road from a little way
- * inside the valley, long enough to leave the valley, in milliseconds.
+ * How near a player any page draws must come to the middle of the palisade
+ * gate along the road to be drawn in it, in meters: nearer than a player
+ * can stand on either side of it.
  */
-const ROAD_WALK_DURATION: number =
-  ((MOUTH_Z - INSIDE_MOUTH.z + ROAD_WALK_MARGIN) / WALK_SPEED) * 1000;
+const GATE_BAND: number = PALISADE_GATE_HALF_DEPTH + PLAYER_RADIUS - 0.01;
+/**
+ * The farthest a player moved by the gate guard may stand from where she
+ * moves it, in meters, as the page draws it and as the server tells.
+ */
+const STAND_NEARNESS = 0.05;
+/** The prompt to talk to the gate guard. */
+const GUARD_TALK_PROMPT = 'Press Space to talk to the gate guard';
+/**
+ * The dialogue box as the gate guard turns back a player who carries both
+ * the message and the token.
+ */
+const GUARD_HALT: DialogueShown = {
+  name: 'Gate Guard',
+  line: "Sorry, king's orders. Nobody gets through this gate.",
+  replies: [
+    "Wait, look at this token! The village chief's an enemy spy, and " +
+      "I've got an urgent message for the king.",
+  ],
+  cursor: 0,
+};
+/** The dialogue box as the gate guard lets the player through. */
+const GUARD_PASS: DialogueShown = {
+  name: 'Gate Guard',
+  line:
+    "That's the enemy's mark, all right! The chief's a spy? Then the " +
+    "king's got to hear about this. Go on through, and hurry!",
+  replies: [],
+  cursor: 0,
+};
+/**
+ * What the gate guard says in passing as she lets a player back in from
+ * the road beyond the palisade gate.
+ */
+const GUARD_WELCOME_BACK: SpeechWordsView = {
+  name: 'Gate Guard',
+  line: "Oh, it's you. Come on in.",
+};
+/**
+ * What the gate guard says in passing as she lets a player who has reached
+ * the end of the story through the palisade gate.
+ */
+const GUARD_FAREWELL: SpeechWordsView = {
+  name: 'Gate Guard',
+  line: "The road's still long. Take care.",
+};
+
+/** How the gate guard moves a player to the other side of the gate. */
+interface GateCrossing {
+  /** What the player faces to talk to her. */
+  readonly faced: GroundVector;
+  /** What she says in passing. */
+  readonly speech: SpeechWordsView;
+  /** Where she moves the player. */
+  readonly stand: GroundVector;
+  /** What is done to the page, for the error messages. */
+  readonly what: string;
+}
+
+/** How the gate guard lets a player back in from the road beyond. */
+const LET_BACK_IN: GateCrossing = {
+  faced: GATE_SPOT,
+  speech: GUARD_WELCOME_BACK,
+  stand: GATE_INSIDE_STAND,
+  what: 'the gate guard called to through the palisade gate',
+};
+
+/** How the gate guard sees off a player who has reached the ending. */
+const SEEN_OFF: GateCrossing = {
+  faced: GUARD_SPOT,
+  speech: GUARD_FAREWELL,
+  stand: GATE_OUTSIDE_STAND,
+  what: 'the gate guard talked to after the ending',
+};
 
 /**
  * Tells whether a page shows its ending sheet.
@@ -235,25 +323,20 @@ export async function isEndingShown(
 }
 
 /**
- * Walks the player of a page out of the valley along the mountain road,
- * from a little way inside the valley, holding down the keys that walk it
- * out along the road until a check of the page tells it is done, or for
- * a while.
+ * Walks the player of a page out of the valley and up the mountain road to
+ * before the gate guard.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
  * @param {number} id - The identifier of the player of the page.
- * @param {() => Promise<boolean>} isDone - Tells whether the walk is done.
- * @param {number} duration - The longest the keys are held down for, in
- *   milliseconds.
- * @returns {Promise<void>} A promise settled once the keys are let go of.
+ * @returns {Promise<void>} A promise settled once the player has stopped
+ *   there.
+ * @throws {Error} If the player does not get there.
  */
-async function walkOutOfValley(
+async function walkToGuard(
   session: BidiSession,
   context: string,
   id: number,
-  isDone: () => Promise<boolean>,
-  duration: number,
 ): Promise<void> {
   await walkInVillage(
     session,
@@ -262,16 +345,185 @@ async function walkOutOfValley(
     INSIDE_MOUTH,
     'to the mouth of the mountain road',
   );
-  const { heading } = await readQuestLook(session, context, id);
-  const keys: readonly string[] = findWalkKeys(heading, { x: 0, z: 1 });
-  const deadline: number = Date.now() + duration;
-  await sendKeys(session, context, 'keyDown', keys);
-  try {
-    while (Date.now() < deadline && !(await isDone())) {
-      await sleep(POLL_INTERVAL);
+  await walkInVillage(
+    session,
+    context,
+    id,
+    BEFORE_GUARD,
+    'up the mountain road to the gate guard',
+  );
+}
+
+/**
+ * Measures how far apart two points on the ground are.
+ *
+ * @param {GroundVector} a - One point.
+ * @param {GroundVector} b - The other.
+ * @returns {number} The distance, in meters.
+ */
+function measureApart(a: GroundVector, b: GroundVector): number {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+/**
+ * Waits until a page shows what is awaited, with its player moved by the
+ * gate guard to where she moves it, both as the page draws it and as the
+ * server tells, and checks at every look that the page never draws the
+ * player in the palisade gate, as it would if the player slid through it
+ * rather than jumping.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {number} id - The identifier of the player of the page.
+ * @param {(seen: QuestLook) => boolean} isAwaited - Tells whether the page
+ *   shows what else is awaited.
+ * @param {GroundVector} stand - Where the guard moves the player.
+ * @param {string} what - What is done to the page, for the error messages.
+ * @returns {Promise<QuestLook>} How the page shows the player then.
+ * @throws {Error} If the page draws the player in the gate, or does not
+ *   show it so in time.
+ */
+async function expectMoved(
+  session: BidiSession,
+  context: string,
+  id: number,
+  isAwaited: (seen: QuestLook) => boolean,
+  stand: GroundVector,
+  what: string,
+): Promise<QuestLook> {
+  const deadline: number = Date.now() + ACTION_TIMEOUT;
+  for (;;) {
+    const seen: QuestLook = await readQuestLook(session, context, id);
+    const { drawn, own } = seen;
+    if (drawn !== null && Math.abs(drawn.z - GATE_SPOT.z) < GATE_BAND) {
+      throw new Error(
+        `With ${what}, the first page draws its player in the palisade ` +
+          `gate: it tells ${describeQuestLook(seen)}.`,
+      );
     }
-  } finally {
-    await sendKeys(session, context, 'keyUp', keys);
+    if (
+      isAwaited(seen) &&
+      drawn !== null &&
+      own !== null &&
+      measureApart(drawn, stand) <= STAND_NEARNESS &&
+      measureApart(own, stand) <= STAND_NEARNESS
+    ) {
+      return seen;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        `With ${what}, the first page tells ${describeQuestLook(seen)}.`,
+      );
+    }
+    await sleep(POLL_INTERVAL / 4);
+  }
+}
+
+/**
+ * Has the player of a page, standing before the gate guard and carrying
+ * both the message and the token, talk to her.  The player faces her and
+ * is prompted to talk to her.  Talked to, she says that nobody gets
+ * through, and the player is offered the reply that shows her the token.
+ * Enter chooses it, and she lets the player through: the page shows it
+ * jump to the road beyond the palisade gate, never drawn in the gate, as
+ * she says so.  No ending shows while the dialogue is open, and Enter ends
+ * it.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {number} id - The identifier of the player of the page.
+ * @returns {Promise<void>} A promise settled once Enter has ended the
+ *   dialogue.
+ * @throws {Error} If the page does not show the talk so.
+ */
+async function talkToGuard(
+  session: BidiSession,
+  context: string,
+  id: number,
+): Promise<void> {
+  const look = (): Promise<QuestLook> => readQuestLook(session, context, id);
+  const isShowing = (seen: QuestLook, shown: DialogueShown): boolean =>
+    JSON.stringify(seen.dialogue) === JSON.stringify(shown) &&
+    seen.speech === null;
+  await faceInVillage(session, context, id, GUARD_SPOT);
+  await waitFor(
+    look,
+    (seen: QuestLook) => seen.prompt === GUARD_TALK_PROMPT,
+    ACTION_TIMEOUT,
+    (seen: QuestLook) =>
+      `Before the gate guard, the first page tells ` +
+      `${describeQuestLook(seen)}.`,
+  );
+  await tapKey(session, context, ' ');
+  await waitFor(
+    look,
+    (seen: QuestLook) => isShowing(seen, GUARD_HALT),
+    ACTION_TIMEOUT,
+    (seen: QuestLook) =>
+      `With the space bar pressed before the gate guard, the first page ` +
+      `tells ${describeQuestLook(seen)}.`,
+  );
+  await tapKey(session, context, BAG_KEYS.enter);
+  await expectMoved(
+    session,
+    context,
+    id,
+    (seen: QuestLook) => isShowing(seen, GUARD_PASS),
+    GATE_OUTSIDE_STAND,
+    'the token shown to the gate guard',
+  );
+  await sleep(DIALOGUE_HOLD_DURATION);
+  if (await isEndingShown(session, context)) {
+    throw new Error(
+      'As the gate guard lets its player through, the first page shows ' +
+        'the ending over the dialogue.',
+    );
+  }
+  await tapKey(session, context, BAG_KEYS.enter);
+}
+
+/**
+ * Has the player of a page talk to the gate guard, who says something in
+ * passing and moves it to the other side of the palisade gate.  The
+ * player faces what it is to face and is prompted to talk to her.  Talked
+ * to, she says what she is to say, and the page shows the player jump to
+ * where she moves it, never drawn in the gate, with no dialogue and no
+ * ending.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {number} id - The identifier of the player of the page.
+ * @param {GateCrossing} crossing - How the player crosses the gate.
+ * @returns {Promise<void>} A promise settled once the player has crossed.
+ * @throws {Error} If the page does not show it so.
+ */
+async function crossGate(
+  session: BidiSession,
+  context: string,
+  id: number,
+  { faced, speech, stand, what }: GateCrossing,
+): Promise<void> {
+  await faceInVillage(session, context, id, faced);
+  await waitFor(
+    () => readQuestLook(session, context, id),
+    (seen: QuestLook) => seen.prompt === GUARD_TALK_PROMPT,
+    ACTION_TIMEOUT,
+    (seen: QuestLook) =>
+      `Before ${what}, the first page tells ${describeQuestLook(seen)}.`,
+  );
+  await tapKey(session, context, ' ');
+  await expectMoved(
+    session,
+    context,
+    id,
+    (seen: QuestLook) =>
+      seen.dialogue === null &&
+      JSON.stringify(seen.speech) === JSON.stringify(speech),
+    stand,
+    what,
+  );
+  if (await isEndingShown(session, context)) {
+    throw new Error(`With ${what}, the first page shows the ending.`);
   }
 }
 
@@ -512,8 +764,10 @@ async function saveUnrolling(
 
 /**
  * Checks the end of the story on the ending sheet of a page, as
- * {@link checkEnding} tells, from the sheet opening by itself as the
- * player leaves the valley to its views on a phone.
+ * {@link checkEnding} tells: how the sheet opens by itself once the gate
+ * guard has let the player through, the keys it takes and the keys it
+ * leaves to the browser, and how it looks in both languages and on a
+ * phone.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose player
@@ -529,27 +783,22 @@ async function checkEndingStory(
   id: number,
 ): Promise<void> {
   const look = (): Promise<EndingLook> => readEndingLook(session, context);
-  // The view is a desktop's before the scroll unrolls, as the player
-  // leaves the valley.
+  await walkToGuard(session, context, id);
+  // The view is a desktop's before the scroll unrolls, as the gate guard
+  // lets the player through.
   await session.send('browsingContext.setViewport', {
     context,
     viewport: DESKTOP_VIEWPORT,
     devicePixelRatio: null,
   });
-  await walkOutOfValley(
-    session,
-    context,
-    id,
-    () => isEndingShown(session, context),
-    ACTION_TIMEOUT,
-  );
+  await talkToGuard(session, context, id);
   await saveUnrolling(session, context, 'ending-unrolling.png');
   await watchScroll(session, context, 'scroll-open');
   const opened: EndingLook = await expectEndingLook(
     session,
     context,
     (seen: EndingLook) => isEndingWorded(seen, ENDING_WORDS, 'ending'),
-    'its player holding both the message and the token in the village',
+    'the gate guard letting its player through',
   );
   if (opened.words.includes('@')) {
     throw new Error(
@@ -866,8 +1115,9 @@ async function checkHelpCredits(
 
 /**
  * Checks the ending sheet, which a page opens by itself once its player,
- * holding both the message from Clovervale and the token of the spy,
- * walks out of the valley along the mountain road: a scroll whose rollers
+ * holding both the message from Clovervale and the token of the spy, walks
+ * up the mountain road to the gate guard, shows her the token, and is let
+ * through, as {@link talkToGuard} tells: a scroll whose rollers
  * part from the middle as it unrolls, the parchment between them at every
  * look as {@link watchScroll} tells, which tells the end of the story and
  * "The End" alone, in English and in Traditional Chinese; that while it
@@ -884,12 +1134,14 @@ async function checkHelpCredits(
  * leaving the sheet; that a click around it rolls it up and closes it;
  * that once it has been shown, the help sheet, opening at its first page
  * as ever, has a last page of the credits, which the right arrow turns
- * to; and that the player, left out of the valley, walks back into it and
- * out again without the ending showing again.
+ * to; and that the player, left on the road beyond the gate, goes up it,
+ * and back and forth through the gate with the guard, without the ending
+ * showing again, as {@link checkGateAfterEnding} tells.
  * The views of the sheet as it unrolls, of the end of the story and of the
  * credits on a desktop, in both languages, and on a phone held on its side
- * and upright, and of the page of the credits of the help sheet are
- * saved if the environment names a directory for them.  The sheets are
+ * and upright, of the page of the credits of the help sheet, and up the
+ * road beyond the gate are saved if the environment names a directory for
+ * them.  The sheets are
  * left closed, the page in English at the size of its window, and the
  * player a little way inside the mouth of the road.
  *
@@ -910,13 +1162,19 @@ export async function checkEnding(
   await checkCreditsRoll(session, context);
   await checkEndingClosed(session, context);
   await checkHelpCredits(session, context);
-  await checkRoadAfterEnding(session, context, id);
+  await checkGateAfterEnding(session, context, id);
 }
 
 /**
  * Checks that once the ending of a page has been shown and closed, its
- * player still stands out of the valley, walks back into it and out
- * again along the mountain road, and the page shows the ending no more.
+ * player still stands on the road beyond the palisade gate, where the gate
+ * guard let it through, walks up the road to near its dead end, and is let
+ * back in by the guard through the gate; that talked to again from the
+ * valley, she only bids it farewell in passing and lets it through, and
+ * lets it back in once more; and that the page shows the ending no more,
+ * as {@link crossGate} tells.  The view up
+ * the road from near its dead end, toward the pass, is saved if the
+ * environment names a directory for the views.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose ending
@@ -924,38 +1182,58 @@ export async function checkEnding(
  * @param {number} id - The identifier of the player of the page.
  * @returns {Promise<void>} A promise settled once the player is back in
  *   the valley, a little way inside the mouth of the road.
- * @throws {Error} If the player does not walk so, or the page shows the
- *   ending again.
+ * @throws {Error} If the player does not stand or walk so, or the page
+ *   shows the ending again.
  */
-async function checkRoadAfterEnding(
+async function checkGateAfterEnding(
   session: BidiSession,
   context: string,
   id: number,
 ): Promise<void> {
-  const { own } = await readQuestLook(session, context, id);
-  if (own === null || own.z <= MOUTH_Z) {
+  const closed: QuestLook = await readQuestLook(session, context, id);
+  if (
+    closed.own === null ||
+    measureApart(closed.own, GATE_OUTSIDE_STAND) > STAND_NEARNESS
+  ) {
     throw new Error(
       'Once the ending is closed, the first page has its player at ' +
-        `${JSON.stringify(own)}, not out of the valley.`,
+        `${JSON.stringify(closed.own)}, not beyond the palisade gate.`,
     );
   }
-  await walkOutOfValley(
+  await walkInVillage(
     session,
     context,
     id,
-    () => isEndingShown(session, context),
-    ROAD_WALK_DURATION,
+    NEAR_DEAD_END,
+    'up the road beyond the palisade gate',
   );
+  await turnCameraTo(session, context, id, 0);
+  await saveView(session, context, 'beyond-gate.png');
+  await turnCameraTo(session, context, id, closed.heading);
+  await walkInVillage(
+    session,
+    context,
+    id,
+    GATE_OUTSIDE_STAND,
+    'back down the road to the palisade gate',
+  );
+  await crossGate(session, context, id, LET_BACK_IN);
+  await walkInVillage(
+    session,
+    context,
+    id,
+    BEFORE_GUARD,
+    'back to the gate guard',
+  );
+  await crossGate(session, context, id, SEEN_OFF);
   await sleep(VIEW_SETTLE_DURATION);
-  const out: QuestLook = await readQuestLook(session, context, id);
-  const isShown: boolean = await isEndingShown(session, context);
-  if (isShown || out.own === null || out.own.z <= MOUTH_Z) {
+  if (await isEndingShown(session, context)) {
     throw new Error(
-      'Walked back into the valley and out again after the ending, the ' +
-        `first page has its player at ${JSON.stringify(out.own)}, the ` +
-        `ending sheet ${isShown ? 'open' : 'closed'}.`,
+      'Seen off by the gate guard after the ending, the first page shows ' +
+        'the ending again.',
     );
   }
+  await crossGate(session, context, id, LET_BACK_IN);
   await walkInVillage(
     session,
     context,

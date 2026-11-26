@@ -47,9 +47,12 @@ import type { StoryTeller } from './story.ts';
  * item of the kind it names out of the inventory of the player, the items
  * after it closing up; may take as many of its silver coins as it names,
  * or all it has if it has fewer; may then give it an item, which is laid
- * at its feet as if put down if its inventory has no room for it; and may
- * then tell its listeners of an event of the story of the player, as
- * {@link StoryTeller.tell} tells.
+ * at its feet as if put down if its inventory has no room for it; may then
+ * have the player reach the end of the story, if it has not before, in
+ * this world or another; may then move the player somewhere else in the
+ * world at once, out of anything it was doing, which its peer draws as a
+ * jump; and may then tell its listeners of an event of the story of the
+ * player, as {@link StoryTeller.tell} tells.
  */
 export class Talks {
   readonly #items: ItemKeeper;
@@ -183,6 +186,8 @@ export class Talks {
       takes,
       charges = 0,
       gives,
+      endsStory = false,
+      moves,
       emits,
     } = node.outcome ?? {};
     if (introduces) {
@@ -194,6 +199,12 @@ export class Talks {
     player.paySilver(charges);
     if (gives !== undefined) {
       this.#items.give(player, gives);
+    }
+    if (endsStory) {
+      player.reachEnding();
+    }
+    if (moves !== undefined) {
+      player.mover.relocate(moves, moves.yaw);
     }
     if (emits !== undefined) {
       this.#findTeller(villager)?.tell(emits, player.id);

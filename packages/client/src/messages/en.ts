@@ -352,6 +352,14 @@ export const EN_MESSAGES = {
   'dialogue.basil.full':
     'Looks like your bag is full. Sort it out a bit and come back!',
   'dialogue.basil.farewell': 'Okay! Come find me whenever you need one!',
+  'dialogue.guard.showToken':
+    "Wait, look at this token! The village chief's an enemy spy, and " +
+    "I've got an urgent message for the king.",
+  'dialogue.guard.pass':
+    "That's the enemy's mark, all right! The chief's a spy? Then the " +
+    "king's got to hear about this. Go on through, and hurry!",
+  'dialogue.guard.welcomeBack': "Oh, it's you. Come on in.",
+  'dialogue.guard.farewell': "The road's still long. Take care.",
 
   'phrase.herbScent': "What's this herb? It smells really good.",
   'phrase.headacheHerb': 'Do you have any herbs for a headache?',

@@ -19,7 +19,7 @@
 
 /**
  * @module scripts/models/palisade-gate The wooden palisade gate across the
- *   far end of the mountain road.
+ *   mountain road.
  */
 
 import {
@@ -183,8 +183,8 @@ function addLeaf(model: Model, side: number): void {
 }
 
 /**
- * Builds the wooden palisade gate that closes the far end of the mountain
- * road out of the village: a gate of two closed leaves of upright planks
+ * Builds the wooden palisade gate that closes the mountain road out of the
+ * village: a gate of two closed leaves of upright planks
  * between two stout posts, with a beam across their tops, and on either
  * side a palisade of pointed stakes of uneven heights, bound by rails along
  * their back, reaching well past the sides of the road, on into the slopes.

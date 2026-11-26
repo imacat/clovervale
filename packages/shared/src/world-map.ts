@@ -33,11 +33,10 @@ import type { Fountain, Passage } from './interaction.ts';
 import { CLOVER_PATCHES } from './items.ts';
 import type { GroundVector } from './movement.ts';
 import { PLAYER_RADIUS } from './terrain.ts';
-import type { Checkpoint, Terrain } from './terrain.ts';
+import type { Terrain } from './terrain.ts';
 import {
   FOUNTAIN_RIM_RADIUS,
   SPAWN_STONES_POSE,
-  VALLEY_EXIT,
   VILLAGE_TERRAIN,
   WELL_STAND,
 } from './village-layout.ts';
@@ -113,12 +112,6 @@ export interface WorldMap {
    * dialogue.
    */
   readonly pausesInDialogue: boolean;
-  /**
-   * The line a player carrying both the message from Clovervale and the
-   * token of the spy crosses outward there to reach the end of the story,
-   * or `null` if the story does not end there.
-   */
-  readonly endingCheckpoint: Checkpoint | null;
 }
 
 /**
@@ -126,8 +119,7 @@ export interface WorldMap {
  * the way down the burrow of the wild dog, among the spawn stones outside
  * the village gate, whichever way the player faces, to the foot of the
  * slope in the cave, and its patches of clover, in which a player who dies
- * there comes back to life, and in which the story ends as the player
- * leaves the valley along the mountain road.
+ * there comes back to life.
  */
 const VILLAGE: WorldMap = {
   id: 'village',
@@ -160,7 +152,6 @@ const VILLAGE: WorldMap = {
   cloverPatches: CLOVER_PATCHES,
   containers: [],
   pausesInDialogue: false,
-  endingCheckpoint: VALLEY_EXIT,
 };
 
 /**
@@ -191,7 +182,6 @@ const CAVE: WorldMap = {
   cloverPatches: [],
   containers: CAVE_CONTAINERS,
   pausesInDialogue: true,
-  endingCheckpoint: null,
 };
 
 /** Every map, by its identifier. */

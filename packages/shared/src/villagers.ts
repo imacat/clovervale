@@ -35,6 +35,7 @@ import {
   BASIL_POST,
   EMMA_POST,
   GUARD_POST,
+  GUARD_THROUGH_GATE,
   MARTHA_POST,
   NANCY_POST,
 } from './village-layout.ts';
@@ -65,6 +66,12 @@ export interface Villager {
    * where it stands while it is not among the monsters of its map.
    */
   readonly post?: Pose;
+  /**
+   * Other places from which a player can talk to the villager as though
+   * it stood there, such as the far side of the palisade gate.  None if
+   * left out.
+   */
+  readonly talkSpots?: readonly GroundVector[];
   /**
    * For a villager who moves around, as Toby does, running his course,
    * finds where it is, and which way it faces, at a step of the simulation,
@@ -99,13 +106,16 @@ export interface Villager {
 
 /**
  * The villagers a player can talk to: those of the village, the guard at
- * the palisade gate at the end of the mountain road, who lets nobody
- * through, and the prisoner in the north cell of the cave.  Martha, the
- * village chief, is
- * the enemy spy, and fights as a monster; what she says the server chooses
- * while the player is on "Toby is hurt", in which Toby, who has fallen and
- * hurt himself, sends the player to her for her ointment.  What Toby, Basil
- * the apothecary and Edwin say the server always chooses.
+ * the palisade gate across the mountain road, who lets nobody through but
+ * a player who carries both the message from Clovervale and the token of
+ * the spy, or who has reached the end of the story, and lets back in
+ * anyone who calls to her through the gate from the road beyond, and the
+ * prisoner in the north cell of the cave.
+ * Martha, the village chief, is the enemy spy, and fights as a monster;
+ * what she says the server chooses while the player is on "Toby is hurt",
+ * in which Toby, who has fallen and hurt himself, sends the player to her
+ * for her ointment.  What Toby, Basil the apothecary, the gate guard and
+ * Edwin say the server always chooses.
  */
 export const VILLAGERS: readonly Villager[] = [
   { id: 'nancy', map: 'village', post: NANCY_POST, greetsFirst: true },
@@ -125,7 +135,13 @@ export const VILLAGERS: readonly Villager[] = [
     serverWords: 'always',
   },
   { id: 'basil', map: 'village', post: BASIL_POST, serverWords: 'always' },
-  { id: 'guard', map: 'village', post: GUARD_POST },
+  {
+    id: 'guard',
+    map: 'village',
+    post: GUARD_POST,
+    talkSpots: [GUARD_THROUGH_GATE],
+    serverWords: 'always',
+  },
   { id: 'edwin', map: 'cave', post: CAVE_EDWIN_POST, serverWords: 'always' },
 ];
 

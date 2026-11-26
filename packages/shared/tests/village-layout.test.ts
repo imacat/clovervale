@@ -32,6 +32,8 @@ import {
   FIELD_GATE_WIDTH,
   FOUNTAIN_REACH,
   FOUNTAIN_RIM_RADIUS,
+  GATE_INSIDE_STAND,
+  GATE_OUTSIDE_STAND,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
   PLAYER_RADIUS,
@@ -48,6 +50,7 @@ import {
   findSpawnPoint,
   findMapPath,
   findVillager,
+  isBeyondGate,
   placePoint,
   placeShape,
 } from '../src/index.ts';
@@ -648,6 +651,56 @@ describe('the mountain road', () => {
     expect(findVillager({ ...spot, yaw: 0 }, 0, 'village', [])?.id).toBe(
       'guard',
     );
+  });
+
+  it('runs on a short way beyond its gate, to a dead end', () => {
+    expect(VILLAGE_TERRAIN.isClear(GATE_OUTSIDE_STAND)).toBe(true);
+    let at: GroundVector = GATE_OUTSIDE_STAND;
+    for (let step = 0; step < 300; step++) {
+      at = VILLAGE_TERRAIN.resolveMove(at, { x: at.x, z: at.z + 0.1 });
+    }
+    expect(at.z).toBeGreaterThan(gate.z + 5);
+    expect(at.z).toBeLessThan(gate.z + 20);
+    expect(at.x).toBeCloseTo(gate.x, 9);
+  });
+
+  it('has its gate keep the way beyond apart from the valley', () => {
+    expect(findMapPath('village', GATE_OUTSIDE_STAND, PLAZA_CENTER)).toBe(
+      null,
+    );
+    expect(findMapPath('village', GATE_INSIDE_STAND, GATE_OUTSIDE_STAND)).toBe(
+      null,
+    );
+    let at: GroundVector = GATE_OUTSIDE_STAND;
+    for (let step = 0; step < 100; step++) {
+      at = VILLAGE_TERRAIN.resolveMove(at, { x: at.x, z: at.z - 0.1 });
+    }
+    expect(at.z).toBeCloseTo(
+      gate.z + PALISADE_GATE_HALF_DEPTH + PLAYER_RADIUS,
+      9,
+    );
+  });
+
+  it('has a player stand clear on either side of its gate, facing away', () => {
+    expect(VILLAGE_TERRAIN.isClear(GATE_INSIDE_STAND)).toBe(true);
+    expect(GATE_INSIDE_STAND.z).toBeLessThan(gate.z);
+    expect(GATE_INSIDE_STAND.yaw).toBe(180);
+    expect(isBeyondGate(GATE_INSIDE_STAND)).toBe(false);
+    expect(GATE_OUTSIDE_STAND.z).toBeGreaterThan(gate.z);
+    expect(GATE_OUTSIDE_STAND.yaw).toBe(0);
+    expect(isBeyondGate(GATE_OUTSIDE_STAND)).toBe(true);
+    expect(isBeyondGate(PLAZA_CENTER)).toBe(false);
+  });
+
+  it('lets a player beyond its gate, facing it, talk to its guard', () => {
+    const spot: GroundVector = {
+      x: gate.x,
+      z: gate.z + PALISADE_GATE_HALF_DEPTH + PLAYER_RADIUS,
+    };
+    expect(findVillager({ ...spot, yaw: 180 }, 0, 'village', [])?.id).toBe(
+      'guard',
+    );
+    expect(findVillager({ ...spot, yaw: 0 }, 0, 'village', [])).toBeNull();
   });
 });
 

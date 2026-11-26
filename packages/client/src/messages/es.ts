@@ -353,6 +353,14 @@ export const ES_MESSAGES: MessageTable = {
   'dialogue.basil.full':
     'Parece que ya no te cabe nada en la bolsa. ¡Haz un poco de espacio y vuelve!',
   'dialogue.basil.farewell': '¡Bueno! ¡Aquí estaré cuando necesites una!',
+  'dialogue.guard.showToken':
+    '¡Espere, mire esta insignia! La alcaldesa es espía del enemigo, y ' +
+    'llevo un mensaje urgente para el rey.',
+  'dialogue.guard.pass':
+    '¡Sí, es la marca del enemigo! ¿La alcaldesa, una espía? Entonces el ' +
+    'rey tiene que enterarse ya. Anda, pasa. ¡Date prisa!',
+  'dialogue.guard.welcomeBack': '¡Ah, eres tú! Anda, pasa.',
+  'dialogue.guard.farewell': 'Todavía te queda mucho camino. Cuídate.',
 
   'phrase.herbScent': '¿Qué hierba es esta? ¡Qué bien huele!',
   'phrase.headacheHerb': '¿Tiene alguna hierba para el dolor de cabeza?',

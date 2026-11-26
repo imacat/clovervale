@@ -203,7 +203,9 @@ export interface Surroundings {
  * {@link INTERACTION_HALF_ANGLE} to either side of the way the player
  * faces: a fountain and a way into another map within their reaches, as
  * {@link WorldMap.fountains} and {@link WorldMap.passages} tell; a villager
- * within {@link TALK_REACH} of where the villager is at the step; a
+ * within {@link TALK_REACH} of where the villager is at the step, or of
+ * another point it can be talked to at, as {@link Villager.talkSpots}
+ * tells; a
  * four-leaf clover in a patch, or an item on the ground, within
  * {@link PICK_REACH}, or within {@link FEET_REACH} whichever way the player
  * faces; and a chest or a barrel in the cave within {@link LOOT_REACH}.
@@ -353,8 +355,10 @@ function listInteractables(
  * @param {number} step - The number of the step.
  * @param {MapId} map - The map.
  * @param {readonly MonsterState[]} monsters - The monsters in the map.
- * @returns {Talkable[]} The villagers, where they are at the step, in the
- *   order {@link VILLAGERS} tells them.
+ * @returns {Talkable[]} The villagers, where they are at the step and then
+ *   at the other points they can be talked to at, as
+ *   {@link Villager.talkSpots} tells, in the order {@link VILLAGERS} tells
+ *   them.
  */
 function listTalkables(
   step: number,
@@ -364,17 +368,22 @@ function listTalkables(
   return VILLAGERS.filter(
     (villager: Villager) =>
       villager.map === map && isVillagerFree(villager, monsters),
-  ).map(
-    (villager: Villager): Talkable => ({
-      type: 'villager',
-      input: 'interact',
-      interaction: 'Talk',
-      villager,
-      center: locateVillager(villager, step, monsters),
-      reach: TALK_REACH,
-      nearReach: 0,
-      yieldsToSlash: true,
-    }),
+  ).flatMap((villager: Villager): Talkable[] =>
+    [
+      locateVillager(villager, step, monsters),
+      ...(villager.talkSpots ?? []),
+    ].map(
+      (center: GroundVector): Talkable => ({
+        type: 'villager',
+        input: 'interact',
+        interaction: 'Talk',
+        villager,
+        center,
+        reach: TALK_REACH,
+        nearReach: 0,
+        yieldsToSlash: true,
+      }),
+    ),
   );
 }
 

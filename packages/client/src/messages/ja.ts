@@ -340,6 +340,14 @@ export const JA_MESSAGES: MessageTable = {
   'dialogue.basil.full':
     'かばん、もういっぱいみたいですね。ちょっと整理してから、また来てください！',
   'dialogue.basil.farewell': 'はい、また必要になったら、いつでも来てくださいね！',
+  'dialogue.guard.showToken':
+    '待って、この証を見て！村長は敵国のスパイだったんだ。' +
+    '王様に届けなきゃいけない情報もあるんだよ。',
+  'dialogue.guard.pass':
+    'これは確かに敵国の印だ！村長がスパイだって？' +
+    'それなら王様に知らせないと。さあ、通っていいよ。急いで！',
+  'dialogue.guard.welcomeBack': 'ああ、君か。ほら、入って。',
+  'dialogue.guard.farewell': 'まだ道は長いよ。気をつけてね。',
 
   'phrase.herbScent': 'この草、何ですか？いい香りですね。',
   'phrase.headacheHerb': '頭痛に効く薬草って、ありますか？',

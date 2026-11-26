@@ -25,14 +25,13 @@
 import type { FarmFieldId, ModelId } from './models.ts';
 import type { GroundVector } from './movement.ts';
 import {
-  CorridorMouth,
   Terrain,
   findTurn,
   placePoint,
   placeShape,
   turnVector,
 } from './terrain.ts';
-import type { Boundary, Checkpoint, Pose, Shape } from './terrain.ts';
+import type { Boundary, Pose, Shape } from './terrain.ts';
 import { PLAZA_CENTER } from './village.ts';
 
 /** Where a model stands on the ground, and which way it faces. */
@@ -344,8 +343,9 @@ export const MOUNTAIN_ROAD_HALF_WIDTH = 3;
 
 /**
  * Where the palisade gate stands across the mountain road, and which way it
- * faces: at the far end of the road, square across it, facing the village,
- * with room in front of it on that side for the gate guard to stand.
+ * faces: across the road, square, a short stretch before the dead end of
+ * the road where the players walk, facing the village, with room in front
+ * of it on that side for the gate guard to stand.
  */
 export const PALISADE_GATE_POSE: Pose = makePose([
   BOUNDARY_MIDDLE.x,
@@ -375,6 +375,28 @@ const PALISADE_GATE_SIDE_GAP = 0.05;
  * the road.
  */
 const GUARD_BEFORE_GATE: Spot = [-1.5, 1.5, 0];
+
+/**
+ * Where a player the gate guard lets in stands, and which way it faces, as
+ * the palisade gate has it before it is placed: a meter and a quarter out
+ * in front of the middle of it, on the side of the village, facing the
+ * village down the road.
+ */
+const INSIDE_GATE: Spot = [0, 1.25, 0];
+
+/**
+ * Where a player the gate guard lets through stands, and which way it
+ * faces, as the palisade gate has it before it is placed: a meter and a
+ * quarter out behind the middle of it, on the road beyond, facing the pass
+ * up the road.
+ */
+const OUTSIDE_GATE: Spot = [0, -1.25, -180];
+
+/**
+ * How far the mountain road runs on beyond the palisade gate where the
+ * players walk, from the back of the gate to the dead end, in meters.
+ */
+const ROAD_BEYOND_GATE = 12;
 
 /**
  * Where Nancy the villager stands, by the fountain, and which way she
@@ -413,6 +435,42 @@ export const MARTHA_POST: Pose = makePose(
 export const GUARD_POST: Pose = makePose(
   placeSpot(makeSpot(PALISADE_GATE_POSE), GUARD_BEFORE_GATE),
 );
+
+/**
+ * Where the gate guard can be talked to from the road beyond the palisade
+ * gate, through it: the middle of the back of the gate.
+ */
+export const GUARD_THROUGH_GATE: GroundVector = {
+  x: PALISADE_GATE_POSE.x,
+  z: PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH,
+};
+
+/**
+ * Where a player the gate guard lets back into the valley stands, and
+ * which way it faces: in front of the palisade gate, facing the village.
+ */
+export const GATE_INSIDE_STAND: Pose = makePose(
+  placeSpot(makeSpot(PALISADE_GATE_POSE), INSIDE_GATE),
+);
+
+/**
+ * Where a player the gate guard lets through the palisade gate stands, and
+ * which way it faces: on the road beyond the gate, facing the pass.
+ */
+export const GATE_OUTSIDE_STAND: Pose = makePose(
+  placeSpot(makeSpot(PALISADE_GATE_POSE), OUTSIDE_GATE),
+);
+
+/**
+ * Tells whether a point of the village lies beyond the palisade gate, on
+ * the road past it, rather than in the valley.
+ *
+ * @param {GroundVector} point - The point.
+ * @returns {boolean} Whether it does.
+ */
+export function isBeyondGate(point: GroundVector): boolean {
+  return point.z > PALISADE_GATE_POSE.z;
+}
 
 /** The spots of the models the village has a place for. */
 const SPOTS: Readonly<Partial<Record<ModelId, readonly Spot[]>>> = {
@@ -843,9 +901,11 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
  * inner foot of the low hills that ring the village, wandering a meter and
  * a half in and out around 34 m from the middle, with the mountain road
  * leading out of it through the gap the hills leave in front of the village
- * gate, between the slopes on either side, to just behind the palisade
- * gate across its far end, which stops the players first.  The hills rise
- * from it.
+ * gate, between the slopes on either side, up to the palisade gate across
+ * it, which stops the players, and on beyond the gate to a dead end
+ * {@link ROAD_BEYOND_GATE} meters past it, short of the pass, the only way
+ * onto which is to be let through by the gate guard.  The hills rise from
+ * it.
  */
 export const VILLAGE_BOUNDARY: Boundary = {
   ...BOUNDARY_MIDDLE,
@@ -859,16 +919,12 @@ export const VILLAGE_BOUNDARY: Boundary = {
   corridor: {
     halfWidth: MOUNTAIN_ROAD_HALF_WIDTH,
     length:
-      PALISADE_GATE_POSE.z + 2 * PALISADE_GATE_HALF_DEPTH - BOUNDARY_MIDDLE.z,
+      PALISADE_GATE_POSE.z +
+      PALISADE_GATE_HALF_DEPTH +
+      ROAD_BEYOND_GATE -
+      BOUNDARY_MIDDLE.z,
   },
 };
-
-/**
- * The way out of the valley: an invisible line across the mountain road
- * where it leaves the valley, at the inner foot of the hills on either
- * side, which the players cross freely either way.
- */
-export const VALLEY_EXIT: Checkpoint = new CorridorMouth(VILLAGE_BOUNDARY);
 
 /**
  * The ground of the village: what stands where it is placed, and the

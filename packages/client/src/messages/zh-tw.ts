@@ -320,6 +320,14 @@ export const ZH_TW_MESSAGES: MessageTable = {
   'dialogue.basil.short': '啊，銀幣不夠耶。不好意思，我也要吃飯⋯⋯',
   'dialogue.basil.full': '你的背包好像裝不下了。先整理一下再來吧！',
   'dialogue.basil.farewell': '好，需要的時候再來找我喔！',
+  'dialogue.guard.showToken':
+    '等一下，你看這個信物！村長是敵國的間諜，' +
+    '我還帶著要交給國王的情報。',
+  'dialogue.guard.pass':
+    '這真的是敵國的記號！村長是間諜？那得趕快讓國王知道。' +
+    '你過去吧，快點！',
+  'dialogue.guard.welcomeBack': '喔，是你啊。進來吧。',
+  'dialogue.guard.farewell': '路還很長，自己小心。',
 
   'phrase.herbScent': '這是什麼草？聞起來好香。',
   'phrase.headacheHerb': '有沒有治頭痛的藥草？',

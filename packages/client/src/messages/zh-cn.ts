@@ -322,6 +322,14 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'dialogue.basil.short': '啊，银币不够啊。不好意思，我也得吃饭嘛……',
   'dialogue.basil.full': '你背包好像装不下了。先收拾一下再来吧！',
   'dialogue.basil.farewell': '好嘞，要用的时候再来找我啊！',
+  'dialogue.guard.showToken':
+    '等一下，你看这个信物！村长是敌国的间谍，' +
+    '我还带着要交给国王的情报。',
+  'dialogue.guard.pass':
+    '这确实是敌国的记号！村长是间谍？那得赶紧让国王知道。' +
+    '你过去吧，快点！',
+  'dialogue.guard.welcomeBack': '哦，是你啊。进来吧。',
+  'dialogue.guard.farewell': '路还很长，自己小心。',
 
   'phrase.herbScent': '这是什么草啊？闻着真香。',
   'phrase.headacheHerb': '有没有治头疼的草药？',

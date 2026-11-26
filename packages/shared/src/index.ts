@@ -224,7 +224,6 @@ export type {
 } from './protocol.ts';
 export type { Pusher } from './pusher.ts';
 export {
-  CorridorMouth,
   PLAYER_RADIUS,
   Terrain,
   findCorridorMouth,
@@ -238,7 +237,6 @@ export type {
   Boundary,
   BoundaryCorridor,
   BoundaryWave,
-  Checkpoint,
   Pose,
   Shape,
 } from './terrain.ts';
@@ -267,18 +265,20 @@ export {
   FIELD_FLOOR_HEIGHT,
   FIELD_GATE_WIDTH,
   FOUNTAIN_RIM_RADIUS,
+  GATE_INSIDE_STAND,
+  GATE_OUTSIDE_STAND,
   MARTHA_POST,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
   PALISADE_GATE_POSE,
   SPAWN_STONES_POSE,
-  VALLEY_EXIT,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
   PITCHFORK_STAND,
   WELL_STAND,
   findFootprints,
   findPlacement,
+  isBeyondGate,
 } from './village-layout.ts';
 export type {
   FarmField,

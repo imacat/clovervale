@@ -43,8 +43,8 @@ function isChosenByServer(id: VillagerId, quests: readonly Quest[]): boolean {
 }
 
 describe('hasServerWords', () => {
-  it('has the server choose the words of Toby, Basil and Edwin', () => {
-    for (const id of ['toby', 'basil', 'edwin'] as const) {
+  it('has the server choose what Toby, Basil, the guard and Edwin say', () => {
+    for (const id of ['toby', 'basil', 'guard', 'edwin'] as const) {
       expect(isChosenByServer(id, [])).toBe(true);
       expect(isChosenByServer(id, [new TobyQuest('done')])).toBe(true);
     }
@@ -60,8 +60,8 @@ describe('hasServerWords', () => {
     expect(isChosenByServer('martha', [new TobyQuest('done')])).toBe(false);
   });
 
-  it('leaves the words of Nancy, Emma and the gate guard to the peer', () => {
-    for (const id of ['nancy', 'emma', 'guard'] as const) {
+  it('leaves the words of Nancy and Emma to the peer', () => {
+    for (const id of ['nancy', 'emma'] as const) {
       expect(isChosenByServer(id, [])).toBe(false);
       expect(isChosenByServer(id, [new TobyQuest()])).toBe(false);
     }

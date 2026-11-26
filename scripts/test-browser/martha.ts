@@ -211,8 +211,8 @@ function describeMarthaLook(look: MarthaLook): string {
  * turning to face her, until she sits beaten on the ground, her pitchfork
  * dropped beside her, which both pages show, and it gets her token, which
  * shows in the bag and in a notice, though, as it carries Edwin's message
- * and her token, the page shows no ending while the player stays in the
- * valley.  The camera of the
+ * and her token, the page shows no ending before the gate guard lets the
+ * player through.  The camera of the
  * page of the player is turned to look at the two of them from the side,
  * and zoomed in, while she talks and fights, and turned and zoomed back
  * after; the keys that turn the player turn it the way the camera then
@@ -261,7 +261,7 @@ export async function checkMartha(
       `and the second page ${describeMarthaLook(other)}.`,
   );
   // The player now holds Edwin's message and her token in the village,
-  // which shows no ending until it leaves the valley.
+  // which shows no ending until the gate guard lets it through.
   await sleep(SIT_SETTLE_DURATION);
   if (await isEndingShown(session, actor)) {
     throw new Error(

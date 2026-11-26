@@ -218,9 +218,9 @@ export interface PrivateView {
   readonly quests: readonly Quest[];
   /**
    * Whether the player of the peer has reached the end of the story, as
-   * only the server tells: whether it has left the valley along the
-   * mountain road carrying both the message from Clovervale and the token
-   * of the spy, which it never takes back.
+   * only the server tells: whether the gate guard has let it through,
+   * carrying both the message from Clovervale and the token of the spy,
+   * which it never takes back.
    */
   readonly isEndingReached: boolean;
 }

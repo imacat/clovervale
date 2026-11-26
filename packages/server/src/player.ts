@@ -27,6 +27,7 @@ import {
   PLAYER_HEALTH,
   countSteps,
   hasRoom,
+  isBeyondGate,
 } from '@clovervale/shared';
 import type {
   AuthoritativePlayer,
@@ -203,6 +204,16 @@ export class Player {
   }
 
   /**
+   * Whether the player stands beyond the palisade gate of the village, on
+   * the road past it, as {@link isBeyondGate} tells.
+   *
+   * @returns {boolean} Whether it does.
+   */
+  get isBeyondGate(): boolean {
+    return isBeyondGate(this.mover.motion);
+  }
+
+  /**
    * Whether the player has reached the end of the story, which it never
    * takes back.
    *
@@ -213,18 +224,13 @@ export class Player {
   }
 
   /**
-   * Has the player reach the end of the story, if it carries both the
-   * message from Clovervale and the token of the spy and has not reached it
+   * Has the player reach the end of the story, if it has not reached it
    * yet.
    *
    * @returns {boolean} Whether it reached it now.
    */
   reachEnding(): boolean {
-    if (
-      this.#isEndingReached ||
-      !this.#inventory.includes('clovervale-message') ||
-      !this.#inventory.includes('spy-token')
-    ) {
+    if (this.#isEndingReached) {
       return false;
     }
     this.#isEndingReached = true;

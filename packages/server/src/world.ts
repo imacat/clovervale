@@ -356,13 +356,6 @@ export class World extends EventTarget implements QuestWorld {
    * goes about its business, as the numbers of its kind tell, and pays the
    * villagers no heed.
    *
-   * A player that crosses the line where the story ends in the map of the
-   * world outward at the step, as the map tells by its checkpoint of the
-   * ending, reaches the end of the story, if it carries both the message
-   * from Clovervale and the token of the spy and has not reached it before,
-   * in this world or another.  The line
-   * never stands in its way.
-   *
    * A drink that starts at the step gives the player back
    * {@link FOUNTAIN_HEALING} health at once, or as much as it lacks of its
    * full health if that is less, which is an event unless it is none.  A
@@ -666,14 +659,6 @@ export class World extends EventTarget implements QuestWorld {
       monsters,
     );
     const after: PlayerMotion = player.mover.motion;
-    if (
-      WORLD_MAPS[this.#map].endingCheckpoint?.isCrossedOutward(
-        before,
-        after,
-      ) === true
-    ) {
-      player.reachEnding();
-    }
     const moved: MovedPlayer = { player, applied, before, after, isHeld };
     const travel: Departure | null = this.#applyInputs(moved, monsters);
     const slasher: Slasher | null = this.#startAction(moved, monsters);

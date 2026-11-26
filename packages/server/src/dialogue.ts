@@ -26,6 +26,7 @@
 import { findQuest, hasRoom } from '@clovervale/shared';
 import type {
   ItemKindId,
+  Pose,
   Quest,
   QuestId,
   QuestStage,
@@ -56,8 +57,8 @@ export interface DialogueCondition {
    * have.
    */
   readonly isAcquainted?: boolean;
-  /** An item the player must carry. */
-  readonly carries?: ItemKindId;
+  /** The items the player must carry, every one of them. */
+  readonly carries?: readonly ItemKindId[];
   /** An item the player must not carry. */
   readonly lacks?: ItemKindId;
   /** Another villager who must have told the player who it is. */
@@ -73,6 +74,16 @@ export interface DialogueCondition {
    * or must be full.
    */
   readonly hasRoom?: boolean;
+  /**
+   * Whether the player must stand beyond the palisade gate, on the road
+   * past it, or must stand on the side of the valley.
+   */
+  readonly isBeyondGate?: boolean;
+  /**
+   * Whether the player must have reached the end of the story, or must not
+   * have.
+   */
+  readonly isEndingReached?: boolean;
 }
 
 /** What comes of a line once it is said to a player. */
@@ -91,6 +102,17 @@ export interface DialogueOutcome {
   readonly charges?: number;
   /** An item the villager gives the player with the line. */
   readonly gives?: ItemKindId;
+  /**
+   * Whether the player reaches the end of the story with the line, after
+   * the villager has taken and given what it does.
+   */
+  readonly endsStory?: boolean;
+  /**
+   * Where the player is moved at once with the line, within its map, and
+   * which way it faces there, after the villager has taken and given what
+   * it does.
+   */
+  readonly moves?: Pose;
   /**
    * The event of the story of the player the villager tells of with the
    * line, once everything else has come of it.
@@ -165,6 +187,13 @@ export interface Listener {
   readonly quests: readonly Quest[];
   /** The number of silver coins the player has. */
   readonly silver: number;
+  /**
+   * Whether the player stands beyond the palisade gate, on the road past
+   * it, as `isBeyondGate` of the shared package tells.
+   */
+  readonly isBeyondGate: boolean;
+  /** Whether the player has reached the end of the story. */
+  readonly isEndingReached: boolean;
 }
 
 /**
@@ -343,8 +372,14 @@ function meetsCondition(
     hasSilver,
     lacksSilver,
     hasRoom: needsRoom,
+    isBeyondGate,
+    isEndingReached,
   } = node.condition ?? {};
   return (
+    (isBeyondGate === undefined ||
+      listener.isBeyondGate === isBeyondGate) &&
+    (isEndingReached === undefined ||
+      listener.isEndingReached === isEndingReached) &&
     (quest === undefined ||
       quest.stages.includes(
         findQuest(listener.quests, quest.id)?.stage ?? null,
@@ -354,7 +389,8 @@ function meetsCondition(
     (needsRoom === undefined || hasRoom(listener.inventory) === needsRoom) &&
     (isAcquainted === undefined ||
       listener.acquaintances.includes(villager) === isAcquainted) &&
-    (carries === undefined || listener.inventory.includes(carries)) &&
+    (carries === undefined ||
+      carries.every((kind: ItemKindId) => listener.inventory.includes(kind))) &&
     (lacks === undefined || !listener.inventory.includes(lacks)) &&
     (knows === undefined || listener.acquaintances.includes(knows))
   );
