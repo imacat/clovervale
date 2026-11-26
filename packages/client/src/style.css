@@ -1074,6 +1074,41 @@ canvas {
 }
 
 /*
+ * Y on the icon of the bag and Start on the button of the help sheet, drawn
+ * small as on the help sheet, in place of their keys while the gamepad is
+ * played with.
+ */
+.bag-pad-key,
+.help-pad-key {
+  display: none;
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+}
+
+.bag-pad-key {
+  width: 20px;
+  height: 20px;
+  font: bold 11px/16px sans-serif;
+}
+
+.help-pad-key {
+  height: 16px;
+  padding: 0 5px;
+  font: bold 8px/14px sans-serif;
+}
+
+.is-pad .bag-key,
+.is-pad .help-key {
+  display: none;
+}
+
+.is-pad .bag-pad-key,
+.is-pad .help-pad-key {
+  display: block;
+}
+
+/*
  * Under the title, the arrows that turn to the page before and after, with
  * the name of the page shown and a dot for each page between them, the dot
  * of the page shown filled.
@@ -1585,7 +1620,9 @@ canvas {
 
 .is-touch .bag-key,
 .is-touch .help-key,
-.is-touch .chat-key {
+.is-touch .chat-key,
+.is-touch .bag-pad-key,
+.is-touch .help-pad-key {
   display: none;
 }
 

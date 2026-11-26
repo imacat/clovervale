@@ -328,6 +328,49 @@ describe('describePrompt on a touch device', () => {
   it('tells nothing while the action button makes the player slash', () => {
     expect(describeOnTouch(EN, FACING_AWAY)).toBeNull();
   });
+
+  it('tells of the action button even with a gamepad', () => {
+    expect(describePrompt(EN, findAction(BY_NANCY), [], true, true)).toBe(
+      'Tap the action button to talk to Nancy',
+    );
+  });
+});
+
+describe('describePrompt with a gamepad', () => {
+  /**
+   * Words the prompt for a player as the page shows it to a gamepad.
+   *
+   * @param {Translator} translator - The translator of the text.
+   * @param {PlayerMotion} motion - The player.
+   * @returns {string | null} The prompt.
+   */
+  function describeOnPad(
+    translator: Translator,
+    motion: PlayerMotion,
+  ): string | null {
+    return describePrompt(translator, findAction(motion), [], false, true);
+  }
+
+  it('tells of the A button rather than the space bar', async () => {
+    expect(describeOnPad(EN, BY_NANCY)).toBe('Press A to talk to Nancy');
+    expect(describeOnPad(EN, BY_FOUNTAIN)).toBe(
+      'Press A to drink from the fountain',
+    );
+    const zhTw: Translator = await createTranslator('zh-TW');
+    expect(describeOnPad(zhTw, BY_NANCY)).toBe('按 A 與南茜交談');
+    const zhCn: Translator = await createTranslator('zh-CN');
+    expect(describeOnPad(zhCn, BY_NANCY)).toBe('按 A 与南茜交谈');
+    const ja: Translator = await createTranslator('ja');
+    expect(describeOnPad(ja, BY_NANCY)).toBe('A ボタンでナンシーと話す');
+    const es: Translator = await createTranslator('es');
+    expect(describeOnPad(es, BY_NANCY)).toBe(
+      'Presiona A para hablar con Nancy',
+    );
+  });
+
+  it('tells nothing while the A button makes the player slash', () => {
+    expect(describeOnPad(EN, FACING_AWAY)).toBeNull();
+  });
 });
 
 describe('describeSpaceKey', () => {

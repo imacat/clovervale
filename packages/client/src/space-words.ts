@@ -53,6 +53,8 @@ interface SpaceWords {
   readonly prompt: string | null;
   /** The prompt with the action button, or `null` for none. */
   readonly touchPrompt: string | null;
+  /** The prompt with the A button of a gamepad, or `null` for none. */
+  readonly padPrompt: string | null;
 }
 
 /**
@@ -94,6 +96,9 @@ export function describeSpaceKey(
  *   a villager is called.
  * @param {boolean} isTouch - Whether the page is used by touch, so that
  *   the prompt tells of the action button rather than the space bar.
+ * @param {boolean} [isPad] - Whether the page is played with a gamepad, so
+ *   that the prompt tells of the A button rather than the space bar, unless
+ *   the page is used by touch; not by default.
  * @returns {string | null} The prompt, in the language of the page, or
  *   `null` while the space bar makes the player slash, while the player
  *   cannot start to interact with the world, or while there is no player.
@@ -103,12 +108,16 @@ export function describePrompt(
   action: SpaceAction | null,
   acquaintances: readonly VillagerId[],
   isTouch: boolean,
+  isPad = false,
 ): string | null {
   if (action === null) {
     return null;
   }
   const words: SpaceWords = wordSpaceAction(translator, action, acquaintances);
-  return isTouch ? words.touchPrompt : words.prompt;
+  if (isTouch) {
+    return words.touchPrompt;
+  }
+  return isPad ? words.padPrompt : words.prompt;
 }
 
 /**
@@ -133,6 +142,7 @@ function wordSpaceAction(
         spaceKey: translator.translate(`spaceKey.${action.type}`),
         prompt: null,
         touchPrompt: null,
+        padPrompt: null,
       };
     case 'drink':
     case 'enter':
@@ -141,6 +151,7 @@ function wordSpaceAction(
         spaceKey: translator.translate(`spaceKey.${action.type}`),
         prompt: translator.translate(`prompt.${action.type}`),
         touchPrompt: translator.translate(`touchPrompt.${action.type}`),
+        padPrompt: translator.translate(`padPrompt.${action.type}`),
       };
     case 'talk': {
       const { sentenceName: name } = describeVillager(
@@ -152,6 +163,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.talk', { name }),
         prompt: translator.translate('prompt.talk', { name }),
         touchPrompt: translator.translate('touchPrompt.talk', { name }),
+        padPrompt: translator.translate('padPrompt.talk', { name }),
       };
     }
     case 'open': {
@@ -160,6 +172,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.open', { container }),
         prompt: translator.translate('prompt.open', { container }),
         touchPrompt: translator.translate('touchPrompt.open', { container }),
+        padPrompt: translator.translate('padPrompt.open', { container }),
       };
     }
     case 'empty': {
@@ -171,6 +184,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.empty', { container }),
         prompt,
         touchPrompt: prompt,
+        padPrompt: prompt,
       };
     }
     case 'fullContainer': {
@@ -181,6 +195,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.full'),
         prompt,
         touchPrompt: prompt,
+        padPrompt: prompt,
       };
     }
     case 'pick': {
@@ -189,6 +204,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.pick', { item }),
         prompt: translator.translate('prompt.pick', { item }),
         touchPrompt: translator.translate('touchPrompt.pick', { item }),
+        padPrompt: translator.translate('padPrompt.pick', { item }),
       };
     }
     case 'full': {
@@ -199,6 +215,7 @@ function wordSpaceAction(
         spaceKey: translator.translate('spaceKey.full'),
         prompt,
         touchPrompt: prompt,
+        padPrompt: prompt,
       };
     }
     default:

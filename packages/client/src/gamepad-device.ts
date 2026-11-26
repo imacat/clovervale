@@ -42,6 +42,8 @@ export class GamepadDevice implements InputDevice {
   readonly #pads = new Gamepads();
   /** Lets the music play, as a press of a gamepad lets the page. */
   readonly #allowMusic: () => void;
+  /** Called at each read that finds fresh input on a gamepad. */
+  readonly #noticeUse: () => void;
   /**
    * Whether the browser has told of a gamepad connected, before which the
    * gamepads are not read at all.
@@ -53,9 +55,12 @@ export class GamepadDevice implements InputDevice {
    *
    * @param {() => void} allowMusic - Lets the music play, as a press of a
    *   gamepad lets the page.
+   * @param {() => void} noticeUse - Called at each read that finds fresh
+   *   input on a gamepad, as {@link Gamepads.isNudged} tells.
    */
-  constructor(allowMusic: () => void) {
+  constructor(allowMusic: () => void, noticeUse: () => void) {
     this.#allowMusic = allowMusic;
+    this.#noticeUse = noticeUse;
   }
 
   /**
@@ -93,7 +98,8 @@ export class GamepadDevice implements InputDevice {
   /**
    * Reads the gamepads connected, and gives the target the commands of the
    * buttons pressed on them.  A browser may let the page make sound after a
-   * gamepad is pressed, as after a key, which the music is then let to.
+   * gamepad is pressed, as after a key, which the music is then let to; the
+   * use of the gamepad is told then, too.
    *
    * @param {number} seconds - The time since they were last read, in
    *   seconds.
@@ -116,6 +122,7 @@ export class GamepadDevice implements InputDevice {
     // A browser that does not let the page make sound refuses it harmlessly.
     if (this.#pads.isNudged) {
       this.#allowMusic();
+      this.#noticeUse();
     }
     this.#pads.isPaused = target.isPlayHeld();
     return this.#pads.resolveZoom(seconds);

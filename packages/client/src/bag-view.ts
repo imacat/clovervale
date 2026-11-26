@@ -34,6 +34,7 @@ import type {
   SlotView,
 } from './inventory-bag.ts';
 import { nameItem } from './item-words.ts';
+import type { PlainMessageId } from './messages/en.ts';
 import type { Translator } from './translator.ts';
 import {
   createClickable,
@@ -396,6 +397,10 @@ export function drawBag(): SVGElement {
  * @param {() => boolean} isTouch - Tells whether the page is used by
  *   touch, so that the line under the slots tells what to tap rather than
  *   the keys.
+ * @param {() => boolean} isPad - Tells whether the page is played with a
+ *   gamepad, so that the line under the slots and the label of the icon
+ *   tell of its buttons rather than the keys, unless the page is used by
+ *   touch.
  * @returns {BagView} The bag as shown.
  */
 export function createBagView(
@@ -405,6 +410,7 @@ export function createBagView(
   carryOut: (request: ItemRequest) => void,
   clickIcon: () => void,
   isTouch: () => boolean,
+  isPad: () => boolean,
 ): BagView {
   let shown: readonly ItemKindId[] | null = null;
   let shownHealth: number | null = null;
@@ -477,13 +483,21 @@ export function createBagView(
   const key: HTMLSpanElement = document.createElement('span');
   key.className = 'bag-key';
   key.textContent = 'I';
-  icon.append(drawBag(), key);
+  // Y on the gamepad, drawn as on the help sheet, shown in place of the key
+  // while the gamepad is played with.
+  const padKey: HTMLElement = document.createElement('kbd');
+  padKey.className = 'help-pad-face is-y bag-pad-key';
+  padKey.textContent = 'Y';
+  icon.append(drawBag(), key, padKey);
   root.append(frame, icon);
   parent.append(root);
 
   const render = (): void => {
     const name: string = translator.translate('inventory.title');
-    const label: string = translator.translate('inventory.icon');
+    const isPadShown: boolean = !isTouch() && isPad();
+    const label: string = translator.translate(
+      isPadShown ? 'inventory.padIcon' : 'inventory.icon',
+    );
     icon.title = label;
     icon.setAttribute('aria-label', label);
     icon.setAttribute('aria-expanded', String(bag.isOpen));
@@ -498,9 +512,13 @@ export function createBagView(
     silver.title = coins;
     silver.setAttribute('aria-label', coins);
     silverCount.textContent = String(shownSilver);
-    hint.textContent = translator.translate(
-      isTouch() ? 'inventory.touchHint' : 'inventory.hint',
-    );
+    let hintKey: PlainMessageId = 'inventory.hint';
+    if (isTouch()) {
+      hintKey = 'inventory.touchHint';
+    } else if (isPadShown) {
+      hintKey = 'inventory.padHint';
+    }
+    hint.textContent = translator.translate(hintKey);
     const kind: ItemKindId | null = bag.cursorItem;
     itemName.textContent =
       kind === null ? '' : nameItem(translator, kind, 'plain');

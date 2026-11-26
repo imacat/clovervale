@@ -112,6 +112,8 @@ export class BagController implements Overlay {
    *   chosen in the menu of an item.
    * @param {() => boolean} isTouch - Tells whether the page is shown on a
    *   touch device.
+   * @param {() => boolean} isPad - Tells whether the page is played with a
+   *   gamepad.
    */
   constructor(
     parent: HTMLElement,
@@ -119,6 +121,7 @@ export class BagController implements Overlay {
     host: OverlayHost,
     carryOut: (request: ItemRequest) => void,
     isTouch: () => boolean,
+    isPad: () => boolean,
   ) {
     this.#host = host;
     this.#carryOut = carryOut;
@@ -131,6 +134,7 @@ export class BagController implements Overlay {
         this.#clickIcon();
       },
       isTouch,
+      isPad,
     );
   }
 
@@ -358,6 +362,8 @@ export class HelpController implements Overlay {
    * @param {OverlayHost} host - What it opens among the others by.
    * @param {() => boolean} isTouch - Tells whether the page is shown on a
    *   touch device.
+   * @param {() => boolean} isPad - Tells whether the page is played with a
+   *   gamepad.
    * @param {PageStorage | null} storage - Where the browser lets the page
    *   remember whether the sheet has been opened before.
    */
@@ -366,6 +372,7 @@ export class HelpController implements Overlay {
     translator: Translator,
     host: OverlayHost,
     isTouch: () => boolean,
+    isPad: () => boolean,
     storage: PageStorage | null,
   ) {
     this.#host = host;
@@ -386,6 +393,7 @@ export class HelpController implements Overlay {
         this.#view.render();
       },
       isTouch,
+      isPad,
     );
     openHelpOnFirstVisit(
       this.#sheet,
@@ -607,6 +615,8 @@ export class DialogueController implements Overlay {
    *   of the page an input.
    * @param {() => boolean} isTouch - Tells whether the page is shown on a
    *   touch device.
+   * @param {() => boolean} isPad - Tells whether the page is played with a
+   *   gamepad.
    */
   constructor(
     parent: HTMLElement,
@@ -614,6 +624,7 @@ export class DialogueController implements Overlay {
     host: OverlayHost,
     sendInput: (input: PlayerInput) => boolean,
     isTouch: () => boolean,
+    isPad: () => boolean,
   ) {
     this.#host = host;
     this.#sendInput = sendInput;
@@ -625,6 +636,7 @@ export class DialogueController implements Overlay {
         sendInput(request);
       },
       isTouch,
+      isPad,
     );
   }
 

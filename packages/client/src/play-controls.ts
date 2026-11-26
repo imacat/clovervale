@@ -36,6 +36,8 @@ import type { DialogueShown } from './dialogue-view.ts';
 import { GamepadDevice } from './gamepad-device.ts';
 import { createPrompt } from './interaction-prompt.ts';
 import type { Prompt } from './interaction-prompt.ts';
+import { InputMode } from './input-mode.ts';
+import type { InputKind } from './input-mode.ts';
 import type { ItemRequest } from './inventory-bag.ts';
 import { KeyboardDevice } from './keyboard-device.ts';
 import {
@@ -54,6 +56,12 @@ import { TouchControls } from './touch-controls.ts';
 import { createTouchView } from './touch-view.ts';
 import type { TouchView } from './touch-view.ts';
 import type { Translator } from './translator.ts';
+
+/**
+ * The class of the root of the page while the person at the page plays
+ * with a gamepad, as {@link InputMode} tells.
+ */
+const PAD_CLASS = 'is-pad';
 
 /** What the controls of play act on outside themselves. */
 export interface PlayHooks {
@@ -137,6 +145,8 @@ export class PlayControls {
   readonly #overlays: OverlayStack;
   /** What the devices give, taken to the sheets and the boxes, and play. */
   readonly #input: PlayInput;
+  /** Whether the person at the page plays with a gamepad. */
+  readonly #inputMode = new InputMode();
 
   /**
    * Shows the controls, the sheets and the boxes on the page, with the help
@@ -175,6 +185,7 @@ export class PlayControls {
       },
     );
     const { isTouch } = this.#touchView;
+    const isPad = (): boolean => this.#inputMode.isPad;
     this.prompt = createPrompt(parent);
     this.#bag = new BagController(
       parent,
@@ -184,6 +195,7 @@ export class PlayControls {
         this.#carryOutItemAction(request);
       },
       isTouch,
+      isPad,
     );
     // The button of the chat goes under the open bag on a touch device, so
     // it is shown only while the bag is closed.
@@ -195,7 +207,14 @@ export class PlayControls {
       hooks.hasPlayer,
       () => !this.#bag.isOpen(),
     );
-    this.#help = new HelpController(parent, translator, host, isTouch, storage);
+    this.#help = new HelpController(
+      parent,
+      translator,
+      host,
+      isTouch,
+      isPad,
+      storage,
+    );
     this.#ending = new EndingController(parent, translator, host);
     this.#dialogue = new DialogueController(
       parent,
@@ -203,6 +222,7 @@ export class PlayControls {
       host,
       hooks.sendInput,
       isTouch,
+      isPad,
     );
     this.#overlays = new OverlayStack(
       [this.#dialogue, this.#ending, this.#help, this.#bag, this.#chat],
@@ -213,7 +233,9 @@ export class PlayControls {
     this.#input = new PlayInput(
       [
         new KeyboardDevice(),
-        new GamepadDevice(hooks.allowMusic),
+        new GamepadDevice(hooks.allowMusic, () => {
+          this.#noticeInput('gamepad');
+        }),
         this.#touchControls,
       ],
       this.#overlays,
@@ -260,6 +282,16 @@ export class PlayControls {
   }
 
   /**
+   * Tells whether the page is played with a gamepad now, as
+   * {@link InputMode} tells.
+   *
+   * @returns {boolean} Whether the latest input came from a gamepad.
+   */
+  isPad(): boolean {
+    return this.#inputMode.isPad;
+  }
+
+  /**
    * Describes the dialogue box as it is shown, for looking at.
    *
    * @returns {DialogueShown | null} What it shows, or `null` while it is
@@ -271,12 +303,29 @@ export class PlayControls {
 
   /**
    * Starts listening to the devices, and lets go of everything held on them
-   * as the window loses the focus, as {@link PlayInput.listen} tells.
+   * as the window loses the focus, as {@link PlayInput.listen} tells.  The
+   * buttons of the bag and the help sheet show the buttons of the gamepad
+   * that open them from the latest input on a gamepad until the next key
+   * pressed, pointer pressed or wheel turned.
    *
    * @param {Window} target - The window of the page.
    */
   listen(target: Window): void {
     this.#input.listen(target);
+    const kinds: readonly (readonly [string, InputKind])[] = [
+      ['keydown', 'keyboard'],
+      ['pointerdown', 'pointer'],
+      ['wheel', 'pointer'],
+    ];
+    for (const [type, kind] of kinds) {
+      target.addEventListener(
+        type,
+        () => {
+          this.#noticeInput(kind);
+        },
+        { capture: true, passive: true },
+      );
+    }
   }
 
   /**
@@ -364,6 +413,27 @@ export class PlayControls {
     if (!this.#hooks.isPlayerDead()) {
       this.#hooks.sendInput({ type: request.action, slot: request.slot });
     }
+  }
+
+  /**
+   * Takes note of an input, and marks the root of the page while the person
+   * at the page plays with a gamepad.  The bag, the help sheet and the
+   * dialogue box are shown again as it changes, so that their hints tell of
+   * the device played with.
+   *
+   * @param {InputKind} kind - Where the input comes from.
+   */
+  #noticeInput(kind: InputKind): void {
+    if (!this.#inputMode.notice(kind)) {
+      return;
+    }
+    document.documentElement.classList.toggle(
+      PAD_CLASS,
+      this.#inputMode.isPad,
+    );
+    this.#bag.render();
+    this.#help.render();
+    this.#dialogue.render();
   }
 
   /**

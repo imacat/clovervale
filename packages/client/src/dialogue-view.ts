@@ -95,6 +95,9 @@ export interface DialogueShown {
  *   touch, so that the line at the foot of the box tells what to tap
  *   rather than the keys, and a tap on the box ends a dialogue that offers
  *   no reply.
+ * @param {() => boolean} isPad - Tells whether the page is played with a
+ *   gamepad, so that the line at the foot of the box tells of its buttons
+ *   rather than the keys, unless the page is used by touch.
  * @returns {DialogueBoxView} The box as shown.
  */
 export function createDialogueView(
@@ -103,6 +106,7 @@ export function createDialogueView(
   box: DialogueBox,
   answer: (request: DialogueRequest) => void,
   isTouch: () => boolean,
+  isPad: () => boolean,
 ): DialogueBoxView {
   let acquaintances: readonly VillagerId[] = [];
   const root: HTMLDivElement = document.createElement('div');
@@ -200,6 +204,10 @@ export function createDialogueView(
     if (isTouch()) {
       hint.textContent = translator.translate(
         isEnd ? 'dialogue.touchHintEnd' : 'dialogue.touchHint',
+      );
+    } else if (isPad()) {
+      hint.textContent = translator.translate(
+        isEnd ? 'dialogue.padHintEnd' : 'dialogue.padHint',
       );
     } else {
       hint.textContent = translator.translate(

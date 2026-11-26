@@ -549,6 +549,10 @@ function drawPage(
  * @param {() => boolean} isTouch - Tells whether the page is used by
  *   touch, so that the line at the foot of the welcome tells to tap rather
  *   than to press a key.
+ * @param {() => boolean} isPad - Tells whether the page is played with a
+ *   gamepad, so that the line at the foot of the welcome and the label of
+ *   the button tell of its buttons rather than the keys, unless the page is
+ *   used by touch.
  * @returns {HelpView} The sheet as shown.
  */
 export function createHelpView(
@@ -559,12 +563,17 @@ export function createHelpView(
   close: () => void,
   moveOn: () => void,
   isTouch: () => boolean,
+  isPad: () => boolean,
 ): HelpView {
   const button: HTMLDivElement = createClickable('help-button', clickButton);
   const key: HTMLSpanElement = document.createElement('span');
   key.className = 'help-key';
   key.textContent = 'H';
-  button.append(drawParchment(), key);
+  // Start on the gamepad, shown in place of the key while the gamepad is
+  // played with.
+  const padKey: HTMLElement = drawBadge({ kind: 'start' });
+  padKey.classList.add('help-pad-key');
+  button.append(drawParchment(), key, padKey);
 
   const veil: HTMLDivElement = document.createElement('div');
   veil.className = 'help';
@@ -667,7 +676,10 @@ export function createHelpView(
   parent.append(button, veil, frame, welcome);
 
   const render = (): void => {
-    const label: string = translator.translate('help.icon');
+    const isPadShown: boolean = !isTouch() && isPad();
+    const label: string = translator.translate(
+      isPadShown ? 'help.padIcon' : 'help.icon',
+    );
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-expanded', String(sheet.isOpen));
@@ -682,9 +694,13 @@ export function createHelpView(
         paragraph.textContent = translator.translate(key);
       }
     });
-    welcomeHint.textContent = translator.translate(
-      isTouch() ? 'welcome.touchHint' : 'welcome.hint',
-    );
+    let hintKey: PlainMessageId = 'welcome.hint';
+    if (isTouch()) {
+      hintKey = 'welcome.touchHint';
+    } else if (isPadShown) {
+      hintKey = 'welcome.padHint';
+    }
+    welcomeHint.textContent = translator.translate(hintKey);
     title.textContent = translator.translate('help.title');
     const closeLabel: string = translator.translate('help.close');
     cross.title = closeLabel;

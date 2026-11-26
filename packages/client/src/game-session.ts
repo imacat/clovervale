@@ -488,7 +488,13 @@ export class GameSession {
     controls.prompt.show(
       controls.isInDialogue
         ? null
-        : describePrompt(translator, action, acquaintances, controls.isTouch()),
+        : describePrompt(
+            translator,
+            action,
+            acquaintances,
+            controls.isTouch(),
+            controls.isPad(),
+          ),
     );
     readouts.showSpaceKey(action);
   }
