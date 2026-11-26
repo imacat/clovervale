@@ -835,6 +835,34 @@ describe('a player who leaves from the cave', () => {
   });
 });
 
+describe('a realm in which every map is shared', () => {
+  it('lets every player who goes down into the one cave', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom(), () => true);
+    const [first, second] = addDiggers(realm);
+    goDown(realm, first);
+    goDown(realm, second);
+    expect(findMap(realm, first)).toBe('cave');
+    expect(realm.findWorld(first)).toBe(realm.findWorld(second));
+    expect(listCompany(realm, first)).toEqual([first, second]);
+  });
+
+  it('keeps the cave for those still in it when one climbs up', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom(), () => true);
+    const [first, second] = addDiggers(realm);
+    goDown(realm, first);
+    goDown(realm, second);
+    const cave: World | null = realm.findWorld(second);
+    walkToRope(realm, first);
+    travel(realm, first);
+    expect(findMap(realm, first)).toBe('village');
+    expect(realm.findWorld(second)).toBe(cave);
+    expect(listCompany(realm, second)).toEqual([second]);
+    realm.removePlayer(second);
+    expect(findMap(realm, second)).toBeNull();
+    expect(listCompany(realm, first)).toEqual([first]);
+  });
+});
+
 describe('what the realm has sent to each player', () => {
   it('tells a player in the village of the village alone', () => {
     const realm = new Realm(RESIDENT_FACTORIES, createRandom());

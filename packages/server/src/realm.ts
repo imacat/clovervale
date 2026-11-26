@@ -18,12 +18,13 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module server/realm Every world the server holds at once: the village,
- *   which every player shares, and the caves, one for each player in one,
- *   and the players going from one into another.
+ * @module server/realm Every world the server holds at once: one of each
+ *   shared map, which every player shares, and one of a private map for
+ *   each player there, and the players going from one into another.
  */
 
 import {
+  HOME_MAP,
   WORLD_MAPS,
   createEventsMessage,
   createSnapshotMessage,
@@ -32,12 +33,14 @@ import {
 import type {
   EventsMessage,
   GameEvent,
+  MapId,
   MonsterState,
   PlayerState,
   PrivateView,
   ServerMessage,
   StampedInput,
   WorldItems,
+  WorldMap,
 } from '@clovervale/shared';
 
 import { hearChat, tellSaying } from './chat-channels.ts';
@@ -74,35 +77,64 @@ interface WorldNews {
 }
 
 /**
- * Every world the server holds: the village, which every player comes into
- * and shares, and a cave of its own for every player who has gone down into
- * one, which no other player sees.  A player is in exactly one of them.
- * All of them take their steps together, on one clock, so that the time of
- * day is the same in every one.
+ * Tells whether every player shares a map, as {@link WorldMap.isShared}
+ * tells.
+ *
+ * @param {MapId} map - The map.
+ * @returns {boolean} Whether every player shares it.
+ */
+function isMapShared(map: MapId): boolean {
+  return WORLD_MAPS[map].isShared;
+}
+
+/**
+ * Every world the server holds: one world of each shared map, which every
+ * player who goes there shares, and a world of its own of a private map for
+ * every player who has gone there, which no other player sees.  A player
+ * comes into the world of the home map, and is in exactly one world.  All
+ * of them take their steps together, on one clock, so that the time of day
+ * is the same in every one.
  */
 export class Realm {
   readonly #residents: ResidentFactories;
   readonly #drawRandom: () => number;
-  readonly #village: World;
-  readonly #caves = new Map<number, World>();
+  readonly #isShared: (map: MapId) => boolean;
+  /** The world of each shared map, by its map. */
+  readonly #sharedWorlds: ReadonlyMap<MapId, World>;
+  /** The worlds of the private maps, by their player and then their map. */
+  readonly #privateWorlds = new Map<number, Map<MapId, World>>();
   #stepCount = 0;
 
   /**
-   * Starts with the village alone, without players.
+   * Starts with one world of each shared map alone, without players.
    *
    * @param {ResidentFactories} residents - How each villager is placed in
    *   every world.
    * @param {() => number} [drawRandom] - Gives a random number from 0 up to
    *   but not including 1, for what the monsters do.  `Math.random` by
    *   default.
+   * @param {(map: MapId) => boolean} [isShared] - Tells whether every
+   *   player shares a map, rather than every player who goes there having
+   *   one of its own; the home map must be shared.  As
+   *   {@link WorldMap.isShared} tells by default.
    */
   constructor(
     residents: ResidentFactories,
     drawRandom: () => number = Math.random,
+    isShared: (map: MapId) => boolean = isMapShared,
   ) {
     this.#residents = residents;
     this.#drawRandom = drawRandom;
-    this.#village = new World(drawRandom, residents);
+    this.#isShared = isShared;
+    this.#sharedWorlds = new Map(
+      Object.values(WORLD_MAPS)
+        .map(({ id }: WorldMap) => id)
+        .filter(isShared)
+        .map((map: MapId): [MapId, World] => [
+          map,
+          new World(drawRandom, residents, { map }),
+        ]),
+    );
   }
 
   /**
@@ -115,30 +147,35 @@ export class Realm {
   }
 
   /**
-   * Lets a new player into the village, as {@link World.addPlayer} tells,
-   * with an appearance chosen among the players of every world.
+   * Lets a new player into the world of the home map, as
+   * {@link World.addPlayer} tells, with an appearance chosen among the
+   * players of every world.
    *
    * @returns {PlayerState} The new player.
    */
   addPlayer(): PlayerState {
-    const elsewhere: number[] = [...this.#caves.values()].flatMap(
-      (cave: World) =>
-        cave.listPlayers().map((player: PlayerState) => player.appearance),
-    );
-    return this.#village.addPlayer(elsewhere);
+    const home: World = this.#findSharedWorld(HOME_MAP);
+    const elsewhere: number[] = this.#listWorlds()
+      .filter((world: World) => world !== home)
+      .flatMap((world: World) =>
+        world.listPlayers().map((player: PlayerState) => player.appearance),
+      );
+    return home.addPlayer(elsewhere);
   }
 
   /**
    * Takes a player that leaves the game out of the world it is in, with
-   * whatever it carries, has the villagers of the village let go of it, as
-   * {@link World.removePlayer} tells, and lets its cave go, with everything
-   * in it, if it is in one.
+   * whatever it carries, has the villagers of every shared world let go of
+   * it, as {@link World.removePlayer} tells, and lets its private world go,
+   * with everything in it, if it is in one.
    *
    * @param {number} id - The identifier of the player.
    */
   removePlayer(id: number): void {
-    this.#village.removePlayer(id);
-    this.#caves.delete(id);
+    for (const world of this.#sharedWorlds.values()) {
+      world.removePlayer(id);
+    }
+    this.#privateWorlds.delete(id);
   }
 
   /**
@@ -148,11 +185,11 @@ export class Realm {
    * @returns {World | null} The world, or `null` if the player is in none.
    */
   findWorld(id: number): World | null {
-    const cave: World | undefined = this.#caves.get(id);
-    if (cave !== undefined) {
-      return cave;
-    }
-    return this.#village.hasPlayer(id) ? this.#village : null;
+    const worlds: World[] = [
+      ...(this.#privateWorlds.get(id)?.values() ?? []),
+      ...this.#sharedWorlds.values(),
+    ];
+    return worlds.find((world: World) => world.hasPlayer(id)) ?? null;
   }
 
   /**
@@ -188,31 +225,83 @@ export class Realm {
    * {@link World.step} tells, and then has every player who has left a
    * world arrive in the one it goes to.
    *
-   * A player who goes down into the cave arrives in a fresh cave of its
-   * own, and a player who leaves its cave, up the rope or by dying there,
-   * arrives in the village, and its cave is let go.  The other players and
-   * the monsters of the world it left take no notice of its going but that
-   * it is gone.
+   * A player who goes to a shared map arrives in the world of that map,
+   * and a player who goes to a private map, such as down into the cave,
+   * arrives in a fresh world of its own of that map.  A player who leaves
+   * its private world, as up the rope or by dying in the cave, has it let
+   * go.  The other players and the monsters of the world it left take no
+   * notice of its going but that it is gone.
    */
   step(): void {
     this.#stepCount++;
-    const departures: Departure[] = [];
-    for (const world of [this.#village, ...this.#caves.values()]) {
+    const departures: [MapId, Departure][] = [];
+    for (const world of this.#listWorlds()) {
       world.step();
-      departures.push(...world.takeDepartures());
+      for (const departure of world.takeDepartures()) {
+        departures.push([world.map, departure]);
+      }
     }
-    for (const { player, destination, arrival } of departures) {
-      this.#caves.delete(player.id);
-      if (WORLD_MAPS[destination].isShared) {
-        this.#village.admitPlayer(player, arrival);
+    for (const [origin, { player, destination, arrival }] of departures) {
+      if (!this.#isShared(origin)) {
+        this.#deletePrivateWorld(player.id, origin);
+      }
+      if (this.#isShared(destination)) {
+        this.#findSharedWorld(destination).admitPlayer(player, arrival);
         continue;
       }
-      const cave = new World(this.#drawRandom, this.#residents, {
+      const world = new World(this.#drawRandom, this.#residents, {
         map: destination,
         step: this.#stepCount,
       });
-      cave.admitPlayer(player, arrival);
-      this.#caves.set(player.id, cave);
+      world.admitPlayer(player, arrival);
+      const worlds: Map<MapId, World> =
+        this.#privateWorlds.get(player.id) ?? new Map<MapId, World>();
+      worlds.set(destination, world);
+      this.#privateWorlds.set(player.id, worlds);
+    }
+  }
+
+  /**
+   * Lists every world: the shared worlds, by their maps, and then the
+   * private worlds, by their players.
+   *
+   * @returns {World[]} The worlds.
+   */
+  #listWorlds(): World[] {
+    return [
+      ...this.#sharedWorlds.values(),
+      ...[...this.#privateWorlds.values()].flatMap(
+        (worlds: Map<MapId, World>) => [...worlds.values()],
+      ),
+    ];
+  }
+
+  /**
+   * Finds the world of a shared map.
+   *
+   * @param {MapId} map - The map.
+   * @returns {World} The world.
+   * @throws {Error} If the map is not shared.
+   */
+  #findSharedWorld(map: MapId): World {
+    const world: World | undefined = this.#sharedWorlds.get(map);
+    if (world === undefined) {
+      throw new Error(`Map ${map} is not shared.`);
+    }
+    return world;
+  }
+
+  /**
+   * Lets the private world of a player of a map go, with everything in it.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {MapId} map - The map.
+   */
+  #deletePrivateWorld(id: number, map: MapId): void {
+    const worlds: Map<MapId, World> | undefined = this.#privateWorlds.get(id);
+    worlds?.delete(map);
+    if (worlds?.size === 0) {
+      this.#privateWorlds.delete(id);
     }
   }
 
@@ -223,7 +312,8 @@ export class Realm {
    *
    * Each player is sent, first, a snapshot of the world it is in, with
    * every player and monster to be seen there, what there is to pick there
-   * and, in its cave, which of the chests and barrels it has looted, and
+   * and, in its private world, which of the chests and barrels it has
+   * looted, and
    * with what that player alone is told of itself: what it carries, its
    * silver coins, the dialogue it is in, the villagers who have told it who
    * they are, and how far it has gotten with the quests; then what the
@@ -237,7 +327,7 @@ export class Realm {
    *   of the player, for every player in a world.
    */
   composeMessages(): Map<number, ServerMessage[]> {
-    const worlds: World[] = [this.#village, ...this.#caves.values()];
+    const worlds: World[] = this.#listWorlds();
     this.#recordSnapshots(worlds);
     return this.#buildMessages(
       worlds.map((world: World) => this.#takeNews(world)),
