@@ -42,7 +42,7 @@ import type {
 
 import type { BidiSession } from './bidi.ts';
 import { ACTION_TIMEOUT, VIEW_SETTLE_DURATION } from './constants.ts';
-import { saveView, sendKey, waitFor } from './page.ts';
+import { saveView, sendKeys, waitFor } from './page.ts';
 import {
   describeQuestLook,
   faceInVillage,
@@ -114,14 +114,10 @@ async function walkToward(
     z: toward.z - from.z,
   });
   try {
-    for (const key of keys) {
-      await sendKey(session, context, 'keyDown', key);
-    }
+    await sendKeys(session, context, 'keyDown', keys);
     await sleep((distance / WALK_SPEED) * 1000 + PUSH_DURATION);
   } finally {
-    for (const key of keys) {
-      await sendKey(session, context, 'keyUp', key);
-    }
+    await sendKeys(session, context, 'keyUp', keys);
   }
   return waitFor(
     look,

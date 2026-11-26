@@ -305,7 +305,7 @@ export function isWithinStrike(
 ): boolean {
   const dx: number = target.x - striker.x;
   const dz: number = target.z - striker.z;
-  const distance: number = Math.hypot(dx, dz);
+  const distance: number = Math.sqrt(dx * dx + dz * dz);
   if (distance > reach) {
     return false;
   }

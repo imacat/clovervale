@@ -209,8 +209,14 @@ function createStrip(strip: EarthStrip, height: number): Mesh {
         2 * row,
         2 * row + 1,
       ];
-      indices.push(lastRight, nextRight, lastLeft);
-      indices.push(lastLeft, nextRight, nextLeft);
+      indices.push(
+        lastRight,
+        nextRight,
+        lastLeft,
+        lastLeft,
+        nextRight,
+        nextLeft,
+      );
     }
   });
   const geometry = new BufferGeometry();

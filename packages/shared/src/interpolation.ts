@@ -91,10 +91,12 @@ export function interpolatePlaced<T extends Placed>(
     const next: T | undefined = after.find(
       (other: T) => other.id === item.id,
     );
-    if (
-      next === undefined ||
-      Math.hypot(next.x - item.x, next.z - item.z) > reach + findLeeway(next)
-    ) {
+    if (next === undefined) {
+      return item;
+    }
+    const dx: number = next.x - item.x;
+    const dz: number = next.z - item.z;
+    if (Math.sqrt(dx * dx + dz * dz) > reach + findLeeway(next)) {
       return item;
     }
     return {

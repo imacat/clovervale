@@ -109,7 +109,7 @@ const DRAWN_STEP_SLEW = 0.1;
  */
 const SINK_BOUND: number = (() => {
   const ratio: number = PUSH_SPEED / (TOBY_RUN_SPEED * (1 + DRAWN_STEP_SLEW));
-  return REACH * (1 - ratio / Math.sqrt(1 + ratio * ratio)) + 1e-6;
+  return REACH * (1 - ratio / Math.hypot(1, ratio)) + 1e-6;
 })();
 
 /**

@@ -461,6 +461,36 @@ export async function sendKey(
 }
 
 /**
+ * Presses or releases keys in a page, one after another in their order.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {'keyDown' | 'keyUp'} type - Whether to press or to release.
+ * @param {readonly string[]} values - The characters of the keys.
+ * @returns {Promise<void>} A promise settled once the page has the events.
+ */
+export async function sendKeys(
+  session: BidiSession,
+  context: string,
+  type: 'keyDown' | 'keyUp',
+  values: readonly string[],
+): Promise<void> {
+  if (values.length === 0) {
+    return;
+  }
+  await session.send('input.performActions', {
+    context,
+    actions: [
+      {
+        type: 'key',
+        id: 'keyboard',
+        actions: values.map((value: string) => ({ type, value })),
+      },
+    ],
+  });
+}
+
+/**
  * Presses a key once in a page, and releases it straight after.
  *
  * @param {BidiSession} session - The session with the browser.

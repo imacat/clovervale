@@ -469,7 +469,7 @@ function findHillPoints(random: () => number): RidgePoint[][] {
     row.reverse();
     joinAtCorner(row, leftRow, -1, across);
     row.reverse();
-    return [...rightRow.reverse(), ...row, ...leftRow].map(
+    return [...rightRow.toReversed(), ...row, ...leftRow].map(
       ([x, z, height]: HillPoint): RidgePoint => [
         measureDirection({ x, z }),
         Math.hypot(x, z),

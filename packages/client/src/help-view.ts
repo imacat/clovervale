@@ -45,6 +45,19 @@ export interface HelpView {
   readonly render: () => void;
 }
 
+/** What the help sheet calls as the player clicks or taps on it. */
+export interface HelpActions {
+  /** Called when the button is clicked. */
+  readonly clickButton: () => void;
+  /**
+   * Called when the cross or the button at the foot of the sheet is
+   * clicked.
+   */
+  readonly close: () => void;
+  /** Called when the page is clicked while the sheet shows the welcome. */
+  readonly moveOn: () => void;
+}
+
 /** A control of the game, as the sheet lists it. */
 interface ControlRow {
   /**
@@ -541,11 +554,8 @@ function drawPage(
  * @param {HTMLElement} parent - What the sheet is added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {HelpSheet} sheet - The help sheet.
- * @param {() => void} clickButton - Called when the button is clicked.
- * @param {() => void} close - Called when the cross or the button at the
- *   foot of the sheet is clicked.
- * @param {() => void} moveOn - Called when the page is clicked while the
- *   sheet shows the welcome.
+ * @param {HelpActions} actions - What the sheet calls as the player clicks
+ *   or taps on it.
  * @param {() => boolean} isTouch - Tells whether the page is used by
  *   touch, so that the line at the foot of the welcome tells to tap rather
  *   than to press a key.
@@ -559,12 +569,11 @@ export function createHelpView(
   parent: HTMLElement,
   translator: Translator,
   sheet: HelpSheet,
-  clickButton: () => void,
-  close: () => void,
-  moveOn: () => void,
+  actions: HelpActions,
   isTouch: () => boolean,
   isPad: () => boolean,
 ): HelpView {
+  const { clickButton, close, moveOn }: HelpActions = actions;
   const button: HTMLDivElement = createClickable('help-button', clickButton);
   const key: HTMLSpanElement = document.createElement('span');
   key.className = 'help-key';

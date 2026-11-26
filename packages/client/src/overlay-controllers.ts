@@ -381,16 +381,18 @@ export class HelpController implements Overlay {
       parent,
       translator,
       this.#sheet,
-      () => {
-        this.#clickButton();
-      },
-      () => {
-        this.#sheet.close();
-        this.#view.render();
-      },
-      () => {
-        this.#sheet.moveOn();
-        this.#view.render();
+      {
+        clickButton: () => {
+          this.#clickButton();
+        },
+        close: () => {
+          this.#sheet.close();
+          this.#view.render();
+        },
+        moveOn: () => {
+          this.#sheet.moveOn();
+          this.#view.render();
+        },
       },
       isTouch,
       isPad,

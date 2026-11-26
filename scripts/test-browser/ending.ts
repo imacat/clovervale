@@ -64,6 +64,7 @@ import {
   evaluateInPage,
   saveView,
   sendKey,
+  sendKeys,
   tapKey,
   waitFor,
 } from './page.ts';
@@ -258,17 +259,13 @@ async function walkOutOfValley(
   const { heading } = await readQuestLook(session, context, id);
   const keys: readonly string[] = findWalkKeys(heading, { x: 0, z: 1 });
   const deadline: number = Date.now() + duration;
-  for (const key of keys) {
-    await sendKey(session, context, 'keyDown', key);
-  }
+  await sendKeys(session, context, 'keyDown', keys);
   try {
     while (Date.now() < deadline && !(await isDone())) {
       await sleep(POLL_INTERVAL);
     }
   } finally {
-    for (const key of keys) {
-      await sendKey(session, context, 'keyUp', key);
-    }
+    await sendKeys(session, context, 'keyUp', keys);
   }
 }
 

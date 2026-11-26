@@ -460,10 +460,9 @@ function choosePickTarget(
     let found: PickTarget | undefined;
     let nearest = Infinity;
     for (const target of targets) {
-      const distance: number = Math.hypot(
-        target.center.x - pose.x,
-        target.center.z - pose.z,
-      );
+      const dx: number = target.center.x - pose.x;
+      const dz: number = target.center.z - pose.z;
+      const distance: number = Math.sqrt(dx * dx + dz * dz);
       const isHeld: boolean = target.kind !== null || target.silver > 0;
       if (isHeld === isFull && distance < nearest) {
         found = target;
@@ -506,7 +505,7 @@ function isWithinReach(pose: Pose, target: Interactable): boolean {
   const { center, reach, nearReach } = target;
   const dx: number = center.x - pose.x;
   const dz: number = center.z - pose.z;
-  const distance: number = Math.hypot(dx, dz);
+  const distance: number = Math.sqrt(dx * dx + dz * dz);
   if (distance > reach) {
     return false;
   }

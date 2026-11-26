@@ -435,7 +435,7 @@ export class CorridorMouth implements Checkpoint {
       z: point.z - this.#boundary.z,
     };
     return (
-      Math.hypot(offset.x, offset.z) >
+      Math.sqrt(offset.x * offset.x + offset.z * offset.z) >
       measureCircleReach(this.#boundary, offset)
     );
   }
