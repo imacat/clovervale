@@ -23,7 +23,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { findCorridorMouth } from '@clovervale/shared';
+import { WALK_SPEED, findCorridorMouth } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
 import { VILLAGE_BOUNDARY } from '../../packages/shared/src/village-layout.ts';
 import {
@@ -209,10 +209,16 @@ const MOUTH_Z: number =
 /** A point on the mountain road a little way inside the valley. */
 const INSIDE_MOUTH: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z - 3 };
 /**
- * How long a player is walked on out along the mountain road once it is
- * out of the valley, in milliseconds.
+ * How far past the mouth of the road a player is walked out of the valley,
+ * in meters.
  */
-const ROAD_WALK_DURATION = 1500;
+const ROAD_WALK_MARGIN = 2;
+/**
+ * How long a player is walked out along the mountain road from a little way
+ * inside the valley, long enough to leave the valley, in milliseconds.
+ */
+const ROAD_WALK_DURATION: number =
+  ((MOUTH_Z - INSIDE_MOUTH.z + ROAD_WALK_MARGIN) / WALK_SPEED) * 1000;
 
 /**
  * Tells whether a page shows its ending sheet.
