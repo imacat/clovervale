@@ -104,10 +104,10 @@ export interface VillagerFigure extends FigureSet {
   readonly movesAround: boolean;
 
   /**
-   * Shows what the figure has of its own in a map, as far as the models
-   * have been loaded.
+   * Shows what the figure has of its own in the map of its villager, as far
+   * as the models have been loaded.
    *
-   * @param {Scene} scene - The village.
+   * @param {Scene} scene - The scene of the map of the villager.
    */
   useModels(scene: Scene): void;
 

@@ -1,0 +1,134 @@
+// The Clovervale project.
+// Copyright 2026 imacat.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Authors:
+//   imacat@mail.imacat.idv.tw (imacat), 2026/11/27
+// AI assistance: Claude Code (Anthropic)
+
+/**
+ * @module client/tests/story-figures Tests for showing the villagers as
+ *   the story has them shown.
+ */
+
+import { Scene } from 'three';
+import { describe, expect, it } from 'vitest';
+
+import { VILLAGERS, getVillager } from '@clovervale/shared';
+import type { MapId, Villager } from '@clovervale/shared';
+
+import { ModelLibrary } from '../src/model-library.ts';
+import { PlayerRecord } from '../src/player-record.ts';
+import { StoryFigures } from '../src/story-figures.ts';
+import { Translator } from '../src/translator.ts';
+import type { Viewport } from '../src/viewport.ts';
+import type { FigureContext, VillagerFigure } from '../src/villager-figure.ts';
+
+/** The figure of a villager that remembers the scene it is given. */
+class SceneTakingFigure implements VillagerFigure {
+  /** The villager. */
+  readonly villager: Villager;
+  /** Whether the villager moves around its map, which it does not. */
+  readonly movesAround = false;
+  /** The scene the figure was given, or `null` before it is given one. */
+  scene: Scene | null = null;
+
+  /**
+   * Makes the figure of a villager.
+   *
+   * @param {Villager} villager - The villager.
+   */
+  constructor(villager: Villager) {
+    this.villager = villager;
+  }
+
+  /**
+   * Remembers the scene.
+   *
+   * @param {Scene} scene - The scene of the map of the villager.
+   */
+  useModels(scene: Scene): void {
+    this.scene = scene;
+  }
+
+  /**
+   * Finds no head.
+   *
+   * @returns {null} No head.
+   */
+  findHeadTop(): null {
+    return null;
+  }
+
+  /**
+   * Says no line.
+   *
+   * @returns {boolean} That it does not.
+   */
+  canSay(): boolean {
+    return false;
+  }
+
+  /** Shows nothing. */
+  show(): void {
+    // Nothing is shown.
+  }
+
+  /** Does nothing over time. */
+  update(): void {
+    // Nothing goes on.
+  }
+
+  /** Forgets nothing. */
+  clear(): void {
+    // Nothing was shown.
+  }
+}
+
+/** What the figures are shown with, none of which the tests use. */
+const CONTEXT: FigureContext = {
+  models: new ModelLibrary(),
+  speech: {
+    say: () => {
+      // Nothing is said.
+    },
+    follow: () => {
+      // Nothing is followed.
+    },
+    describe: () => null,
+  },
+  record: new PlayerRecord(),
+  readViewport: (): Viewport => {
+    throw new Error('No view is shown.');
+  },
+  isInDialogue: () => false,
+};
+
+describe('StoryFigures', () => {
+  it('gives each figure the scene of the map of its villager', () => {
+    const scenes: Record<MapId, Scene> = {
+      village: new Scene(),
+      cave: new Scene(),
+    };
+    const figures: SceneTakingFigure[] = VILLAGERS.map(
+      (villager: Villager) => new SceneTakingFigure(villager),
+    );
+    const story = new StoryFigures(CONTEXT, new Translator(), figures);
+    story.useModels(scenes);
+    expect(getVillager('edwin').map).toBe('cave');
+    for (const figure of figures) {
+      expect(figure.scene).toBe(scenes[figure.villager.map]);
+    }
+  });
+});
