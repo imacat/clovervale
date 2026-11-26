@@ -37,10 +37,11 @@ export type { BoxShape, CircleShape, Pose, Shape, Turn } from './shapes.ts';
 export const PLAYER_RADIUS = 0.3;
 
 /**
- * How far a player may reach into an obstacle and still count as touching
- * it only, in meters, to allow for rounding.
+ * How far a player may reach into an obstacle or into a villager who
+ * pushes the players aside, such as Toby, and still count as only touching
+ * it, in meters, to allow for rounding.
  */
-const OVERLAP_TOLERANCE = 1e-9;
+export const OVERLAP_TOLERANCE = 1e-9;
 
 /** The most times a move is pushed out of the obstacles in its way. */
 const PUSH_PASSES = 4;

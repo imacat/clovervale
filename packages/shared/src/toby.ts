@@ -36,7 +36,7 @@ import { CLOVER_PATCHES } from './items.ts';
 import { SIMULATION_RATE, WALK_SPEED, findYaw } from './movement.ts';
 import type { GroundVector } from './movement.ts';
 import type { Pusher } from './pusher.ts';
-import { PLAYER_RADIUS } from './terrain.ts';
+import { OVERLAP_TOLERANCE, PLAYER_RADIUS } from './terrain.ts';
 import type { Pose, Terrain } from './terrain.ts';
 
 /** The radius of the body of Toby on the ground, in meters. */
@@ -176,12 +176,6 @@ const ASIDE: GroundVector = { x: COURSE.z, z: -COURSE.x };
 
 /** The least distance between the centers of Toby and a player, in meters. */
 const REACH: number = TOBY_RADIUS + PLAYER_RADIUS;
-
-/**
- * How far a player may reach into Toby and still count as touching him
- * only, in meters, to allow for rounding.
- */
-const OVERLAP_TOLERANCE = 1e-9;
 
 /** Where Toby is at a moment, which way he faces, and what he is doing. */
 export interface TobyPose extends Pose {

@@ -237,6 +237,7 @@ export type { Pusher } from './pusher.ts';
 export { createShapeGeometry } from './shapes.ts';
 export type { ShapeGeometry } from './shapes.ts';
 export {
+  OVERLAP_TOLERANCE,
   PLAYER_RADIUS,
   Terrain,
   findCorridorMouth,

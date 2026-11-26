@@ -24,6 +24,7 @@
  */
 
 import {
+  OVERLAP_TOLERANCE,
   SIMULATION_RATE,
   WORLD_MAPS,
   findPusher,
@@ -59,12 +60,6 @@ export const PUSH_SPEED_RATIO = 2;
  * silent, the player is held where the forecast has it then.
  */
 export const FORECAST_HORIZON = 3;
-
-/**
- * How far a player may reach into a villager who pushes it and still count
- * as touching it only, in meters, to allow for rounding.
- */
-const OVERLAP_TOLERANCE = 1e-9;
 
 /**
  * The longest time between two frames, in milliseconds, over which a
