@@ -4423,14 +4423,23 @@ describe('a player leaving the valley along the mountain road', () => {
   /** A point on the road a little way out of the valley. */
   const OUTSIDE: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z + 2 };
 
+  /** The message from Clovervale and the token of the spy. */
+  const EVIDENCE: readonly ItemKindId[] = ['clovervale-message', 'spy-token'];
+
   /**
    * Makes a village without its wild dog, and brings a player onto the
    * road inside the valley, facing out along it.
    *
-   * @param {readonly Quest[]} quests - The quests the player has opened.
+   * @param {readonly ItemKindId[]} inventory - The items the player
+   *   carries.
+   * @param {readonly Quest[]} [quests] - The quests the player has opened,
+   *   none by default.
    * @returns {[World, Player]} The village, and the player.
    */
-  function admitTraveler(quests: readonly Quest[]): [World, Player] {
+  function admitTraveler(
+    inventory: readonly ItemKindId[],
+    quests: readonly Quest[] = [],
+  ): [World, Player] {
     const world = new World(createRandom(), RESIDENT_FACTORIES, {
       monsters: [],
     });
@@ -4438,6 +4447,7 @@ describe('a player leaving the valley along the mountain road', () => {
       id: 1,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(INSIDE, 0)),
+      inventory,
       quests,
     });
     world.admitPlayer(player, { ...INSIDE, yaw: 0 });
@@ -4478,30 +4488,39 @@ describe('a player leaving the valley along the mountain road', () => {
     return world.describePrivateView(id)?.isEndingReached;
   }
 
-  it('reaches the end of the story once out with the main plot done', () => {
-    const [world, { id }] = admitTraveler([new ClovervaleQuest('done')]);
+  it('reaches the end of the story once out with both items', () => {
+    const [world, { id }] = admitTraveler(EVIDENCE);
     expect(isEndingReached(world, id)).toBe(false);
     walkAlongRoad(world, id, OUTSIDE);
     expect(isEndingReached(world, id)).toBe(true);
     expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
   });
 
-  it('does not reach it in the valley with the main plot done', () => {
-    const [world, { id }] = admitTraveler([new ClovervaleQuest('done')]);
+  it('does not reach it in the valley with both items', () => {
+    const [world, { id }] = admitTraveler(EVIDENCE);
     walkAlongRoad(world, id, { x: INSIDE.x, z: INSIDE.z - 4 });
     stepTimes(world, 5 * SIMULATION_RATE);
     expect(isEndingReached(world, id)).toBe(false);
   });
 
-  it('does not reach it out of the valley before the main plot is done', () => {
-    const [world, { id }] = admitTraveler([new ClovervaleQuest('token')]);
+  it('does not reach it out of the valley with one item missing', () => {
+    for (const inventory of [['clovervale-message'], ['spy-token']] as const) {
+      const [world, { id }] = admitTraveler(inventory);
+      walkAlongRoad(world, id, OUTSIDE);
+      expect(isEndingReached(world, id)).toBe(false);
+      expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
+    }
+  });
+
+  it('does not reach it out of the valley with the items dropped', () => {
+    const [world, { id }] = admitTraveler([], [new ClovervaleQuest('done')]);
     walkAlongRoad(world, id, OUTSIDE);
     expect(isEndingReached(world, id)).toBe(false);
     expect(findPlayer(world, id).z).toBeCloseTo(OUTSIDE.z, 0);
   });
 
   it('lets a player go back and forth out of the valley freely', () => {
-    const [world, { id }] = admitTraveler([new ClovervaleQuest('done')]);
+    const [world, { id }] = admitTraveler(EVIDENCE);
     walkAlongRoad(world, id, OUTSIDE);
     walkAlongRoad(world, id, INSIDE);
     expect(findPlayer(world, id).z).toBeCloseTo(INSIDE.z, 0);
@@ -4512,7 +4531,7 @@ describe('a player leaving the valley along the mountain road', () => {
   });
 
   it('carries the end of the story into another world', () => {
-    const [world, player] = admitTraveler([new ClovervaleQuest('done')]);
+    const [world, player] = admitTraveler(EVIDENCE);
     walkAlongRoad(world, player.id, OUTSIDE);
     world.removePlayer(player.id);
     const cave = new World(createRandom(), RESIDENT_FACTORIES, {

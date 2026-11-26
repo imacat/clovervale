@@ -26,7 +26,6 @@ import {
   DEATH_DURATION,
   PLAYER_HEALTH,
   countSteps,
-  findQuest,
   hasRoom,
 } from '@clovervale/shared';
 import type {
@@ -214,15 +213,17 @@ export class Player {
   }
 
   /**
-   * Has the player reach the end of the story, if it is done with the main
-   * plot and has not reached it yet.
+   * Has the player reach the end of the story, if it carries both the
+   * message from Clovervale and the token of the spy and has not reached it
+   * yet.
    *
    * @returns {boolean} Whether it reached it now.
    */
   reachEnding(): boolean {
     if (
       this.#isEndingReached ||
-      findQuest(this.quests, 'clovervale')?.isDone !== true
+      !this.#inventory.includes('clovervale-message') ||
+      !this.#inventory.includes('spy-token')
     ) {
       return false;
     }

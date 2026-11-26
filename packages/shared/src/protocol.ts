@@ -219,7 +219,8 @@ export interface PrivateView {
   /**
    * Whether the player of the peer has reached the end of the story, as
    * only the server tells: whether it has left the valley along the
-   * mountain road with the main plot done, which it never takes back.
+   * mountain road carrying both the message from Clovervale and the token
+   * of the spy, which it never takes back.
    */
   readonly isEndingReached: boolean;
 }

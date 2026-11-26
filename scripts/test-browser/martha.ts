@@ -210,9 +210,9 @@ function describeMarthaLook(look: MarthaLook): string {
  * health shown.  The player slashes at her, stepping up to her and
  * turning to face her, until she sits beaten on the ground, her pitchfork
  * dropped beside her, which both pages show, and it gets her token, which
- * shows in the bag and in a notice, though, as it carries Edwin's message,
- * the main plot is done, the page shows no ending while the player stays
- * in the valley.  The camera of the
+ * shows in the bag and in a notice, though, as it carries Edwin's message
+ * and her token, the page shows no ending while the player stays in the
+ * valley.  The camera of the
  * page of the player is turned to look at the two of them from the side,
  * and zoomed in, while she talks and fights, and turned and zoomed back
  * after; the keys that turn the player turn it the way the camera then

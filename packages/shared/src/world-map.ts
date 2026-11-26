@@ -114,9 +114,9 @@ export interface WorldMap {
    */
   readonly pausesInDialogue: boolean;
   /**
-   * The line a player who is done with the main plot crosses outward
-   * there to reach the end of the story, or `null` if the story does not
-   * end there.
+   * The line a player carrying both the message from Clovervale and the
+   * token of the spy crosses outward there to reach the end of the story,
+   * or `null` if the story does not end there.
    */
   readonly endingCheckpoint: Checkpoint | null;
 }

@@ -358,8 +358,9 @@ export class World extends EventTarget implements QuestWorld {
    *
    * A player that crosses the line where the story ends in the map of the
    * world outward at the step, as the map tells by its checkpoint of the
-   * ending, reaches the end of the story, if it is done with the main plot
-   * and has not reached it before, in this world or another.  The line
+   * ending, reaches the end of the story, if it carries both the message
+   * from Clovervale and the token of the spy and has not reached it before,
+   * in this world or another.  The line
    * never stands in its way.
    *
    * A drink that starts at the step gives the player back
