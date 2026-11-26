@@ -665,12 +665,10 @@ describe('the mountain road', () => {
   });
 
   it('has its gate keep the way beyond apart from the valley', () => {
-    expect(findMapPath('village', GATE_OUTSIDE_STAND, PLAZA_CENTER)).toBe(
-      null,
-    );
-    expect(findMapPath('village', GATE_INSIDE_STAND, GATE_OUTSIDE_STAND)).toBe(
-      null,
-    );
+    expect(findMapPath('village', GATE_OUTSIDE_STAND, PLAZA_CENTER)).toBeNull();
+    expect(
+      findMapPath('village', GATE_INSIDE_STAND, GATE_OUTSIDE_STAND),
+    ).toBeNull();
     let at: GroundVector = GATE_OUTSIDE_STAND;
     for (let step = 0; step < 100; step++) {
       at = VILLAGE_TERRAIN.resolveMove(at, { x: at.x, z: at.z - 0.1 });
