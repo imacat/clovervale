@@ -55,6 +55,7 @@ import {
 } from '../src/clover-cover.ts';
 import type { CloverSpot } from '../src/clover-cover.ts';
 import { MODEL_FILES } from '../src/model-catalog.ts';
+import { FAR_SHADOW_LAYER } from '../src/shadow-layers.ts';
 import { createVillageScene } from '../src/village-scene.ts';
 
 /** The boundary the players cannot leave. */
@@ -246,7 +247,7 @@ describe('the clover cover', () => {
     expect(bounds.max.y).toBeCloseTo(0.14);
   });
 
-  it('is drawn all at once, without shadows, from the patch', () => {
+  it('is drawn all at once, with the near shadows, from the patch', () => {
     const patch: Group = makePatch();
     const cover: Group = createCloverCover(patch);
     expect(cover.children).toHaveLength(1);
@@ -254,7 +255,8 @@ describe('the clover cover', () => {
       const count: number | null =
         part instanceof InstancedMesh ? part.count : null;
       expect(count).toBe(SPOTS.length);
-      expect(part.castShadow).toBe(false);
+      expect(part.castShadow).toBe(true);
+      expect(part.layers.isEnabled(FAR_SHADOW_LAYER)).toBe(false);
     }
     expect(new Box3().setFromObject(patch).max.y).toBeCloseTo(0.14);
   });

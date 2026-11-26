@@ -331,8 +331,8 @@ function takeParts(patch: Object3D): CoverPart[] {
  * Creates the clover cover from the model of a patch of clover: patches of
  * it in the grass where {@link scatterCloverCover} scatters them, each
  * turned and spread as it tells, as high as the model.  They take up no
- * ground, cast no shadow, and are drawn all at once, a part of the patch
- * at a time.
+ * ground, cast the near shadows alone, as the patches of clover in the
+ * village do, and are drawn all at once, a part of the patch at a time.
  *
  * @param {Object3D} patch - The root of the model of a patch of clover,
  *   which is left as it is.
@@ -357,7 +357,7 @@ export function createCloverCover(patch: Object3D): Group {
     places.forEach((place: Matrix4, index: number) => {
       part.setMatrixAt(index, place);
     });
-    part.castShadow = false;
+    part.castShadow = true;
     part.receiveShadow = true;
     part.computeBoundingBox();
     part.computeBoundingSphere();
