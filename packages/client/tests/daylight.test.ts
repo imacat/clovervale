@@ -348,6 +348,89 @@ describe('Daylight', () => {
     }
   });
 
+  /**
+   * Finds where a point falls on the shadow map of a light.
+   *
+   * @param {DirectionalLight} light - The light.
+   * @param {Vector3} point - The point.
+   * @returns {Vector3} Where it falls across and up the map, in texels.
+   */
+  function findTexel(light: DirectionalLight, point: Vector3): Vector3 {
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    // The renderer fits the shadow camera to its bounds as it draws.
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.updateMatrices(light);
+    const { x, y } = light.shadow.mapSize;
+    return point
+      .clone()
+      .applyMatrix4(light.shadow.matrix)
+      .multiply(new Vector3(x, y, 1));
+  }
+
+  /**
+   * Finds how far apart two places within a texel are, around its edges.
+   *
+   * @param {number} a - One place, in texels.
+   * @param {number} b - The other place, in texels.
+   * @returns {number} How far apart they are within a texel, from 0 to 0.5.
+   */
+  function measureSubtexel(a: number, b: number): number {
+    const apart: number = (((a - b) % 1) + 1) % 1;
+    return Math.min(apart, 1 - apart);
+  }
+
+  it('casts the shadows around the player wherever the player walks', () => {
+    const { scene, daylight } = createVillageScene();
+    const [light] = findLights(scene, DirectionalLight);
+    if (light === undefined) {
+      throw new Error('The village has no sun or moon.');
+    }
+    const { x: width, y: height } = light.shadow.mapSize;
+    for (const focus of [
+      { x: 0, z: -5 },
+      { x: 0, z: 80 },
+      { x: -40, z: 120 },
+      { x: 30.37, z: 20.81 },
+    ]) {
+      for (let hour = 0; hour < 24; hour += 1.5) {
+        daylight.centerShadows(focus);
+        const look: DaylightLook = daylight.show(hour / 24);
+        const texel: Vector3 = findTexel(
+          light,
+          new Vector3(focus.x, 0, focus.z),
+        );
+        expect(Math.abs(texel.x - width / 2)).toBeLessThanOrEqual(1);
+        expect(Math.abs(texel.y - height / 2)).toBeLessThanOrEqual(1);
+        const toward: Vector3 = light.position
+          .clone()
+          .sub(light.target.position)
+          .normalize();
+        expect(toward.angleTo(look.lightDirection)).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  it('keeps the shadows on the same texels as the player walks', () => {
+    const { scene, daylight } = createVillageScene();
+    const [light] = findLights(scene, DirectionalLight);
+    if (light === undefined) {
+      throw new Error('The village has no sun or moon.');
+    }
+    const post = new Vector3(3.3, 0.8, 7.7);
+    for (const hour of [7, 12, 16.5, 0]) {
+      daylight.show(hour / 24);
+      daylight.centerShadows({ x: 0, z: 0 });
+      const start: Vector3 = findTexel(light, post);
+      for (let step = 1; step <= 300; step++) {
+        daylight.centerShadows({ x: step * 0.071, z: step * 0.37 });
+        const texel: Vector3 = findTexel(light, post);
+        expect(measureSubtexel(texel.x, start.x)).toBeLessThan(1e-3);
+        expect(measureSubtexel(texel.y, start.y)).toBeLessThan(1e-3);
+      }
+    }
+  });
+
   it('shows the village at noon until told the time', () => {
     const { scene } = createVillageScene();
     expect((scene.background as Color).getHex()).toBe(

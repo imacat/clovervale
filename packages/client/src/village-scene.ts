@@ -290,6 +290,9 @@ export function createVillageScene(): VillageScene {
       const look: DaylightLook = daylight.show(time);
       windowGlow?.show(look.windows);
     },
+    centerShadows: (focus: GroundVector): void => {
+      daylight.centerShadows(focus);
+    },
   };
 }
 

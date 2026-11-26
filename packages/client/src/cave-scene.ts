@@ -440,5 +440,8 @@ export function createCaveScene(): CaveScene {
       spill.color.copy(color);
       spill.intensity = SPILL_INTENSITY * strength;
     },
+    centerShadows: (): void => {
+      // The cave has no light of the sky to cast shadows.
+    },
   };
 }

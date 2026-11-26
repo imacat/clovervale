@@ -24,6 +24,8 @@
 
 import type { Scene } from 'three';
 
+import type { GroundVector } from '@clovervale/shared';
+
 import type { LoadedModel } from './model-loader.ts';
 
 /**
@@ -51,4 +53,12 @@ export interface MapScene {
    * @param {number} time - The time of day, from 0 up to 1.
    */
   readonly showTimeOfDay: (time: number) => void;
+  /**
+   * Casts the shadows of the light of the sky around a point from now on,
+   * if the map has any.
+   *
+   * @param {GroundVector} focus - The point on the ground, such as where
+   *   the player stands.
+   */
+  readonly centerShadows: (focus: GroundVector) => void;
 }

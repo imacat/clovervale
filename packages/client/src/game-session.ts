@@ -37,6 +37,7 @@ import {
 import type {
   ClientMessage,
   DialogueView,
+  GroundVector,
   MapId,
   PlayerInput,
   PlayerMotion,
@@ -167,7 +168,8 @@ export class GameSession {
    * sent; every set of figures is shown as things are at the frame, as the
    * settings have them shown, with what the panel reads of how the players
    * are shown, the prompt of the space bar, and the camera on the player
-   * the settings have it follow, as it is shown; then the ending sheet, the
+   * the settings have it follow, as it is shown, with the shadows cast
+   * around what the camera looks at; then the ending sheet, the
    * time of day, the outlines of the obstacles and the music, and last
    * everything moves on by the time since the last frame.
    *
@@ -194,6 +196,10 @@ export class GameSession {
     readouts.showFrame(frame, stage.timeline.latest, ownPlayer.prediction);
     this.#showPrompt(frame, now);
     this.#followCamera(frame);
+    const focus: GroundVector = this.#parts.readViewport().getFocus();
+    for (const scene of Object.values(scenes)) {
+      scene.centerShadows(focus);
+    }
     controls.showEnding(record.isEndingReached);
     this.#showTimeOfDay();
     for (const outline of outlines) {

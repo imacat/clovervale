@@ -27,13 +27,15 @@ import {
   DirectionalLight,
   HemisphereLight,
   MathUtils,
+  Matrix4,
+  Object3D,
   SRGBColorSpace,
   Vector3,
 } from 'three';
 import type { Fog, Scene } from 'three';
 
 import { NOON, findPhaseTime } from '@clovervale/shared';
-import type { DayPhase } from '@clovervale/shared';
+import type { DayPhase, GroundVector } from '@clovervale/shared';
 
 import { Sky } from './sky.ts';
 
@@ -277,12 +279,19 @@ const MOON_FULL_HEIGHT = 15;
 /** The color of the moonlight. */
 const MOON_COLOR = '#82a1ff';
 
-/** What the light of the sun and of the moon is aimed at. */
-const LIGHT_TARGET: Vector3 = new Vector3(0, 0, -5);
+/**
+ * What the light of the sun and of the moon is aimed at until told where
+ * the player is.
+ */
+const LIGHT_TARGET: GroundVector = { x: 0, z: -5 };
 /** How far the light is placed from what it is aimed at, in meters. */
 const LIGHT_DISTANCE = 60;
 /** Half the width of the square of ground that receives shadows, in meters. */
 const SHADOW_REACH = 34;
+/** How many texels the shadow map is across and up. */
+const SHADOW_MAP_SIZE = 4096;
+/** How wide a texel of the shadow map is, in meters. */
+const SHADOW_TEXEL: number = (2 * SHADOW_REACH) / SHADOW_MAP_SIZE;
 /** How far the shadows of each body are blurred, in texels of the map. */
 const SHADOW_BLUR: Readonly<Record<LightBody, number>> = { sun: 1, moon: 3 };
 /** How dark the shadows of each body are, from 0 to 1. */
@@ -485,6 +494,36 @@ export function findDaylight(time: number): DaylightLook {
 }
 
 /**
+ * Finds what the light of the sun or of the moon is to be aimed at for the
+ * square of ground that receives shadows to stand around a point: the
+ * point itself, moved by less than a texel of the shadow map across the
+ * light, so that the texels of the map fall on the same places of the
+ * ground wherever the square stands while the light keeps its direction.
+ *
+ * @param {GroundVector} focus - The point on the ground.
+ * @param {Vector3} direction - The direction toward the body, of unit
+ *   length.
+ * @returns {Vector3} What the light is to be aimed at.
+ */
+function findShadowCenter(focus: GroundVector, direction: Vector3): Vector3 {
+  const across = new Vector3();
+  const up = new Vector3();
+  const along = new Vector3();
+  new Matrix4()
+    .lookAt(direction, new Vector3(), Object3D.DEFAULT_UP)
+    .extractBasis(across, up, along);
+  const point = new Vector3(focus.x, 0, focus.z);
+  const snap = (axis: Vector3): number =>
+    Math.round(point.dot(axis) / SHADOW_TEXEL) * SHADOW_TEXEL;
+  const acrossShare: number = snap(across);
+  const upShare: number = snap(up);
+  return along
+    .multiplyScalar(point.dot(along))
+    .addScaledVector(across, acrossShare)
+    .addScaledVector(up, upShare);
+}
+
+/**
  * Creates the light of the sun and of the moon, which casts the shadows of
  * the village.
  *
@@ -492,9 +531,9 @@ export function findDaylight(time: number): DaylightLook {
  */
 function createBodyLight(): DirectionalLight {
   const light = new DirectionalLight();
-  light.target.position.copy(LIGHT_TARGET);
+  light.target.position.set(LIGHT_TARGET.x, 0, LIGHT_TARGET.z);
   light.castShadow = true;
-  light.shadow.mapSize.set(4096, 4096);
+  light.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
   light.shadow.camera.left = -SHADOW_REACH;
   light.shadow.camera.right = SHADOW_REACH;
   light.shadow.camera.bottom = -SHADOW_REACH;
@@ -520,9 +559,13 @@ export class Daylight {
   readonly #light: DirectionalLight = createBodyLight();
   readonly #heavens: Sky;
   readonly #scenery: readonly SkyTintedScenery[];
+  #focus: GroundVector = LIGHT_TARGET;
+  #direction: Vector3 = new Vector3(0, 1, 0);
 
   /**
-   * Lights a scene, and gives it a sky, as at noon until told the time.
+   * Lights a scene, and gives it a sky, as at noon until told the time,
+   * with the shadows cast around a point near the middle of the village
+   * until told where the player is.
    *
    * @param {Scene} scene - The scene.
    * @param {Fog} fog - The fog of the scene.
@@ -556,9 +599,8 @@ export class Daylight {
     this.#ambient.color.copy(look.skyLight);
     this.#ambient.groundColor.copy(look.groundLight);
     this.#ambient.intensity = look.ambient;
-    this.#light.position
-      .copy(LIGHT_TARGET)
-      .addScaledVector(look.lightDirection, LIGHT_DISTANCE);
+    this.#direction = look.lightDirection;
+    this.#aimLight();
     this.#light.color.copy(look.lightColor);
     this.#light.intensity = look.lightIntensity;
     this.#light.shadow.radius = SHADOW_BLUR[look.body];
@@ -568,5 +610,31 @@ export class Daylight {
       scenery.tint(look.sky, look.mountainTint);
     }
     return look;
+  }
+
+  /**
+   * Casts the shadows around a point from now on: the square of ground
+   * that receives them stands around it, as near as a texel of the shadow
+   * map allows, so that the shadows hold still on the ground as the point
+   * moves.
+   *
+   * @param {GroundVector} focus - The point on the ground, such as where
+   *   the player stands.
+   */
+  centerShadows(focus: GroundVector): void {
+    this.#focus = { x: focus.x, z: focus.z };
+    this.#aimLight();
+  }
+
+  /**
+   * Aims the light of the sun or of the moon along its direction at the
+   * point the shadows are cast around.
+   */
+  #aimLight(): void {
+    const center: Vector3 = findShadowCenter(this.#focus, this.#direction);
+    this.#light.target.position.copy(center);
+    this.#light.position
+      .copy(center)
+      .addScaledVector(this.#direction, LIGHT_DISTANCE);
   }
 }
