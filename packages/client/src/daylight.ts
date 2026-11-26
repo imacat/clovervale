@@ -27,8 +27,6 @@ import {
   DirectionalLight,
   HemisphereLight,
   MathUtils,
-  Matrix4,
-  Object3D,
   SRGBColorSpace,
   Vector3,
 } from 'three';
@@ -37,6 +35,15 @@ import type { Fog, Scene } from 'three';
 import { NOON, findPhaseTime } from '@clovervale/shared';
 import type { DayPhase, GroundVector } from '@clovervale/shared';
 
+import {
+  FAR_SHADOWS,
+  FAR_SHADOW_LAYER,
+  LOWEST_LIGHT,
+  NEAR_SHADOWS,
+  findShadowCenter,
+  installLayeredShadows,
+} from './shadow-layers.ts';
+import type { ShadowLayer } from './shadow-layers.ts';
 import { Sky } from './sky.ts';
 
 /** Which body lights the village and casts its shadows. */
@@ -259,9 +266,6 @@ const SUNRISE: number = findPhaseTime('dawn', 0.5);
 /** The time of day the sun sets, halfway through the dusk. */
 const SUNSET: number = findPhaseTime('dusk', 0.5);
 
-/** The lowest elevation the shadows are cast from, in degrees. */
-const LOWEST_LIGHT = 8;
-
 /** How strong the light of the sun is at its strongest. */
 const SUN_INTENSITY = 2.4;
 /** How high the sun must be to shine at its full strength, in degrees. */
@@ -284,15 +288,10 @@ const MOON_COLOR = '#82a1ff';
  * the player is.
  */
 const LIGHT_TARGET: GroundVector = { x: 0, z: -5 };
-/** How far the light is placed from what it is aimed at, in meters. */
-const LIGHT_DISTANCE = 60;
-/** Half the width of the square of ground that receives shadows, in meters. */
-const SHADOW_REACH = 34;
-/** How many texels the shadow map is across and up. */
-const SHADOW_MAP_SIZE = 4096;
-/** How wide a texel of the shadow map is, in meters. */
-const SHADOW_TEXEL: number = (2 * SHADOW_REACH) / SHADOW_MAP_SIZE;
-/** How far the shadows of each body are blurred, in texels of the map. */
+/**
+ * How far the shadows of each body are blurred, in texels of the map of
+ * the near shadows and of the far ones alike.
+ */
 const SHADOW_BLUR: Readonly<Record<LightBody, number>> = { sun: 1, moon: 3 };
 /** How dark the shadows of each body are, from 0 to 1. */
 const SHADOW_DARKNESS: Readonly<Record<LightBody, number>> = {
@@ -494,54 +493,38 @@ export function findDaylight(time: number): DaylightLook {
 }
 
 /**
- * Finds what the light of the sun or of the moon is to be aimed at for the
- * square of ground that receives shadows to stand around a point: the
- * point itself, moved by less than a texel of the shadow map across the
- * light, so that the texels of the map fall on the same places of the
- * ground wherever the square stands while the light keeps its direction.
+ * Creates a light of the sun and of the moon, which casts the shadows of
+ * the village on a square of ground.
  *
- * @param {GroundVector} focus - The point on the ground.
- * @param {Vector3} direction - The direction toward the body, of unit
- *   length.
- * @returns {Vector3} What the light is to be aimed at.
- */
-function findShadowCenter(focus: GroundVector, direction: Vector3): Vector3 {
-  const across = new Vector3();
-  const up = new Vector3();
-  const along = new Vector3();
-  new Matrix4()
-    .lookAt(direction, new Vector3(), Object3D.DEFAULT_UP)
-    .extractBasis(across, up, along);
-  const point = new Vector3(focus.x, 0, focus.z);
-  const snap = (axis: Vector3): number =>
-    Math.round(point.dot(axis) / SHADOW_TEXEL) * SHADOW_TEXEL;
-  const acrossShare: number = snap(across);
-  const upShare: number = snap(up);
-  return along
-    .multiplyScalar(point.dot(along))
-    .addScaledVector(across, acrossShare)
-    .addScaledVector(up, upShare);
-}
-
-/**
- * Creates the light of the sun and of the moon, which casts the shadows of
- * the village.
- *
+ * @param {ShadowLayer} layer - The square.
  * @returns {DirectionalLight} The light, aimed at the village.
  */
-function createBodyLight(): DirectionalLight {
+function createBodyLight(layer: ShadowLayer): DirectionalLight {
   const light = new DirectionalLight();
   light.target.position.set(LIGHT_TARGET.x, 0, LIGHT_TARGET.z);
   light.castShadow = true;
-  light.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
-  light.shadow.camera.left = -SHADOW_REACH;
-  light.shadow.camera.right = SHADOW_REACH;
-  light.shadow.camera.bottom = -SHADOW_REACH;
-  light.shadow.camera.top = SHADOW_REACH;
-  light.shadow.camera.near = 1;
-  light.shadow.camera.far = 120;
-  light.shadow.bias = -0.0004;
-  light.shadow.normalBias = 0.03;
+  light.shadow.mapSize.set(layer.mapSize, layer.mapSize);
+  light.shadow.camera.left = -layer.reach;
+  light.shadow.camera.right = layer.reach;
+  light.shadow.camera.bottom = -layer.reach;
+  light.shadow.camera.top = layer.reach;
+  light.shadow.camera.near = 0;
+  light.shadow.camera.far = 2 * layer.depth;
+  light.shadow.bias = -layer.bias;
+  light.shadow.normalBias = layer.normalBias;
+  return light;
+}
+
+/**
+ * Creates the light that casts the far shadows of the sun and of the
+ * moon, of the large things alone, while it gives no light itself.
+ *
+ * @returns {DirectionalLight} The light, aimed at the village.
+ */
+function createFarLight(): DirectionalLight {
+  const light: DirectionalLight = createBodyLight(FAR_SHADOWS);
+  light.intensity = 0;
+  light.shadow.camera.layers.set(FAR_SHADOW_LAYER);
   return light;
 }
 
@@ -551,12 +534,21 @@ function createBodyLight(): DirectionalLight {
  * the moon with its shadows, the stars, the sun and the moon in the sky,
  * and the scenery far out around it, such as the mountains and the hills,
  * melting into the sky.
+ *
+ * The shadows are sharp, and of everything, on a small square of ground
+ * around the player, and coarser, and of the large things alone, those in
+ * the layer {@link FAR_SHADOW_LAYER}, on a large square around it over the
+ * whole valley, blending into each other short of the edge of the small
+ * one.
  */
 export class Daylight {
   readonly #fog: Fog;
   readonly #sky: Color = new Color();
   readonly #ambient: HemisphereLight = new HemisphereLight();
-  readonly #light: DirectionalLight = createBodyLight();
+  /** The light of the sun or of the moon, which casts the near shadows. */
+  readonly #light: DirectionalLight = createBodyLight(NEAR_SHADOWS);
+  /** The light that casts the far shadows, giving no light. */
+  readonly #farLight: DirectionalLight = createFarLight();
   readonly #heavens: Sky;
   readonly #scenery: readonly SkyTintedScenery[];
   #focus: GroundVector = LIGHT_TARGET;
@@ -580,8 +572,18 @@ export class Daylight {
   ) {
     this.#fog = fog;
     this.#scenery = scenery;
+    installLayeredShadows();
     scene.background = this.#sky;
-    scene.add(this.#ambient, this.#light, this.#light.target);
+    // The materials take the light, and the near shadows, from the first
+    // of the two lights of the sun or the moon, and the far shadows from
+    // the second, so the first must come first.
+    scene.add(
+      this.#ambient,
+      this.#light,
+      this.#light.target,
+      this.#farLight,
+      this.#farLight.target,
+    );
     this.#heavens = new Sky(scene);
     this.show(NOON);
   }
@@ -600,11 +602,13 @@ export class Daylight {
     this.#ambient.groundColor.copy(look.groundLight);
     this.#ambient.intensity = look.ambient;
     this.#direction = look.lightDirection;
-    this.#aimLight();
+    this.#aimLights();
     this.#light.color.copy(look.lightColor);
     this.#light.intensity = look.lightIntensity;
-    this.#light.shadow.radius = SHADOW_BLUR[look.body];
-    this.#light.shadow.intensity = SHADOW_DARKNESS[look.body];
+    for (const light of [this.#light, this.#farLight]) {
+      light.shadow.radius = SHADOW_BLUR[look.body];
+      light.shadow.intensity = SHADOW_DARKNESS[look.body];
+    }
     this.#heavens.show(look);
     for (const scenery of this.#scenery) {
       scenery.tint(look.sky, look.mountainTint);
@@ -613,28 +617,35 @@ export class Daylight {
   }
 
   /**
-   * Casts the shadows around a point from now on: the square of ground
-   * that receives them stands around it, as near as a texel of the shadow
-   * map allows, so that the shadows hold still on the ground as the point
-   * moves.
+   * Casts the shadows around a point from now on: the squares of ground
+   * that receive the near and the far shadows stand around it, each as
+   * near as a texel of its shadow map allows, so that the shadows hold
+   * still on the ground as the point moves.
    *
    * @param {GroundVector} focus - The point on the ground, such as where
    *   the player stands.
    */
   centerShadows(focus: GroundVector): void {
     this.#focus = { x: focus.x, z: focus.z };
-    this.#aimLight();
+    this.#aimLights();
   }
 
   /**
-   * Aims the light of the sun or of the moon along its direction at the
-   * point the shadows are cast around.
+   * Aims the lights of the near and the far shadows along the direction of
+   * the sun or of the moon at the point the shadows are cast around.
    */
-  #aimLight(): void {
-    const center: Vector3 = findShadowCenter(this.#focus, this.#direction);
-    this.#light.target.position.copy(center);
-    this.#light.position
-      .copy(center)
-      .addScaledVector(this.#direction, LIGHT_DISTANCE);
+  #aimLights(): void {
+    for (const [light, layer] of [
+      [this.#light, NEAR_SHADOWS],
+      [this.#farLight, FAR_SHADOWS],
+    ] as const) {
+      const center: Vector3 = findShadowCenter(
+        this.#focus,
+        this.#direction,
+        layer,
+      );
+      light.target.position.copy(center);
+      light.position.copy(center).addScaledVector(this.#direction, layer.depth);
+    }
   }
 }

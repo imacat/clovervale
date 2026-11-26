@@ -35,7 +35,7 @@ import {
 } from 'three';
 import type { Color, Object3D } from 'three';
 
-import type { GroundVector } from '@clovervale/shared';
+import type { GroundVector, ModelId } from '@clovervale/shared';
 
 import { Actor } from './actor.ts';
 import {
@@ -59,6 +59,7 @@ import type { LoadedModel } from './model-loader.ts';
 import { createModelPlacer } from './model-placement.ts';
 import type { ModelPlacer } from './model-placement.ts';
 import { createMountains, tintMountains } from './mountains.ts';
+import { castFarShadows } from './shadow-layers.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 
@@ -118,6 +119,30 @@ const FOG_NEAR = 70;
  * lost in it.
  */
 const FOG_FAR = 760;
+
+/**
+ * The models of the village large enough to cast the far shadows: the
+ * buildings, the fountain, the well and the walls of the yard, the gate,
+ * the trees, the bushes, the rocks and the spawn stones.  The smaller
+ * props, the fence of thin rails, the fields of crops, the clover and the
+ * villagers cast the near shadows alone.
+ */
+const FAR_SHADOW_MODELS: ReadonlySet<ModelId> = new Set<ModelId>([
+  'fountain',
+  'weapon-shop',
+  'cottage',
+  'apothecary',
+  'chief-house',
+  'old-well',
+  'yard-wall',
+  'yard-wall-end',
+  'palisade-gate',
+  'great-tree',
+  'pine-tree',
+  'bush',
+  'rock',
+  'spawn-stones',
+]);
 
 /**
  * Creates a flat disk lying on the ground.
@@ -317,6 +342,9 @@ function populateVillage(
       continue;
     }
     prepareModel(model.root);
+    if (FAR_SHADOW_MODELS.has(placement.model)) {
+      castFarShadows(model.root);
+    }
     actors.push(new Actor(model.root, model.clips));
   }
   return actors;
