@@ -23,8 +23,10 @@
 
 import { measureDistance } from './movement.ts';
 import type { GroundVector } from './movement.ts';
-import { PLAYER_RADIUS, placePoint } from './terrain.ts';
-import type { Shape, Terrain } from './terrain.ts';
+import { createShapeGeometry } from './shapes.ts';
+import type { Shape } from './shapes.ts';
+import { PLAYER_RADIUS } from './terrain.ts';
+import type { Terrain } from './terrain.ts';
 import { WORLD_MAPS } from './world-map.ts';
 import type { MapId } from './world-map.ts';
 
@@ -33,9 +35,6 @@ import type { MapId } from './world-map.ts';
  * it walks from one waypoint to another, in meters.
  */
 export const WAYPOINT_CLEARANCE = 0.1;
-
-/** The number of waypoints around a round obstacle. */
-const CIRCLE_WAYPOINTS = 8;
 
 /** A waypoint and the waypoints a player can walk to straight from it. */
 interface Node {
@@ -63,25 +62,7 @@ interface Link {
  */
 function placeShapeWaypoints(shape: Shape): GroundVector[] {
   const room: number = PLAYER_RADIUS + 2 * WAYPOINT_CLEARANCE;
-  if (shape.shape === 'box') {
-    const width: number = shape.halfWidth + room;
-    const depth: number = shape.halfDepth + room;
-    return [
-      { x: -width, z: -depth },
-      { x: width, z: -depth },
-      { x: width, z: depth },
-      { x: -width, z: depth },
-    ].map((corner: GroundVector) => placePoint(shape, corner));
-  }
-  const reach: number =
-    (shape.radius + room) / Math.cos(Math.PI / CIRCLE_WAYPOINTS);
-  return Array.from({ length: CIRCLE_WAYPOINTS }, (_, index: number) => {
-    const angle: number = (2 * Math.PI * index) / CIRCLE_WAYPOINTS;
-    return {
-      x: shape.x + reach * Math.sin(angle),
-      z: shape.z + reach * Math.cos(angle),
-    };
-  });
+  return createShapeGeometry(shape).placeWaypoints(room);
 }
 
 /**

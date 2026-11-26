@@ -223,6 +223,8 @@ export type {
   SnapshotMessage,
 } from './protocol.ts';
 export type { Pusher } from './pusher.ts';
+export { createShapeGeometry } from './shapes.ts';
+export type { ShapeGeometry } from './shapes.ts';
 export {
   PLAYER_RADIUS,
   Terrain,

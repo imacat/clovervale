@@ -31,9 +31,9 @@ import {
 } from 'three';
 
 import {
+  createShapeGeometry,
   findCorridorMouth,
   measureBoundaryReach,
-  placePoint,
 } from '@clovervale/shared';
 import type {
   Boundary,
@@ -49,34 +49,6 @@ const OBSTACLE_COLOR = '#d6283c';
 const BOUNDARY_COLOR = '#1f4fd8';
 /** The height of the outlines above the ground, in meters. */
 const OUTLINE_HEIGHT = 0.02;
-/** The length of a side of the outline of a circle at most, in meters. */
-const ARC_LENGTH = 0.25;
-/** The fewest sides of the outline of a circle. */
-const MIN_ARC_COUNT = 16;
-
-/**
- * Lists the corners of the outline of a circle.
- *
- * @param {GroundVector} center - The center of the circle.
- * @param {number} radius - The radius of the circle.
- * @returns {GroundVector[]} The corners, all on the circle.
- */
-function listCirclePoints(
-  center: GroundVector,
-  radius: number,
-): GroundVector[] {
-  const count: number = Math.max(
-    MIN_ARC_COUNT,
-    Math.ceil((2 * Math.PI * radius) / ARC_LENGTH),
-  );
-  return Array.from({ length: count }, (_, index: number) => {
-    const angle: number = (2 * Math.PI * index) / count;
-    return {
-      x: center.x + radius * Math.sin(angle),
-      z: center.z + radius * Math.cos(angle),
-    };
-  });
-}
 
 /**
  * Lists the corners of the outline of a boundary, the corners of its road
@@ -87,10 +59,12 @@ function listCirclePoints(
  *   it.
  */
 function listBoundaryPoints(boundary: Boundary): GroundVector[] {
-  let offsets: GroundVector[] = listCirclePoints(
-    { x: 0, z: 0 },
-    boundary.radius,
-  );
+  let offsets: GroundVector[] = createShapeGeometry({
+    shape: 'circle',
+    x: 0,
+    z: 0,
+    radius: boundary.radius,
+  }).listOutline();
   const corridor: BoundaryCorridor | undefined = boundary.corridor;
   if (corridor !== undefined) {
     const right: GroundVector = findCorridorMouth(boundary, 1);
@@ -127,16 +101,7 @@ function listBoundaryPoints(boundary: Boundary): GroundVector[] {
  *   points on a circle.
  */
 function listShapePoints(shape: Shape): GroundVector[] {
-  if (shape.shape === 'circle') {
-    return listCirclePoints(shape, shape.radius);
-  }
-  const { halfWidth, halfDepth } = shape;
-  return [
-    { x: -halfWidth, z: -halfDepth },
-    { x: halfWidth, z: -halfDepth },
-    { x: halfWidth, z: halfDepth },
-    { x: -halfWidth, z: halfDepth },
-  ].map((corner: GroundVector) => placePoint(shape, corner));
+  return createShapeGeometry(shape).listOutline();
 }
 
 /**
