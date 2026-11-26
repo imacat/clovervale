@@ -61,4 +61,13 @@ export interface MapScene {
    *   the player stands.
    */
   readonly centerShadows: (focus: GroundVector) => void;
+  /**
+   * Shows each container of the map open and empty if it holds nothing or
+   * has been looted, and shut otherwise.  A map without containers ignores
+   * it.
+   *
+   * @param {readonly number[]} looted - The numbers of the containers that
+   *   have been looted.
+   */
+  readonly showLooted: (looted: readonly number[]) => void;
 }

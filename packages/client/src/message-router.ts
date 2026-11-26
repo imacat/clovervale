@@ -29,6 +29,7 @@ import {
 } from '@clovervale/shared';
 import type {
   DialogueView,
+  MapId,
   PlayerState,
   ServerMessage,
   SnapshotMessage,
@@ -39,6 +40,7 @@ import { keepFollowedPlayer } from './camera-choice.ts';
 import { isHeardMessage, readSaying } from './chat-channels.ts';
 import type { DayClock } from './day-clock.ts';
 import type { ItemNotices } from './item-notices.ts';
+import type { MapScene } from './map-scene.ts';
 import type { MapStage } from './map-stage.ts';
 import type { OwnPlayer } from './own-player.ts';
 import type { PanelReadouts } from './panel-readouts.ts';
@@ -75,14 +77,8 @@ export interface RouterParts {
   readonly itemNotices: ItemNotices;
   /** The time of day of the world, as the page reckons it. */
   readonly dayClock: DayClock;
-  /**
-   * Shows each container open and empty if it holds nothing or has been
-   * looted, and shut otherwise.
-   *
-   * @param {readonly number[]} looted - The numbers of the containers that
-   *   have been looted.
-   */
-  readonly showLooted: (looted: readonly number[]) => void;
+  /** The scene of each map, keyed by the map. */
+  readonly scenes: Readonly<Record<MapId, MapScene>>;
 }
 
 /**
@@ -210,7 +206,7 @@ export class MessageRouter {
    *   snapshot before.
    */
   #showSnapshot(message: SnapshotMessage, gains: SnapshotGains): void {
-    const { settings, readouts, record, itemNotices, controls, showLooted } =
+    const { settings, readouts, record, itemNotices, controls, scenes } =
       this.#parts;
     const ownId: number | null = record.playerId;
     settings.camera.followedId = keepFollowedPlayer(
@@ -224,7 +220,9 @@ export class MessageRouter {
     if (gains.silver > 0) {
       itemNotices.showSilver(gains.silver);
     }
-    showLooted(message.looted);
+    for (const scene of Object.values(scenes)) {
+      scene.showLooted(message.looted);
+    }
     const health: number =
       message.players.find((player: PlayerState) => player.id === ownId)
         ?.health ?? PLAYER_HEALTH;

@@ -330,6 +330,9 @@ export function createVillageScene(): VillageScene {
       const look: DaylightLook = daylight.show(time);
       windowGlow?.show(look.windows);
     },
+    showLooted: (): void => {
+      // The village has no containers to loot.
+    },
     centerShadows: (focus: GroundVector): void => {
       daylight.centerShadows(focus);
     },

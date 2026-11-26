@@ -25,7 +25,7 @@ import { DirectionalLight, Group, Mesh } from 'three';
 import type { Layers, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MODEL_FILES } from '@clovervale/shared';
+import { CAVE_CONTAINERS, MODEL_FILES } from '@clovervale/shared';
 import type { ModelId } from '@clovervale/shared';
 
 import type { LoadedModel } from '../src/model-loader.ts';
@@ -78,5 +78,21 @@ describe('createVillageScene', () => {
         ]);
       });
     });
+  });
+
+  it('shows nothing different for the containers looted', () => {
+    const { scene, populate, showLooted } = createVillageScene();
+    const models: ModelId[] = ['barrel', 'herb-crate', 'fence'];
+    populate(models.map(createModel));
+    const listNodes = (): [string, boolean][] => {
+      const nodes: [string, boolean][] = [];
+      scene.traverse((node: Object3D) => {
+        nodes.push([node.uuid, node.visible]);
+      });
+      return nodes;
+    };
+    const before: [string, boolean][] = listNodes();
+    showLooted(CAVE_CONTAINERS.map((_, id: number) => id));
+    expect(listNodes()).toEqual(before);
   });
 });

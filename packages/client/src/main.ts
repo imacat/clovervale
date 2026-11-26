@@ -223,7 +223,7 @@ const router = new MessageRouter({
   controls,
   itemNotices,
   dayClock,
-  showLooted: cave.showLooted,
+  scenes,
 });
 viewport.show(controls.cameraHolds, (seconds: number) => {
   presenter.showFrame(seconds);
