@@ -32,6 +32,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { RawData } from 'ws';
 
 import {
+  SERVER_FULL_CLOSE_CODE,
   SIMULATION_RATE,
   SNAPSHOT_RATE,
   STEP_MILLISECONDS,
@@ -99,6 +100,9 @@ export const DEFAULT_PEER_LIMITS: PeerLimits = {
   unsentLimit: 1024 * 1024,
 };
 
+/** The most peers a server takes at once unless it is told otherwise. */
+export const DEFAULT_MAX_CONNECTIONS = 32;
+
 /**
  * The most bytes a message from a peer may have.  The longest message a
  * client sends is the longest line a player may say, each character of
@@ -141,6 +145,9 @@ const SOCKET_FILE_MODE = 0o660;
  * that does not answer the pings of the server in time, or that falls too
  * far behind with what it is sent, as the limits tell.
  *
+ * A peer that connects while the server already has as many peers as it
+ * takes is closed with {@link SERVER_FULL_CLOSE_CODE}, and gets no player.
+ *
  * A Unix socket file is created for its owner and its group to connect to.
  * A socket file that nothing listens on anymore is replaced.
  *
@@ -150,6 +157,8 @@ const SOCKET_FILE_MODE = 0o660;
  *   of the simulation.
  * @param {PeerLimits} [limits] - How long the server bears with its peers,
  *   or as long as a server on the Internet does by default.
+ * @param {number} [maxConnections] - The most peers the server takes at
+ *   once, or {@link DEFAULT_MAX_CONNECTIONS}; 0 turns every peer away.
  * @returns {Promise<RunningServer>} The running server.
  * @throws {Error} If the server cannot listen there: the port is taken,
  *   another server is listening on the socket file, or the path of the
@@ -159,6 +168,7 @@ export async function startServer(
   target: number | string,
   day: DayCycle,
   limits: PeerLimits = DEFAULT_PEER_LIMITS,
+  maxConnections: number = DEFAULT_MAX_CONNECTIONS,
 ): Promise<RunningServer> {
   if (typeof target === 'string') {
     await removeStaleSocket(target);
@@ -176,6 +186,13 @@ export async function startServer(
   const playerIds = new Map<WebSocket, number>();
   const toldMaps = new ToldMaps();
   sockets.on('connection', (socket: WebSocket) => {
+    if (playerIds.size >= maxConnections) {
+      socket.on('error', () => {
+        socket.terminate();
+      });
+      socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
+      return;
+    }
     const player: PlayerState = realm.addPlayer();
     playerIds.set(socket, player.id);
     socket.on('message', (data: RawData) => {

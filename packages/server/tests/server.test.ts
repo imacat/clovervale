@@ -45,6 +45,7 @@ import {
   MONSTER_KINDS,
   PROTOCOL_VERSION,
   SAY_LENGTH_LIMIT,
+  SERVER_FULL_CLOSE_CODE,
   SIMULATION_RATE,
   SNAPSHOT_RATE,
   WALK_SPEED,
@@ -128,6 +129,8 @@ interface TimedSnapshot {
 class Peer {
   /** Whether the server has closed the connection. */
   isClosed = false;
+  /** The code the connection was closed with, or `null` while it is open. */
+  closeCode: number | null = null;
   readonly #socket: WebSocket;
   readonly #messages: [ServerMessage, number][] = [];
   #wake: () => void = () => undefined;
@@ -144,7 +147,8 @@ class Peer {
       this.#messages.push([message, performance.now()]);
       this.#wake();
     });
-    this.#socket.addEventListener('close', () => {
+    this.#socket.addEventListener('close', (event: CloseEvent) => {
+      this.closeCode = event.code;
       this.isClosed = true;
       this.#wake();
     });
@@ -835,6 +839,27 @@ describe('the game server', () => {
     expect(watcher.isClosed).toBe(false);
     expect(listIds(await watcher.receiveSnapshot())).toEqual([watcherId]);
   });
+
+  it('turns a peer away when it is full, with no player for it', async () => {
+    server = await startServer(0, DAY, DEFAULT_PEER_LIMITS, 2);
+    const [watcher, watcherId] = await connectPeer();
+    const [other, otherId] = await connectPeer();
+    const turnedAway = new Peer(server.port ?? 0);
+    peers.push(turnedAway);
+    await turnedAway.waitUntilClosed();
+    expect(turnedAway.closeCode).toBe(SERVER_FULL_CLOSE_CODE);
+    const snapshot: TimedSnapshot = await watcher.receiveSnapshot();
+    expect(listIds(snapshot)).toHaveLength(2);
+    expect(listIds(snapshot)).toEqual(
+      expect.arrayContaining([watcherId, otherId]),
+    );
+    other.leave();
+    await watcher.receiveSnapshotWhere(
+      (players: readonly PlayerState[]) => players.length === 1,
+    );
+    const [later] = await connectPeer();
+    expect(later.isClosed).toBe(false);
+  });
 });
 
 describe('the game server on a Unix socket file', () => {
@@ -966,11 +991,17 @@ describe('the game server on a Unix socket file', () => {
   it(
     'drops a peer that falls far behind with what it is sent',
     async () => {
-      server = await startServer(socketPath, DAY, {
-        // Only falling behind drops a peer here, not its silence.
-        heartbeatInterval: 10 * STALL_TIMEOUT,
-        unsentLimit: 64 * 1024,
-      });
+      server = await startServer(
+        socketPath,
+        DAY,
+        {
+          // Only falling behind drops a peer here, not its silence.
+          heartbeatInterval: 10 * STALL_TIMEOUT,
+          unsentLimit: 64 * 1024,
+        },
+        // Room for the watcher and for every peer that reads nothing.
+        101,
+      );
       const left: Promise<void> = waitForOthersToLeave(socketPath);
       // Many players make every snapshot long, so that the peers that read
       // nothing fill what the system holds for them soon.

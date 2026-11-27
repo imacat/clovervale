@@ -33,6 +33,17 @@ of day, as in `--hold-time 12:00`.
 
     node server/server.mjs
 
+The game server takes 32 connections at once, or as many as the
+`MAX_CONNECTIONS` setting tells, and turns away a player beyond them,
+whose page tells the village is full.  The bots count among them.  A
+setting of 0 turns every player away as full, while the game server runs
+on.  A setting is an environment variable, or else a line of the `.env`
+file in the directory that the game server is run in, if there is one;
+`support-files/.env.server` is an example of it.  An environment variable
+takes precedence over the file.
+
+    MAX_CONNECTIONS=64 node server/server.mjs
+
 Serve the `client/` directory with any static web server, and open it in
 Firefox.  For example:
 
@@ -89,20 +100,26 @@ site name and the paths in the files to your own.  As root, with
  3. Copy the game server and the client to `/srv/www/clovervale`.
 
         mkdir -p /srv/www/clovervale
-        rsync -a --delete server/ /srv/www/clovervale/server/
+        rsync -a --delete --exclude=/.env \
+            server/ /srv/www/clovervale/server/
         rsync -a --delete --exclude=/client.conf \
             client/ /srv/www/clovervale/client/
 
- 4. Copy the example settings file of the client to `/etc/node/`, and
-    edit it.
+ 4. Copy the example settings files of the client and the game server to
+    `/etc/node/`, and edit them.  The user of the game server must be
+    able to read its file.
 
         mkdir -p /etc/node
         cp support-files/.env.client /etc/node/clovervale.client.conf
+        cp support-files/.env.server /etc/node/clovervale.server.conf
 
- 5. Link the settings file to where the client looks for it.
+ 5. Link the settings files to where the client and the game server look
+    for them.
 
         ln -s /etc/node/clovervale.client.conf \
             /srv/www/clovervale/client/client.conf
+        ln -s /etc/node/clovervale.server.conf \
+            /srv/www/clovervale/server/.env
 
  6. Copy `support-files/clovervale.service` to `/etc/systemd/system/`,
     edit it, and start the game server.
@@ -122,7 +139,7 @@ site name and the paths in the files to your own.  As root, with
 
 To upgrade, repeat steps 2 and 3 with the new release, and run
 `systemctl restart clovervale`.  Step 3 removes the files that the new
-release no longer has, and keeps the link.
+release no longer has, and keeps the links.
 
 Deploying the Bots (Optional)
 -----------------------------

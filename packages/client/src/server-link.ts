@@ -22,7 +22,11 @@
  *   server, which holds the messages each way back as the panel is set.
  */
 
-import { createSayMessage, encodeClientMessage } from '@clovervale/shared';
+import {
+  SERVER_FULL_CLOSE_CODE,
+  createSayMessage,
+  encodeClientMessage,
+} from '@clovervale/shared';
 import type { ClientMessage } from '@clovervale/shared';
 
 import { DelayLine } from './network-delay.ts';
@@ -89,14 +93,15 @@ export class ServerLink {
    * @param {string} url - The address of the server.
    * @param {(data: string) => void} receive - Handles a message from the
    *   server, once it has been held back.
-   * @param {() => void} close - Called once the connection closes.
+   * @param {(isFull: boolean) => void} close - Called once the connection
+   *   closes, told whether the server turned the page away for being full.
    * @throws {SyntaxError} If the address names no server a page can
    *   connect to.
    */
   connect(
     url: string,
     receive: (data: string) => void,
-    close: () => void,
+    close: (isFull: boolean) => void,
   ): void {
     this.#receive = receive;
     const socket = new WebSocket(url);
@@ -104,7 +109,9 @@ export class ServerLink {
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {
       this.#incoming.send(String(event.data), this.#network.delay);
     });
-    socket.addEventListener('close', close);
+    socket.addEventListener('close', (event: CloseEvent) => {
+      close(event.code === SERVER_FULL_CLOSE_CODE);
+    });
   }
 
   /**

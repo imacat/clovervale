@@ -21,7 +21,7 @@
  * @module client/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
  *   chat, the help sheet, the ending sheet and the dialogue box they open
- *   and work over play.
+ *   and work over play, under the notice that the village is full.
  */
 
 import type {
@@ -45,6 +45,7 @@ import {
   ChatController,
   DialogueController,
   EndingController,
+  FullNoticeController,
   HelpController,
 } from './overlay-controllers.ts';
 import type { OverlayHost } from './overlay-controllers.ts';
@@ -141,6 +142,8 @@ export class PlayControls {
   readonly #ending: EndingController;
   /** The dialogue box, over play. */
   readonly #dialogue: DialogueController;
+  /** The notice that the village is full, over everything else. */
+  readonly #fullNotice: FullNoticeController;
   /** The sheets and the boxes over play. */
   readonly #overlays: OverlayStack;
   /** What the devices give, taken to the sheets and the boxes, and play. */
@@ -224,8 +227,17 @@ export class PlayControls {
       isTouch,
       isPad,
     );
+    // Shown after everything else, so that its veil lies over all of it.
+    this.#fullNotice = new FullNoticeController(parent, translator, host);
     this.#overlays = new OverlayStack(
-      [this.#dialogue, this.#ending, this.#help, this.#bag, this.#chat],
+      [
+        this.#fullNotice,
+        this.#dialogue,
+        this.#ending,
+        this.#help,
+        this.#bag,
+        this.#chat,
+      ],
       () => {
         this.#holdPlay();
       },
@@ -368,6 +380,16 @@ export class PlayControls {
   /** Closes the box of the chat without sending, if it is open. */
   closeChat(): void {
     this.#chat.dismiss();
+  }
+
+  /**
+   * Opens the notice that the village is full over the game, for good:
+   * everything else over play closes, and from then on no key of the game,
+   * no button of a gamepad and no touch does anything, while the keys the
+   * game does not use are left to the browser.
+   */
+  showFull(): void {
+    this.#fullNotice.open();
   }
 
   /**

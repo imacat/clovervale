@@ -32,6 +32,14 @@ title: 執行與部署
 
     node server/server.mjs
 
+遊戲伺服器同時最多收 32 個連線，可以用 `MAX_CONNECTIONS` 設定改數量；人滿了，
+後來的玩家就進不來，網頁上會說村子已經客滿了。機器人也算在裡面。設成 0 的話，
+遊戲伺服器照樣跑，但誰都進不來。設定可以是環境變數；沒設的話，如果執行遊戲
+伺服器的目錄裡有 `.env` 檔案，就看裡面對應的那一行，範例在
+`support-files/.env.server`。環境變數比檔案優先。
+
+    MAX_CONNECTIONS=64 node server/server.mjs
+
 隨便找個靜態網頁伺服器提供 `client/` 目錄，再用 Firefox 打開。例如：
 
     python3 -m http.server --directory client 8000
@@ -78,19 +86,24 @@ title: 執行與部署
  3. 把遊戲伺服器和用戶端複製到 `/srv/www/clovervale`。
 
         mkdir -p /srv/www/clovervale
-        rsync -a --delete server/ /srv/www/clovervale/server/
+        rsync -a --delete --exclude=/.env \
+            server/ /srv/www/clovervale/server/
         rsync -a --delete --exclude=/client.conf \
             client/ /srv/www/clovervale/client/
 
- 4. 把用戶端的範例設定檔複製到 `/etc/node/`，再改成你要的內容。
+ 4. 把用戶端和遊戲伺服器的範例設定檔複製到 `/etc/node/`，再改成你要的內容。
+    遊戲伺服器的使用者必須讀得到它的設定檔。
 
         mkdir -p /etc/node
         cp support-files/.env.client /etc/node/clovervale.client.conf
+        cp support-files/.env.server /etc/node/clovervale.server.conf
 
- 5. 把設定檔連結到用戶端會去找的位置。
+ 5. 把設定檔連結到用戶端和遊戲伺服器會去找的位置。
 
         ln -s /etc/node/clovervale.client.conf \
             /srv/www/clovervale/client/client.conf
+        ln -s /etc/node/clovervale.server.conf \
+            /srv/www/clovervale/server/.env
 
  6. 把 `support-files/clovervale.service` 複製到 `/etc/systemd/system/`，
     改好之後啟動遊戲伺服器。
@@ -108,7 +121,7 @@ title: 執行與部署
         systemctl restart apache2
 
 要升級的話，用新的發行版重做第 2、3 步，再執行 `systemctl restart clovervale`。
-第 3 步會刪掉新發行版裡已經沒有的檔案，連結則會留著。
+第 3 步會刪掉新發行版裡已經沒有的檔案，連結都會留著。
 
 部署機器人
 ----------

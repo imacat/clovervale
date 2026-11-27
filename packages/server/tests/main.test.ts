@@ -23,11 +23,14 @@
 
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WebSocket as NodeClient } from 'ws';
+
+import { SERVER_FULL_CLOSE_CODE } from '@clovervale/shared';
 
 /** The entry point of the game server program. */
 const MAIN_FILE: string = path.resolve(import.meta.dirname, '../src/main.ts');
@@ -128,6 +131,54 @@ describe('the game server program', () => {
       /exited with code [1-9][^]*cannot be used together/,
     );
     expect(existsSync(path.join(directory, 'game.sock'))).toBe(false);
+  });
+
+  it('takes as many connections as the .env file tells', async () => {
+    writeFileSync(path.join(directory, '.env'), 'MAX_CONNECTIONS=1\n');
+    const line: string = await startProgram(['--port', '0']);
+    const url = `ws://localhost:${/port (\d+)/.exec(line)?.[1] ?? ''}`;
+    const clients: NodeClient[] = [];
+    try {
+      const first = new NodeClient(url);
+      clients.push(first);
+      await new Promise<void>((resolve) => {
+        first.once('message', () => {
+          resolve();
+        });
+      });
+      const second = new NodeClient(url);
+      clients.push(second);
+      const code: number = await new Promise<number>((resolve) => {
+        second.once('close', resolve);
+      });
+      expect(code).toBe(SERVER_FULL_CLOSE_CODE);
+    } finally {
+      for (const client of clients) {
+        client.terminate();
+      }
+    }
+  });
+
+  it('turns every connection away when MAX_CONNECTIONS is 0', async () => {
+    writeFileSync(path.join(directory, '.env'), 'MAX_CONNECTIONS=0\n');
+    const line: string = await startProgram(['--port', '0']);
+    const url = `ws://localhost:${/port (\d+)/.exec(line)?.[1] ?? ''}`;
+    const client = new NodeClient(url);
+    try {
+      const code: number = await new Promise<number>((resolve) => {
+        client.once('close', resolve);
+      });
+      expect(code).toBe(SERVER_FULL_CLOSE_CODE);
+    } finally {
+      client.terminate();
+    }
+  });
+
+  it('fails without listening when a setting is wrong', async () => {
+    writeFileSync(path.join(directory, '.env'), 'MAX_CONNECTIONS=-1\n');
+    await expect(startProgram(['--port', '0'])).rejects.toThrow(
+      /exited with code [1-9][^]*MAX_CONNECTIONS/,
+    );
   });
 
   it.each(['SIGTERM', 'SIGINT'] as const)(

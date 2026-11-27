@@ -33,6 +33,7 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'server.incompatible': '不兼容（协议 {version}）',
   'server.misbehaving': '响应异常',
   'server.disconnected': '已断开',
+  'server.full': '村子已经满了',
 
   'models.loading': '加载中',
   'models.shown': '已显示 {shown} 个',
@@ -219,6 +220,7 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'welcome.padHint': '按任意按钮继续',
   'ending.text': '你带着证物和情报，前往王国首都。',
   'ending.end': '（完）',
+  'notice.full': '村子里人太多了，请晚点再来。',
   'credits.title': '制作名单',
   'credits.version': '版本 {version}',
   'credits.author': '作者',

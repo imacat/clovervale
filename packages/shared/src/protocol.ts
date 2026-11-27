@@ -94,6 +94,12 @@ const MOST_CONTAINERS: number = Math.max(
 /** The TCP port the server listens on unless told otherwise. */
 export const DEFAULT_SERVER_PORT = 8080;
 
+/**
+ * The WebSocket close code with which the server turns a peer away because
+ * it already has as many connections as it takes.
+ */
+export const SERVER_FULL_CLOSE_CODE = 4000;
+
 /** The number of snapshots the server sends every second. */
 export const SNAPSHOT_RATE = 10;
 

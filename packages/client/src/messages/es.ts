@@ -33,6 +33,7 @@ export const ES_MESSAGES: MessageTable = {
   'server.incompatible': 'incompatible (protocolo {version})',
   'server.misbehaving': 'respuesta anómala',
   'server.disconnected': 'desconectado',
+  'server.full': 'el pueblo está lleno',
 
   'models.loading': 'cargando',
   'models.shown': 'Mostrados: {shown}',
@@ -228,6 +229,7 @@ export const ES_MESSAGES: MessageTable = {
   'ending.text':
     'Con las pruebas y la información en tu poder, partes hacia la capital del reino.',
   'ending.end': 'Fin',
+  'notice.full': 'Hay demasiada gente en el pueblo. Vuelve más tarde.',
   'credits.title': 'Créditos',
   'credits.version': 'Versión {version}',
   'credits.author': 'Autoría',

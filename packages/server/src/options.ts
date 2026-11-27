@@ -18,11 +18,12 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module server/options The command-line options of the game server
- *   program.
+ * @module server/options The command-line options and the settings of the
+ *   game server program.
  */
 
-import { parseArgs } from 'node:util';
+import { readFileSync } from 'node:fs';
+import { parseArgs, parseEnv } from 'node:util';
 
 import {
   DEFAULT_DAY_LENGTH,
@@ -31,10 +32,27 @@ import {
 } from '@clovervale/shared';
 import type { DayCycle } from '@clovervale/shared';
 
+import { DEFAULT_MAX_CONNECTIONS } from './server.ts';
+
+/** The setting that tells the most peers the server takes at once. */
+const MAX_CONNECTIONS_SETTING = 'MAX_CONNECTIONS';
+
+/** The settings file of the game server program, in its working directory. */
+export const SETTINGS_FILE = '.env';
+
 /** How to use the game server program. */
 export const USAGE =
   'Usage: server [--socket <path> | --port <number>] ' +
-  '[--day-length <minutes> | --hold-time <hh:mm>]';
+  '[--day-length <minutes> | --hold-time <hh:mm>]\n' +
+  `Settings, in the environment or in the ${SETTINGS_FILE} file of the ` +
+  `working directory: ${MAX_CONNECTIONS_SETTING}=<number> ` +
+  '(0 turns every player away as full)';
+
+/** The settings of the game server program, as the texts they are set to. */
+export interface ServerSettings {
+  /** The most peers the server takes at once. */
+  readonly [MAX_CONNECTIONS_SETTING]?: string;
+}
 
 /** The largest TCP port number. */
 const MAX_PORT = 65535;
@@ -139,4 +157,69 @@ export function parseDayCycle(args: string[]): DayCycle {
     );
   }
   return { origin: DEFAULT_DAY_ORIGIN, length };
+}
+
+/**
+ * Reads the settings of the game server program.
+ *
+ * @param {string} file - The path of the settings file, in .env format.
+ *   It need not exist.
+ * @param {NodeJS.Dict<string>} env - The environment variables.
+ * @returns {ServerSettings} The settings of the environment variables, or
+ *   else of the settings file.  A setting that neither has is left out.
+ * @throws {Error} If the settings file is there but cannot be read.
+ */
+export function readServerSettings(
+  file: string,
+  env: NodeJS.Dict<string>,
+): ServerSettings {
+  const saved: NodeJS.Dict<string> = readSettingsFile(file);
+  const value: string | undefined =
+    env[MAX_CONNECTIONS_SETTING] ?? saved[MAX_CONNECTIONS_SETTING];
+  return value === undefined ? {} : { [MAX_CONNECTIONS_SETTING]: value };
+}
+
+/**
+ * Reads a settings file.
+ *
+ * @param {string} file - The path of the settings file, in .env format.
+ * @returns {NodeJS.Dict<string>} The values in the file, by their names,
+ *   or nothing if there is no such file.
+ * @throws {Error} If the file is there but cannot be read.
+ */
+function readSettingsFile(file: string): NodeJS.Dict<string> {
+  let content: string;
+  try {
+    content = readFileSync(file, 'utf8');
+  } catch (error: unknown) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return {};
+    }
+    throw new Error(`The settings file ${file} cannot be read.`, {
+      cause: error,
+    });
+  }
+  return parseEnv(content);
+}
+
+/**
+ * Parses how many peers the settings tell the game server to take at once.
+ *
+ * @param {ServerSettings} settings - The settings.
+ * @returns {number} The number of the `MAX_CONNECTIONS` setting, or else
+ *   the default number.  0 has the server turn every peer away as full.
+ * @throws {Error} If the setting is not a whole number from 0.
+ */
+export function parseMaxConnections(settings: ServerSettings): number {
+  const value: string | undefined = settings[MAX_CONNECTIONS_SETTING];
+  if (value === undefined) {
+    return DEFAULT_MAX_CONNECTIONS;
+  }
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new Error(
+      `Setting ${MAX_CONNECTIONS_SETTING} needs a number from 0, ` +
+        `not '${value}'.`,
+    );
+  }
+  return Number(value);
 }

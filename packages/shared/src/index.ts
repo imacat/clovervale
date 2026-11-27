@@ -199,6 +199,7 @@ export type {
 export {
   DEFAULT_SERVER_PORT,
   PROTOCOL_VERSION,
+  SERVER_FULL_CLOSE_CODE,
   SNAPSHOT_RATE,
   createEventsMessage,
   createInteractMessage,

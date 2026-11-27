@@ -32,6 +32,7 @@ export const JA_MESSAGES: MessageTable = {
   'server.incompatible': '非互換（プロトコル {version}）',
   'server.misbehaving': '不正な応答',
   'server.disconnected': '切断',
+  'server.full': '村はいっぱいです',
 
   'models.loading': '読み込み中',
   'models.shown': '{shown} 個表示',
@@ -219,6 +220,7 @@ export const JA_MESSAGES: MessageTable = {
   'welcome.padHint': '何かボタンを押して続ける',
   'ending.text': '証拠と情報を携えて、あなたは王都へ向かった。',
   'ending.end': '（完）',
+  'notice.full': '村は人でいっぱいです。また後で来てくださいね。',
   'credits.title': 'クレジット',
   'credits.version': 'バージョン {version}',
   'credits.author': '作者',

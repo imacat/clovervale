@@ -23,8 +23,15 @@
 
 import type { DayCycle } from '@clovervale/shared';
 
-import { parseDayCycle, parseListenTarget, USAGE } from './options.ts';
-import { startServer } from './server.ts';
+import {
+  SETTINGS_FILE,
+  USAGE,
+  parseDayCycle,
+  parseListenTarget,
+  parseMaxConnections,
+  readServerSettings,
+} from './options.ts';
+import { DEFAULT_PEER_LIMITS, startServer } from './server.ts';
 import type { RunningServer } from './server.ts';
 
 /**
@@ -35,8 +42,12 @@ import type { RunningServer } from './server.ts';
  * and stops on SIGTERM and SIGINT.  Its day lasts as many minutes as the
  * `--day-length` option tells, or the default length, and starts at the
  * default time of day, unless the `--hold-time` option holds the clock of
- * the world at a fixed time of day.  When the options are wrong, the program
- * says why and how to use it, and fails without listening.
+ * the world at a fixed time of day.  It takes as many peers at once as the
+ * `MAX_CONNECTIONS` setting tells, or the default number, and turns every
+ * peer away as full when the setting is 0.  A setting is an environment
+ * variable, or else a line of the `.env` file in the working directory, if
+ * there is one.  When the options or the settings are wrong,
+ * the program says why and how to use it, and fails without listening.
  *
  * @param {string[]} args - The command-line arguments, without the program
  *   itself.
@@ -45,16 +56,25 @@ import type { RunningServer } from './server.ts';
 async function runServer(args: string[]): Promise<void> {
   let target: number | string;
   let day: DayCycle;
+  let maxConnections: number;
   try {
     target = parseListenTarget(args);
     day = parseDayCycle(args);
+    maxConnections = parseMaxConnections(
+      readServerSettings(SETTINGS_FILE, process.env),
+    );
   } catch (error: unknown) {
     console.error(error instanceof Error ? error.message : error);
     console.error(USAGE);
     process.exitCode = 2;
     return;
   }
-  const server: RunningServer = await startServer(target, day);
+  const server: RunningServer = await startServer(
+    target,
+    day,
+    DEFAULT_PEER_LIMITS,
+    maxConnections,
+  );
   const stop = (): void => {
     server.stop().catch((error: unknown) => {
       console.error(error);

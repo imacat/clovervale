@@ -142,11 +142,18 @@ async function stopProcessGroup(child: ChildProcess): Promise<void> {
  *
  * @param {string} command - The program to run.
  * @param {string[]} args - The arguments of the program.
+ * @param {Readonly<Record<string, string>>} [variables] - The environment
+ *   variables the program has beside those of the check, if any.
  * @returns {ChildProcess} The running program.
  */
-function startProgram(command: string, args: string[]): ChildProcess {
+function startProgram(
+  command: string,
+  args: string[],
+  variables: Readonly<Record<string, string>> = {},
+): ChildProcess {
   const child: ChildProcess = spawn(command, args, {
     detached: true,
+    env: { ...process.env, ...variables },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   cleanups.push(() => stopProcessGroup(child));
@@ -158,13 +165,16 @@ function startProgram(command: string, args: string[]): ChildProcess {
  *
  * @param {readonly string[]} dayArgs - The options that tell the server how
  *   to run the day.
+ * @param {Readonly<Record<string, string>>} [settings] - The settings of
+ *   the server, as environment variables, if any.
  * @returns {Promise<number>} The port the server is listening on.
  */
 export async function startGameServer(
   dayArgs: readonly string[],
+  settings: Readonly<Record<string, string>> = {},
 ): Promise<number> {
   const args: string[] = [serverFile, '--port', '0', ...dayArgs];
-  const child: ChildProcess = startProgram(process.execPath, args);
+  const child: ChildProcess = startProgram(process.execPath, args, settings);
   const pattern = /listening on port (\d+)/;
   return Number(
     await waitForOutput(child, child.stdout, pattern, 'The game server'),

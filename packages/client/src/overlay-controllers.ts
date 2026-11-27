@@ -19,8 +19,8 @@
 
 /**
  * @module client/overlay-controllers The bag, the box of the chat, the help
- *   sheet, the ending sheet and the dialogue box over play, each with what
- *   shows it on the page.
+ *   sheet, the ending sheet, the dialogue box and the notice that the
+ *   village is full over play, each with what shows it on the page.
  */
 
 import type {
@@ -43,6 +43,9 @@ import { EndingSheet, EndingWatch, ROLL_DURATION } from './ending-sheet.ts';
 import type { EndingResponse } from './ending-sheet.ts';
 import { createEndingView, prefersReducedMotion } from './ending-view.ts';
 import type { EndingView } from './ending-view.ts';
+import { FullNotice } from './full-notice.ts';
+import { createFullNoticeView } from './full-notice-view.ts';
+import type { FullNoticeView } from './full-notice-view.ts';
 import {
   GAMEPAD_PAGE,
   HelpSheet,
@@ -589,6 +592,75 @@ export class EndingController implements Overlay {
   #open(): void {
     this.#sheet.rollDuration = prefersReducedMotion() ? 0 : ROLL_DURATION;
     this.#sheet.open(performance.now());
+    this.#host.holdPlayUnder(this);
+    this.#view.render();
+  }
+}
+
+/**
+ * The notice that the village is full, over play, which comes before
+ * everything else over play and which nothing closes.
+ */
+export class FullNoticeController implements Overlay {
+  /** What the buttons of the gamepads do while the notice is open. */
+  readonly padScreen: Overlay['padScreen'] = 'choice';
+  /** The notice. */
+  readonly #notice = new FullNotice();
+  /** What shows the notice on the page. */
+  readonly #view: FullNoticeView;
+  /** What the notice opens among the others by. */
+  readonly #host: OverlayHost;
+
+  /**
+   * Shows the notice on the page, closed.
+   *
+   * @param {HTMLElement} parent - What it is shown in.
+   * @param {Translator} translator - The translator of the page.
+   * @param {OverlayHost} host - What it opens among the others by.
+   */
+  constructor(parent: HTMLElement, translator: Translator, host: OverlayHost) {
+    this.#host = host;
+    this.#view = createFullNoticeView(parent, translator, this.#notice);
+  }
+
+  /**
+   * Tells whether the notice is open.
+   *
+   * @returns {boolean} Whether it is.
+   */
+  isOpen(): boolean {
+    return this.#notice.isOpen;
+  }
+
+  /**
+   * Carries out a command for the notice: while it is open, it takes every
+   * key of the game, Esc included, without closing, and leaves every other
+   * key to the browser.
+   *
+   * @param {GameCommand} command - The command.
+   * @returns {boolean | null} Whether the game took the command, or `null`
+   *   while the notice is closed.
+   */
+  pressKey({ code }: GameCommand): boolean | null {
+    return this.#notice.pressKey(code);
+  }
+
+  /** Leaves the notice as it is: nothing closes it. */
+  close(): void {
+    // Nothing over play comes before the notice to close it.
+  }
+
+  /** Shows the notice as it is now. */
+  render(): void {
+    this.#view.render();
+  }
+
+  /**
+   * Opens the notice for good, closing everything else over play and
+   * holding the controls of play.
+   */
+  open(): void {
+    this.#notice.open();
     this.#host.holdPlayUnder(this);
     this.#view.render();
   }

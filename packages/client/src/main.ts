@@ -309,19 +309,18 @@ async function connectToServer(): Promise<void> {
   const config: ClientConfig = await fetchClientConfig(
     import.meta.env.BASE_URL,
   );
-  const showDisconnected = (): void => {
-    router.showDisconnected();
-  };
   try {
     link.connect(
       resolveServerUrl(new URL(window.location.href), config.serverUrl),
       (data: string) => {
         router.receiveMessage(data);
       },
-      showDisconnected,
+      (isFull: boolean) => {
+        router.showDisconnected(isFull);
+      },
     );
   } catch {
-    showDisconnected();
+    router.showDisconnected(false);
   }
 }
 

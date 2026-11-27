@@ -33,6 +33,7 @@ export const ZH_TW_MESSAGES: MessageTable = {
   'server.incompatible': '不相容（協定 {version}）',
   'server.misbehaving': '回應異常',
   'server.disconnected': '已斷線',
+  'server.full': '村子已經客滿了',
 
   'models.loading': '載入中',
   'models.shown': '已顯示 {shown} 個',
@@ -219,6 +220,7 @@ export const ZH_TW_MESSAGES: MessageTable = {
   'welcome.padHint': '按任意按鈕繼續',
   'ending.text': '你帶著證物和情報，前往王國首都。',
   'ending.end': '（完）',
+  'notice.full': '村子人太多了，請晚點再來。',
   'credits.title': '製作名單',
   'credits.version': '版本 {version}',
   'credits.author': '作者',

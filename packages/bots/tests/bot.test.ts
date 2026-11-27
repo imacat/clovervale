@@ -27,7 +27,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { startServer } from '@clovervale/server';
+import { DEFAULT_PEER_LIMITS, startServer } from '@clovervale/server';
 import type { RunningServer } from '@clovervale/server';
 import {
   DEFAULT_DAY_LENGTH,
@@ -432,6 +432,34 @@ describe('startBot', () => {
     await server?.stop();
     server = null;
     await expect(startBot(url)).rejects.toThrow();
+  });
+});
+
+describe('startBot on a full server', () => {
+  let server: RunningServer;
+  let url: string;
+
+  beforeEach(async () => {
+    server = await startServer(
+      0,
+      { origin: DEFAULT_DAY_ORIGIN, length: DEFAULT_DAY_LENGTH },
+      DEFAULT_PEER_LIMITS,
+      1,
+    );
+    url = `ws://localhost:${String(server.port)}`;
+  });
+
+  afterEach(async () => {
+    await server.stop();
+  });
+
+  it('fails saying the server is full', async () => {
+    const bot: RunningBot = await startBot(url, PATROL);
+    await expect(startBot(url, PATROL)).rejects.toThrow(
+      `The server at ${url} is full.`,
+    );
+    bot.stop();
+    await expect(bot.finished).resolves.toBeUndefined();
   });
 });
 

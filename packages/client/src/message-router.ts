@@ -169,8 +169,14 @@ export class MessageRouter {
   /**
    * Shows the page disconnected from the game server: it forgets its player
    * and the world, and shows the village as it does before it connects.
+   * The panel tells the village is full if the server turned the page away
+   * for that, or else that the page is disconnected; when the village is
+   * full, the notice that tells it opens over the game too, for good.
+   *
+   * @param {boolean} isFull - Whether the server turned the page away for
+   *   being full.
    */
-  showDisconnected(): void {
+  showDisconnected(isFull: boolean): void {
     const {
       translator,
       settings,
@@ -188,11 +194,16 @@ export class MessageRouter {
     ownPlayer.forget();
     controls.closeChat();
     dayClock.reset();
-    readouts.showServer(() => translator.translate('server.disconnected'));
+    readouts.showServer(() =>
+      translator.translate(isFull ? 'server.full' : 'server.disconnected'),
+    );
     controls.showBag(null, PLAYER_HEALTH);
     this.#showDialogue(null, []);
     settings.camera.followedId = null;
     readouts.showSnapshot(null, null);
+    if (isFull) {
+      controls.showFull();
+    }
   }
 
   /**

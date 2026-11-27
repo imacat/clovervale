@@ -38,6 +38,7 @@ export const EN_MESSAGES = {
   'server.incompatible': 'incompatible (protocol {version})',
   'server.misbehaving': 'misbehaving',
   'server.disconnected': 'disconnected',
+  'server.full': 'the village is full',
 
   'models.loading': 'loading',
   'models.shown': '{shown} shown',
@@ -230,6 +231,7 @@ export const EN_MESSAGES = {
   'ending.text':
     'With the evidence and the intelligence in hand, you set off for the capital of the kingdom.',
   'ending.end': 'The End',
+  'notice.full': 'The village is too crowded. Please come back later.',
   'credits.title': 'Credits',
   'credits.version': 'Version {version}',
   'credits.author': 'Author',

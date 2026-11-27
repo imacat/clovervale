@@ -18,11 +18,15 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module server/tests/options Tests for the command-line options of the
- *   game server program.
+ * @module server/tests/options Tests for the command-line options and the
+ *   settings of the game server program.
  */
 
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_DAY_LENGTH,
@@ -30,7 +34,13 @@ import {
   DEFAULT_SERVER_PORT,
 } from '@clovervale/shared';
 
-import { parseDayCycle, parseListenTarget } from '../src/options.ts';
+import {
+  parseDayCycle,
+  parseListenTarget,
+  parseMaxConnections,
+  readServerSettings,
+} from '../src/options.ts';
+import { DEFAULT_MAX_CONNECTIONS } from '../src/server.ts';
 
 describe('parseListenTarget', () => {
   it('listens on the default port without any options', () => {
@@ -149,5 +159,76 @@ describe('parseDayCycle', () => {
     [['--dawn']],
   ])('refuses %j', (args: string[]) => {
     expect(() => parseDayCycle(args)).toThrow();
+  });
+});
+
+describe('parseMaxConnections', () => {
+  it('takes 32 connections by default', () => {
+    expect(DEFAULT_MAX_CONNECTIONS).toBe(32);
+    expect(parseMaxConnections({})).toBe(DEFAULT_MAX_CONNECTIONS);
+  });
+
+  it('takes as many connections as the MAX_CONNECTIONS setting tells', () => {
+    expect(parseMaxConnections({ MAX_CONNECTIONS: '100' })).toBe(100);
+    expect(parseMaxConnections({ MAX_CONNECTIONS: '1' })).toBe(1);
+  });
+
+  it('takes no connections when MAX_CONNECTIONS is 0', () => {
+    expect(parseMaxConnections({ MAX_CONNECTIONS: '0' })).toBe(0);
+  });
+
+  it.each([
+    '',
+    '-1',
+    '-0',
+    '2.5',
+    'many',
+    '0x10',
+    '1e3',
+    '99999999999999999999',
+  ])('refuses MAX_CONNECTIONS=%s, and names it', (value: string) => {
+    expect(() => parseMaxConnections({ MAX_CONNECTIONS: value })).toThrow(
+      'MAX_CONNECTIONS',
+    );
+  });
+});
+
+describe('readServerSettings', () => {
+  let dir: string;
+  let file: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'clovervale-server-'));
+    file = path.join(dir, '.env');
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('has no settings when there is no file and no variable', () => {
+    expect(readServerSettings(file, {})).toEqual({});
+  });
+
+  it('reads the settings of the file', () => {
+    writeFileSync(file, '# The server.\nMAX_CONNECTIONS=12\n');
+    expect(readServerSettings(file, {})).toEqual({ MAX_CONNECTIONS: '12' });
+  });
+
+  it('reads the settings of the environment variables', () => {
+    expect(
+      readServerSettings(file, { MAX_CONNECTIONS: '3', HOME: '/home/player' }),
+    ).toEqual({ MAX_CONNECTIONS: '3' });
+  });
+
+  it('puts the environment variables before the file', () => {
+    writeFileSync(file, 'MAX_CONNECTIONS=12\n');
+    expect(readServerSettings(file, { MAX_CONNECTIONS: '3' })).toEqual({
+      MAX_CONNECTIONS: '3',
+    });
+  });
+
+  it('refuses a file that cannot be read', () => {
+    expect(() => readServerSettings(dir, {})).toThrow(dir);
   });
 });

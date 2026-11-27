@@ -31,7 +31,10 @@ import { checkCave } from './test-browser/cave.ts';
 import { checkChat } from './test-browser/chat.ts';
 import { startClientServer } from './test-browser/client-server.ts';
 import type { ClientServer } from './test-browser/client-server.ts';
-import { checkUnusableServer } from './test-browser/connection.ts';
+import {
+  checkFullServer,
+  checkUnusableServer,
+} from './test-browser/connection.ts';
 import {
   ACTION_TIMEOUT,
   HELD_TIME,
@@ -117,8 +120,9 @@ import { checkTouch } from './test-browser/touch.ts';
  * on the mountain road lets it through the gate, and goes back and forth
  * through it, and
  * that the camera of a page follows the player of the other page when its
- * panel is set to, until that player leaves, and that a page whose site
- * names no server it can connect to tells it is disconnected.  The server
+ * panel is set to, until that player leaves, that a page whose site
+ * names no server it can connect to tells it is disconnected, and that a
+ * page a full server turns away tells the village is full.  The server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
  * black, while the other goes on showing noon.  On another server, whose
@@ -227,6 +231,7 @@ async function checkClient(): Promise<void> {
     await checkCreditsByTouch(session, first);
     await checkTouch(session, url);
     await checkUnusableServer(session, clientServer);
+    await checkFullServer(session, clientServer);
 
     const dayPort: number = await startGameServer([
       '--day-length',
@@ -288,8 +293,9 @@ try {
       'camera follow another player, turn the camera with the arrow keys, ' +
       'play with a gamepad, play by touch on a phone held either way, ' +
       'darken at night, preview a time of ' +
-      'day on their own, agree on the time of day, and tell they are ' +
-      'disconnected from a server they cannot connect to.',
+      'day on their own, agree on the time of day, tell they are ' +
+      'disconnected from a server they cannot connect to, and tell the ' +
+      'village is full on a server that turns them away.',
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);

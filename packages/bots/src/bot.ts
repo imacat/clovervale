@@ -27,6 +27,7 @@ import { WebSocket } from 'ws';
 import {
   PLAYER_HEALTH,
   PROTOCOL_VERSION,
+  SERVER_FULL_CLOSE_CODE,
   decodeServerMessage,
   encodeClientMessage,
 } from '@clovervale/shared';
@@ -61,8 +62,9 @@ export interface RunningBot {
  * @param {PatrolSettings} [patrol] - How the bot patrols, or between the
  *   points of interest of the village by default.
  * @returns {Promise<RunningBot>} The bot, once the server has welcomed it.
- * @throws {Error} If the bot cannot connect, or the server leaves, speaks
- *   another protocol version or misbehaves before it welcomes the bot.
+ * @throws {Error} If the bot cannot connect, the server is full, or the
+ *   server leaves, speaks another protocol version or misbehaves before it
+ *   welcomes the bot.
  */
 export function startBot(
   url: string,
@@ -146,9 +148,11 @@ export function startBot(
         fail(new Error(`The connection to the server at ${url} failed.`));
       }
     });
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', (event) => {
       patroller.halt();
-      if (playerId === null) {
+      if (event.code === SERVER_FULL_CLOSE_CODE) {
+        fail(new Error(`The server at ${url} is full.`));
+      } else if (playerId === null) {
         fail(new Error(`The server at ${url} left without a welcome.`));
       } else if (isStopping) {
         finished.resolve();

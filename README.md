@@ -100,9 +100,15 @@ or on the Unix socket file of its `--socket` option.  Its day lasts 20
 minutes, or as many minutes as its `--day-length` option tells, and the
 clock of the world reads 08:00 when the server starts; its `--hold-time`
 option instead holds the clock at a fixed time of day, as in
-`--hold-time 12:00`.  The client connects to port 8080 of the host that
-serves its page, or to the server named in the `SERVER_URL` setting of
-the `client.conf` file in the directory of the page, as in
+`--hold-time 12:00`.  The server takes 32 connections at once, or as
+many as its `MAX_CONNECTIONS` setting tells, and turns away a player
+beyond them, whose page tells the village is full; a setting of 0 turns
+every player away so.  A setting of the server is an environment
+variable, or else a line of the `.env` file in the directory that the
+server is run in, which is `packages/server/.env` for
+`npm run dev:server`.  The client connects to port 8080 of the host
+that serves its page, or to the server named in the `SERVER_URL` setting
+of the `client.conf` file in the directory of the page, as in
 `SERVER_URL=ws://game.example.com:9000`, which is
 `packages/client/public/client.conf` for `npm run dev:client`.  There
 are four bots, or as many as the `--count` option tells, and they
