@@ -300,6 +300,9 @@ function refuseRequest(
 /**
  * Starts an HTTP server listening.
  *
+ * A Unix socket file is never created with looser permissions than
+ * {@link SOCKET_FILE_MODE}.
+ *
  * @param {Server} listener - The HTTP server.
  * @param {number | string} target - The TCP port to listen on, or 0 for any
  *   free port, or the path of the Unix socket file to listen on.
@@ -308,10 +311,21 @@ function refuseRequest(
 function listen(listener: Server, target: number | string): Promise<void> {
   return new Promise((resolve, reject) => {
     listener.once('error', reject);
-    listener.listen(target, () => {
-      listener.off('error', reject);
-      resolve();
-    });
+    // The socket file is created within the call to listen itself.
+    const umask: number | null =
+      typeof target === 'string'
+        ? process.umask(0o777 & ~SOCKET_FILE_MODE)
+        : null;
+    try {
+      listener.listen(target, () => {
+        listener.off('error', reject);
+        resolve();
+      });
+    } finally {
+      if (umask !== null) {
+        process.umask(umask);
+      }
+    }
   });
 }
 
