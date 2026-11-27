@@ -101,8 +101,10 @@ minutes, or as many minutes as its `--day-length` option tells, and the
 clock of the world reads 08:00 when the server starts; its `--hold-time`
 option instead holds the clock at a fixed time of day, as in
 `--hold-time 12:00`.  The client connects to port 8080 of the host that
-serves its page, or to the server named in the `server` query parameter
-of the page address, as in `?server=ws://game.example.com:9000`.  There
+serves its page, or to the server named in the `SERVER_URL` setting of
+the `client.conf` file in the directory of the page, as in
+`SERVER_URL=ws://game.example.com:9000`, which is
+`packages/client/public/client.conf` for `npm run dev:client`.  There
 are four bots, or as many as the `--count` option tells, and they
 connect to `ws://localhost:8080`, or to the server URL of the `--server`
 option, as in `--server ws://game.example.com:9000`, or to the server on

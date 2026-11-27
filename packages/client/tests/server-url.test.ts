@@ -49,13 +49,15 @@ describe('resolveServerUrl', () => {
     );
   });
 
-  it('prefers the server named in the page address to both', () => {
+  it('ignores a server named in the page address', () => {
     const pageUrl = new URL(
       'http://localhost:5173/?server=ws://game.example.com:9000',
     );
-    expect(resolveServerUrl(pageUrl, null)).toBe('ws://game.example.com:9000');
+    expect(resolveServerUrl(pageUrl, null)).toBe(
+      `ws://localhost:${String(DEFAULT_SERVER_PORT)}`,
+    );
     expect(resolveServerUrl(pageUrl, 'wss://play.example.com/ws')).toBe(
-      'ws://game.example.com:9000',
+      'wss://play.example.com/ws',
     );
   });
 });

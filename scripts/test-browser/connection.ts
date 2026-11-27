@@ -23,33 +23,36 @@
  */
 
 import type { BidiSession } from './bidi.ts';
+import type { ClientServer } from './client-server.ts';
 import { PAGE_TIMEOUT } from './constants.ts';
 import { readPageState, waitFor } from './page.ts';
 import type { PageState } from './page.ts';
 
 /**
- * Checks that a page whose address names a server it cannot connect to
- * tells it is disconnected: a relative address, which the page resolves
- * to a ws:// URL on the server of the client, whose connection is refused,
- * and an FTP URL, which no WebSocket can use.
+ * Checks that a page whose site names a server it cannot connect to tells
+ * it is disconnected: a ws:// URL on the server of the client, which is no
+ * game server and turns the connection down, and a malformed ws:// URL,
+ * which no WebSocket can use.
  *
  * @param {BidiSession} session - The session with the browser.
- * @param {number} clientPort - The TCP port the client is served on.
+ * @param {ClientServer} clientServer - The server of the client.
  * @returns {Promise<void>} A promise settled once the page has passed.
  * @throws {Error} If the page does not tell it in time.
  */
 export async function checkUnusableServer(
   session: BidiSession,
-  clientPort: number,
+  clientServer: ClientServer,
 ): Promise<void> {
   const created = (await session.send('browsingContext.create', {
     type: 'window',
   })) as { context: string };
   const { context } = created;
-  for (const server of ['foo', 'ftp://127.0.0.1/']) {
-    const url =
-      `http://127.0.0.1:${String(clientPort)}/` +
-      `?server=${encodeURIComponent(server)}`;
+  const servers = [
+    ['refused', `ws://127.0.0.1:${String(clientServer.port)}/foo`],
+    ['malformed', 'ws://['],
+  ] as const;
+  for (const [name, server] of servers) {
+    const url: string = clientServer.addSite(name, server);
     await session.send('browsingContext.navigate', {
       context,
       url,
@@ -60,7 +63,7 @@ export async function checkUnusableServer(
       (state: PageState) => state.panel.Server === 'disconnected',
       PAGE_TIMEOUT,
       (state: PageState) =>
-        `A page whose address names the server "${server}" tells its ` +
+        `A page whose site names the server "${server}" tells its ` +
         `server status is "${state.panel.Server ?? ''}".`,
     );
   }

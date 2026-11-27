@@ -26,9 +26,8 @@ import { DEFAULT_SERVER_PORT } from '@clovervale/shared';
 /**
  * Resolves the WebSocket URL of the game server for a page.
  *
- * The server is the one the page address names in its `server` query
- * parameter, or else the one the site has set, or else the one on the
- * default port of the host serving the page.
+ * The server is the one the site has set, or else the one on the default
+ * port of the host serving the page.
  *
  * @param {URL} pageUrl - The address of the page.
  * @param {string | null} siteServerUrl - The WebSocket URL of the game
@@ -39,10 +38,6 @@ export function resolveServerUrl(
   pageUrl: URL,
   siteServerUrl: string | null,
 ): string {
-  const override = pageUrl.searchParams.get('server');
-  if (override !== null) {
-    return override;
-  }
   if (siteServerUrl !== null) {
     return siteServerUrl;
   }

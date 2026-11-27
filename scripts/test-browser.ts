@@ -30,6 +30,7 @@ import { checkCamera, checkCameraKeys } from './test-browser/camera.ts';
 import { checkCave } from './test-browser/cave.ts';
 import { checkChat } from './test-browser/chat.ts';
 import { startClientServer } from './test-browser/client-server.ts';
+import type { ClientServer } from './test-browser/client-server.ts';
 import { checkUnusableServer } from './test-browser/connection.ts';
 import {
   ACTION_TIMEOUT,
@@ -116,7 +117,7 @@ import { checkTouch } from './test-browser/touch.ts';
  * on the mountain road lets it through the gate, and goes back and forth
  * through it, and
  * that the camera of a page follows the player of the other page when its
- * panel is set to, until that player leaves, and that a page whose address
+ * panel is set to, until that player leaves, and that a page whose site
  * names no server it can connect to tells it is disconnected.  The server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
@@ -135,7 +136,7 @@ async function checkClient(): Promise<void> {
     }
   }
   const serverPort: number = await startGameServer(['--hold-time', HELD_TIME]);
-  const clientPort: number = await startClientServer();
+  const clientServer: ClientServer = await startClientServer();
   const session: BidiSession = await BidiSession.connect(await startFirefox());
 
   const tree = (await session.send('browsingContext.getTree', {})) as {
@@ -145,9 +146,10 @@ async function checkClient(): Promise<void> {
   if (first === undefined) {
     throw new Error('Firefox has no page to load the client in.');
   }
-  const url =
-    `http://127.0.0.1:${String(clientPort)}/` +
-    `?server=ws://127.0.0.1:${String(serverPort)}`;
+  const url: string = clientServer.addSite(
+    'held',
+    `ws://127.0.0.1:${String(serverPort)}`,
+  );
   try {
     await loadClient(session, first, url, 'The first page');
     // A window of its own keeps the second page drawing like the first.
@@ -224,7 +226,7 @@ async function checkClient(): Promise<void> {
     await checkGamepad(session, first, id);
     await checkCreditsByTouch(session, first);
     await checkTouch(session, url);
-    await checkUnusableServer(session, clientPort);
+    await checkUnusableServer(session, clientServer);
 
     const dayPort: number = await startGameServer([
       '--day-length',
@@ -233,9 +235,10 @@ async function checkClient(): Promise<void> {
     const later = (await session.send('browsingContext.create', {
       type: 'window',
     })) as { context: string };
-    const dayUrl =
-      `http://127.0.0.1:${String(clientPort)}/` +
-      `?server=ws://127.0.0.1:${String(dayPort)}`;
+    const dayUrl: string = clientServer.addSite(
+      'day',
+      `ws://127.0.0.1:${String(dayPort)}`,
+    );
     await checkDayAgreement(session, first, later.context, dayUrl);
     const reloaded: HelpLook = await readHelpLook(session, first);
     if (reloaded.dotCount !== HELP_PAGE_COUNT) {

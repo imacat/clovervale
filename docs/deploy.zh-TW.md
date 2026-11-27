@@ -36,10 +36,9 @@ title: 執行與部署
 
     python3 -m http.server --directory client 8000
 
-用戶端會連到提供網頁那台主機的 8080 連接埠。要用別的遊戲伺服器，就寫在網址裡，
-例如 `http://localhost:8000/?server=ws://game.example.com:9000`。`client/`
-目錄裡也可以放一個 `client.conf` 指定遊戲伺服器，範例在
-`support-files/.env.client`。
+用戶端會連到提供網頁那台主機的 8080 連接埠。要用別的遊戲伺服器，就在
+`client/` 目錄裡放一個 `client.conf` 指定，例如
+`SERVER_URL=ws://game.example.com:9000`，範例在 `support-files/.env.client`。
 
 機器人可跑可不跑。機器人是會自己在村子裡走來走去的玩家，有它們在，村子才不會
 冷冷清清；沒有它們，遊戲照樣能玩。預設有 4 個，可以用 `--count`

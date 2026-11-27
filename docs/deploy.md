@@ -39,10 +39,9 @@ Firefox.  For example:
     python3 -m http.server --directory client 8000
 
 The client connects to port 8080 of the host that serves the page.  To
-use another game server, name it in the page address, for example
-`http://localhost:8000/?server=ws://game.example.com:9000`.  The
-`client/` directory may also hold a `client.conf` naming the game
-server; `support-files/.env.client` is an example of it.
+use another game server, name it in a `client.conf` in the `client/`
+directory, for example `SERVER_URL=ws://game.example.com:9000`;
+`support-files/.env.client` is an example of it.
 
 Running the bots is optional.  The bots are players that walk around the
 village by themselves, so that the village does not feel empty; the game

@@ -299,8 +299,8 @@ function followPageVisibility(): void {
 
 /**
  * Connects to the game server of the page, which the settings of the site
- * or the page address may name.  An address that names no server a page
- * can connect to leaves the page disconnected, as a failed connection does.
+ * may name.  Settings that name no server a page can connect to leave the
+ * page disconnected, as a failed connection does.
  *
  * @returns {Promise<void>} A promise settled once the page is connecting,
  *   or is disconnected.

@@ -98,8 +98,10 @@
 `--day-length` 選項改成別的分鐘數；伺服器一啟動，世界的時鐘是 08:00。
 `--hold-time` 選項則會把時鐘固定在某個時刻，例如 `--hold-time 12:00`。
 
-用戶端會連到提供網頁那台主機的 8080 連接埠，也可以在網址的 `server`
-查詢參數指定伺服器，例如 `?server=ws://game.example.com:9000`。
+用戶端會連到提供網頁那台主機的 8080 連接埠，也可以在網頁所在目錄放一個
+`client.conf`，用 `SERVER_URL` 設定指定伺服器，例如
+`SERVER_URL=ws://game.example.com:9000`。用 `npm run dev:client` 的話，
+這個檔案就是 `packages/client/public/client.conf`。
 
 機器人預設有四個，可以用 `--count` 選項改數量。它們預設連到
 `ws://localhost:8080`，也可以用 `--server` 選項指定伺服器網址，例如
