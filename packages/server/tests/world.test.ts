@@ -1984,7 +1984,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     ]);
   });
 
-  it('gets no clover once it has put the ointment down in the dialogue', () => {
+  it('gives him the ointment it tries to put down in the dialogue', () => {
     const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
     const id: number = admitTalker(
       world,
@@ -1994,29 +1994,37 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     talkToToby(world, id);
     dropItem(world, id, 1);
     world.step();
+    expect(world.describeItems().items).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.toby.thanks',
+    );
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'spy-token',
+      'clover',
+    ]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
+      { id: 'toby-hurt', stage: 'done' },
     ]);
   });
 });
 
 /**
  * Lets a player into a world in front of the door of the apothecary,
- * facing Basil, with some silver coins and some items.
+ * facing Basil, with some silver coins, some items and some health.
  *
  * @param {World} world - The world.
  * @param {number} silver - The number of its silver coins.
  * @param {readonly ItemKindId[]} [carried] - What it carries, nothing by
  *   default.
+ * @param {number} [health] - Its health, {@link PLAYER_HEALTH} by default.
  * @returns {number} The identifier of the player.
  */
 function admitShopper(
   world: World,
   silver: number,
   carried: readonly ItemKindId[] = [],
+  health: number = PLAYER_HEALTH,
 ): number {
   const place: GroundVector = placePoint(findPlacement('apothecary'), {
     x: 0.9,
@@ -2029,7 +2037,7 @@ function admitShopper(
     id: 1,
     appearance: 1,
     mover: new AuthoritativePlayer(createMotion(place, yaw)),
-    health: PLAYER_HEALTH,
+    health,
     inventory: [...carried],
     silver,
     acquaintances: [],
@@ -2200,6 +2208,20 @@ describe('a player who talks to Basil the apothecary', () => {
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
     reply(world, id, 0);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
+  });
+
+  it('neither uses nor puts down an item while they talk', () => {
+    const world = new World(createRandom(), RESIDENT_FACTORIES);
+    const carried: ItemKindId[] = ['sword', 'healing-potion'];
+    const id: number = admitShopper(world, 0, carried, 30);
+    talkToBasil(world, id);
+    useItem(world, id, 1);
+    dropItem(world, id, 0);
+    world.step();
+    expect(world.describePrivateView(id)?.dialogue).not.toBeNull();
+    expect(findPlayer(world, id).health).toBe(30);
+    expect(world.describePrivateView(id)?.inventory).toEqual(carried);
+    expect(world.describeItems().items).toEqual([]);
   });
 });
 
@@ -4574,19 +4596,20 @@ describe('a player who talks to the gate guard', () => {
     expectStanding(world, id, GATE_OUTSIDE_STAND);
   });
 
-  it('is not let through once it puts the token down in the dialogue', () => {
+  it('keeps the token it tries to put down, and is let through', () => {
     const world: World = createVillage();
     const { id } = admitTraveler(world, EVIDENCE);
     talkToGuard(world, id);
     dropItem(world, id, 1);
     world.step();
+    expect(world.describeItems().items).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'clovervale-message',
-    ]);
-    expect(isBeyondGate(findPlayer(world, id))).toBe(false);
-    expect(isEndingReached(world, id)).toBe(false);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.guard.pass',
+    );
+    expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
+    expect(isBeyondGate(findPlayer(world, id))).toBe(true);
+    expect(isEndingReached(world, id)).toBe(true);
   });
 
   it('is let back in by her from beyond the gate, with no ending', () => {

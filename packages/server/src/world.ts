@@ -369,10 +369,10 @@ export class World extends EventTarget implements QuestWorld {
    * answered as {@link Talks.answer} tells; whenever a line is said to a
    * player, what the line brings about comes about at once, as
    * {@link Talks} tells.  A player that dies leaves its dialogue.  A player
-   * in a dialogue at the start of a step is held in place at the step, and
-   * neither picks nor travels.  The monsters of a cave whose player is in a
-   * dialogue do nothing at all at the step.  The village is never held
-   * still for a dialogue.
+   * in a dialogue at the start of a step is held in place at the step,
+   * picks nothing, neither puts down nor uses an item, and does not travel.
+   * The monsters of a cave whose player is in a dialogue do nothing at all
+   * at the step.  The village is never held still for a dialogue.
    *
    * Every villager of the world then goes about its business again, as
    * {@link Resident.finishStep} tells, with every player of the world as it
@@ -724,14 +724,14 @@ export class World extends EventTarget implements QuestWorld {
     canTravel: boolean,
   ): Departure | null {
     const isFree: boolean = canInteract(before) && !isHeld;
-    const isAlive: boolean = before.action !== 'Die';
+    const canHandle: boolean = before.action !== 'Die' && !isHeld;
     if (input.type === 'pick' && isFree) {
       this.#use(player, after, monsters, 'pick');
     }
-    if (input.type === 'drop' && isAlive) {
+    if (input.type === 'drop' && canHandle) {
       this.#items.drop(player, input.slot);
     }
-    if (input.type === 'use' && isAlive) {
+    if (input.type === 'use' && canHandle) {
       this.#useItem(player, input.slot);
     }
     if (input.type === 'reply') {
