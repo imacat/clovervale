@@ -43,8 +43,7 @@ import type {
 } from '@clovervale/shared';
 
 import type { Spoils, Strike, Striker, Target } from './combatants.ts';
-import { HuntRecord } from './hunt-record.ts';
-import { MarthaQueue } from './martha-queue.ts';
+import { MarthaQueue, chooseApproach } from './martha-queue.ts';
 import type { Waiting } from './martha-queue.ts';
 import { MonsterBody } from './monster-body.ts';
 import type { AttackStep, WalkOutcome } from './monster-body.ts';
@@ -106,20 +105,19 @@ interface Suspect {
   readonly z: number;
   /** Whether the player is alive. */
   readonly isAlive: boolean;
-  /** Whether Martha hunts the player. */
-  readonly isHunted: boolean;
+  /** Whether a quest of the player asks Martha to fight it. */
+  readonly isFoe: boolean;
   /** Whether the player is in a dialogue. */
   readonly isInDialogue: boolean;
 }
 
 /**
  * What Martha does to a player at a step: opens a dialogue with it, as
- * she has come up to it; strikes at it with her pitchfork; or loses it in a
- * fight, as it has gotten away or died, so that she hunts it from then on.
+ * she has come up to it, or strikes at it with her pitchfork.
  */
 interface MarthaDeed {
   /** What she does. */
-  readonly type: 'greet' | 'strike' | 'hunt';
+  readonly type: 'greet' | 'strike';
   /** The identifier of the player. */
   readonly player: number;
 }
@@ -154,41 +152,40 @@ function isReachable(players: readonly Suspect[], id: number): boolean {
  * {@link MONSTER_KINDS} tells of her.
  *
  * She deals with a player she is told needs her, as {@link Martha.request}
- * tells, and with nobody else but those she hunts, as she sees fit for
- * what it needs of her; she hunts a player she loses in a fight, or that
- * leaves her map while she fights it, until it beats her; and a
- * player she comes up to is in a dialogue with her from then on, as the
- * talks of her map tell.  A player in any other dialogue with her leaves it
- * as soon as she is no longer free to be talked to, as
+ * tells, and with nobody else, as she sees fit for what it needs of her;
+ * and a player she comes up to is in a dialogue with her from then on, as
+ * the talks of her map tell.  A player in any other dialogue with her
+ * leaves it as soon as she is no longer free to be talked to, as
  * {@link isVillagerFree} tells, and nothing comes of the line it has not
  * answered.  She tells her listeners of the player that beats her, as
  * {@link BaseResident.tell} tells, as an event of type `martha-beaten`.
  *
  * She deals with one player at a time, and the others she is to deal with
  * wait in the order they came.  A player she is told needs her, and that
- * she does not hunt, waits as long as it stays on her map; any other waits
- * as long as it stays in her area, no farther from her home than her
- * leash.  She passes over a waiting player while it is dead or out of her
- * area, and turns to it once it is alive and back, if she is free.  To a
- * player that has found the prisoner in her cave, or that holds his message,
- * and that she does not hunt, she walks up, around the obstacles, and once
- * near enough opens a dialogue with it; once the dialogue is over, she fights
- * it.  A player she hunts she fights at once, without a word, and she hunts a
- * player she notices, within her notice, in her area.  Whenever she sets
- * out to a player without her pitchfork, she first takes it up from the
- * wall of her house, at {@link PITCHFORK_STAND}, and she comes up to the
- * player, and fights it, only with it in her hands; and whenever she
- * walks back home with it, she first leans it against the wall again.  In
- * a fight, she chases the player and thrusts her pitchfork at it whenever
- * near enough, until it gets out of her area or dies, when she hunts it
- * from then on, or until it beats her, when she drops her pitchfork beside
- * her and sits on the ground for a while, then gets up at full health and
- * takes it up again.  Whenever a fight ends with her not beaten, she is
- * at full health again at once.  A player who dies or leaves her area
- * before she has come up to it, or dies as they talk, waits for her again,
- * before the others.  With nobody in her area to deal with, she
- * walks back home and stands there as she does.  Only the player
- * she fights can hurt her.  She is stopped by the obstacles like the
+ * she is not told she has confronted, waits as long as it stays on her
+ * map; any other waits as long as it stays in her area, no farther from
+ * her home than her leash.  She passes over a waiting player while it is
+ * dead or out of her area, and turns to it once it is alive and back, if
+ * she is free.  To a player that has found the prisoner in her cave, or
+ * that holds his message, and that she is not told she has confronted, she
+ * walks up, around the obstacles, and once near enough opens a dialogue
+ * with it; once the dialogue is over, she fights it.  A player she is told
+ * she has confronted she fights at once, without a word, as she is told so,
+ * and whenever she notices it, within her notice, in her area, until it
+ * beats her or she is told so no longer.  Whenever she sets out to a
+ * player without her pitchfork, she first takes it up from the wall of her
+ * house, at {@link PITCHFORK_STAND}, and she comes up to the player, and
+ * fights it, only with it in her hands; and whenever she walks back home
+ * with it, she first leans it against the wall again.  In a fight, she
+ * chases the player and thrusts her pitchfork at it whenever near enough,
+ * until it gets out of her area or dies, or until it beats her, when she
+ * drops her pitchfork beside her and sits on the ground for a while, then
+ * gets up at full health and takes it up again.  Whenever a fight ends
+ * with her not beaten, she is at full health again at once.  A player who
+ * dies or leaves her area before she has come up to it, or dies as they
+ * talk, waits for her again, before the others.  With nobody in her area
+ * to deal with, she walks back home and stands there as she does.  Only
+ * the player she fights can hurt her.  She is stopped by the obstacles like the
  * players, but does not stand in their way, nor they in hers.
  */
 export class Martha
@@ -201,8 +198,11 @@ export class Martha
   #targetId: number | null = null;
   /** The players waiting for her to deal with them. */
   readonly #queue = new MarthaQueue();
-  /** The players she hunts. */
-  readonly #hunts = new HuntRecord();
+  /**
+   * The players she is told she has confronted, as their quests ask her to
+   * fight them.
+   */
+  readonly #foes = new Set<number>();
   #sitSteps = 0;
 
   /**
@@ -339,47 +339,51 @@ export class Martha
    * her to deal with it once she is done with those before it, as she sees
    * fit for the need, unless she deals with it already.  A player that
    * waits for her already keeps its place, with the need it is told to
-   * have now.  She passes over it while it is dead or out of her area.
+   * have now.  She passes over it while it is dead or out of her area.  A
+   * player she is told she has confronted she fights whenever she notices
+   * it from then on, until it beats her or she is told otherwise.
    *
    * @param {number} player - The identifier of the player.
    * @param {StoryNeed} need - What it needs of her.
    */
   request(player: number, need: StoryNeed): void {
+    if (chooseApproach(need) === 'fight') {
+      this.#foes.add(player);
+    } else {
+      this.#foes.delete(player);
+    }
     if (player !== this.#targetId) {
       this.#queue.request(player, need);
     }
   }
 
   /**
-   * Has Martha no longer wait to deal with a player, if it waits for her.
+   * Has Martha no longer deal with a player for what it was told to need
+   * of her: it no longer waits for her, and she fights it on sight no more.
    *
    * @param {number} player - The identifier of the player.
    */
   withdraw(player: number): void {
     this.#queue.withdraw(player);
+    this.#foes.delete(player);
   }
 
   /**
-   * Has Martha let go of a player that has left the game: she no longer
-   * waits to deal with it, nor hunts it.
+   * Has Martha let go of a player that has left the game: it no longer
+   * waits for her, and she fights it on sight no more.
    *
    * @param {number} player - The identifier of the player.
    */
   override forget(player: number): void {
-    this.#queue.withdraw(player);
-    this.#hunts.spare(player);
+    this.withdraw(player);
   }
 
   /**
-   * Has Martha hunt a player that leaves her map, from then on, if she
-   * fights it.
-   *
-   * @param {Player} player - The player.
+   * Pays no heed to a player that leaves her map, whose quests take back
+   * what they asked of her as it leaves.
    */
-  override release(player: Player): void {
-    if (this.#isFightingWith(player.id)) {
-      this.#hunts.hunt(player.id);
-    }
+  override release(): void {
+    // What she is to do with a player comes only from its quests.
   }
 
   /**
@@ -388,9 +392,8 @@ export class Martha
    * at the step.
    *
    * A player she comes up to is in a dialogue with her from then on, as
-   * the talks of her map tell, and a player she loses in a fight she
-   * hunts from then on.  A player in any other dialogue with her leaves it
-   * as soon as she is no longer free to be talked to, as
+   * the talks of her map tell.  A player in any other dialogue with her
+   * leaves it as soon as she is no longer free to be talked to, as
    * {@link isVillagerFree} tells, and nothing comes of the line it has not
    * answered.
    *
@@ -409,8 +412,6 @@ export class Martha
       }
       if (deed.type === 'greet') {
         talks.approach(player, MARTHA_VILLAGER.id);
-      } else if (deed.type === 'hunt') {
-        this.#hunts.hunt(player.id);
       } else {
         strikes.push({ striker: this, players: [player] });
       }
@@ -481,7 +482,7 @@ export class Martha
         x: player.mover.motion.x,
         z: player.mover.motion.z,
         isAlive: player.isAlive,
-        isHunted: this.#hunts.isHunted(player.id),
+        isFoe: this.#foes.has(player.id),
         isInDialogue: player.dialogue !== null,
       }),
     );
@@ -527,7 +528,7 @@ export class Martha
         this.#talk(target, players);
         break;
       case 'chase':
-        this.#chase(target, players, deeds);
+        this.#chase(target, players);
         break;
       default:
         if (
@@ -546,9 +547,9 @@ export class Martha
   /**
    * Brings Martha's queue up to date with the players of her map: drops
    * the players that have left it, or her area unless they asked for her
-   * and she does not hunt them, and lines up for a fight every hunted,
-   * living player in her area that comes within her notice and is not
-   * yet waiting or served.
+   * and she is not told she has confronted them, and lines up for a fight
+   * every living player in her area she is told she has confronted that
+   * comes within her notice and is not yet waiting or served.
    *
    * @param {readonly Suspect[]} players - The players of her map, where
    *   they stand now.
@@ -558,12 +559,12 @@ export class Martha
       const player: Suspect | undefined = findSuspect(players, waiting.id);
       return (
         player !== undefined &&
-        (isInArea(player) || (waiting.isRequested && !player.isHunted))
+        (isInArea(player) || (waiting.isRequested && !player.isFoe))
       );
     });
     for (const player of players) {
       if (
-        player.isHunted &&
+        player.isFoe &&
         player.isAlive &&
         !this.#isWaitingOrServed(player.id) &&
         measureDistance(player, this.#body.position) <= KIND.noticeRange &&
@@ -577,8 +578,8 @@ export class Martha
   /**
    * Takes a hit, which only the player she fights can deal.  With no
    * health left, she sits on the ground, beaten, takes what the player that
-   * beat her was asked for as done, hunts it no more, and tells her
-   * listeners of it.
+   * beat her was asked for as done, fights it on sight no more, and tells
+   * her listeners of it.
    *
    * @param {number} damage - The health the hit takes.
    * @param {number} attackerId - The identifier of the player that deals
@@ -593,8 +594,7 @@ export class Martha
       this.#isArmed = false;
       this.#targetId = null;
       this.#body.startAction('Sit');
-      this.#queue.withdraw(attackerId);
-      this.#hunts.spare(attackerId);
+      this.withdraw(attackerId);
       this.tell('martha-beaten', attackerId);
     }
     return lost;
@@ -670,26 +670,15 @@ export class Martha
 
   /**
    * Chases the player she fights, around the obstacles, and thrusts at it
-   * once near enough.  She gives up if it is gone, and hunts it from then
-   * on if it is dead or out of her area.
+   * once near enough.  She gives up if it is gone, dead, or out of her
+   * area.
    *
    * @param {Suspect | undefined} target - The player, if it is in the
    *   village.
    * @param {readonly Suspect[]} players - The players.
-   * @param {MarthaDeed[]} deeds - What she does at the step, which this
-   *   adds to.
    */
-  #chase(
-    target: Suspect | undefined,
-    players: readonly Suspect[],
-    deeds: MarthaDeed[],
-  ): void {
-    if (target === undefined) {
-      this.#serveNext(players);
-      return;
-    }
-    if (!target.isAlive || !isInArea(target)) {
-      deeds.push({ type: 'hunt', player: target.id });
+  #chase(target: Suspect | undefined, players: readonly Suspect[]): void {
+    if (target === undefined || !target.isAlive || !isInArea(target)) {
       this.#serveNext(players);
       return;
     }
@@ -704,8 +693,9 @@ export class Martha
 
   /**
    * Turns to the next player waiting for her alive in her area, if any, to
-   * walk up to it, or to fight it at once if she hunts it, or else sets out
-   * for home, at full health either way.
+   * walk up to it, or to fight it at once if she is to, or if she is told
+   * she has confronted it, or else sets out for home, at full health either
+   * way.
    *
    * @param {readonly Suspect[]} players - The players.
    */
@@ -719,7 +709,7 @@ export class Martha
     if (waiting !== undefined && next !== undefined) {
       this.#targetId = next.id;
       this.#body.switchMode(
-        next.isHunted || waiting.approach === 'fight' ? 'chase' : 'approach',
+        next.isFoe || waiting.approach === 'fight' ? 'chase' : 'approach',
       );
       return;
     }

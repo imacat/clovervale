@@ -254,8 +254,8 @@ export class World extends EventTarget implements QuestWorld {
    * lowest-numbered one if several tie), and a place on the plaza clear of
    * the obstacles and, while there is room, of everyone else, where it
    * idles facing the fountain, at full health, carrying nothing and with
-   * no silver coins, in no dialogue, told by no villager who it is, on no
-   * quest, and not hunted by Martha.
+   * no silver coins, in no dialogue, told by no villager who it is, and on
+   * no quest.
    *
    * @param {readonly number[]} elsewhere - The appearances of the players
    *   in other worlds.
@@ -850,7 +850,7 @@ export class World extends EventTarget implements QuestWorld {
 
   /**
    * Takes the players that leave at the step out of the world, with their
-   * quests, which Martha hunts from then on if she fights them.
+   * quests, which take back what they asked of the villagers there.
    *
    * @param {readonly PlayerTurn[]} turns - What came of the step of each
    *   player.

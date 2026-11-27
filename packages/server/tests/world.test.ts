@@ -3301,7 +3301,7 @@ describe('a world of the cave', () => {
   it('opens the main plot as the player comes down for the first time', () => {
     const [world, id] = enterCave();
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered' },
+      { id: 'clovervale', stage: 'entered', isConfronted: false },
     ]);
   });
 
@@ -3312,11 +3312,11 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered' },
+      { id: 'clovervale', stage: 'entered', isConfronted: false },
     ]);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'message' },
+      { id: 'clovervale', stage: 'message', isConfronted: false },
     ]);
   });
 
@@ -3330,7 +3330,7 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'done' },
+      { id: 'clovervale', stage: 'done', isConfronted: false },
     ]);
   });
 
@@ -3668,7 +3668,7 @@ describe('Martha in the village', () => {
     beatMartha(world, id);
     expect(findMartha(world).mode).toBe('sit');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'token' },
+      { id: 'clovervale', stage: 'token', isConfronted: true },
     ]);
   });
 
@@ -3699,12 +3699,12 @@ describe('Martha in the village', () => {
     world.step();
     expect(findMartha(world).mode).toBe('chase');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'message' },
+      { id: 'clovervale', stage: 'message', isConfronted: true },
     ]);
     beatMartha(world, id);
     expect(findMartha(world).mode).toBe('sit');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'done' },
+      { id: 'clovervale', stage: 'done', isConfronted: true },
     ]);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
@@ -3845,7 +3845,56 @@ describe('Martha in the village', () => {
     });
   });
 
-  it('hunts a player that gets away in a fight, without a word', () => {
+  it('notes in the main plot a player that answers her confession', () => {
+    const world: World = createVillage();
+    const { id }: Player = climbOut(world);
+    waitForMartha(world, 'talk');
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.martha.confession',
+    );
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'clovervale', stage: 'entered', isConfronted: false },
+    ]);
+    reply(world, id);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'clovervale', stage: 'entered', isConfronted: true },
+    ]);
+  });
+
+  it('fights a confronted player that climbs out, without a word', () => {
+    const world: World = createVillage();
+    const { id }: Player = climbOut(
+      world,
+      [],
+      [],
+      [new ClovervaleQuest('entered', true)],
+    );
+    waitForMartha(world, 'chase');
+    expect(findMartha(world).mode).toBe('chase');
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+  });
+
+  it('fights a confronted player that comes back, once it is near', () => {
+    const world: World = createVillage();
+    const id: number = admitVisitor(
+      world,
+      [],
+      [new ClovervaleQuest('message', true)],
+    );
+    stepTimes(world, 2 * SIMULATION_RATE);
+    expect(findMartha(world)).toMatchObject({
+      mode: 'idle',
+      x: PORCH.x,
+      z: PORCH.z,
+    });
+    walkPlayer(world, id, WELL_STAND);
+    waitForMartha(world, 'chase', 3);
+    expect(findMartha(world).mode).toBe('chase');
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+  });
+
+  it('fights a player that gets away in a fight, without a word', () => {
     const world: World = createVillage();
     const id: number = startFight(world);
     runAway(world, id);
@@ -3856,7 +3905,7 @@ describe('Martha in the village', () => {
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
   });
 
-  it('hunts a player she has killed, once it is back', () => {
+  it('fights a player she has killed, once it is back', () => {
     const world: World = createVillage();
     const id: number = startFight(world);
     for (let step = 0; step < 30 * SIMULATION_RATE; step++) {
@@ -4237,7 +4286,7 @@ describe('the quests of a player who leaves the village', () => {
     martha.dispatchEvent(new StoryEvent('martha-beaten', player.id));
     expect(player.quests.map((quest: Quest) => quest.toJSON())).toEqual([
       { id: 'toby-hurt', stage: 'started' },
-      { id: 'clovervale', stage: 'message' },
+      { id: 'clovervale', stage: 'message', isConfronted: false },
     ]);
   });
 

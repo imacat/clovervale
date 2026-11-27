@@ -33,12 +33,25 @@ export type MarthaApproach = 'greet' | 'fight';
 /**
  * How Martha sets out to deal with a player for what it needs of her in the
  * story: to a player that has found the prisoner in her cave, or that
- * holds his message, she walks up to talk with it before she fights it.
+ * holds his message, she walks up to talk with it before she fights it;
+ * and a player she has confronted she fights at once.
  */
 const NEED_APPROACHES: Readonly<Record<StoryNeed, MarthaApproach>> = {
   'prisoner-found': 'greet',
   'message-held': 'greet',
+  confronted: 'fight',
 };
+
+/**
+ * Tells how Martha sets out to deal with a player for what it needs of her
+ * in the story.
+ *
+ * @param {StoryNeed} need - What the player needs of her.
+ * @returns {MarthaApproach} How she sets out to it.
+ */
+export function chooseApproach(need: StoryNeed): MarthaApproach {
+  return NEED_APPROACHES[need];
+}
 
 /** A player waiting for Martha, and how she is to set out to it. */
 export interface Waiting {
@@ -89,7 +102,7 @@ export class MarthaQueue {
   request(id: number, need: StoryNeed): void {
     const waiting: Waiting = {
       id,
-      approach: NEED_APPROACHES[need],
+      approach: chooseApproach(need),
       isRequested: true,
     };
     const place: number = this.#waiting.findIndex(

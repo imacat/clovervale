@@ -25,6 +25,7 @@
 
 import { assertNever } from './assert.ts';
 import {
+  parseBoolean,
   parseList,
   parseMember,
   parseRecord,
@@ -71,14 +72,15 @@ export type QuestStage = TobyStage | ClovervaleStage;
 /**
  * The type of an event of the story a villager tells of a player: Toby has
  * told it of his fall, Martha has given it her ointment, Toby has had the
- * ointment from it, Edwin has given it his message, or it has beaten
- * Martha.
+ * ointment from it, Edwin has given it his message, Martha has confronted
+ * it, owning up to being the spy, or it has beaten Martha.
  */
 export type StoryEventType =
   | 'fall-told'
   | 'ointment-given'
   | 'ointment-received'
   | 'message-given'
+  | 'player-confronted'
   | 'martha-beaten';
 
 /** An event of the story, and the villager who tells of it. */
@@ -92,9 +94,18 @@ export interface StoryCue {
 /**
  * What a player needs of a villager in the story: Martha is to know it has
  * found the prisoner in her cave, or it holds the message of Edwin, and
- * her token is to be won from her.
+ * her token is to be won from her; or she has confronted it, and is to
+ * fight it.
  */
-export type StoryNeed = 'prisoner-found' | 'message-held';
+export type StoryNeed = 'prisoner-found' | 'message-held' | 'confronted';
+
+/**
+ * When a quest asks a villager for a player: as the player arrives
+ * somewhere in particular in the map of the villager, as one that climbs
+ * out of the well does, or whenever the player comes into that map, however
+ * it comes.
+ */
+export type RequestOccasion = 'arrival' | 'entry';
 
 /** What a quest asks a villager for a player. */
 export interface StoryRequest {
@@ -102,6 +113,8 @@ export interface StoryRequest {
   readonly villager: VillagerId;
   /** What the player needs of the villager. */
   readonly need: StoryNeed;
+  /** When the quest asks it. */
+  readonly occasion: RequestOccasion;
 }
 
 /**
@@ -143,6 +156,16 @@ export interface QuestJSON {
   readonly stage: QuestStage;
 }
 
+/** The main plot as it is told on the wire. */
+export interface ClovervaleQuestJSON extends QuestJSON {
+  /** The quest. */
+  readonly id: 'clovervale';
+  /** The stage the player has gotten to. */
+  readonly stage: ClovervaleStage;
+  /** Whether Martha has confronted the player. */
+  readonly isConfronted: boolean;
+}
+
 /**
  * A quest a player has opened, and how far it has gotten with it.  A quest
  * moves on as the events it waits for happen, and never goes back.
@@ -160,10 +183,11 @@ export interface Quest {
    */
   readonly awaits: readonly StoryCue[];
   /**
-   * What the quest asks of a villager for the player whenever it arrives
-   * somewhere in particular in the map of that villager, as one that climbs
-   * out of the well does, at the stage the quest has gotten to, or `null`
-   * for nothing.
+   * What the quest asks of a villager for the player, as far as it has
+   * gotten, whenever the player arrives somewhere in particular in the map
+   * of that villager, as one that climbs out of the well does, or, if the
+   * request says so, whenever it comes into that map, or `null` for
+   * nothing.
    */
   readonly request: StoryRequest | null;
 
@@ -209,6 +233,12 @@ const MESSAGE_GIVEN: StoryCue = { villager: 'edwin', event: 'message-given' };
 
 /** That the player has beaten Martha. */
 const MARTHA_BEATEN: StoryCue = { villager: 'martha', event: 'martha-beaten' };
+
+/** That Martha has confronted the player. */
+const PLAYER_CONFRONTED: StoryCue = {
+  villager: 'martha',
+  event: 'player-confronted',
+};
 
 /**
  * Parses the stage of a quest told on the wire.
@@ -338,9 +368,11 @@ export class TobyQuest implements Quest {
  * cave: it has two goals, which the player may reach in either order, the
  * message of Edwin, as he gives it, and the token of Martha, as the player
  * beats her, and is done once it has reached both.  Until the player has
- * beaten her, it asks Martha for the player whenever it climbs out of the
- * well: as having found the prisoner, or, once it has the message, as
- * holding it.
+ * beaten her, it also waits for Martha to confront the player, and records
+ * it once she has; and it asks Martha for the player: before she has
+ * confronted it, whenever it climbs out of the well, as having found the
+ * prisoner, or, once it has the message, as holding it; and once she has,
+ * whenever it comes into her map, however it comes, as confronted.
  */
 export class ClovervaleQuest implements Quest {
   /** What opens the quest: the player coming into the cave. */
@@ -349,14 +381,18 @@ export class ClovervaleQuest implements Quest {
   /** The quest. */
   readonly id = 'clovervale';
   #stage: ClovervaleStage;
+  #isConfronted: boolean;
 
   /**
    * Opens the quest, or takes it up again at a stage.
    *
    * @param {ClovervaleStage} [stage] - The stage, the first by default.
+   * @param {boolean} [isConfronted] - Whether Martha has confronted the
+   *   player, `false` by default.
    */
-  constructor(stage: ClovervaleStage = 'entered') {
+  constructor(stage: ClovervaleStage = 'entered', isConfronted = false) {
     this.#stage = stage;
+    this.#isConfronted = isConfronted;
   }
 
   /**
@@ -364,11 +400,13 @@ export class ClovervaleQuest implements Quest {
    *
    * @param {unknown} value - The decoded quest.
    * @returns {ClovervaleQuest} The quest.
-   * @throws {Error} If the value is not this quest at one of its stages.
+   * @throws {Error} If the value is not this quest at one of its stages,
+   *   telling whether Martha has confronted the player.
    */
   static fromJSON(value: unknown): ClovervaleQuest {
     return new ClovervaleQuest(
       parseStage(value, 'clovervale', CLOVERVALE_STAGES),
+      parseBoolean(parseRecord(value).isConfronted),
     );
   }
 
@@ -392,17 +430,30 @@ export class ClovervaleQuest implements Quest {
   }
 
   /**
+   * Whether Martha has confronted the player.
+   *
+   * @returns {boolean} Whether she has.
+   */
+  get isConfronted(): boolean {
+    return this.#isConfronted;
+  }
+
+  /**
    * The events the quest waits for: Edwin giving his message, until he
-   * has, and Martha being beaten, until she has been.
+   * has; Martha confronting the player, until she has, or until she has
+   * been beaten; and Martha being beaten, until she has been.
    *
    * @returns {readonly StoryCue[]} The events, none once it is done.
    */
   get awaits(): readonly StoryCue[] {
+    const confronting: StoryCue[] = this.#isConfronted
+      ? []
+      : [PLAYER_CONFRONTED];
     switch (this.#stage) {
       case 'entered':
-        return [MESSAGE_GIVEN, MARTHA_BEATEN];
+        return [MESSAGE_GIVEN, ...confronting, MARTHA_BEATEN];
       case 'message':
-        return [MARTHA_BEATEN];
+        return [...confronting, MARTHA_BEATEN];
       case 'token':
         return [MESSAGE_GIVEN];
       case 'done':
@@ -413,30 +464,33 @@ export class ClovervaleQuest implements Quest {
   }
 
   /**
-   * What the quest asks of Martha as the player climbs out of the well,
-   * until it has beaten her: that it has found the prisoner, or, once it
-   * has his message, that it holds it.
+   * What the quest asks of Martha for the player, until it has beaten her:
+   * once she has confronted it, whenever it comes into her map, that she
+   * has; and before that, as it climbs out of the well, that it has found
+   * the prisoner, or, once it has his message, that it holds it.
    *
    * @returns {StoryRequest | null} The request, or `null` once the player
    *   has beaten her.
    */
   get request(): StoryRequest | null {
-    switch (this.#stage) {
-      case 'entered':
-        return { villager: 'martha', need: 'prisoner-found' };
-      case 'message':
-        return { villager: 'martha', need: 'message-held' };
-      case 'token':
-      case 'done':
-        return null;
-      default:
-        return assertNever(this.#stage);
+    if (this.#stage === 'token' || this.#stage === 'done') {
+      return null;
     }
+    if (this.#isConfronted) {
+      return { villager: 'martha', need: 'confronted', occasion: 'entry' };
+    }
+    return {
+      villager: 'martha',
+      need: this.#stage === 'entered' ? 'prisoner-found' : 'message-held',
+      occasion: 'arrival',
+    };
   }
 
   /**
-   * Moves the quest on, if the event is one it waits for: to the goal it
-   * reaches, or to done once it has reached both.
+   * Moves the quest on, if the event is one it waits for: Martha
+   * confronting the player has it recorded that she has, and any other
+   * event moves it to the goal it reaches, or to done once it has reached
+   * both.
    *
    * @param {StoryCue} cue - The event, and the villager who tells of it.
    * @returns {boolean} Whether the quest moved on.
@@ -445,7 +499,9 @@ export class ClovervaleQuest implements Quest {
     if (!this.awaits.some((awaited: StoryCue) => isSameCue(awaited, cue))) {
       return false;
     }
-    if (this.#stage === 'entered') {
+    if (isSameCue(cue, PLAYER_CONFRONTED)) {
+      this.#isConfronted = true;
+    } else if (this.#stage === 'entered') {
       this.#stage = isSameCue(cue, MESSAGE_GIVEN) ? 'message' : 'token';
     } else {
       this.#stage = 'done';
@@ -456,10 +512,15 @@ export class ClovervaleQuest implements Quest {
   /**
    * Tells the quest as it is to be told on the wire.
    *
-   * @returns {QuestJSON} The quest and its stage.
+   * @returns {ClovervaleQuestJSON} The quest, its stage, and whether Martha
+   *   has confronted the player.
    */
-  toJSON(): QuestJSON {
-    return { id: this.id, stage: this.#stage };
+  toJSON(): ClovervaleQuestJSON {
+    return {
+      id: this.id,
+      stage: this.#stage,
+      isConfronted: this.#isConfronted,
+    };
   }
 }
 

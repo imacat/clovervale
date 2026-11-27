@@ -136,6 +136,7 @@ export {
   isSameCue,
 } from './quests.ts';
 export type {
+  ClovervaleQuestJSON,
   ClovervaleStage,
   Quest,
   QuestId,
@@ -143,6 +144,7 @@ export type {
   QuestOpening,
   QuestStage,
   QuestType,
+  RequestOccasion,
   StoryCue,
   StoryEventType,
   StoryNeed,

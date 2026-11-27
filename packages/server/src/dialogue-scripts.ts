@@ -184,14 +184,16 @@ const TOBY_SCRIPT: DialogueScript = {
  * why it has come out of the well; the player tells her of the envoy of
  * the kingdom shut in down there, if Edwin has told it who he is, or else
  * of somebody shut in down there; and she owns up to being the spy, and
- * tells the player it is to stay down there too.  To a player who talks
- * to her on {@link TOBY_HURT}: without {@link MARTHA_OINTMENT}, before she
- * has given it any, she welcomes it, is told of Toby's fall, and gives it
- * her ointment for him; without it, once she has given it some, she asks
- * after Toby, is told the ointment is lost, and gives it another jar; and
- * with it, she tells it in passing to hurry to him.  Whenever she gives her
- * ointment, she tells of it as `ointment-given`.  To any other player who
- * talks to her, she only chatters.
+ * tells the player it is to stay down there too, and as the player answers
+ * that, she tells of having confronted it as `player-confronted`.  To a
+ * player who talks to her on {@link TOBY_HURT}: without
+ * {@link MARTHA_OINTMENT}, before she has given it any, she welcomes it, is
+ * told of Toby's fall, and gives it her ointment for him; without it, once
+ * she has given it some, she asks after Toby, is told the ointment is lost,
+ * and gives it another jar; and with it, she tells it in passing to hurry
+ * to him.  Whenever she gives her ointment, she tells of it as
+ * `ointment-given`.  To any other player who talks to her, she only
+ * chatters.
  */
 const MARTHA_SCRIPT: DialogueScript = {
   nodes: {
@@ -245,6 +247,7 @@ const MARTHA_SCRIPT: DialogueScript = {
     confession: {
       line: 'dialogue.martha.confession',
       replies: [],
+      outcome: { emits: 'player-confronted' },
     },
   },
   openings: ['welcome', 'wonder', 'hurry'],

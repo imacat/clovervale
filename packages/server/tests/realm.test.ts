@@ -742,7 +742,7 @@ describe('a player at the rope in the cave', () => {
     expect(findMap(realm, id)).toBe('village');
     const [snapshot] = listSnapshots(realm.composeMessages().get(id) ?? []);
     expect(snapshot?.quests.map((quest: Quest) => quest.toJSON())).toEqual([
-      { id: 'clovervale', stage: 'entered' },
+      { id: 'clovervale', stage: 'entered', isConfronted: false },
     ]);
     realm.step();
     expect(

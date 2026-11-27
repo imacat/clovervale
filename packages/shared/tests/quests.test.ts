@@ -47,6 +47,12 @@ const MESSAGE_GIVEN: StoryCue = { villager: 'edwin', event: 'message-given' };
 /** That the player has beaten Martha. */
 const MARTHA_BEATEN: StoryCue = { villager: 'martha', event: 'martha-beaten' };
 
+/** That Martha has confronted the player. */
+const PLAYER_CONFRONTED: StoryCue = {
+  villager: 'martha',
+  event: 'player-confronted',
+};
+
 describe('the quest of Toby, hurt', () => {
   it('waits for the ointment of Martha, then for Toby to have it', () => {
     const quest = new TobyQuest();
@@ -80,11 +86,15 @@ describe('the main plot', () => {
   it('waits for the message of Edwin and for Martha to be beaten', () => {
     const quest = new ClovervaleQuest();
     expect(quest.stage).toBe('entered');
-    expect(quest.awaits).toEqual([MESSAGE_GIVEN, MARTHA_BEATEN]);
+    expect(quest.awaits).toEqual([
+      MESSAGE_GIVEN,
+      PLAYER_CONFRONTED,
+      MARTHA_BEATEN,
+    ]);
     expect(quest.advance(OINTMENT_GIVEN)).toBe(false);
     expect(quest.advance(MESSAGE_GIVEN)).toBe(true);
     expect(quest.stage).toBe('message');
-    expect(quest.awaits).toEqual([MARTHA_BEATEN]);
+    expect(quest.awaits).toEqual([PLAYER_CONFRONTED, MARTHA_BEATEN]);
     expect(quest.advance(MESSAGE_GIVEN)).toBe(false);
     expect(quest.isDone).toBe(false);
     expect(quest.advance(MARTHA_BEATEN)).toBe(true);
@@ -109,13 +119,33 @@ describe('the main plot', () => {
     expect(new ClovervaleQuest('entered').request).toEqual({
       villager: 'martha',
       need: 'prisoner-found',
+      occasion: 'arrival',
     });
     expect(new ClovervaleQuest('message').request).toEqual({
       villager: 'martha',
       need: 'message-held',
+      occasion: 'arrival',
     });
     expect(new ClovervaleQuest('token').request).toBeNull();
     expect(new ClovervaleQuest('done').request).toBeNull();
+  });
+
+  it('asks Martha to fight the player she has confronted until beaten', () => {
+    const quest = new ClovervaleQuest();
+    expect(quest.isConfronted).toBe(false);
+    expect(quest.advance(PLAYER_CONFRONTED)).toBe(true);
+    expect(quest.isConfronted).toBe(true);
+    expect(quest.stage).toBe('entered');
+    expect(quest.awaits).toEqual([MESSAGE_GIVEN, MARTHA_BEATEN]);
+    expect(quest.advance(PLAYER_CONFRONTED)).toBe(false);
+    const fight = { villager: 'martha', need: 'confronted', occasion: 'entry' };
+    expect(quest.request).toEqual(fight);
+    expect(quest.advance(MESSAGE_GIVEN)).toBe(true);
+    expect(quest.request).toEqual(fight);
+    expect(quest.advance(MARTHA_BEATEN)).toBe(true);
+    expect(quest.stage).toBe('done');
+    expect(quest.isConfronted).toBe(true);
+    expect(quest.request).toBeNull();
   });
 });
 
@@ -123,8 +153,9 @@ describe('a quest on the wire', () => {
   it.each([
     new TobyQuest('supplied'),
     new ClovervaleQuest('message'),
-    new ClovervaleQuest('token'),
-    new ClovervaleQuest('done'),
+    new ClovervaleQuest('message', true),
+    new ClovervaleQuest('token', true),
+    new ClovervaleQuest('done', true),
   ])('is rebuilt as it was told', (quest: Quest) => {
     const rebuilt: Quest = parseQuest(JSON.parse(JSON.stringify(quest)));
     expect(rebuilt).toBeInstanceOf(quest.constructor);
@@ -137,7 +168,12 @@ describe('a quest on the wire', () => {
     ['a quest there is not', { id: 'lost-dog', stage: 'started' }],
     ['a stage there is not', { id: 'toby-hurt', stage: 'given up' }],
     ['a stage of another quest', { id: 'clovervale', stage: 'supplied' }],
-    ['no stage', { id: 'clovervale' }],
+    ['no stage', { id: 'clovervale', isConfronted: false }],
+    ['no confrontation', { id: 'clovervale', stage: 'entered' }],
+    [
+      'a confrontation that is no flag',
+      { id: 'clovervale', stage: 'entered', isConfronted: 'yes' },
+    ],
   ])('rejects %s', (_, value: unknown) => {
     expect(() => parseQuest(value)).toThrow();
   });
@@ -154,7 +190,11 @@ describe('a quest on the wire', () => {
       TobyQuest.fromJSON({ id: 'clovervale', stage: 'done' }),
     ).toThrow();
     expect(() =>
-      ClovervaleQuest.fromJSON({ id: 'toby-hurt', stage: 'done' }),
+      ClovervaleQuest.fromJSON({
+        id: 'toby-hurt',
+        stage: 'done',
+        isConfronted: true,
+      }),
     ).toThrow();
   });
 });

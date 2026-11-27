@@ -69,8 +69,7 @@ export class Roster {
    * lowest-numbered one if several tie), and a place at a spawn point, as
    * {@link Roster.chooseSpawnPoint} tells, where it idles facing the
    * fountain, at full health, carrying nothing and with no silver coins,
-   * in no dialogue, told by no villager who it is, on no quest, and not
-   * hunted by Martha.
+   * in no dialogue, told by no villager who it is, and on no quest.
    *
    * @param {readonly number[]} elsewhere - The appearances of the players
    *   in other worlds.

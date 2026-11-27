@@ -99,13 +99,15 @@ interface AskedVillager {
  * for it, nor for any other it no longer waits for, and listens for those
  * it waits for from then on.  As the world tells of the player arriving
  * somewhere in particular in it, as one that climbs out of the well does,
- * each quest asks the villager of the world it asks of what the player
- * needs of it, as {@link Quest.request} tells.  Once the quest moves on to
- * ask that villager for another need, the request is replaced; once it
- * moves on to ask nothing, the request is taken back, unless the event of
- * that villager moved it on, which fulfills the request.  Once the book is
- * taken out of the world, nothing there moves the quests on, and every
- * request is taken back.
+ * or, for a request asked whenever the player comes into the map, of the
+ * player coming into it, however it comes, each quest asks the villager of
+ * the world it asks of what the player needs of it, as
+ * {@link Quest.request} tells.  Once the quest moves on to ask that
+ * villager for another need, the request is replaced; once it moves on to
+ * ask nothing, the request is taken back, unless the event of that
+ * villager moved it on, which fulfills the request.  Once the book is taken
+ * out of the world, nothing there moves the quests on, and every request
+ * is taken back.
  */
 export class QuestBook {
   readonly #player: number;
@@ -203,8 +205,8 @@ export class QuestBook {
   /**
    * Opens each quest the player has not opened that coming into a world of
    * the map opens, and has each quest ask the villager of the world it asks
-   * of what the player needs, as the player arrives somewhere in
-   * particular.
+   * of what the player needs, if the player arrives somewhere in
+   * particular, or if the quest asks it however the player comes.
    *
    * @param {MapEntryEvent} entry - That the player came into the world.
    */
@@ -215,12 +217,12 @@ export class QuestBook {
         this.#open(new type());
       }
     }
-    if (arrival === null) {
-      return;
-    }
     for (const quest of this.#quests) {
       const { request } = quest;
-      if (request === null) {
+      if (
+        request === null ||
+        (arrival === null && request.occasion === 'arrival')
+      ) {
         continue;
       }
       const taker: RequestTaker | undefined = this.#world?.findRequestTaker(

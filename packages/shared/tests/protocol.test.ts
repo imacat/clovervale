@@ -908,7 +908,7 @@ describe('the server message codec', () => {
     expect(plot).toBeInstanceOf(ClovervaleQuest);
     expect(decoded.quests.map((quest: Quest) => quest.toJSON())).toEqual([
       { id: 'toby-hurt', stage: 'supplied' },
-      { id: 'clovervale', stage: 'entered' },
+      { id: 'clovervale', stage: 'entered', isConfronted: false },
     ]);
   });
 
@@ -924,8 +924,8 @@ describe('the server message codec', () => {
       'tell a quest twice',
       {
         quests: [
-          { id: 'clovervale', stage: 'entered' },
-          { id: 'clovervale', stage: 'done' },
+          { id: 'clovervale', stage: 'entered', isConfronted: false },
+          { id: 'clovervale', stage: 'done', isConfronted: true },
         ],
       },
     ],
