@@ -33,6 +33,7 @@ import { startClientServer } from './test-browser/client-server.ts';
 import type { ClientServer } from './test-browser/client-server.ts';
 import {
   checkFullServer,
+  checkLostServer,
   checkUnusableServer,
 } from './test-browser/connection.ts';
 import {
@@ -121,8 +122,10 @@ import { checkTouch } from './test-browser/touch.ts';
  * through it, and
  * that the camera of a page follows the player of the other page when its
  * panel is set to, until that player leaves, that a page whose site
- * names no server it can connect to tells it is disconnected, and that a
- * page a full server turns away tells the village is full.  The server
+ * names no server it can connect to tells it is disconnected, that a
+ * page a full server turns away tells the village is full, and that a
+ * page whose server stops tells the connection is lost, and plays on once
+ * a server starts again on the same address.  The server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
  * black, while the other goes on showing noon.  On another server, whose
@@ -232,6 +235,7 @@ async function checkClient(): Promise<void> {
     await checkTouch(session, url);
     await checkUnusableServer(session, clientServer);
     await checkFullServer(session, clientServer);
+    await checkLostServer(session, clientServer);
 
     const dayPort: number = await startGameServer([
       '--day-length',
@@ -294,8 +298,9 @@ try {
       'play with a gamepad, play by touch on a phone held either way, ' +
       'darken at night, preview a time of ' +
       'day on their own, agree on the time of day, tell they are ' +
-      'disconnected from a server they cannot connect to, and tell the ' +
-      'village is full on a server that turns them away.',
+      'disconnected from a server they cannot connect to, tell the ' +
+      'village is full on a server that turns them away, and connect ' +
+      'again to a server that comes back.',
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);

@@ -38,6 +38,7 @@ import type {
 
 import { keepFollowedPlayer } from './camera-choice.ts';
 import { isHeardMessage, readSaying } from './chat-channels.ts';
+import type { NoticeReason } from './connection-notice.ts';
 import type { DayClock } from './day-clock.ts';
 import type { ItemNotices } from './item-notices.ts';
 import type { MapScene } from './map-scene.ts';
@@ -46,6 +47,7 @@ import type { OwnPlayer } from './own-player.ts';
 import type { PanelReadouts } from './panel-readouts.ts';
 import type { PlayControls } from './play-controls.ts';
 import type { PlayerRecord } from './player-record.ts';
+import type { Reconnection } from './reconnection.ts';
 import type { ServerLink } from './server-link.ts';
 import type { ClientSettings } from './settings.ts';
 import { applySnapshot } from './snapshot-intake.ts';
@@ -79,6 +81,8 @@ export interface RouterParts {
   readonly dayClock: DayClock;
   /** The scene of each map, keyed by the map. */
   readonly scenes: Readonly<Record<MapId, MapScene>>;
+  /** The connection to the game server, as it comes and goes. */
+  readonly reconnection: Reconnection;
 }
 
 /**
@@ -108,8 +112,16 @@ export class MessageRouter {
    * @param {string} data - The message as received.
    */
   receiveMessage(data: string): void {
-    const { translator, readouts, record, ownPlayer, stage, story, dayClock } =
-      this.#parts;
+    const {
+      translator,
+      readouts,
+      record,
+      ownPlayer,
+      stage,
+      story,
+      dayClock,
+      reconnection,
+    } = this.#parts;
     let message: ServerMessage;
     try {
       message = decodeServerMessage(data);
@@ -156,6 +168,7 @@ export class MessageRouter {
       readouts.showServer(() =>
         translator.translate('server.incompatible', { version }),
       );
+      reconnection.noticeWelcome(false);
       return;
     }
     record.welcome(message.playerId);
@@ -164,19 +177,22 @@ export class MessageRouter {
       translator.translate('server.connected', { version }),
     );
     readouts.showWelcome();
+    reconnection.noticeWelcome(true);
   }
 
   /**
    * Shows the page disconnected from the game server: it forgets its player
-   * and the world, and shows the village as it does before it connects.
+   * and the world, and shows the village as it does before it connects, so
+   * that nothing of them is left once a server welcomes the page again.
    * The panel tells the village is full if the server turned the page away
-   * for that, or else that the page is disconnected; when the village is
-   * full, the notice that tells it opens over the game too, for good.
+   * for that, or else that the page is disconnected, and the notice of the
+   * connection opens over the game for the reason given, if any, as
+   * {@link PlayControls.showNotice} tells.
    *
-   * @param {boolean} isFull - Whether the server turned the page away for
-   *   being full.
+   * @param {NoticeReason | null} reason - Why the notice opens, or `null`
+   *   for none to.
    */
-  showDisconnected(isFull: boolean): void {
+  showDisconnected(reason: NoticeReason | null): void {
     const {
       translator,
       settings,
@@ -185,24 +201,33 @@ export class MessageRouter {
       ownPlayer,
       link,
       stage,
+      story,
       controls,
       dayClock,
+      scenes,
     } = this.#parts;
     link.forget();
     record.forget();
     stage.returnToVillage();
+    story.forget();
     ownPlayer.forget();
     controls.closeChat();
+    controls.forgetEnding();
     dayClock.reset();
     readouts.showServer(() =>
-      translator.translate(isFull ? 'server.full' : 'server.disconnected'),
+      translator.translate(
+        reason === 'full' ? 'server.full' : 'server.disconnected',
+      ),
     );
     controls.showBag(null, PLAYER_HEALTH);
     this.#showDialogue(null, []);
     settings.camera.followedId = null;
     readouts.showSnapshot(null, null);
-    if (isFull) {
-      controls.showFull();
+    for (const scene of Object.values(scenes)) {
+      scene.showLooted([]);
+    }
+    if (reason !== null) {
+      controls.showNotice(reason);
     }
   }
 

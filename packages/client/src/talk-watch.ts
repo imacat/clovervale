@@ -68,4 +68,12 @@ export class TalkWatch {
       monsters,
     );
   }
+
+  /**
+   * Forgets the talks noticed, as the page disconnects, so that the first
+   * talk of the player of a later connection is noticed.
+   */
+  forget(): void {
+    this.#talkCount = null;
+  }
 }

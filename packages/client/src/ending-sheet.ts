@@ -101,6 +101,14 @@ export class EndingWatch {
     this.#isDone = true;
     return true;
   }
+
+  /**
+   * Forgets that the ending has opened, as the page disconnects, so that
+   * it opens again for the player of a later connection.
+   */
+  forget(): void {
+    this.#isDone = false;
+  }
 }
 
 /**

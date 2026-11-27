@@ -1293,17 +1293,17 @@ canvas {
 }
 
 /*
- * The notice that the village is full: a clear veil over the whole page
- * but the panel, which keeps the pointer from the game, and in the middle,
- * over the panel too, a small sheet of the parchment of the welcome, its
- * line centered.
+ * The notice that the village is full, or that the connection is lost: a
+ * clear veil over the whole page but the panel, which keeps the pointer
+ * from the game, and in the middle, over the panel too, a small sheet of
+ * the parchment of the welcome, its line centered.
  */
-.full {
+.connection {
   position: fixed;
   inset: 0;
 }
 
-.full-notice {
+.connection-notice {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -1331,7 +1331,7 @@ canvas {
   text-align: center;
 }
 
-.full-notice-text {
+.connection-notice-text {
   margin: 0;
   font: 19px/1.6 serif;
 }

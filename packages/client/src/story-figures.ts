@@ -145,6 +145,15 @@ export class StoryFigures implements FigureSet {
   }
 
   /**
+   * Forgets the talks of the player of the page noticed, as the page
+   * disconnects, so that the talks of the player of a later connection
+   * are noticed from its first on, as {@link TalkWatch.forget} tells.
+   */
+  forget(): void {
+    this.#talks.forget();
+  }
+
+  /**
    * Shows what a villager says above its head once the player of the page
    * starts to talk to it, as predicted, if the villager chatters: one of
    * its lines, unless the server chooses what it says, as

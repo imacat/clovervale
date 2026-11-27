@@ -88,7 +88,7 @@ export class ServerLink {
   }
 
   /**
-   * Opens the connection to a game server.
+   * Opens the connection to a game server, in place of any closed before.
    *
    * @param {string} url - The address of the server.
    * @param {(data: string) => void} receive - Handles a message from the

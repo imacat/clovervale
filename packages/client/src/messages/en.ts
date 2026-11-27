@@ -232,6 +232,7 @@ export const EN_MESSAGES = {
     'With the evidence and the intelligence in hand, you set off for the capital of the kingdom.',
   'ending.end': 'The End',
   'notice.full': 'The village is too crowded. Please come back later.',
+  'notice.lost': 'Lost connection. Reconnecting…',
   'credits.title': 'Credits',
   'credits.version': 'Version {version}',
   'credits.author': 'Author',

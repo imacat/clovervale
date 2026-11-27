@@ -221,6 +221,7 @@ export const JA_MESSAGES: MessageTable = {
   'ending.text': '証拠と情報を携えて、あなたは王都へ向かった。',
   'ending.end': '（完）',
   'notice.full': '村は人でいっぱいです。また後で来てくださいね。',
+  'notice.lost': '接続が切れました。再接続しています…',
   'credits.title': 'クレジット',
   'credits.version': 'バージョン {version}',
   'credits.author': '作者',

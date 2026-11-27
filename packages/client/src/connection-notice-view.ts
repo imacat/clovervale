@@ -18,47 +18,56 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/full-notice-view The notice that the village is full as
- *   the page shows it: a sheet of parchment in the middle of the page.
+ * @module client/connection-notice-view The notice of the connection to
+ *   the game server as the page shows it: a sheet of parchment in the
+ *   middle of the page.
  */
 
-import type { FullNotice } from './full-notice.ts';
+import type { ConnectionNotice, NoticeReason } from './connection-notice.ts';
+import type { PlainMessageId } from './messages/en.ts';
 import type { Translator } from './translator.ts';
 
-/** The notice that the village is full as the page shows it. */
-export interface FullNoticeView {
-  /** Shows the notice as it is now, after it has opened. */
+/** What the notice tells for each reason it opens for. */
+const NOTICE_TEXTS: Readonly<Record<NoticeReason, PlainMessageId>> = {
+  full: 'notice.full',
+  lost: 'notice.lost',
+};
+
+/** The notice of the connection as the page shows it. */
+export interface ConnectionNoticeView {
+  /** Shows the notice as it is now, after it has opened or closed. */
   readonly render: () => void;
 }
 
 /**
- * Creates the notice of the page that the village is full: while it is
- * open, a veil over the whole page but the panel, and in the middle, over
- * the panel too, a sheet of parchment that tells the village is too
- * crowded, worded again in each language the page comes to speak.  No
- * click, tap or wheel on the page outside the panel reaches the game
- * underneath, and none closes the notice.
+ * Creates the notice of the page of its connection to the game server:
+ * while it is open, a veil over the whole page but the panel, and in the
+ * middle, over the panel too, a sheet of parchment that tells the village
+ * is too crowded, or that the connection is lost and the page is
+ * connecting again, worded again in each language the page comes to
+ * speak.  No click, tap or wheel on the page outside the panel reaches the
+ * game underneath, and none closes the notice.
  *
  * @param {HTMLElement} parent - What the notice is added to.
  * @param {Translator} translator - The translator of the text of the page.
- * @param {FullNotice} notice - The notice.
- * @returns {FullNoticeView} The notice as shown.
+ * @param {ConnectionNotice} notice - The notice.
+ * @returns {ConnectionNoticeView} The notice as shown.
  */
-export function createFullNoticeView(
+export function createConnectionNoticeView(
   parent: HTMLElement,
   translator: Translator,
-  notice: FullNotice,
-): FullNoticeView {
+  notice: ConnectionNotice,
+): ConnectionNoticeView {
   const veil: HTMLDivElement = document.createElement('div');
-  veil.className = 'full';
+  veil.className = 'connection';
   const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'full-notice';
+  frame.className = 'connection-notice';
   frame.setAttribute('role', 'alertdialog');
   frame.setAttribute('aria-modal', 'true');
-  frame.setAttribute('aria-labelledby', 'full-notice-text');
+  frame.setAttribute('aria-labelledby', 'connection-notice-text');
   const text: HTMLParagraphElement = document.createElement('p');
-  text.className = 'full-notice-text';
-  text.id = 'full-notice-text';
+  text.className = 'connection-notice-text';
+  text.id = 'connection-notice-text';
   frame.append(text);
   for (const element of [veil, frame]) {
     for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
@@ -75,7 +84,9 @@ export function createFullNoticeView(
   const render = (): void => {
     veil.hidden = !notice.isOpen;
     frame.hidden = !notice.isOpen;
-    text.textContent = translator.translate('notice.full');
+    if (notice.reason !== null) {
+      text.textContent = translator.translate(NOTICE_TEXTS[notice.reason]);
+    }
   };
   render();
   translator.addListener(render);

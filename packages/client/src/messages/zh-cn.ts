@@ -221,6 +221,7 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'ending.text': '你带着证物和情报，前往王国首都。',
   'ending.end': '（完）',
   'notice.full': '村子里人太多了，请晚点再来。',
+  'notice.lost': '连接断了，正在重新连接……',
   'credits.title': '制作名单',
   'credits.version': '版本 {version}',
   'credits.author': '作者',

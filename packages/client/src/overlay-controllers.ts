@@ -19,8 +19,8 @@
 
 /**
  * @module client/overlay-controllers The bag, the box of the chat, the help
- *   sheet, the ending sheet, the dialogue box and the notice that the
- *   village is full over play, each with what shows it on the page.
+ *   sheet, the ending sheet, the dialogue box and the notice of the
+ *   connection over play, each with what shows it on the page.
  */
 
 import type {
@@ -35,6 +35,10 @@ import type { BagView } from './bag-view.ts';
 import { ChatBox } from './chat-box.ts';
 import { createChatView } from './chat-view.ts';
 import type { ChatView } from './chat-view.ts';
+import { ConnectionNotice } from './connection-notice.ts';
+import type { NoticeReason } from './connection-notice.ts';
+import { createConnectionNoticeView } from './connection-notice-view.ts';
+import type { ConnectionNoticeView } from './connection-notice-view.ts';
 import { DialogueBox } from './dialogue-box.ts';
 import type { DialogueRequest, DialogueResponse } from './dialogue-box.ts';
 import { createDialogueView } from './dialogue-view.ts';
@@ -43,9 +47,6 @@ import { EndingSheet, EndingWatch, ROLL_DURATION } from './ending-sheet.ts';
 import type { EndingResponse } from './ending-sheet.ts';
 import { createEndingView, prefersReducedMotion } from './ending-view.ts';
 import type { EndingView } from './ending-view.ts';
-import { FullNotice } from './full-notice.ts';
-import { createFullNoticeView } from './full-notice-view.ts';
-import type { FullNoticeView } from './full-notice-view.ts';
 import {
   GAMEPAD_PAGE,
   HelpSheet,
@@ -557,6 +558,15 @@ export class EndingController implements Overlay {
     this.#sheet.close();
   }
 
+  /**
+   * Forgets that the sheet has opened with the ending, as the page
+   * disconnects, so that it opens with it again once the server tells the
+   * player of a later connection has reached the end of the story.
+   */
+  forget(): void {
+    this.#watch.forget();
+  }
+
   /** Shows the sheet as it is now. */
   render(): void {
     this.#view.render();
@@ -598,16 +608,16 @@ export class EndingController implements Overlay {
 }
 
 /**
- * The notice that the village is full, over play, which comes before
- * everything else over play and which nothing closes.
+ * The notice of the connection over play, which comes before everything
+ * else over play and which nothing on the page closes.
  */
-export class FullNoticeController implements Overlay {
+export class ConnectionNoticeController implements Overlay {
   /** What the buttons of the gamepads do while the notice is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The notice. */
-  readonly #notice = new FullNotice();
+  readonly #notice = new ConnectionNotice();
   /** What shows the notice on the page. */
-  readonly #view: FullNoticeView;
+  readonly #view: ConnectionNoticeView;
   /** What the notice opens among the others by. */
   readonly #host: OverlayHost;
 
@@ -620,7 +630,7 @@ export class FullNoticeController implements Overlay {
    */
   constructor(parent: HTMLElement, translator: Translator, host: OverlayHost) {
     this.#host = host;
-    this.#view = createFullNoticeView(parent, translator, this.#notice);
+    this.#view = createConnectionNoticeView(parent, translator, this.#notice);
   }
 
   /**
@@ -656,12 +666,21 @@ export class FullNoticeController implements Overlay {
   }
 
   /**
-   * Opens the notice for good, closing everything else over play and
-   * holding the controls of play.
+   * Opens the notice for a reason, closing everything else over play and
+   * holding the controls of play, or closes it as the page is connected
+   * again, as {@link ConnectionNotice.open} and
+   * {@link ConnectionNotice.close} tell.
+   *
+   * @param {NoticeReason | null} reason - Why the notice opens, or `null`
+   *   to close it.
    */
-  open(): void {
-    this.#notice.open();
-    this.#host.holdPlayUnder(this);
+  show(reason: NoticeReason | null): void {
+    if (reason === null) {
+      this.#notice.close();
+    } else {
+      this.#notice.open(reason);
+      this.#host.holdPlayUnder(this);
+    }
     this.#view.render();
   }
 }

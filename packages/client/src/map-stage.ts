@@ -166,10 +166,12 @@ export class MapStage {
   }
 
   /**
-   * Forgets the map coming, the snapshots, the events yet to be shown and
-   * every set of figures, as {@link FigureRegistry.clear} tells, as the
-   * page disconnects.  A page cut off in the cave shows the village from
-   * the plaza, facing the fountain, as a page does before it connects.
+   * Forgets the map coming, the snapshots, the hits and the heals, as
+   * {@link EventDisplay.clear} tells, every bubble of what a villager or a
+   * player was saying, and every set of figures, as
+   * {@link FigureRegistry.clear} tells, as the page disconnects.  A page
+   * cut off in the cave shows the village from the plaza, facing the
+   * fountain, as a page does before it connects.
    */
   returnToVillage(): void {
     this.#switch.takeComingMap();
@@ -177,7 +179,8 @@ export class MapStage {
     this.figures.clear(this.map);
     this.#switch.returnHome();
     this.timeline.clear();
-    this.events.clearSchedule();
+    this.events.clear();
+    this.speech.clear();
   }
 
   /**

@@ -172,10 +172,16 @@ export class OwnPlayer {
         );
   }
 
-  /** Forgets the player, as the page disconnects. */
+  /**
+   * Forgets the player, as the page disconnects, with any glide over its
+   * corrections and any push, which start afresh for the player of a later
+   * connection.
+   */
   forget(): void {
     this.#prediction = null;
     this.#pusherStep = null;
+    this.#smoothing = this.#createSmoothing();
+    this.#forecast = this.#createForecast();
   }
 
   /**

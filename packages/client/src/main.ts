@@ -41,6 +41,7 @@ import { createCaveScene } from './cave-scene.ts';
 import type { CaveScene } from './cave-scene.ts';
 import { fetchClientConfig } from './client-config.ts';
 import type { ClientConfig } from './client-config.ts';
+import type { NoticeReason } from './connection-notice.ts';
 import { DayClock } from './day-clock.ts';
 import { exposeDebugHook } from './debug-hook.ts';
 import { EdwinFigure } from './edwin-figure.ts';
@@ -67,6 +68,7 @@ import type { Panel } from './panel.ts';
 import { PanelReadouts } from './panel-readouts.ts';
 import { PlayControls } from './play-controls.ts';
 import { PlayerRecord } from './player-record.ts';
+import { Reconnection } from './reconnection.ts';
 import { ServerLink } from './server-link.ts';
 import { resolveServerUrl } from './server-url.ts';
 import { createSettings } from './settings.ts';
@@ -210,6 +212,18 @@ const presenter = new FramePresenter({
   viewport,
   input: sender,
 });
+/** The connection to the game server, as it comes and goes. */
+const reconnection = new Reconnection({
+  showDisconnected: (reason: NoticeReason | null) => {
+    router.showDisconnected(reason);
+  },
+  closeNotice: () => {
+    controls.showNotice(null);
+  },
+  reload: () => {
+    window.location.reload();
+  },
+});
 /** What the page does with every message from the game server. */
 const router = new MessageRouter({
   translator,
@@ -224,6 +238,7 @@ const router = new MessageRouter({
   itemNotices,
   dayClock,
   scenes,
+  reconnection,
 });
 viewport.show(controls.cameraHolds, (seconds: number) => {
   presenter.showFrame(seconds);
@@ -299,8 +314,9 @@ function followPageVisibility(): void {
 
 /**
  * Connects to the game server of the page, which the settings of the site
- * may name.  Settings that name no server a page can connect to leave the
- * page disconnected, as a failed connection does.
+ * may name, and connects to it again whenever the page loses the
+ * connection, as {@link Reconnection} tells.  Settings that name no server
+ * a page can connect to leave the page disconnected for good.
  *
  * @returns {Promise<void>} A promise settled once the page is connecting,
  *   or is disconnected.
@@ -309,19 +325,21 @@ async function connectToServer(): Promise<void> {
   const config: ClientConfig = await fetchClientConfig(
     import.meta.env.BASE_URL,
   );
-  try {
+  const url: string = resolveServerUrl(
+    new URL(window.location.href),
+    config.serverUrl,
+  );
+  reconnection.start(() => {
     link.connect(
-      resolveServerUrl(new URL(window.location.href), config.serverUrl),
+      url,
       (data: string) => {
         router.receiveMessage(data);
       },
       (isFull: boolean) => {
-        router.showDisconnected(isFull);
+        reconnection.noticeClose(isFull);
       },
     );
-  } catch {
-    router.showDisconnected(false);
-  }
+  });
 }
 
 // The page goes on setting up while it connects, and waits for that only

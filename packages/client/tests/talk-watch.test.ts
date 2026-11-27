@@ -110,6 +110,15 @@ describe('TalkWatch', () => {
     expect(watch.noticeTalk(second, 0, 'village', [])?.id).toBe('nancy');
   });
 
+  it('notices the first talk of a player that comes after it forgets', () => {
+    const watch = new TalkWatch();
+    const talking: PlayerMotion = interact(BY_NANCY);
+    watch.noticeTalk(talking, 0, 'village', []);
+    watch.forget();
+    // The player of a new connection counts its actions from the start.
+    expect(watch.noticeTalk(talking, 0, 'village', [])?.id).toBe('nancy');
+  });
+
   it('notices no slash, and nothing without a player', () => {
     const watch = new TalkWatch();
     expect(

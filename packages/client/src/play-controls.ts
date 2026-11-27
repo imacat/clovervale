@@ -21,7 +21,7 @@
  * @module client/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
  *   chat, the help sheet, the ending sheet and the dialogue box they open
- *   and work over play, under the notice that the village is full.
+ *   and work over play, under the notice of the connection.
  */
 
 import type {
@@ -32,6 +32,7 @@ import type {
 } from '@clovervale/shared';
 
 import type { CameraHold } from './camera-keys.ts';
+import type { NoticeReason } from './connection-notice.ts';
 import type { DialogueShown } from './dialogue-view.ts';
 import { GamepadDevice } from './gamepad-device.ts';
 import { createPrompt } from './interaction-prompt.ts';
@@ -43,9 +44,9 @@ import { KeyboardDevice } from './keyboard-device.ts';
 import {
   BagController,
   ChatController,
+  ConnectionNoticeController,
   DialogueController,
   EndingController,
-  FullNoticeController,
   HelpController,
 } from './overlay-controllers.ts';
 import type { OverlayHost } from './overlay-controllers.ts';
@@ -142,8 +143,8 @@ export class PlayControls {
   readonly #ending: EndingController;
   /** The dialogue box, over play. */
   readonly #dialogue: DialogueController;
-  /** The notice that the village is full, over everything else. */
-  readonly #fullNotice: FullNoticeController;
+  /** The notice of the connection, over everything else. */
+  readonly #connectionNotice: ConnectionNoticeController;
   /** The sheets and the boxes over play. */
   readonly #overlays: OverlayStack;
   /** What the devices give, taken to the sheets and the boxes, and play. */
@@ -228,10 +229,14 @@ export class PlayControls {
       isPad,
     );
     // Shown after everything else, so that its veil lies over all of it.
-    this.#fullNotice = new FullNoticeController(parent, translator, host);
+    this.#connectionNotice = new ConnectionNoticeController(
+      parent,
+      translator,
+      host,
+    );
     this.#overlays = new OverlayStack(
       [
-        this.#fullNotice,
+        this.#connectionNotice,
         this.#dialogue,
         this.#ending,
         this.#help,
@@ -383,13 +388,26 @@ export class PlayControls {
   }
 
   /**
-   * Opens the notice that the village is full over the game, for good:
-   * everything else over play closes, and from then on no key of the game,
-   * no button of a gamepad and no touch does anything, while the keys the
-   * game does not use are left to the browser.
+   * Opens the notice of the connection over the game, as
+   * {@link ConnectionNoticeController.show} tells: everything else over
+   * play closes, and while it is open, no key of the game, no button of a
+   * gamepad and no touch does anything, while the keys the game does not
+   * use are left to the browser.  The notice that the village is full
+   * stays open for good; that the connection is lost, until it closes.
+   *
+   * @param {NoticeReason | null} reason - Why the notice opens, or `null`
+   *   to close the notice that the connection is lost.
    */
-  showFull(): void {
-    this.#fullNotice.open();
+  showNotice(reason: NoticeReason | null): void {
+    this.#connectionNotice.show(reason);
+  }
+
+  /**
+   * Forgets that the ending sheet has opened with the ending, as the page
+   * disconnects, as {@link EndingController.forget} tells.
+   */
+  forgetEnding(): void {
+    this.#ending.forget();
   }
 
   /**

@@ -221,11 +221,6 @@ export class EventDisplay {
     this.#markers.update(seconds);
   }
 
-  /** Forgets the events yet to be shown. */
-  clearSchedule(): void {
-    this.#schedule.clear();
-  }
-
   /**
    * Forgets the events yet to be shown, those shown, and the numbers still
    * floating up.

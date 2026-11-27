@@ -160,6 +160,43 @@ function startProgram(
   return child;
 }
 
+/** A game server the check stops before it is done. */
+export interface StoppableServer {
+  /** The port the server is listening on. */
+  readonly port: number;
+  /**
+   * Stops the server.
+   *
+   * @returns {Promise<void>} A promise settled once it has exited.
+   */
+  readonly stop: () => Promise<void>;
+}
+
+/**
+ * Starts the built game server on a port, to be stopped on cleanup, or
+ * earlier.
+ *
+ * @param {readonly string[]} dayArgs - The options that tell the server how
+ *   to run the day.
+ * @param {Readonly<Record<string, string>>} settings - The settings of the
+ *   server, as environment variables.
+ * @param {number} port - The port to listen on, or 0 for a free one.
+ * @returns {Promise<StoppableServer>} The running server.
+ */
+async function launchGameServer(
+  dayArgs: readonly string[],
+  settings: Readonly<Record<string, string>>,
+  port: number,
+): Promise<StoppableServer> {
+  const args: string[] = [serverFile, '--port', String(port), ...dayArgs];
+  const child: ChildProcess = startProgram(process.execPath, args, settings);
+  const pattern = /listening on port (\d+)/;
+  const listening = Number(
+    await waitForOutput(child, child.stdout, pattern, 'The game server'),
+  );
+  return { port: listening, stop: () => stopProcessGroup(child) };
+}
+
 /**
  * Starts the built game server on a free port.
  *
@@ -173,12 +210,22 @@ export async function startGameServer(
   dayArgs: readonly string[],
   settings: Readonly<Record<string, string>> = {},
 ): Promise<number> {
-  const args: string[] = [serverFile, '--port', '0', ...dayArgs];
-  const child: ChildProcess = startProgram(process.execPath, args, settings);
-  const pattern = /listening on port (\d+)/;
-  return Number(
-    await waitForOutput(child, child.stdout, pattern, 'The game server'),
-  );
+  return (await launchGameServer(dayArgs, settings, 0)).port;
+}
+
+/**
+ * Starts the built game server, to be stopped before the check is done.
+ *
+ * @param {readonly string[]} dayArgs - The options that tell the server how
+ *   to run the day.
+ * @param {number} [port] - The port to listen on, a free one if left out.
+ * @returns {Promise<StoppableServer>} The running server.
+ */
+export function startStoppableGameServer(
+  dayArgs: readonly string[],
+  port = 0,
+): Promise<StoppableServer> {
+  return launchGameServer(dayArgs, {}, port);
 }
 
 /**

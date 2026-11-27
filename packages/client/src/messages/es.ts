@@ -230,6 +230,7 @@ export const ES_MESSAGES: MessageTable = {
     'Con las pruebas y la información en tu poder, partes hacia la capital del reino.',
   'ending.end': 'Fin',
   'notice.full': 'Hay demasiada gente en el pueblo. Vuelve más tarde.',
+  'notice.lost': 'Se perdió la conexión. Reconectando…',
   'credits.title': 'Créditos',
   'credits.version': 'Versión {version}',
   'credits.author': 'Autoría',
