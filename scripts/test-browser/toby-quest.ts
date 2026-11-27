@@ -247,18 +247,20 @@ async function talkToToby(
  * it.  Talked to again, he only moans in a bubble that it hurts.  The
  * player walks up to Martha, idling on her porch, and talks to her behind
  * a slow connection: the dialogue box shows her welcome, with the reply
- * that asks her for medicine for Toby, and Enter has her give her ointment,
- * which shows in the bag and in a notice; Enter ends the dialogue, and
- * talked to again, she only tells the player in a bubble to hurry.  She
+ * that asks her for medicine for Toby, and Enter has her offer her
+ * ointment, with the bag as it was; Enter ends the dialogue, and her
+ * ointment shows in the bag and in a notice, and talked to again, she only
+ * tells the player in a bubble to hurry.  She
  * never chatters meanwhile.  Off her porch, in the bag, the menu of the
  * ointment offers only to drop it; dropped, it lies on the ground at the
  * feet of the player, which picks it up again with the space bar, and
  * drops it again.  Talked to without it, Martha asks after Toby, and told
- * the ointment is lost, gives another jar.  Back by Toby, talked to, the
- * dialogue box shows him moaning that it hurts, with the reply that puts
- * the ointment on and tells him to take care, and Enter has him thank the
- * player, which takes the ointment out of the bag and gives the player a
- * four-leaf clover, told in a notice; Enter ends the dialogue, and
+ * the ointment is lost, offers another jar, which is in the bag once Enter
+ * ends the dialogue.  Back by Toby, talked to, the dialogue box shows him
+ * moaning that it hurts, with the reply that puts the ointment on and
+ * tells him to take care, and Enter has him thank the player, with the bag
+ * as it was; Enter ends the dialogue, which takes the ointment out of the
+ * bag and gives the player a four-leaf clover, told in a notice, and
  * talked to again, he says one of his ordinary lines in a bubble.  The
  * views of each dialogue, of the bag with the ointment, and of the
  * ointment on the ground are saved if the environment names a directory
@@ -295,10 +297,13 @@ export async function checkTobyQuest(
       (seen: QuestLook) =>
         `With ${after}, the first page tells ${describeQuestLook(seen)}.`,
     );
-  const waitForEnd = (after: string): Promise<QuestLook> =>
+  const waitForEnd = (
+    after: string,
+    isAlso: (seen: QuestLook) => boolean = () => true,
+  ): Promise<QuestLook> =>
     waitFor(
       look,
-      (seen: QuestLook) => seen.dialogue === null,
+      (seen: QuestLook) => seen.dialogue === null && isAlso(seen),
       ACTION_TIMEOUT,
       (seen: QuestLook) =>
         `With ${after}, the first page tells ${describeQuestLook(seen)}.`,
@@ -392,15 +397,18 @@ export async function checkTobyQuest(
     await waitForDialogue(
       MARTHA_OINTMENT,
       'the medicine for Toby asked for',
+      (seen: QuestLook) => listCarried(seen).length === ointmentBefore,
+    );
+    await sleep(VIEW_SETTLE_DURATION);
+    await saveView(session, context, 'quest-martha-ointment.png');
+    await press(BAG_KEYS.enter);
+    await waitForEnd(
+      'Enter pressed as Martha gives her ointment',
       (seen: QuestLook) =>
         listCarried(seen).length === ointmentBefore + 1 &&
         listCarried(seen).at(-1) === 'martha-ointment' &&
         seen.notices.includes(OINTMENT_NOTICE),
     );
-    await sleep(VIEW_SETTLE_DURATION);
-    await saveView(session, context, 'quest-martha-ointment.png');
-    await press(BAG_KEYS.enter);
-    await waitForEnd('Enter pressed as Martha gives her ointment');
     await press(' ');
     await waitFor(
       look,
@@ -520,10 +528,13 @@ export async function checkTobyQuest(
   await waitForDialogue(
     MARTHA_REPLACE,
     'the jar told lost',
-    (seen: QuestLook) => listCarried(seen).at(-1) === 'martha-ointment',
+    (seen: QuestLook) => !seen.slots.includes('martha-ointment'),
   );
   await press(BAG_KEYS.enter);
-  await waitForEnd('Enter pressed as Martha gives another jar');
+  await waitForEnd(
+    'Enter pressed as Martha gives another jar',
+    (seen: QuestLook) => listCarried(seen).at(-1) === 'martha-ointment',
+  );
 
   // Toby takes the ointment and gives a clover.
   await walkInVillage(session, context, id, BY_TOBY, 'back to the gate');
@@ -541,15 +552,19 @@ export async function checkTobyQuest(
     TOBY_THANKS,
     'the ointment put on Toby',
     (seen: QuestLook) =>
+      JSON.stringify(seen.slots) === JSON.stringify(aching.slots),
+  );
+  await sleep(VIEW_SETTLE_DURATION);
+  await saveView(session, context, 'quest-toby-thanks.png');
+  await press(BAG_KEYS.enter);
+  await waitForEnd(
+    'Enter pressed as Toby thanks the player',
+    (seen: QuestLook) =>
       !seen.slots.includes('martha-ointment') &&
       listCarried(seen).length === listCarried(aching).length &&
       countClovers(seen) === countClovers(aching) + 1 &&
       seen.notices.includes(QUEST_CLOVER_NOTICE),
   );
-  await sleep(VIEW_SETTLE_DURATION);
-  await saveView(session, context, 'quest-toby-thanks.png');
-  await press(BAG_KEYS.enter);
-  await waitForEnd('Enter pressed as Toby thanks the player');
   await talkToToby(
     session,
     context,

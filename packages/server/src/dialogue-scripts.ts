@@ -101,17 +101,17 @@ const EDWIN_SCRIPT: DialogueScript = {
  * What Toby, the child who hunts for four-leaf clover, says of his fall:
  * to a player who has not taken on {@link TOBY_HURT}, that he has fallen
  * and hurt himself, with his parents out in the fields, and that his
- * mother told him to go to the village chief, which he tells of as
- * `fall-told`, and which the player answers by promising to ask her; to a
+ * mother told him to go to the village chief, which the player answers by
+ * promising to ask her, at which he tells of it as `fall-told`; to a
  * player on it without {@link MARTHA_OINTMENT}, in passing, that it still
  * hurts; and to a player on it with the ointment, that it still hurts,
  * which the player answers by putting the ointment on and telling him to
- * take care, and his promise to, with his thanks, with which he takes the
- * ointment, gives the player a four-leaf clover, and tells of having had
- * the ointment as `ointment-received`.  To a player who has done the
- * quest, he only chatters in passing: one of his lines, or, while the
- * inventory of the player has room, the line with which he gives the player
- * a four-leaf clover as well.
+ * take care, and his promise to, with his thanks; as the player answers
+ * that, he takes the ointment, gives the player a four-leaf clover, and
+ * tells of having had the ointment as `ointment-received`.  To a player
+ * who has done the quest, he only chatters in passing: one of his lines,
+ * or, while the inventory of the player has room, the line with which he
+ * gives the player a four-leaf clover as well.
  */
 const TOBY_SCRIPT: DialogueScript = {
   nodes: {
@@ -271,10 +271,12 @@ const DECLINE_POTION: DialogueReply = {
  * healing potions, at {@link HEALING_POTION_PRICE} silver coins a bottle.
  * To any player who talks to him, he offers a potion at that price, which
  * the player may buy or not.  A player with as many coins and with room in
- * its inventory pays them and gets a potion, and is offered another; one
- * with too few coins is told so, before being told its inventory is full
- * if it is, and one with no room is told so, and either gets nothing and
- * pays nothing.  A player who buys nothing is bidden farewell.
+ * its inventory is sold a potion and offered another, and pays the coins
+ * and gets the potion as it answers, whether it buys another or not, so
+ * that another is sold for the coins and the room it has left after that;
+ * one with too few coins is told so, before being told its inventory is
+ * full if it is, and one with no room is told so, and either gets nothing
+ * and pays nothing for it.  A player who buys nothing is bidden farewell.
  */
 const BASIL_SCRIPT: DialogueScript = {
   nodes: {
@@ -320,10 +322,10 @@ const SPY_TOKEN: ItemKindId = 'spy-token';
  * carries both {@link EDWIN_MESSAGE} and {@link SPY_TOKEN}, she says that
  * nobody gets through, which the player answers by showing her the token
  * and telling her of the spy and of the message; if the player still
- * carries both, she knows the token and lets the player through.  The
- * player is moved to {@link GATE_OUTSIDE_STAND} and reaches the end of the
- * story.  To any other player, she says only in passing that nobody gets
- * through.
+ * carries both, she knows the token and lets the player through.  As the
+ * player answers that, it is moved to {@link GATE_OUTSIDE_STAND} and
+ * reaches the end of the story.  To any other player, she says only in
+ * passing that nobody gets through.
  */
 const GUARD_SCRIPT: DialogueScript = {
   nodes: {

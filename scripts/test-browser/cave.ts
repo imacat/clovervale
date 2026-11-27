@@ -175,9 +175,12 @@ const ZH_TW_EDWIN_PLEA: DialogueShown = {
   replies: ['你是誰？怎麼會在這裏？'],
   cursor: 0,
 };
-/** The dialogue box as the prisoner tells who he is, in English. */
+/**
+ * The dialogue box as the prisoner tells who he is, in English, before the
+ * player has answered, and so before he has told it so.
+ */
 const EDWIN_IDENTITY: DialogueShown = {
-  name: 'Envoy Edwin',
+  name: 'Prisoner',
   line:
     "I'm Edwin, a royal envoy. I came to spy on the enemy, but I got " +
     "caught, and now I'm locked up in here.",
@@ -720,11 +723,15 @@ async function talkToEdwin(
       (seen: CaveLook) =>
         `With ${after}, the first page tells ${describeCaveLook(seen)}.`,
     );
-  const waitForEnd = async (after: string): Promise<CaveLook> =>
+  const waitForEnd = async (
+    after: string,
+    isAlso: (seen: CaveLook) => boolean = () => true,
+  ): Promise<CaveLook> =>
     await waitFor(
       look,
       (seen: CaveLook) =>
         seen.dialogue === null &&
+        isAlso(seen) &&
         seen.own?.action === 'Idle' &&
         seen.spaceKey === ENVOY_TALK_KEY &&
         seen.prompt === ENVOY_TALK_PROMPT,
@@ -782,15 +789,19 @@ async function talkToEdwin(
     look,
     (seen: CaveLook) =>
       isShowing(seen, EDWIN_ERRAND) &&
-      seen.slots.includes('clovervale-message') &&
-      seen.notices.includes(MESSAGE_NOTICE),
+      !seen.slots.includes('clovervale-message'),
     ACTION_TIMEOUT,
     (seen: CaveLook) =>
       `With the key to Edwin's cell offered, the first page tells ` +
       `${describeCaveLook(seen)}.`,
   );
   await press(BAG_KEYS.enter);
-  await waitForEnd('Enter pressed as Edwin gives his message');
+  await waitForEnd(
+    'Enter pressed as Edwin gives his message',
+    (seen: CaveLook) =>
+      seen.slots.includes('clovervale-message') &&
+      seen.notices.includes(MESSAGE_NOTICE),
+  );
 
   await press(' ');
   await waitFor(
@@ -1183,10 +1194,11 @@ async function checkPotionUse(
  * and once English is again.  A key that would walk the player held down
  * then moves it not at all, the dogs stand still meanwhile, and the keys
  * of the browser are left to it.  Enter has
- * him tell who he is, under his name, and Esc changes nothing then.
- * Enter has him give his message, which shows in the bag and in a notice,
- * and Enter again ends the dialogue, after which the page calls him by his
- * name.  Talked to again, he only reminds the player in a bubble to hurry,
+ * him tell who he is, still as the prisoner, and Esc changes nothing then.
+ * Enter has him hand over his message under his name, with the bag as it
+ * was, and Enter again ends the dialogue, after which the message shows
+ * in the bag and in a notice, and the page calls him by his name.  Talked
+ * to again, he only reminds the player in a bubble to hurry,
  * without a dialogue.  It walks on to the
  * north store room, up to the chest at its back, where its page tells the
  * space bar opens it; once it is pressed, the chest shows open, the sword

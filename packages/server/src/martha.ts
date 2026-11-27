@@ -160,9 +160,9 @@ function isReachable(players: readonly Suspect[], id: number): boolean {
  * player she comes up to is in a dialogue with her from then on, as the
  * talks of her map tell.  A player in any other dialogue with her leaves it
  * as soon as she is no longer free to be talked to, as
- * {@link isVillagerFree} tells.  She tells her listeners of the player that
- * beats her, as {@link BaseResident.tell} tells, as an event of type
- * `martha-beaten`.
+ * {@link isVillagerFree} tells, and nothing comes of the line it has not
+ * answered.  She tells her listeners of the player that beats her, as
+ * {@link BaseResident.tell} tells, as an event of type `martha-beaten`.
  *
  * She deals with one player at a time, and the others she is to deal with
  * wait in the order they came.  A player she is told needs her, and that
@@ -391,7 +391,8 @@ export class Martha
    * the talks of her map tell, and a player she loses in a fight she
    * hunts from then on.  A player in any other dialogue with her leaves it
    * as soon as she is no longer free to be talked to, as
-   * {@link isVillagerFree} tells.
+   * {@link isVillagerFree} tells, and nothing comes of the line it has not
+   * answered.
    *
    * @returns {Strike[]} The thrusts of her pitchfork that strike at the
    *   step, each at the player she strikes at: she strikes once in every
@@ -451,7 +452,8 @@ export class Martha
 
   /**
    * Ends the dialogue of every player with Martha but the one she has come
-   * up to, if she is no longer free to be talked to.
+   * up to, if she is no longer free to be talked to, with nothing coming of
+   * the line each has not answered.
    */
   #endTalksIfBusy(): void {
     if (isVillagerFree(MARTHA_VILLAGER, [this.state])) {

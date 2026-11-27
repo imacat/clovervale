@@ -1865,7 +1865,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     world.step();
   }
 
-  it('takes the quest on as he tells of his fall the first time', () => {
+  it('takes the quest on as it answers his tale of his fall', () => {
     const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
     const id: number = admitTalker(world, [], []);
     expect(tellQuests(world, id)).toEqual([]);
@@ -1876,9 +1876,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       replies: ['dialogue.toby.promise'],
       turn: 1,
     });
-    expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
-    ]);
+    expect(tellQuests(world, id)).toEqual([]);
     expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
     reply(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
@@ -1941,13 +1939,20 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     });
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'spy-token',
+      'martha-ointment',
+    ]);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'toby-hurt', stage: 'supplied' },
+    ]);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'spy-token',
       'clover',
     ]);
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'done' },
     ]);
-    reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
   });
 
@@ -1959,6 +1964,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     ];
     const id: number = admitTalker(world, full, [new TobyQuest('started')]);
     talkToToby(world, id);
+    reply(world, id);
     reply(world, id);
     expect(world.describePrivateView(id)?.inventory).toHaveLength(
       INVENTORY_SIZE,
@@ -1978,6 +1984,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       [new TobyQuest('started')],
     );
     talkToToby(world, id);
+    reply(world, id);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'done' },
@@ -1999,6 +2006,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     expect(world.describePrivateView(id)?.dialogue?.line).toBe(
       'dialogue.toby.thanks',
     );
+    reply(world, id);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'spy-token',
       'clover',
@@ -2102,7 +2110,7 @@ describe('a player who talks to Basil the apothecary', () => {
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
   });
 
-  it('buys a potion for its price, and may buy another', () => {
+  it('buys a potion for its price as it answers, and may buy another', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const id: number = admitShopper(world, 2 * HEALING_POTION_PRICE + 1, [
       'sword',
@@ -2116,21 +2124,19 @@ describe('a player who talks to Basil the apothecary', () => {
       turn: 2,
     });
     expect(world.describePrivateView(id)?.silver).toBe(
-      HEALING_POTION_PRICE + 1,
+      2 * HEALING_POTION_PRICE + 1,
     );
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'sword',
-      'healing-potion',
-    ]);
+    expect(world.describePrivateView(id)?.inventory).toEqual(['sword']);
     reply(world, id, 0);
     expect(world.describePrivateView(id)?.dialogue).toMatchObject({
       line: 'dialogue.basil.sold',
       turn: 3,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(1);
+    expect(world.describePrivateView(id)?.silver).toBe(
+      HEALING_POTION_PRICE + 1,
+    );
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'sword',
-      'healing-potion',
       'healing-potion',
     ]);
     reply(world, id, 0);
@@ -2141,9 +2147,45 @@ describe('a player who talks to Basil the apothecary', () => {
       turn: 4,
     });
     expect(world.describePrivateView(id)?.silver).toBe(1);
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(3);
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'sword',
+      'healing-potion',
+      'healing-potion',
+    ]);
     reply(world, id, 0);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.silver).toBe(1);
+    expect(world.describePrivateView(id)?.inventory).toHaveLength(3);
+  });
+
+  it('is told it is short once the potion it buys takes its coins', () => {
+    const world = new World(createRandom(), RESIDENT_FACTORIES);
+    const id: number = admitShopper(world, HEALING_POTION_PRICE);
+    talkToBasil(world, id);
+    reply(world, id, 0);
+    reply(world, id, 0);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.basil.short',
+    );
+    expect(world.describePrivateView(id)?.silver).toBe(0);
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'healing-potion',
+    ]);
+  });
+
+  it('pays for the potion it has bought when it declines another', () => {
+    const world = new World(createRandom(), RESIDENT_FACTORIES);
+    const id: number = admitShopper(world, HEALING_POTION_PRICE + 1);
+    talkToBasil(world, id);
+    reply(world, id, 0);
+    reply(world, id, 1);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.basil.farewell',
+    );
+    expect(world.describePrivateView(id)?.silver).toBe(1);
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'healing-potion',
+    ]);
   });
 
   it('buys nothing without enough silver coins', () => {
@@ -3240,18 +3282,19 @@ describe('a world of the cave', () => {
       replies: ['dialogue.edwin.offerKey'],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.acquaintances).toEqual(['edwin']);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(world.describePrivateView(id)?.acquaintances).toEqual([]);
     reply(world, id, 0);
     expect(world.describePrivateView(id)?.dialogue).toMatchObject({
       line: 'dialogue.edwin.errand',
       replies: [],
     });
+    expect(world.describePrivateView(id)?.acquaintances).toEqual(['edwin']);
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    reply(world, id, 0);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
     ]);
-    reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(world.takeSpeeches(id)).toEqual([]);
   });
 
@@ -3266,6 +3309,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave();
     faceEdwin(world, id);
     talkTo(world, id);
+    reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
       { id: 'clovervale', stage: 'entered' },
@@ -3282,6 +3326,7 @@ describe('a world of the cave', () => {
     ]);
     faceEdwin(world, id);
     talkTo(world, id);
+    reply(world, id, 0);
     reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
@@ -3343,6 +3388,8 @@ describe('a world of the cave', () => {
       line: 'dialogue.edwin.rewrite',
       replies: [],
     });
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    reply(world, id, 0);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
     ]);
@@ -3354,6 +3401,7 @@ describe('a world of the cave', () => {
     );
     faceEdwin(world, id);
     talkTo(world, id);
+    reply(world, id, 0);
     reply(world, id, 0);
     reply(world, id, 0);
     const { x, z }: PlayerState = findPlayer(world, id);
@@ -3987,11 +4035,15 @@ describe('Martha in the village', () => {
       replies: [],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'martha-ointment',
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'toby-hurt', stage: 'started' },
     ]);
     reply(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'martha-ointment',
+    ]);
     expect(findMartha(world)).toMatchObject({ mode: 'idle', isArmed: false });
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'supplied' },
@@ -4039,14 +4091,15 @@ describe('Martha in the village', () => {
       replies: [],
       turn: 4,
     });
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'martha-ointment',
     ]);
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'supplied' },
     ]);
-    reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(talkToMartha(world, id)).toEqual(['martha:dialogue.martha.hurry']);
   });
 
@@ -4057,6 +4110,7 @@ describe('Martha in the village', () => {
     expect(world.describePrivateView(id)?.dialogue?.line).toBe(
       'dialogue.martha.wonder',
     );
+    reply(world, id);
     reply(world, id);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'martha-ointment',
@@ -4071,6 +4125,7 @@ describe('Martha in the village', () => {
       [new TobyQuest('started')],
     );
     talkToMartha(world, id);
+    reply(world, id);
     reply(world, id);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'spy-token',
@@ -4123,6 +4178,23 @@ describe('Martha in the village', () => {
     expect(world.describePrivateView(climber)?.dialogue?.line).toBe(
       'dialogue.martha.ask',
     );
+  });
+
+  it('gives no ointment if she ends the talk before it is answered', () => {
+    const world: World = createVillage();
+    const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
+    talkToMartha(world, id);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.martha.ointment',
+    );
+    climbOut(world);
+    world.step();
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'toby-hurt', stage: 'started' },
+    ]);
   });
 });
 
@@ -4588,12 +4660,35 @@ describe('a player who talks to the gate guard', () => {
       replies: [],
       turn: 2,
     });
+    expect(isEndingReached(world, id)).toBe(false);
+    expect(isBeyondGate(findPlayer(world, id))).toBe(false);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(isEndingReached(world, id)).toBe(true);
     expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
     expectStanding(world, id, GATE_OUTSIDE_STAND);
-    reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expectStanding(world, id, GATE_OUTSIDE_STAND);
+  });
+
+  it('is not let through if it dies before it answers her', () => {
+    const world: World = createVillage();
+    const player: Player = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, player.id);
+    reply(world, player.id);
+    player.hurt(PLAYER_HEALTH);
+    reply(world, player.id);
+    expect(world.describePrivateView(player.id)?.dialogue).toBeNull();
+    expect(isEndingReached(world, player.id)).toBe(false);
+    expect(isBeyondGate(findPlayer(world, player.id))).toBe(false);
+  });
+
+  it('is not let through if it leaves before it answers her', () => {
+    const world: World = createVillage();
+    const player: Player = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, player.id);
+    reply(world, player.id);
+    world.removePlayer(player.id);
+    world.step();
+    expect(player.isEndingReached).toBe(false);
   });
 
   it('keeps the token it tries to put down, and is let through', () => {
@@ -4607,6 +4702,7 @@ describe('a player who talks to the gate guard', () => {
     expect(world.describePrivateView(id)?.dialogue?.line).toBe(
       'dialogue.guard.pass',
     );
+    reply(world, id);
     expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
     expect(isBeyondGate(findPlayer(world, id))).toBe(true);
     expect(isEndingReached(world, id)).toBe(true);
@@ -4693,6 +4789,7 @@ describe('a player who talks to the gate guard', () => {
     world.admitPlayer(other, null);
     talkToGuard(world, id);
     reply(world, id);
+    reply(world, id);
     expect(isEndingReached(world, id)).toBe(true);
     expect(isEndingReached(world, other.id)).toBe(false);
   });
@@ -4717,6 +4814,7 @@ describe('a player who talks to the gate guard', () => {
     const world: World = createVillage();
     const player: Player = admitTraveler(world, EVIDENCE);
     talkToGuard(world, player.id);
+    reply(world, player.id);
     reply(world, player.id);
     world.removePlayer(player.id);
     const cave = new World(createRandom(), RESIDENT_FACTORIES, {

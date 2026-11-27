@@ -424,16 +424,16 @@ async function expectMoved(
  * both the message and the token, talk to her.  The player faces her and
  * is prompted to talk to her.  Talked to, she says that nobody gets
  * through, and the player is offered the reply that shows her the token.
- * Enter chooses it, and she lets the player through: the page shows it
- * jump to the road beyond the palisade gate, never drawn in the gate, as
- * she says so.  No ending shows while the dialogue is open, and Enter ends
- * it.
+ * Enter chooses it, and she says she lets the player through, which stays
+ * where it is, and no ending shows, while the dialogue is open.  Enter ends
+ * it, and the page shows the player jump to the road beyond the palisade
+ * gate, never drawn in the gate.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
  * @param {number} id - The identifier of the player of the page.
  * @returns {Promise<void>} A promise settled once Enter has ended the
- *   dialogue.
+ *   dialogue, and the player stands beyond the gate.
  * @throws {Error} If the page does not show the talk so.
  */
 async function talkToGuard(
@@ -464,15 +464,26 @@ async function talkToGuard(
       `tells ${describeQuestLook(seen)}.`,
   );
   await tapKey(session, context, BAG_KEYS.enter);
-  await expectMoved(
-    session,
-    context,
-    id,
+  await waitFor(
+    look,
     (seen: QuestLook) => isShowing(seen, GUARD_PASS),
-    GATE_OUTSIDE_STAND,
-    'the token shown to the gate guard',
+    ACTION_TIMEOUT,
+    (seen: QuestLook) =>
+      `With the token shown to the gate guard, the first page tells ` +
+      `${describeQuestLook(seen)}.`,
   );
   await sleep(DIALOGUE_HOLD_DURATION);
+  const held: QuestLook = await look();
+  if (
+    !isShowing(held, GUARD_PASS) ||
+    held.own === null ||
+    measureApart(held.own, GATE_OUTSIDE_STAND) <= STAND_NEARNESS
+  ) {
+    throw new Error(
+      `As the gate guard lets its player through, before it answers her, ` +
+        `the first page tells ${describeQuestLook(held)}.`,
+    );
+  }
   if (await isEndingShown(session, context)) {
     throw new Error(
       'As the gate guard lets its player through, the first page shows ' +
@@ -480,6 +491,14 @@ async function talkToGuard(
     );
   }
   await tapKey(session, context, BAG_KEYS.enter);
+  await expectMoved(
+    session,
+    context,
+    id,
+    (seen: QuestLook) => seen.dialogue === null,
+    GATE_OUTSIDE_STAND,
+    'the gate guard answered as she lets its player through',
+  );
 }
 
 /**

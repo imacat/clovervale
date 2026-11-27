@@ -86,7 +86,11 @@ export interface DialogueCondition {
   readonly isEndingReached?: boolean;
 }
 
-/** What comes of a line once it is said to a player. */
+/**
+ * What comes of a line once a player answers it, with any reply, or, for a
+ * line said in passing, once it is said to the player.  Nothing comes of a
+ * line whose dialogue ends before the player answers it.
+ */
 export interface DialogueOutcome {
   /** Whether the villager tells the player who it is with the line. */
   readonly introduces?: boolean;
@@ -127,7 +131,8 @@ export interface DialogueReply {
   /**
    * The name of the node the reply leads to, or the names of the nodes it
    * may lead to, in order, of which it leads to the first whose condition
-   * holds of the player, or `null` for a reply that ends the dialogue.
+   * holds of the player as it stands once what the line it answers brings
+   * about has come about, or `null` for a reply that ends the dialogue.
    */
   readonly next: string | readonly string[] | null;
 }
@@ -143,7 +148,10 @@ export interface DialogueNode {
    * none, the player can only end the dialogue.
    */
   readonly replies: readonly DialogueReply[];
-  /** What comes of the line once it is said. */
+  /**
+   * What comes of the line once the player answers it, or once it is said
+   * if it is said in passing.
+   */
   readonly outcome?: DialogueOutcome;
   /**
    * Whether the line is said in passing, outside any dialogue, as a talk

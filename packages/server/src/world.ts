@@ -366,11 +366,12 @@ export class World extends EventTarget implements QuestWorld {
    * within the reach of its slash.  A talk that starts at the step to a
    * villager opens as {@link Talks.start} tells, and a reply that comes
    * into effect at the step, while the player is in a dialogue, is
-   * answered as {@link Talks.answer} tells; whenever a line is said to a
-   * player, what the line brings about comes about at once, as
-   * {@link Talks} tells.  A player that dies leaves its dialogue.  A player
-   * in a dialogue at the start of a step is held in place at the step,
-   * picks nothing, neither puts down nor uses an item, and does not travel.
+   * answered as {@link Talks.answer} tells; what a line brings about comes
+   * about as the player answers it, or at once for a line said in passing,
+   * as {@link Talks} tells.  A player that dies leaves its dialogue, and
+   * nothing comes of the line it has not answered.  A player in a dialogue
+   * at the start of a step is held in place at the step, picks nothing,
+   * neither puts down nor uses an item, and does not travel.
    * The monsters of a cave whose player is in a dialogue do nothing at all
    * at the step.  The village is never held still for a dialogue.
    *

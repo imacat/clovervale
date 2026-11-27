@@ -42,17 +42,21 @@ import type { StoryTeller } from './story.ts';
  * villagers say, the replies of the players, and what the lines bring
  * about.
  *
- * Whenever a line is said to a player, what the line brings about comes
- * about at once: the villager may tell the player who it is; may take an
- * item of the kind it names out of the inventory of the player, the items
- * after it closing up; may take as many of its silver coins as it names,
- * or all it has if it has fewer; may then give it an item, which is laid
- * at its feet as if put down if its inventory has no room for it; may then
- * have the player reach the end of the story, if it has not before, in
- * this world or another; may then move the player somewhere else in the
- * world at once, out of anything it was doing, which its peer draws as a
- * jump; and may then tell its listeners of an event of the story of the
- * player, as {@link StoryTeller.tell} tells.
+ * What a line of a dialogue brings about comes about once the player
+ * answers it, with any reply it is offered, or any at all to a line that
+ * offers none, even one that ends the dialogue, and before the line the
+ * reply leads to is found; it never comes about if the dialogue ends
+ * before the player answers.  What a line said in passing brings about
+ * comes about as it is said.  Either way, the villager may tell the player
+ * who it is; may take an item of the kind it names out of the inventory of
+ * the player, the items after it closing up; may take as many of its
+ * silver coins as it names, or all it has if it has fewer; may then give
+ * it an item, which is laid at its feet as if put down if its inventory
+ * has no room for it; may then have the player reach the end of the story,
+ * if it has not before, in this world or another; may then move the player
+ * somewhere else in the world at once, out of anything it was doing, which
+ * its peer draws as a jump; and may then tell its listeners of an event of
+ * the story of the player, as {@link StoryTeller.tell} tells.
  */
 export class Talks {
   readonly #items: ItemKeeper;
@@ -90,8 +94,9 @@ export class Talks {
    * its script whose condition holds of the player, as {@link findOpening}
    * finds, or else with a line of its chatter, as {@link chooseChatter}
    * chooses, if any: a line said in passing is kept for the player to be
-   * told once, and any other line starts a dialogue.  Any other talk
-   * changes nothing.
+   * told once, and what it brings about comes about at once, and any other
+   * line starts a dialogue, of which nothing comes about until the player
+   * answers it.  Any other talk changes nothing.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.
@@ -118,7 +123,8 @@ export class Talks {
   /**
    * Has a villager who has come up to a player start a dialogue with it,
    * with the first of the approaches of its script whose condition holds
-   * of the player, as {@link findApproach} finds, if any.
+   * of the player, as {@link findApproach} finds, if any, of which nothing
+   * comes about until the player answers it.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.
@@ -132,9 +138,10 @@ export class Talks {
 
   /**
    * Has a player answer the line said to it in its dialogue, if it is in
-   * one, as {@link findReplyNode} tells: the dialogue goes on to the line
-   * the reply leads to, or ends, and a reply that names none of those
-   * offered does nothing.
+   * one: what the line brings about comes about first, as {@link Talks}
+   * tells, and then the dialogue goes on to the line the reply leads to,
+   * as {@link findReplyNode} tells of the player as it then stands, or
+   * ends.  A reply that names none of those offered does nothing.
    *
    * @param {Player} player - The player.
    * @param {number} choice - The number of the reply among those offered,
@@ -145,8 +152,14 @@ export class Talks {
     if (dialogue === null) {
       return;
     }
+    const { villager } = dialogue;
+    const node: DialogueNode = getDialogueNode(villager, dialogue.node);
+    if (node.replies.length > 0 && node.replies[choice] === undefined) {
+      return;
+    }
+    this.#bringAbout(player, villager, node);
     const next: string | null | undefined = findReplyNode(
-      dialogue.villager,
+      villager,
       dialogue.node,
       choice,
       player,
@@ -154,13 +167,13 @@ export class Talks {
     if (next === null) {
       player.leaveDialogue();
     } else if (next !== undefined) {
-      this.#reachNode(player, dialogue.villager, next);
+      this.#reachNode(player, villager, next);
     }
   }
 
   /**
-   * Has a villager say a line of a dialogue to a player, and has what comes
-   * of it come.
+   * Has a villager say a line of a dialogue to a player, of which nothing
+   * comes until the player answers it.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.
@@ -168,13 +181,12 @@ export class Talks {
    *   holds of the player.
    */
   #reachNode(player: Player, villager: VillagerId, name: string): void {
-    const node: DialogueNode = getDialogueNode(villager, name);
     player.enterDialogue(villager, name);
-    this.#bringAbout(player, villager, node);
   }
 
   /**
-   * Has what comes of a line once it is said to a player come.
+   * Has what comes of a line come, once it is said in passing to a player,
+   * or once the player answers it.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager who says it.

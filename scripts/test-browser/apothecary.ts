@@ -229,11 +229,13 @@ async function saveApothecaryViews(
  * The player walks to the front of the door of the apothecary, facing
  * Basil, and is prompted to talk to him.  Talked to, he says nothing in
  * passing; the dialogue box shows him offer a healing potion for three
- * silver coins, with the replies to buy one or not.  Each time Enter buys
- * one, the bag shows three coins fewer and one potion more, a notice tells
- * of the potion, and the box shows him hand it over, with the same replies
- * again, while the player has coins enough; once it has too few, Enter has
- * him say so, which changes nothing, and Enter ends the dialogue.  Talked
+ * silver coins, with the replies to buy one or not.  Enter asks for one,
+ * and the box shows him hand it over, with the same replies again, while
+ * the bag shows no change yet.  Each time Enter answers him then, the bag
+ * shows three coins fewer and one potion more, a notice tells of the
+ * potion, and the box shows him hand over another, with the same replies,
+ * while the player still has coins enough, or else say it has too few,
+ * after which nothing changes, and Enter ends the dialogue.  Talked
  * to again, the down arrow and Enter choose to buy nothing, and he bids the
  * player farewell.  The views of the shop, of Basil and of the dialogue are
  * saved if the environment names a directory for them.  The player is left
@@ -298,39 +300,42 @@ export async function checkApothecary(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'apothecary-offer.png');
-  let bought = 0;
-  while (silver >= HEALING_POTION_PRICE) {
+  await press(BAG_KEYS.enter);
+  await waitFor(
+    look,
+    (seen: QuestLook) =>
+      isShowing(seen, BASIL_SOLD) &&
+      seen.silver === String(silver) &&
+      countPotions(seen) === potions,
+    ACTION_TIMEOUT,
+    (seen: QuestLook) =>
+      `With a potion asked for from Basil, the first page tells ` +
+      `${describeQuestLook(seen)}.`,
+  );
+  await sleep(VIEW_SETTLE_DURATION);
+  await saveView(session, context, 'apothecary-sold.png');
+  let isShort = false;
+  while (!isShort) {
     await press(BAG_KEYS.enter);
     const paid: number = silver - HEALING_POTION_PRICE;
-    const sold: QuestLook = await waitFor(
+    isShort = paid < HEALING_POTION_PRICE;
+    const next: DialogueShown = isShort ? BASIL_SHORT : BASIL_SOLD;
+    await waitFor(
       look,
       (seen: QuestLook) =>
-        isShowing(seen, BASIL_SOLD) &&
+        isShowing(seen, next) &&
         seen.silver === String(paid) &&
         countPotions(seen) === potions + 1 &&
         seen.notices.includes(POTION_NOTICE),
       ACTION_TIMEOUT,
       (seen: QuestLook) =>
-        `With a potion bought from Basil for ${String(silver)} coins, the ` +
-        `first page tells ${describeQuestLook(seen)}.`,
+        `With a potion bought from Basil for ${String(silver)} coins, and ` +
+        `another asked for, the first page tells ` +
+        `${describeQuestLook(seen)}.`,
     );
-    if (bought === 0) {
-      await sleep(VIEW_SETTLE_DURATION);
-      await saveView(session, context, 'apothecary-sold.png');
-    }
-    bought++;
-    silver = Number(sold.silver);
-    potions = countPotions(sold);
+    silver = paid;
+    potions++;
   }
-  await press(BAG_KEYS.enter);
-  await waitFor(
-    look,
-    (seen: QuestLook) => isShowing(seen, BASIL_SHORT),
-    ACTION_TIMEOUT,
-    (seen: QuestLook) =>
-      `With a potion asked for with ${String(silver)} coins, the first ` +
-      `page tells ${describeQuestLook(seen)}.`,
-  );
   await sleep(DIALOGUE_HOLD_DURATION);
   const refused: QuestLook = await look();
   if (
