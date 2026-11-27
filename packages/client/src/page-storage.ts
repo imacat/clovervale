@@ -19,10 +19,13 @@
 
 /**
  * @module client/page-storage Where the browser lets the page remember
- *   things from one visit to the next.
+ *   things from one visit to the next, or for as long as its tab is open.
  */
 
-/** Where the page remembers things from one visit to the next. */
+/**
+ * Where the page remembers things from one visit to the next, or for as
+ * long as its tab is open.
+ */
 export interface PageStorage {
   /**
    * Reads an item.
@@ -49,6 +52,21 @@ export interface PageStorage {
 export function findPageStorage(): PageStorage | null {
   try {
     return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finds where the browser lets the page remember things for as long as its
+ * tab is open, through reloads.
+ *
+ * @returns {PageStorage | null} The session storage of the browser, or
+ *   `null` if the browser does not let the page have it.
+ */
+export function findTabStorage(): PageStorage | null {
+  try {
+    return window.sessionStorage;
   } catch {
     return null;
   }

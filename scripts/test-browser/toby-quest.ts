@@ -37,6 +37,7 @@ import {
   ITEM_NEARNESS,
   MONSTER_TIMEOUT,
   NETWORK_DELAY,
+  PAGE_TIMEOUT,
   SCREENSHOT_DIR,
   TOBY_FIND_TIMEOUT,
   TOBY_SQUAT,
@@ -54,6 +55,7 @@ import {
   describeQuestLook,
   faceInVillage,
   readQuestLook,
+  turnCameraTo,
   walkInVillage,
 } from './village-walk.ts';
 import type { QuestLook } from './village-walk.ts';
@@ -248,7 +250,10 @@ async function talkToToby(
  * player walks up to Martha, idling on her porch, and talks to her behind
  * a slow connection: the dialogue box shows her welcome, with the reply
  * that asks her for medicine for Toby, and Enter has her offer her
- * ointment, with the bag as it was; Enter ends the dialogue, and her
+ * ointment, with the bag as it was.  Reloaded then, the page shows her
+ * offering it again, with the bag still as it was, and its camera is
+ * turned back the way it looked, its connection slow again; Enter ends the
+ * dialogue, and her
  * ointment shows in the bag and in a notice, and talked to again, she only
  * tells the player in a bubble to hurry.  She
  * never chatters meanwhile.  Off her porch, in the bag, the menu of the
@@ -401,6 +406,34 @@ export async function checkTobyQuest(
     );
     await sleep(VIEW_SETTLE_DURATION);
     await saveView(session, context, 'quest-martha-ointment.png');
+    const { heading } = await look();
+    await session.send('browsingContext.reload', { context, wait: 'complete' });
+    // The page cannot be looked at until it has set itself up again.
+    const lookOnceReady = async (): Promise<QuestLook | null> => {
+      try {
+        return await look();
+      } catch {
+        return null;
+      }
+    };
+    await waitFor(
+      lookOnceReady,
+      (seen: QuestLook | null) =>
+        seen !== null &&
+        isShowing(seen, MARTHA_OINTMENT) &&
+        listCarried(seen).length === ointmentBefore,
+      PAGE_TIMEOUT,
+      (seen: QuestLook | null) =>
+        'Reloaded as Martha offers her ointment, before it answers her, ' +
+        'the first page tells ' +
+        `${seen === null ? 'nothing yet' : describeQuestLook(seen)}.`,
+    );
+    // The reloaded page has its camera trail its player again, as it does
+    // by default.
+    await setControl(session, context, 'Trailing camera', false);
+    await turnCameraTo(session, context, id, heading);
+    // The panel of the reloaded page holds the messages back no more.
+    await setControl(session, context, 'Net delay (ms)', NETWORK_DELAY);
     await press(BAG_KEYS.enter);
     await waitForEnd(
       'Enter pressed as Martha gives her ointment',

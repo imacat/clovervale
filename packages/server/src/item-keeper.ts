@@ -120,6 +120,29 @@ export class ItemKeeper {
   }
 
   /**
+   * Puts off by some steps everything that is to come about at a later
+   * step, as for a world that has stood still for that long: each patch of
+   * clover regrows, and each item on the ground is gone, that many steps
+   * later.
+   *
+   * @param {number} steps - The number of steps.
+   */
+  postpone(steps: number): void {
+    const step: number = this.#getStep();
+    this.#regrowSteps.forEach((regrowStep: number, patch: number) => {
+      if (regrowStep > step) {
+        this.#regrowSteps[patch] = regrowStep + steps;
+      }
+    });
+    this.#lyingItems = this.#lyingItems.map(
+      (lying: LyingItem): LyingItem => ({
+        ...lying,
+        goneStep: lying.goneStep + steps,
+      }),
+    );
+  }
+
+  /**
    * Describes what there is to pick as it is now.
    *
    * @returns {WorldItems} The patches of clover that have their clover, the

@@ -19,11 +19,15 @@
 
 /**
  * @module scripts/test-browser/connection Checks a page that cannot connect to
- *   its server, that its server turns away, or that loses its server and
- *   connects again.
+ *   its server, that its server turns away, that loses its server and
+ *   connects again, or that loses its connection and has its player back.
  */
 
+import { connect, createServer } from 'node:net';
+import type { Server, Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
+
+import type { PlayerState } from '@clovervale/shared';
 
 import type { FigureView } from '../../packages/client/src/player-figures.ts';
 
@@ -39,16 +43,23 @@ import {
   WALK_DISTANCE,
 } from './constants.ts';
 import { checkBrowserKeys } from './help.ts';
+import { walkToClover } from './inventory.ts';
 import {
   evaluateInPage,
   findFigure,
+  loadClient,
   readPageState,
   sendKey,
+  setControl,
   tapKey,
   waitFor,
 } from './page.ts';
 import type { PageState } from './page.ts';
-import { startGameServer, startStoppableGameServer } from './processes.ts';
+import {
+  cleanups,
+  startGameServer,
+  startStoppableGameServer,
+} from './processes.ts';
 import type { StoppableServer } from './processes.ts';
 
 /** What the notice that the village is full tells, in English. */
@@ -497,4 +508,207 @@ export async function checkLostServer(
  */
 function readPlayerId(state: PageState): number {
   return Number(/^#(\d+)/.exec(state.panel.Player ?? '')?.[1]);
+}
+
+/** A relay between the pages and a game server, which can cut them off. */
+interface Relay {
+  /** The port the relay listens on. */
+  readonly port: number;
+  /** Cuts off every connection through the relay, which goes on listening. */
+  readonly drop: () => void;
+}
+
+/**
+ * Starts a relay on a free port that passes every connection on to a game
+ * server and back, to be stopped on cleanup.
+ *
+ * @param {number} target - The port the game server listens on.
+ * @returns {Promise<Relay>} The relay, once it listens.
+ */
+async function startRelay(target: number): Promise<Relay> {
+  const sockets = new Set<Socket>();
+  const relay: Server = createServer((incoming: Socket) => {
+    const outgoing: Socket = connect(target, '127.0.0.1');
+    for (const [socket, other] of [
+      [incoming, outgoing],
+      [outgoing, incoming],
+    ] as const) {
+      sockets.add(socket);
+      socket.pipe(other);
+      socket.on('error', () => {
+        socket.destroy();
+      });
+      socket.on('close', () => {
+        sockets.delete(socket);
+        other.destroy();
+      });
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    relay.once('error', reject);
+    relay.listen(0, '127.0.0.1', () => {
+      relay.off('error', reject);
+      resolve();
+    });
+  });
+  const drop = (): void => {
+    for (const socket of sockets) {
+      socket.destroy();
+    }
+  };
+  cleanups.push(
+    () =>
+      new Promise<void>((resolve) => {
+        drop();
+        relay.close(() => {
+          resolve();
+        });
+      }),
+  );
+  const address = relay.address();
+  return {
+    port: address === null || typeof address === 'string' ? 0 : address.port,
+    drop,
+  };
+}
+
+/** How a page shows its player and its bag. */
+interface PlayerLook {
+  /** The identifier of the player, as the panel tells it, or `NaN`. */
+  readonly id: number;
+  /** The player in the latest snapshot, if it is there. */
+  readonly own: PlayerState | null;
+  /** The kind of item in each slot the page shows, or `''` if empty. */
+  readonly slots: readonly string[];
+  /** How the page shows its connection. */
+  readonly connection: ConnectionLook;
+}
+
+/**
+ * Reads how a page shows its player, its bag and its connection.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @returns {Promise<PlayerLook>} How the page shows them.
+ */
+async function readPlayerLook(
+  session: BidiSession,
+  context: string,
+): Promise<PlayerLook> {
+  const connection: ConnectionLook = await readConnectionLook(
+    session,
+    context,
+  );
+  const id: number = readPlayerId(connection.state);
+  const { players, slots } = JSON.parse(
+    await evaluateInPage(
+      session,
+      context,
+      `JSON.stringify({
+        players: window.clovervale.listLatestPlayers(),
+        slots: [...document.querySelectorAll('.bag-slot')]
+          .map((slot) => slot.dataset.kind ?? ''),
+      })`,
+    ),
+  ) as { players: PlayerState[]; slots: string[] };
+  const own: PlayerState | null =
+    players.find((player: PlayerState) => player.id === id) ?? null;
+  return { id, own, slots, connection };
+}
+
+/**
+ * Describes how a page shows its player, its bag and its connection, for an
+ * error message.
+ *
+ * @param {PlayerLook} look - How the page shows them.
+ * @returns {string} The description.
+ */
+function describePlayerLook(look: PlayerLook): string {
+  const { own } = look;
+  const player: string =
+    own === null
+      ? `player ${String(look.id)} nowhere`
+      : `player ${String(look.id)} at x ${own.x.toFixed(3)}, ` +
+        `z ${own.z.toFixed(3)}`;
+  return (
+    `${player}, the slots ${JSON.stringify(look.slots)}, ` +
+    describeConnectionLook(look.connection)
+  );
+}
+
+/**
+ * Checks that a page whose connection drops while its server runs on has
+ * its player back once it has connected again by itself: the same player,
+ * standing where it stood, with the same bag.
+ *
+ * The page connects through a relay that cuts its connection off, once its
+ * player has walked away from where it came in and picked a four-leaf
+ * clover; the page tells the connection is lost, and connects again.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {ClientServer} clientServer - The server of the client.
+ * @returns {Promise<void>} A promise settled once the page has passed.
+ * @throws {Error} If the page does not show it in time.
+ */
+export async function checkDroppedConnection(
+  session: BidiSession,
+  clientServer: ClientServer,
+): Promise<void> {
+  const relay: Relay = await startRelay(await startGameServer([]));
+  const url: string = clientServer.addSite(
+    'dropped',
+    `ws://127.0.0.1:${String(relay.port)}`,
+  );
+  const created = (await session.send('browsingContext.create', {
+    type: 'window',
+  })) as { context: string };
+  const { context } = created;
+  const name = 'a page whose connection is to drop';
+  await loadClient(session, context, url, name);
+  // The walk with the keys goes along the ways of the world under a camera
+  // that keeps its heading, as on the pages of the other checks.
+  await setControl(session, context, 'Trailing camera', false);
+  const id: number = readPlayerId(await readPageState(session, context));
+  await walkToClover(session, context, id, name);
+  await tapKey(session, context, ' ');
+  const look = (): Promise<PlayerLook> => readPlayerLook(session, context);
+  const before: PlayerLook = await waitFor(
+    look,
+    (seen: PlayerLook) =>
+      seen.slots.includes('clover') && seen.own?.action === 'Idle',
+    ACTION_TIMEOUT,
+    (seen: PlayerLook) =>
+      `With the space bar pressed by a clover, ${name} shows ` +
+      `${describePlayerLook(seen)}.`,
+  );
+
+  relay.drop();
+  await waitFor(
+    look,
+    (seen: PlayerLook) =>
+      seen.connection.state.panel.Server === 'disconnected' &&
+      isNoticeShown(seen.connection.notice, LOST_NOTICE_TEXT),
+    ACTION_TIMEOUT,
+    (seen: PlayerLook) =>
+      `Once its connection has dropped, ${name} shows ` +
+      `${describePlayerLook(seen)}.`,
+  );
+  await waitFor(
+    look,
+    (seen: PlayerLook) =>
+      (seen.connection.state.panel.Server ?? '').startsWith('connected') &&
+      !seen.connection.notice.isShown &&
+      seen.id === id &&
+      seen.own !== null &&
+      before.own !== null &&
+      Math.hypot(seen.own.x - before.own.x, seen.own.z - before.own.z) <
+        1e-6 &&
+      JSON.stringify(seen.slots) === JSON.stringify(before.slots),
+    PAGE_TIMEOUT,
+    (seen: PlayerLook) =>
+      `Once it has connected again, ${name} shows ` +
+      `${describePlayerLook(seen)}, where it showed ` +
+      `${describePlayerLook(before)} before its connection dropped.`,
+  );
+  await session.send('browsingContext.close', { context });
 }

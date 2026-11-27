@@ -39,19 +39,20 @@ import {
   createWelcomeMessage,
   decodeClientMessage,
   encodeServerMessage,
+  readResumeProtocol,
 } from '@clovervale/shared';
 import type {
   ClientMessage,
   DayCycle,
   MapId,
   MapMessage,
-  PlayerState,
   ServerMessage,
 } from '@clovervale/shared';
 
 import { isChatMessage } from './chat-channels.ts';
 import { Realm } from './realm.ts';
 import { RESIDENT_FACTORIES } from './resident-factories.ts';
+import { Sessions } from './sessions.ts';
 import { ToldMaps } from './told-maps.ts';
 
 /** A running game server. */
@@ -67,7 +68,8 @@ export interface RunningServer {
    */
   readonly socketPath: string | null;
   /**
-   * Stops the server and disconnects every peer.
+   * Stops the server and disconnects every peer, and lets go of every
+   * player, those of the peers that have dropped among them.
    *
    * The Unix socket file of the server, if it has one, is removed.
    *
@@ -76,7 +78,10 @@ export interface RunningServer {
   stop(): Promise<void>;
 }
 
-/** How long a server bears with its peers before it drops them. */
+/**
+ * How long a server bears with its peers before it drops them, and how
+ * long it keeps the player of a peer that has dropped.
+ */
 export interface PeerLimits {
   /**
    * How often every peer is pinged, in milliseconds.  A peer that has not
@@ -88,16 +93,24 @@ export interface PeerLimits {
    * more waiting is dropped.
    */
   readonly unsentLimit: number;
+  /**
+   * How long the player of a peer whose connection has closed is kept for
+   * a peer to have it back with its token, in milliseconds; 0 lets it go at
+   * once.
+   */
+  readonly resumeWindow: number;
 }
 
 /**
  * How long a server bears with its peers unless it is told otherwise: a
  * peer that has gone silent is dropped within half a minute, and one that
- * has fallen a megabyte behind, many seconds of snapshots, is dropped.
+ * has fallen a megabyte behind, many seconds of snapshots, is dropped.  The
+ * player of a peer that has dropped is kept for five minutes.
  */
 export const DEFAULT_PEER_LIMITS: PeerLimits = {
   heartbeatInterval: 15_000,
   unsentLimit: 1024 * 1024,
+  resumeWindow: 5 * 60_000,
 };
 
 /** The most peers a server takes at once unless it is told otherwise. */
@@ -116,6 +129,12 @@ const STEPS_PER_SNAPSHOT: number = SIMULATION_RATE / SNAPSHOT_RATE;
 /** The WebSocket status code for a peer that breaks the protocol. */
 const POLICY_VIOLATION = 1008;
 
+/**
+ * The WebSocket status code for a peer whose player another peer has taken
+ * over.
+ */
+const NORMAL_CLOSURE = 1000;
+
 /** The HTTP status code for a request that is not a WebSocket handshake. */
 const UPGRADE_REQUIRED = 426;
 
@@ -126,12 +145,27 @@ const SOCKET_FILE_MODE = 0o660;
  * Starts a game server.
  *
  * Every peer that connects gets a player of its own in the village, which
- * it is welcomed with and steers with its messages, and which leaves the
- * world it is in when the peer disconnects.  The welcome also tells the
- * peer how the day goes.  A peer that sends anything but well-formed
+ * it is welcomed with and steers with its messages.  The welcome also tells
+ * the peer how the day goes, and gives it a token of its own, which no
+ * welcome gave before.
+ *
+ * When the connection of a peer closes, its player leaves the world it is
+ * in, as {@link Realm.parkPlayer} tells, and is kept for as long as the
+ * limits tell, after which it leaves the game.  A peer that connects with
+ * the token of a player kept, as {@link createResumeProtocol} names it, has
+ * that player back where it left, as {@link Realm.resumePlayer} tells, and
+ * is welcomed with it and with a new token, which the old one no longer
+ * stands for.  A peer that connects with the token of a player whose peer
+ * is still connected takes the player over, and the other peer is
+ * disconnected, as if it had dropped and come back.  A peer that connects
+ * with any other token, or with none, gets a new player.
+ *
+ * A peer that sends anything but well-formed
  * client messages, or inputs that are not numbered upward, or more inputs
  * than can wait for their turn, is disconnected.  A line or a phrase a
- * peer has its player say is heard as {@link Realm.receiveChat} tells.
+ * peer has its player say is heard as {@link Realm.receiveChat} tells, and
+ * a peer that tells its player has closed the scroll of the ending has its
+ * player have seen it, as {@link Realm.noteEndingSeen} tells.
  * Every peer is sent what
  * {@link Realm.composeMessages} composes for its player, again and again
  * as the simulation of the worlds goes on: snapshots of the world its
@@ -145,8 +179,11 @@ const SOCKET_FILE_MODE = 0o660;
  * that does not answer the pings of the server in time, or that falls too
  * far behind with what it is sent, as the limits tell.
  *
- * A peer that connects while the server already has as many peers as it
- * takes is closed with {@link SERVER_FULL_CLOSE_CODE}, and gets no player.
+ * A peer that connects for a new player while the server already holds as
+ * many players as it takes, whether their peers are connected or have
+ * dropped, is closed with {@link SERVER_FULL_CLOSE_CODE}, and gets no
+ * player.  A peer that connects with the token of a player held is never
+ * turned away.
  *
  * A Unix socket file is created for its owner and its group to connect to.
  * A socket file that nothing listens on anymore is replaced.
@@ -156,8 +193,9 @@ const SOCKET_FILE_MODE = 0o660;
  * @param {DayCycle} day - How the time of day goes, counted from step 0
  *   of the simulation.
  * @param {PeerLimits} [limits] - How long the server bears with its peers,
- *   or as long as a server on the Internet does by default.
- * @param {number} [maxConnections] - The most peers the server takes at
+ *   and keeps the players of those that drop, or as long as a server on
+ *   the Internet does by default.
+ * @param {number} [maxConnections] - The most players the server holds at
  *   once, or {@link DEFAULT_MAX_CONNECTIONS}; 0 turns every peer away.
  * @returns {Promise<RunningServer>} The running server.
  * @throws {Error} If the server cannot listen there: the port is taken,
@@ -185,17 +223,49 @@ export async function startServer(
   const realm = new Realm(RESIDENT_FACTORIES);
   const playerIds = new Map<WebSocket, number>();
   const toldMaps = new ToldMaps();
+  const sessions = new Sessions(limits.resumeWindow, (id: number) => {
+    realm.removePlayer(id);
+  });
+  /**
+   * Takes the player of a peer out of its world, as its connection closes
+   * or another peer takes it over, to be kept for a while.
+   *
+   * @param {WebSocket} socket - The connection of the peer.
+   * @param {number} id - The identifier of its player.
+   */
+  const parkPlayer = (socket: WebSocket, id: number): void => {
+    playerIds.delete(socket);
+    toldMaps.forget(id);
+    realm.parkPlayer(id);
+  };
   sockets.on('connection', (socket: WebSocket) => {
-    if (playerIds.size >= maxConnections) {
+    const resumed: number | null = sessions.claim(
+      readResumeProtocol(socket.protocol),
+    );
+    if (resumed === null && sessions.size >= maxConnections) {
       socket.on('error', () => {
         socket.terminate();
       });
       socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
       return;
     }
-    const player: PlayerState = realm.addPlayer();
-    playerIds.set(socket, player.id);
+    if (resumed !== null) {
+      for (const [other, id] of playerIds) {
+        if (id === resumed) {
+          parkPlayer(other, id);
+          other.close(NORMAL_CLOSURE, 'The player is played elsewhere.');
+        }
+      }
+    }
+    const playerId: number =
+      resumed !== null && realm.resumePlayer(resumed) !== null
+        ? resumed
+        : realm.addPlayer().id;
+    playerIds.set(socket, playerId);
     socket.on('message', (data: RawData) => {
+      if (playerIds.get(socket) !== playerId) {
+        return;
+      }
       let message: ClientMessage;
       try {
         message = decodeClientMessage(readText(data));
@@ -204,22 +274,31 @@ export async function startServer(
         return;
       }
       if (isChatMessage(message)) {
-        realm.receiveChat(player.id, message);
+        realm.receiveChat(playerId, message);
         return;
       }
-      if (!realm.receiveInput(player.id, message)) {
+      if (message.type === 'ending-seen') {
+        realm.noteEndingSeen(playerId);
+        return;
+      }
+      if (!realm.receiveInput(playerId, message)) {
         socket.close(POLICY_VIOLATION, 'The input is out of turn.');
       }
     });
     socket.on('close', () => {
-      playerIds.delete(socket);
-      toldMaps.forget(player.id);
-      realm.removePlayer(player.id);
+      if (playerIds.get(socket) === playerId) {
+        parkPlayer(socket, playerId);
+        sessions.park(playerId);
+      }
     });
     socket.on('error', () => {
       socket.terminate();
     });
-    socket.send(encodeServerMessage(createWelcomeMessage(player.id, day)));
+    socket.send(
+      encodeServerMessage(
+        createWelcomeMessage(playerId, day, sessions.issue(playerId)),
+      ),
+    );
   });
   const stopHeartbeat: () => void = keepHeartbeat(
     sockets,
@@ -237,7 +316,9 @@ export async function startServer(
     stop: () => {
       stopHeartbeat();
       stopSimulation();
-      return stopServer(sockets, listener);
+      const stopped: Promise<void> = stopServer(sockets, listener);
+      sessions.clear();
+      return stopped;
     },
   };
 }

@@ -3298,6 +3298,48 @@ describe('a world of the cave', () => {
     expect(world.takeSpeeches(id)).toEqual([]);
   });
 
+  it('goes on with Edwin after the reply it chose, once back', () => {
+    const [world, id] = enterCave();
+    faceEdwin(world, id);
+    talkTo(world, id);
+    reply(world, id, 0);
+    const player: Player | null = world.parkPlayer(id);
+    expect(world.describePrivateView(id)).toBeNull();
+    if (player === null) {
+      throw new Error('The player was not in the cave.');
+    }
+    expect(player.dialogue).toBeNull();
+    world.step();
+    world.restorePlayer(player);
+    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+      villager: 'edwin',
+      line: 'dialogue.edwin.identity',
+      replies: ['dialogue.edwin.offerKey'],
+    });
+    expect(world.describePrivateView(id)?.acquaintances).toEqual([]);
+    reply(world, id, 0);
+    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+      'dialogue.edwin.errand',
+    );
+    expect(world.describePrivateView(id)?.acquaintances).toEqual(['edwin']);
+  });
+
+  it('opens the talk with Edwin again if it answered nothing', () => {
+    const [world, id] = enterCave();
+    faceEdwin(world, id);
+    talkTo(world, id);
+    const player: Player | null = world.parkPlayer(id);
+    if (player === null) {
+      throw new Error('The player was not in the cave.');
+    }
+    world.restorePlayer(player);
+    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+      villager: 'edwin',
+      line: 'dialogue.edwin.plea',
+      replies: ['dialogue.edwin.askWho'],
+    });
+  });
+
   it('opens the main plot as the player comes down for the first time', () => {
     const [world, id] = enterCave();
     expect(tellQuests(world, id)).toEqual([
@@ -4099,6 +4141,84 @@ describe('Martha in the village', () => {
     ]);
   });
 
+  it('goes on giving her ointment to a player that comes back', () => {
+    const world: World = createVillage();
+    const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
+    talkToMartha(world, id);
+    reply(world, id);
+    const player: Player | null = world.parkPlayer(id);
+    if (player === null) {
+      throw new Error('The player was not in the village.');
+    }
+    world.step();
+    world.restorePlayer(player);
+    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+      villager: 'martha',
+      line: 'dialogue.martha.ointment',
+      replies: [],
+    });
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'martha-ointment',
+    ]);
+  });
+
+  it('goes on with Martha when a player back far away talks to her', () => {
+    const world: World = createVillage();
+    const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
+    talkToMartha(world, id);
+    reply(world, id);
+    const player: Player | null = world.parkPlayer(id);
+    if (player === null) {
+      throw new Error('The player was not in the village.');
+    }
+    player.mover.relocate(findSpawnPoint(0), 0);
+    world.restorePlayer(player);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    talkToMartha(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+      villager: 'martha',
+      line: 'dialogue.martha.ointment',
+      replies: [],
+    });
+    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    reply(world, id);
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'martha-ointment',
+    ]);
+    reply(world, id);
+    talkToMartha(world, id);
+    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+  });
+
+  it('opens afresh for a player whose kept talk leads nowhere', () => {
+    const world: World = createVillage();
+    const player = new Player({
+      id: ++lastClimber,
+      appearance: 1,
+      mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
+      quests: [new TobyQuest('started')],
+    });
+    // A reply the line does not offer leads to no line at all.
+    player.enterDialogue(
+      'martha',
+      'welcome',
+      { type: 'reply', node: 'welcome', choice: 9 },
+      false,
+    );
+    player.pauseDialogue();
+    world.admitPlayer(player, null);
+    talkToMartha(world, player.id);
+    expect(world.describePrivateView(player.id)?.dialogue).toMatchObject({
+      villager: 'martha',
+      line: 'dialogue.martha.welcome',
+    });
+    expect(player.keptTalk).toBeNull();
+  });
+
   it('only tells a player who carries her ointment to hurry', () => {
     for (const stage of ['started', 'supplied'] as const) {
       const world: World = createVillage();
@@ -4716,6 +4836,20 @@ describe('a player who talks to the gate guard', () => {
     expect(isEndingReached(world, id)).toBe(true);
     expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
     expectStanding(world, id, GATE_OUTSIDE_STAND);
+  });
+
+  it('has seen the ending once its peer says so, only once reached', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    world.noteEndingSeen(id);
+    expect(world.describePrivateView(id)?.isEndingSeen).toBe(false);
+    talkToGuard(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(isEndingReached(world, id)).toBe(true);
+    expect(world.describePrivateView(id)?.isEndingSeen).toBe(false);
+    world.noteEndingSeen(id);
+    expect(world.describePrivateView(id)?.isEndingSeen).toBe(true);
   });
 
   it('is not let through if it dies before it answers her', () => {

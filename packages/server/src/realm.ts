@@ -45,7 +45,8 @@ import type {
 
 import { hearChat, tellSaying } from './chat-channels.ts';
 import type { ChatMessage } from './chat-channels.ts';
-import type { Saying, Speech } from './player.ts';
+import { describePlayer } from './player.ts';
+import type { Player, Saying, Speech } from './player.ts';
 import type { ResidentFactories } from './resident.ts';
 import { World } from './world.ts';
 import type { Departure } from './world.ts';
@@ -76,6 +77,14 @@ interface WorldNews {
   readonly news: readonly PlayerNews[];
 }
 
+/** A player whose peer has dropped, and the world it is to come back to. */
+interface ParkedPlayer {
+  /** The player, with everything it has. */
+  readonly player: Player;
+  /** The world it was taken out of. */
+  readonly world: World;
+}
+
 /**
  * Tells whether every player shares a map, as {@link WorldMap.isShared}
  * tells.
@@ -91,9 +100,11 @@ function isMapShared(map: MapId): boolean {
  * Every world the server holds: one world of each shared map, which every
  * player who goes there shares, and a world of its own of a private map for
  * every player who has gone there, which no other player sees.  A player
- * comes into the world of the home map, and is in exactly one world.  All
- * of them take their steps together, on one clock, so that the time of day
- * is the same in every one.
+ * comes into the world of the home map, and is in exactly one world, but
+ * for a player whose peer has dropped, which is in none until it is back.
+ * All of them take their steps together, on one clock, so that the time of
+ * day is the same in every one; the private worlds of a player whose peer
+ * has dropped stand still until it is back.
  */
 export class Realm {
   readonly #residents: ResidentFactories;
@@ -103,6 +114,8 @@ export class Realm {
   readonly #sharedWorlds: ReadonlyMap<MapId, World>;
   /** The worlds of the private maps, by their player and then their map. */
   readonly #privateWorlds = new Map<number, Map<MapId, World>>();
+  /** The players whose peers have dropped, by their identifiers. */
+  readonly #parked = new Map<number, ParkedPlayer>();
   #stepCount = 0;
 
   /**
@@ -167,15 +180,54 @@ export class Realm {
    * Takes a player that leaves the game out of the world it is in, with
    * whatever it carries, has the villagers of every shared world let go of
    * it, as {@link World.removePlayer} tells, and lets its private world go,
-   * with everything in it, if it is in one.
+   * with everything in it, if it is in one.  A player whose peer has
+   * dropped leaves the game the same way, and never comes back.
    *
    * @param {number} id - The identifier of the player.
    */
   removePlayer(id: number): void {
+    this.#parked.delete(id);
     for (const world of this.#sharedWorlds.values()) {
       world.removePlayer(id);
     }
     this.#privateWorlds.delete(id);
+  }
+
+  /**
+   * Takes a player whose peer has dropped out of the world it is in, if it
+   * is in one, for it to come back later, as {@link World.parkPlayer}
+   * tells: nothing in any world sees it until then, and its private worlds,
+   * if it has any, stand still, with everything in them, until then.
+   *
+   * @param {number} id - The identifier of the player.
+   */
+  parkPlayer(id: number): void {
+    const world: World | null = this.findWorld(id);
+    const player: Player | null = world?.parkPlayer(id) ?? null;
+    if (world !== null && player !== null) {
+      this.#parked.set(id, { player, world });
+    }
+  }
+
+  /**
+   * Brings a player whose peer has dropped back for a new peer, into the
+   * world it was taken out of, as {@link World.restorePlayer} tells, with a
+   * private world going on from where it stood still, as
+   * {@link World.skipTo} tells.
+   *
+   * @param {number} id - The identifier of the player.
+   * @returns {PlayerState | null} The player, back, or `null` if no player
+   *   of the identifier is away.
+   */
+  resumePlayer(id: number): PlayerState | null {
+    const parked: ParkedPlayer | undefined = this.#parked.get(id);
+    if (parked === undefined) {
+      return null;
+    }
+    this.#parked.delete(id);
+    parked.world.skipTo(this.#stepCount);
+    parked.world.restorePlayer(parked.player);
+    return describePlayer(parked.player);
   }
 
   /**
@@ -221,6 +273,16 @@ export class Realm {
   }
 
   /**
+   * Has a player have seen the ending through, as its peer tells, in the
+   * world it is in, as {@link World.noteEndingSeen} tells.
+   *
+   * @param {number} id - The identifier of the player.
+   */
+  noteEndingSeen(id: number): void {
+    this.findWorld(id)?.noteEndingSeen(id);
+  }
+
+  /**
    * Moves every world one step of the simulation forward, as
    * {@link World.step} tells, and then has every player who has left a
    * world arrive in the one it goes to.
@@ -262,17 +324,20 @@ export class Realm {
   }
 
   /**
-   * Lists every world: the shared worlds, by their maps, and then the
-   * private worlds, by their players.
+   * Lists every world that goes on: the shared worlds, by their maps, and
+   * then the private worlds, by their players, but for those of a player
+   * whose peer has dropped.
    *
    * @returns {World[]} The worlds.
    */
   #listWorlds(): World[] {
     return [
       ...this.#sharedWorlds.values(),
-      ...[...this.#privateWorlds.values()].flatMap(
-        (worlds: Map<MapId, World>) => [...worlds.values()],
-      ),
+      ...[...this.#privateWorlds]
+        .filter(([id]: [number, Map<MapId, World>]) => !this.#parked.has(id))
+        .flatMap(([, worlds]: [number, Map<MapId, World>]) => [
+          ...worlds.values(),
+        ]),
     ];
   }
 
@@ -316,7 +381,8 @@ export class Realm {
    * looted, and
    * with what that player alone is told of itself: what it carries, its
    * silver coins, the dialogue it is in, the villagers who have told it who
-   * they are, and how far it has gotten with the quests; then what the
+   * they are, how far it has gotten with the quests, and whether it has
+   * reached the end of the story and seen the ending through; then what the
    * villagers have said to it in passing since the last snapshots, each
    * once; then what the players have said within its hearing since, each
    * once; and then the events that have happened in that world since the

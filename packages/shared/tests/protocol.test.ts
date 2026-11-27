@@ -29,12 +29,14 @@ import {
   NO_WORLD_ITEMS,
   PROTOCOL_VERSION,
   TobyQuest,
+  createEndingSeenMessage,
   createEventsMessage,
   createInteractMessage,
   createMapMessage,
   createMoveMessage,
   createPhraseMessage,
   createPhrasedMessage,
+  createResumeProtocol,
   createSaidMessage,
   createSayMessage,
   createSnapshotMessage,
@@ -44,6 +46,7 @@ import {
   decodeServerMessage,
   encodeClientMessage,
   encodeServerMessage,
+  readResumeProtocol,
 } from '../src/index.ts';
 import type {
   DayCycle,
@@ -70,6 +73,9 @@ const PLAYER: PlayerState = {
   actionCount: 4,
   health: 85,
 };
+
+/** A token to resume a player with, as the server makes one. */
+const RESUME_TOKEN = 'q2Xv-7fZ0_bN4kLm9PwR3sYt8uVc1dHe6gJiAoBnKxE';
 
 /** A monster to put in snapshots. */
 const MONSTER: MonsterState = {
@@ -134,6 +140,7 @@ const NOTHING_TO_PICK = {
   acquaintances: [],
   quests: [],
   isEndingReached: false,
+  isEndingSeen: false,
 } as const;
 
 /** A dialogue, to put in snapshots. */
@@ -183,24 +190,26 @@ function createPlainSnapshot(
       acquaintances: [],
       quests: [],
       isEndingReached: false,
+      isEndingSeen: false,
     },
   });
 }
 
 describe('the server message codec', () => {
   it('decodes the welcome message it encodes', () => {
-    const message = createWelcomeMessage(7, DAY);
+    const message = createWelcomeMessage(7, DAY, RESUME_TOKEN);
     expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
       type: 'welcome',
       protocolVersion: PROTOCOL_VERSION,
       playerId: 7,
       day: DAY,
+      resumeToken: RESUME_TOKEN,
     });
   });
 
   it('decodes a welcome message with a held clock', () => {
     const day: DayCycle = { origin: 0.5, length: null };
-    const message = createWelcomeMessage(7, day);
+    const message = createWelcomeMessage(7, day, RESUME_TOKEN);
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
       day,
     });
@@ -217,6 +226,7 @@ describe('the server message codec', () => {
       protocolVersion: PROTOCOL_VERSION - 1,
       playerId: 7,
       day: null,
+      resumeToken: null,
     });
   });
 
@@ -324,6 +334,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
@@ -482,11 +493,19 @@ describe('the server message codec', () => {
     ['with a day without a length', { day: { origin: 0.5 } }],
     ['with a day lasting no time', { day: { ...DAY, length: 0 } }],
     ['with a day of a non-numeric length', { day: { ...DAY, length: 'long' } }],
+    ['without a resume token', { day: DAY, resumeToken: undefined }],
+    ['with a null resume token', { day: DAY, resumeToken: null }],
+    ['with a short resume token', { day: DAY, resumeToken: 'abc' }],
+    [
+      'with a resume token of other characters',
+      { day: DAY, resumeToken: `${RESUME_TOKEN.slice(1)}=` },
+    ],
   ])('rejects a welcome message %s', (_, flaw) => {
     const data = JSON.stringify({
       type: 'welcome',
       protocolVersion: PROTOCOL_VERSION,
       playerId: 7,
+      resumeToken: RESUME_TOKEN,
       ...flaw,
     });
     expect(() => decodeServerMessage(data)).toThrow();
@@ -647,6 +666,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
@@ -666,6 +686,7 @@ describe('the server message codec', () => {
       acquaintances: [],
       quests: [],
       isEndingReached: false,
+      isEndingSeen: false,
     });
   });
 
@@ -684,6 +705,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
@@ -727,6 +749,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
@@ -751,6 +774,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     expect(message.tobyFind).toBe(197);
@@ -854,6 +878,7 @@ describe('the server message codec', () => {
         acquaintances: ['edwin'],
         quests: [],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     const decoded = decodeServerMessage(encodeServerMessage(message));
@@ -896,6 +921,7 @@ describe('the server message codec', () => {
         acquaintances: [],
         quests: [new TobyQuest('supplied'), new ClovervaleQuest()],
         isEndingReached: false,
+        isEndingSeen: false,
       },
     });
     const decoded = decodeServerMessage(encodeServerMessage(message));
@@ -946,10 +972,22 @@ describe('the server message codec', () => {
     expect(decoded).toEqual(message);
   });
 
+  it('decodes a snapshot message that tells the ending is seen', () => {
+    const message: SnapshotMessage = {
+      ...createPlainSnapshot(4, [PLAYER], [], OWN),
+      isEndingReached: true,
+      isEndingSeen: true,
+    };
+    const decoded = decodeServerMessage(encodeServerMessage(message));
+    expect(decoded).toEqual(message);
+  });
+
   it.each([
-    ['is missing', { isEndingReached: undefined }],
-    ['is no boolean', { isEndingReached: 1 }],
-  ])('rejects a snapshot whose ending reached %s', (_, flaw) => {
+    ['ending reached is missing', { isEndingReached: undefined }],
+    ['ending reached is no boolean', { isEndingReached: 1 }],
+    ['ending seen is missing', { isEndingSeen: undefined }],
+    ['ending seen is no boolean', { isEndingSeen: 'yes' }],
+  ])('rejects a snapshot whose %s', (_, flaw) => {
     const data = JSON.stringify({
       ...createPlainSnapshot(4, [PLAYER], [], OWN),
       ...flaw,
@@ -1264,6 +1302,13 @@ describe('the client message codec', () => {
     expect(() => decodeClientMessage('{"type":"phrase","code":7}')).toThrow();
   });
 
+  it('decodes the ending-seen message it encodes', () => {
+    const message = createEndingSeenMessage();
+    expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
+      type: 'ending-seen',
+    });
+  });
+
   it('rejects a message of an unknown type', () => {
     const data = JSON.stringify({
       type: 'jump',
@@ -1301,5 +1346,22 @@ describe('the client message codec', () => {
   ])('rejects an input whose number of steps %s', (_, flaw) => {
     const data = JSON.stringify({ type: 'interact', sequence: 1, ...flaw });
     expect(() => decodeClientMessage(data)).toThrow();
+  });
+});
+
+describe('the subprotocol a peer resumes its player with', () => {
+  it('hands the server back the token it names', () => {
+    expect(readResumeProtocol(createResumeProtocol(RESUME_TOKEN))).toBe(
+      RESUME_TOKEN,
+    );
+  });
+
+  it.each([
+    ['another subprotocol', 'chat'],
+    ['no token', createResumeProtocol('')],
+    ['a short token', createResumeProtocol('abc')],
+    ['a token of other characters', createResumeProtocol('!'.repeat(43))],
+  ])('names no token in %s', (_, protocol: string) => {
+    expect(readResumeProtocol(protocol)).toBeNull();
   });
 });

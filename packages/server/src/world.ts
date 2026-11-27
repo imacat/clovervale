@@ -61,7 +61,7 @@ import { ItemKeeper } from './item-keeper.ts';
 import { MONSTER_SPAWNS, Monster } from './monster.ts';
 import type { MonsterSpawn, Quarry } from './monster.ts';
 import { describePlayer } from './player.ts';
-import type { Player, Saying, Speech } from './player.ts';
+import type { Dialogue, Player, Saying, Speech } from './player.ts';
 import type { QuestWorld } from './quest-book.ts';
 import { Referee } from './referee.ts';
 import type { Slasher } from './referee.ts';
@@ -284,6 +284,79 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
+   * Takes a player whose peer has dropped out of the world, if it is in it,
+   * for it to come back later as {@link World.restorePlayer} tells.  It
+   * leaves the dialogue it is in, if any, and nothing comes of the line it
+   * has not answered, but the player keeps the dialogue, as
+   * {@link Player.pauseDialogue} tells.  Its quests are taken out of the
+   * world with it, which takes back what they asked of the villagers there,
+   * and the villagers take note of it as of a player that leaves the world,
+   * as {@link Resident.release} tells, but do not let go of it.
+   *
+   * @param {number} id - The identifier of the player.
+   * @returns {Player | null} The player, with everything it has, or `null`
+   *   if it is not in the world.
+   */
+  parkPlayer(id: number): Player | null {
+    const player: Player | undefined = this.#roster.find(id);
+    if (player === undefined) {
+      return null;
+    }
+    player.pauseDialogue();
+    for (const resident of this.#residents) {
+      resident.release(player);
+    }
+    player.book.leave();
+    this.#roster.remove(id);
+    return player;
+  }
+
+  /**
+   * Brings back into the world a player taken out of it by
+   * {@link World.parkPlayer}, for a new peer, with everything it had,
+   * standing where it stood and going on with what it was doing, but
+   * wanting neither to move nor to interact until the new peer tells it
+   * otherwise, and taking the inputs of the new peer from the first on.
+   * The inputs of the peer before that never come into effect.  It is told
+   * nothing more of what was said within its hearing before it was taken
+   * out.  Its quests are taken into the world as for a player that arrives
+   * where it stands, so that each asks the villager of the world it asks of
+   * what the player needs, as the book of its quests, {@link Player.book},
+   * tells.  Then the villager of the world the player keeps a talk with, as
+   * {@link Player.keptTalk} tells, if any, goes on with it as it sees fit,
+   * as {@link Resident.resumeTalk} tells.
+   *
+   * @param {Player} player - The player, as it was taken out.
+   */
+  restorePlayer(player: Player): void {
+    player.mover.forgetInputs();
+    this.#roster.restore(player);
+    const { x, z, yaw } = player.mover.motion;
+    this.#enter(player, { x, z, yaw });
+    const kept: Dialogue | null = player.keptTalk;
+    if (kept !== null) {
+      this.findResident(kept.villager)?.resumeTalk(player);
+    }
+  }
+
+  /**
+   * Has a world that has stood still go on from a later step, as if no
+   * time had passed in it: everything that was to come about in it comes
+   * about as many steps later as it skips.
+   *
+   * @param {number} step - The number of simulation steps the server has
+   *   taken, which the world goes on counting from; a step the world has
+   *   already reached changes nothing.
+   */
+  skipTo(step: number): void {
+    if (step <= this.#stepCount) {
+      return;
+    }
+    this.#items.postpone(step - this.#stepCount);
+    this.#stepCount = step;
+  }
+
+  /**
    * Brings a player from another world into this one, with its health,
    * what it carries, its silver coins, the villagers who have told it who
    * they are, how far it has gotten with the quests, whether it has reached
@@ -484,8 +557,9 @@ export class World extends EventTarget implements QuestWorld {
    *   its first, what it carries, in the order of the slots, its silver
    *   coins, the dialogue it is in as it stands, or `null` if none, the
    *   villagers who have told it who they are, in the order they did, the
-   *   stage of each quest it has taken on, and whether it has reached the
-   *   end of the story; or `null` if the player is not in the world.
+   *   stage of each quest it has taken on, whether it has reached the end
+   *   of the story, and whether it has seen the ending through; or `null`
+   *   if the player is not in the world.
    */
   describePrivateView(id: number): PrivateView | null {
     const player: Player | undefined = this.#roster.find(id);
@@ -502,7 +576,19 @@ export class World extends EventTarget implements QuestWorld {
       acquaintances: [...player.acquaintances],
       quests: [...player.quests],
       isEndingReached: player.isEndingReached,
+      isEndingSeen: player.isEndingSeen,
     };
+  }
+
+  /**
+   * Has a player have seen the ending through, as its peer tells once its
+   * player has closed the scroll of the ending, if the player is in the
+   * world and has reached the end of the story; otherwise nothing changes.
+   *
+   * @param {number} id - The identifier of the player.
+   */
+  noteEndingSeen(id: number): void {
+    this.#roster.find(id)?.seeEnding();
   }
 
   /**

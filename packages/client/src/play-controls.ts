@@ -81,6 +81,11 @@ export interface PlayHooks {
    */
   readonly sayLine: (line: string) => void;
   /**
+   * Tells the server the player of the page has seen the ending through,
+   * closing the scroll of the ending.
+   */
+  readonly noteEndingSeen: () => void;
+  /**
    * Tells whether the page has a player, as the server has told.
    *
    * @returns {boolean} Whether it has.
@@ -219,7 +224,12 @@ export class PlayControls {
       isPad,
       storage,
     );
-    this.#ending = new EndingController(parent, translator, host);
+    this.#ending = new EndingController(
+      parent,
+      translator,
+      host,
+      hooks.noteEndingSeen,
+    );
     this.#dialogue = new DialogueController(
       parent,
       translator,
@@ -428,14 +438,23 @@ export class PlayControls {
   /**
    * Shows the ending sheet as it unrolls and rolls up, and opens it with the
    * ending, as {@link EndingController.update} tells, as the page knows
-   * whether its player has reached the end of the story.  From then on,
-   * the help sheet offers the credits on a page of their own.
+   * whether its player has reached the end of the story and seen the
+   * ending through.  From the time the sheet opens with the ending, or the
+   * page knows its player has seen the ending through, the help sheet
+   * offers the credits on a page of their own.
    *
    * @param {boolean} isEndingReached - Whether the server has told that the
    *   player of the page has reached the end of the story.
+   * @param {boolean} isEndingSeen - Whether the server has told that the
+   *   player of the page has seen the ending through.
    */
-  showEnding(isEndingReached: boolean): void {
-    if (this.#ending.update(isEndingReached, this.#dialogue.isOpen())) {
+  showEnding(isEndingReached: boolean, isEndingSeen: boolean): void {
+    const isOpened: boolean = this.#ending.update(
+      isEndingReached,
+      isEndingSeen,
+      this.#dialogue.isOpen(),
+    );
+    if (isOpened || (isEndingReached && isEndingSeen)) {
       this.#help.offerCredits();
     }
   }

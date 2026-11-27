@@ -50,12 +50,14 @@ export interface ReconnectionHooks {
  * The connection of the page to its game server, as it comes and goes.
  * Once the page loses its connection, it tells so in the notice of the
  * connection and connects again {@link RECONNECT_DELAY} milliseconds
- * later, and so on until a server welcomes it, which closes the notice.
- * A server that turns the page away for being full has the notice tell
- * so, and the page tries no more.  A server whose protocol does not match
- * the page has the page stay on it, or, once the page has played on
- * another, reload, for the client of that server.  An address that names
- * no server a page can connect to leaves the page disconnected for good.
+ * later, and so on until a server welcomes it, which closes the notice;
+ * a server that still keeps the player of the page welcomes it back with
+ * that player.  A server that turns the page away for being full has the
+ * notice tell so, and the page tries no more.  A server whose protocol
+ * does not match the page has the page stay on it, or, once the page has
+ * played on another, reload, for the client of that server.  An address
+ * that names no server a page can connect to leaves the page disconnected
+ * for good.
  */
 export class Reconnection {
   /** What the page does as its connection comes and goes. */

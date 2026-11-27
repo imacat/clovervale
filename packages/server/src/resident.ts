@@ -107,11 +107,23 @@ export interface Resident extends StoryTeller {
   describe(): ResidentView;
 
   /**
-   * Starts a talk of a player to the villager.
+   * Starts a talk of a player to the villager, or goes on with the talk the
+   * player keeps with it, if any.
    *
    * @param {Player} player - The player.
    */
   talk(player: Player): void;
+
+  /**
+   * Has the villager go on, as it sees fit, with the talk a player keeps
+   * with it, as {@link Player.keptTalk} tells, once the player is back after
+   * its peer dropped in it.  A talk that does not go on now stays kept,
+   * to go on the next time the player and the villager meet.
+   *
+   * @param {Player} player - The player, back, in no dialogue, keeping a
+   *   talk with the villager.
+   */
+  resumeTalk(player: Player): void;
 
   /**
    * Lets go of everything the villager holds of a player that has left the
@@ -272,6 +284,17 @@ export abstract class BaseResident extends EventTarget implements Resident {
    */
   talk(player: Player): void {
     this.world.talks.start(player, this.#villager.id);
+  }
+
+  /**
+   * Goes on at once with the talk a player keeps with the villager, once
+   * the player is back, as {@link Talks.resume} tells.
+   *
+   * @param {Player} player - The player, back, in no dialogue, keeping a
+   *   talk with the villager.
+   */
+  resumeTalk(player: Player): void {
+    this.world.talks.resume(player);
   }
 
   /**

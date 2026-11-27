@@ -61,6 +61,15 @@ describe('an ending watch', () => {
     expect(watch.notice(true, false)).toBe(false);
   });
 
+  it('never opens the ending for a player that has seen it', () => {
+    const watch = new EndingWatch();
+    expect(watch.notice(true, false, true)).toBe(false);
+    expect(watch.notice(true, false, true)).toBe(false);
+    watch.forget();
+    expect(watch.notice(true, false, true)).toBe(false);
+    expect(watch.notice(true, false, false)).toBe(true);
+  });
+
   it('opens the ending again for a player that comes after it forgets', () => {
     const watch = new EndingWatch();
     expect(watch.notice(true, false)).toBe(true);

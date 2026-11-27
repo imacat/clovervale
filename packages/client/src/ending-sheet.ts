@@ -79,8 +79,9 @@ const NOT_HANDLED: EndingResponse = { isHandled: false, scroll: 0 };
 
 /**
  * What tells when the ending opens by itself: as soon as the server has
- * told that the player has reached the end of the story, once the player
- * is not in a dialogue, and only once.
+ * told that the player has reached the end of the story, unless it has
+ * told the player has seen the ending through, once the player is not in a
+ * dialogue, and only once.
  */
 export class EndingWatch {
   #isDone = false;
@@ -91,11 +92,17 @@ export class EndingWatch {
    * @param {boolean} isEndingReached - Whether the server has told that
    *   the player has reached the end of the story.
    * @param {boolean} isInDialogue - Whether the player is in a dialogue.
+   * @param {boolean} [isEndingSeen] - Whether the server has told that the
+   *   player has seen the ending through, as it has not by default.
    * @returns {boolean} Whether the ending is to open now, which it is only
    *   once.
    */
-  notice(isEndingReached: boolean, isInDialogue: boolean): boolean {
-    if (this.#isDone || !isEndingReached || isInDialogue) {
+  notice(
+    isEndingReached: boolean,
+    isInDialogue: boolean,
+    isEndingSeen = false,
+  ): boolean {
+    if (this.#isDone || !isEndingReached || isEndingSeen || isInDialogue) {
       return false;
     }
     this.#isDone = true;

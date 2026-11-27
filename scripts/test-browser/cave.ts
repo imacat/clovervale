@@ -59,6 +59,7 @@ import {
   LEG_TIMEOUT,
   MONSTER_TIMEOUT,
   NIGHT_CLOCK,
+  PAGE_TIMEOUT,
   POLL_INTERVAL,
   POTION_NOTICE,
   PREVIEW_CONTROL,
@@ -90,6 +91,7 @@ import {
 import type { MenuActionView, SilverView, SpeechWordsView } from './page.ts';
 import { measureBrightness } from './png.ts';
 import type { Pixels } from './png.ts';
+import { turnCameraTo } from './village-walk.ts';
 
 /** How a page shows the map its player is in, and what it can do there. */
 interface CaveLook {
@@ -775,6 +777,36 @@ async function talkToEdwin(
   );
   await press(BAG_KEYS.enter);
   await waitForDialogue(EDWIN_IDENTITY, 'the reply to the plea chosen');
+  const heading = Number(
+    await evaluateInPage(
+      session,
+      context,
+      'String(window.clovervale.describeHeading())',
+    ),
+  );
+  await session.send('browsingContext.reload', { context, wait: 'complete' });
+  // The page cannot be looked at until it has set itself up again.
+  const lookOnceReady = async (): Promise<CaveLook | null> => {
+    try {
+      return await look();
+    } catch {
+      return null;
+    }
+  };
+  await waitFor(
+    lookOnceReady,
+    (seen: CaveLook | null) =>
+      seen?.map === 'cave' && isShowing(seen, EDWIN_IDENTITY),
+    PAGE_TIMEOUT,
+    (seen: CaveLook | null) =>
+      'Reloaded as Edwin tells who he is, before it answers him, the ' +
+      'first page tells ' +
+      `${seen === null ? 'nothing yet' : describeCaveLook(seen)}.`,
+  );
+  // The reloaded page has its camera trail its player again, as it does
+  // by default.
+  await setControl(session, context, 'Trailing camera', false);
+  await turnCameraTo(session, context, id, heading);
   await press(BAG_KEYS.escape);
   await sleep(DIALOGUE_HOLD_DURATION);
   const escaped: CaveLook = await look();
@@ -1194,7 +1226,10 @@ async function checkPotionUse(
  * and once English is again.  A key that would walk the player held down
  * then moves it not at all, the dogs stand still meanwhile, and the keys
  * of the browser are left to it.  Enter has
- * him tell who he is, still as the prisoner, and Esc changes nothing then.
+ * him tell who he is, still as the prisoner.  Reloaded then, the page has
+ * its player back in the dialogue, with him telling who he is again, still
+ * as the prisoner, waiting for an answer, and its camera is turned back
+ * the way it looked; Esc changes nothing then.
  * Enter has him hand over his message under his name, with the bag as it
  * was, and Enter again ends the dialogue, after which the message shows
  * in the bag and in a notice, and the page calls him by his name.  Talked

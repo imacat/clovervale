@@ -37,10 +37,14 @@ The game server takes 32 connections at once, or as many as the
 `MAX_CONNECTIONS` setting tells, and turns away a player beyond them,
 whose page tells the village is full.  The bots count among them.  A
 setting of 0 turns every player away as full, while the game server runs
-on.  A setting is an environment variable, or else a line of the `.env`
-file in the directory that the game server is run in, if there is one;
-`support-files/.env.server` is an example of it.  An environment variable
-takes precedence over the file.
+on.  When a connection drops, the game server keeps its player for five
+minutes, still counted among the connections, for the page to get it
+back if it connects again in that time from the same browser tab; a
+restart of the game server lets every such player go.  A bot that stops
+is kept the same way.  A setting is an environment variable, or else a
+line of the `.env` file in the directory that the game server is run in,
+if there is one; `support-files/.env.server` is an example of it.  An
+environment variable takes precedence over the file.
 
     MAX_CONNECTIONS=64 node server/server.mjs
 

@@ -463,6 +463,9 @@ export class HelpController implements Overlay {
    * their own, and shows it so.
    */
   offerCredits(): void {
+    if (this.#sheet.hasCredits) {
+      return;
+    }
     this.#sheet.hasCredits = true;
     this.#view.render();
   }
@@ -503,6 +506,8 @@ export class EndingController implements Overlay {
   readonly #view: EndingView;
   /** What the sheet opens among the others by. */
   readonly #host: OverlayHost;
+  /** Tells the server the player has seen the ending through. */
+  readonly #noteSeen: () => void;
 
   /**
    * Shows the sheet on the page, closed.
@@ -510,9 +515,18 @@ export class EndingController implements Overlay {
    * @param {HTMLElement} parent - What it is shown in.
    * @param {Translator} translator - The translator of the page.
    * @param {OverlayHost} host - What it opens among the others by.
+   * @param {() => void} noteSeen - Tells the server the player has seen
+   *   the ending through, called once the sheet rolls up for good after
+   *   the credits.
    */
-  constructor(parent: HTMLElement, translator: Translator, host: OverlayHost) {
+  constructor(
+    parent: HTMLElement,
+    translator: Translator,
+    host: OverlayHost,
+    noteSeen: () => void,
+  ) {
     this.#host = host;
+    this.#noteSeen = noteSeen;
     this.#view = createEndingView(parent, translator, this.#sheet, () => {
       this.#sheet.advance(performance.now());
       this.#view.render();
@@ -576,18 +590,30 @@ export class EndingController implements Overlay {
    * Shows the sheet as it unrolls and rolls up, and opens it with the
    * ending once {@link EndingWatch} tells it is to, closing the help sheet
    * and the bag and holding the controls of play.  It unrolls, unless the
-   * person at the page asks for little motion.
+   * person at the page asks for little motion.  Once it rolls up for good
+   * after the credits, the server is told the player has seen the ending
+   * through.
    *
    * @param {boolean} isEndingReached - Whether the server has told that the
    *   player of the page has reached the end of the story.
+   * @param {boolean} isEndingSeen - Whether the server has told that the
+   *   player of the page has seen the ending through.
    * @param {boolean} isInDialogue - Whether the player is in a dialogue.
    * @returns {boolean} Whether the sheet has opened now.
    */
-  update(isEndingReached: boolean, isInDialogue: boolean): boolean {
+  update(
+    isEndingReached: boolean,
+    isEndingSeen: boolean,
+    isInDialogue: boolean,
+  ): boolean {
+    const wasOpen: boolean = this.#sheet.isOpen;
     if (this.#sheet.update(performance.now())) {
       this.#view.render();
     }
-    if (!this.#watch.notice(isEndingReached, isInDialogue)) {
+    if (wasOpen && !this.#sheet.isOpen) {
+      this.#noteSeen();
+    }
+    if (!this.#watch.notice(isEndingReached, isInDialogue, isEndingSeen)) {
       return false;
     }
     this.#open();

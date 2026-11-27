@@ -32,12 +32,17 @@ import {
   CAVE_TERRAIN,
   CLOVER_PATCHES,
   DEATH_DURATION,
+  GROUND_ITEM_DURATION,
   MONSTER_KINDS,
   PLAYER_HEALTH,
+  PLAYER_RADIUS,
   SIMULATION_RATE,
   SLASH_DAMAGE,
   SLASH_REACH,
   SPAWN_POINT_COUNT,
+  TOBY_ENDS,
+  TOBY_LOOP_STEPS,
+  TOBY_RADIUS,
   WALK_SPEED,
   WELL_STAND,
   createInteractMessage,
@@ -47,6 +52,7 @@ import {
   findPlacement,
   findSpawnPoint,
   findMapPath,
+  findTobyPose,
   isWithinStrike,
 } from '@clovervale/shared';
 import type {
@@ -58,6 +64,7 @@ import type {
   PhrasedMessage,
   PlayerInput,
   PlayerState,
+  PrivateView,
   Quest,
   SaidMessage,
   ServerMessage,
@@ -831,6 +838,275 @@ describe('a player who leaves from the cave', () => {
     const id: number = addDigger(realm);
     goDown(realm, id);
     realm.removePlayer(id);
+    expect(findMap(realm, id)).toBeNull();
+  });
+});
+
+/**
+ * Finds Martha as she is to be seen in the village of a realm.
+ *
+ * @param {Realm} realm - The realm.
+ * @param {number} id - The identifier of a player in the village.
+ * @returns {MonsterState | undefined} Martha, if the player is there.
+ */
+function findMartha(realm: Realm, id: number): MonsterState | undefined {
+  return realm
+    .findWorld(id)
+    ?.listMonsters()
+    .find((monster: MonsterState) => monster.kind === 'martha');
+}
+
+/**
+ * Tells what a player of a realm alone is told of itself now.
+ *
+ * @param {Realm} realm - The realm.
+ * @param {number} id - The identifier of the player.
+ * @returns {PrivateView | null} What it is told, or `null` if it is in no
+ *   world.
+ */
+function viewPlayer(realm: Realm, id: number): PrivateView | null {
+  return realm.findWorld(id)?.describePrivateView(id) ?? null;
+}
+
+/**
+ * Has a player of a realm climb out of the old well, and waits until
+ * Martha, who comes up to it, has it in a dialogue with her.
+ *
+ * @param {Realm} realm - The realm.
+ * @returns {number} The identifier of the player, in a dialogue with her.
+ * @throws {Error} If she does not come.
+ */
+function awaitMarthaTalk(realm: Realm): number {
+  const id: number = addDigger(realm);
+  goDown(realm, id);
+  walkToRope(realm, id);
+  travel(realm, id);
+  for (let step = 0; step < 60 * SIMULATION_RATE; step++) {
+    if (viewPlayer(realm, id)?.dialogue?.villager === 'martha') {
+      return id;
+    }
+    realm.step();
+  }
+  throw new Error('Martha does not come.');
+}
+
+describe('a player whose peer drops', () => {
+  it('is in no world while it is away, and seen by nobody', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const { id }: PlayerState = realm.addPlayer();
+    const { id: other }: PlayerState = realm.addPlayer();
+    realm.parkPlayer(id);
+    realm.step();
+    expect(findMap(realm, id)).toBeNull();
+    expect(listCompany(realm, other)).toEqual([other]);
+    expect(realm.composeMessages().has(id)).toBe(false);
+  });
+
+  it('comes back where it stood, as it was, with what it has', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const { id }: PlayerState = realm.addPlayer();
+    const { id: other }: PlayerState = realm.addPlayer();
+    const patch: GroundVector = CLOVER_PATCHES[3] ?? {
+      x: Number.NaN,
+      z: Number.NaN,
+    };
+    walkInVillage(realm, id, { x: patch.x, z: patch.z + 1 });
+    turnPlayer(realm, id, patch);
+    giveInput(realm, id, { type: 'pick' });
+    realm.step();
+    const before: PlayerState = findPlayer(realm, id);
+    const view: PrivateView | null = viewPlayer(realm, id);
+    realm.parkPlayer(id);
+    stepTimes(realm, 5 * SIMULATION_RATE);
+    expect(realm.resumePlayer(id)).toMatchObject({
+      id,
+      appearance: before.appearance,
+      x: before.x,
+      z: before.z,
+      yaw: before.yaw,
+      health: before.health,
+    });
+    expect(findMap(realm, id)).toBe('village');
+    expect(listCompany(realm, other)).toEqual([other, id]);
+    expect(viewPlayer(realm, id)).toMatchObject({
+      inventory: ['clover'],
+      silver: view?.silver,
+      acquaintances: view?.acquaintances,
+      quests: view?.quests,
+      isEndingReached: false,
+      isEndingSeen: false,
+    });
+  });
+
+  it('takes the inputs of its new peer from the first on', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const { id }: PlayerState = realm.addPlayer();
+    giveInput(realm, id, { type: 'move', direction: { x: 1, z: 0 } });
+    stepTimes(realm, 3);
+    realm.parkPlayer(id);
+    realm.resumePlayer(id);
+    expect(viewPlayer(realm, id)?.own).toMatchObject({ sequence: 0, steps: 0 });
+    realm.step();
+    expect(findPlayer(realm, id).action).toBe('Idle');
+    const move = createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 });
+    expect(realm.receiveInput(id, move)).toBe(true);
+    stepTimes(realm, 2);
+    expect(findPlayer(realm, id)).toMatchObject({ action: 'Walk', yaw: 0 });
+  });
+
+  it('finds its cave as it left it, frozen, and goes back into it', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = addDigger(realm);
+    goDown(realm, id);
+    const chest: CaveContainer | undefined = CAVE_CONTAINERS.find(
+      (container: CaveContainer) => container.item === 'sword',
+    );
+    if (chest === undefined) {
+      throw new Error('No chest holds a sword.');
+    }
+    walkToContainer(realm, id, chest);
+    giveInput(realm, id, { type: 'pick' });
+    giveInput(realm, id, { type: 'drop', slot: 0 });
+    realm.step();
+    const cave: World | null = realm.findWorld(id);
+    const dogs: MonsterState[] = cave?.listMonsters() ?? [];
+    const items: WorldItems | undefined = cave?.describeItems();
+    expect(items?.items).toHaveLength(1);
+    realm.parkPlayer(id);
+    stepTimes(realm, (GROUND_ITEM_DURATION + 5) * SIMULATION_RATE);
+    expect(cave?.listMonsters()).toEqual(dogs);
+    realm.resumePlayer(id);
+    expect(realm.findWorld(id)).toBe(cave);
+    realm.step();
+    expect(cave?.describeItems()).toEqual(items);
+    const [snapshot] = listSnapshots(realm.composeMessages().get(id) ?? []);
+    expect(snapshot?.step).toBe(realm.stepCount);
+    expect(snapshot?.players.map((player: PlayerState) => player.id)).toEqual([
+      id,
+    ]);
+    giveInput(realm, id, { type: 'interact' });
+    realm.step();
+    expect(viewPlayer(realm, id)?.slash?.step).toBe(realm.stepCount);
+  });
+
+  it('has Martha let it go, and come up to it again once it is back', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = addDigger(realm);
+    const { id: other }: PlayerState = realm.addPlayer();
+    goDown(realm, id);
+    walkToRope(realm, id);
+    travel(realm, id);
+    realm.parkPlayer(id);
+    stepTimes(realm, 3);
+    expect(findMartha(realm, other)?.mode).not.toBe('approach');
+    realm.resumePlayer(id);
+    realm.step();
+    expect(findMartha(realm, id)?.mode).toBe('approach');
+  });
+
+  it('leaves its dialogue with Martha, and nothing comes of the line', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    giveInput(realm, id, { type: 'reply', choice: 0 });
+    realm.step();
+    const quests: readonly Quest[] = viewPlayer(realm, id)?.quests ?? [];
+    expect(viewPlayer(realm, id)?.dialogue?.line).toBe(
+      'dialogue.martha.confession',
+    );
+    realm.parkPlayer(id);
+    realm.step();
+    realm.resumePlayer(id);
+    expect(viewPlayer(realm, id)?.dialogue).toBeNull();
+    stepTimes(realm, 2);
+    expect(
+      viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
+    ).toEqual(quests.map((quest: Quest) => quest.toJSON()));
+    expect(
+      viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
+    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: false }]);
+  });
+
+  it('has Martha come over again and go on after what it told her', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    giveInput(realm, id, { type: 'reply', choice: 0 });
+    realm.step();
+    realm.parkPlayer(id);
+    stepTimes(realm, SIMULATION_RATE);
+    realm.resumePlayer(id);
+    expect(viewPlayer(realm, id)?.dialogue).toBeNull();
+    for (let step = 0; step < 60 * SIMULATION_RATE; step++) {
+      if (viewPlayer(realm, id)?.dialogue !== null) {
+        break;
+      }
+      realm.step();
+    }
+    expect(viewPlayer(realm, id)?.dialogue).toMatchObject({
+      villager: 'martha',
+      line: 'dialogue.martha.confession',
+    });
+    expect(
+      viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
+    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: false }]);
+    const move = { type: 'reply', choice: 0, sequence: 1, after: 0 } as const;
+    expect(realm.receiveInput(id, move)).toBe(true);
+    stepTimes(realm, 2);
+    expect(
+      viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
+    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: true }]);
+  });
+
+  it('has Martha open her talk again if it told her nothing', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    realm.parkPlayer(id);
+    stepTimes(realm, SIMULATION_RATE);
+    realm.resumePlayer(id);
+    for (let step = 0; step < 60 * SIMULATION_RATE; step++) {
+      if (viewPlayer(realm, id)?.dialogue !== null) {
+        break;
+      }
+      realm.step();
+    }
+    expect(viewPlayer(realm, id)?.dialogue).toMatchObject({
+      villager: 'martha',
+      line: 'dialogue.martha.ask',
+    });
+  });
+
+  it('is pushed out of the way by Toby once it is back', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const { id }: PlayerState = realm.addPlayer();
+    const [first, second] = TOBY_ENDS;
+    walkInVillage(realm, id, {
+      x: (first.x + second.x) / 2,
+      z: (first.z + second.z) / 2,
+    });
+    const stopped: PlayerState = findPlayer(realm, id);
+    realm.parkPlayer(id);
+    stepTimes(realm, TOBY_LOOP_STEPS);
+    realm.resumePlayer(id);
+    for (let step = 0; step < TOBY_LOOP_STEPS; step++) {
+      realm.step();
+      const toby: GroundVector = findTobyPose(realm.stepCount);
+      const { x, z }: PlayerState = findPlayer(realm, id);
+      expect(Math.hypot(x - toby.x, z - toby.z)).toBeGreaterThan(
+        TOBY_RADIUS + PLAYER_RADIUS - 1e-9,
+      );
+    }
+    const pushed: PlayerState = findPlayer(realm, id);
+    expect(
+      Math.hypot(pushed.x - stopped.x, pushed.z - stopped.z),
+    ).toBeGreaterThan(0.2);
+  });
+
+  it('is gone for good once it is taken out of the realm', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = addDigger(realm);
+    goDown(realm, id);
+    realm.parkPlayer(id);
+    realm.removePlayer(id);
+    expect(realm.resumePlayer(id)).toBeNull();
     expect(findMap(realm, id)).toBeNull();
   });
 });

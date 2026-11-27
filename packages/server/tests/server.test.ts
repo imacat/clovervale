@@ -49,9 +49,11 @@ import {
   SIMULATION_RATE,
   SNAPSHOT_RATE,
   WALK_SPEED,
+  createEndingSeenMessage,
   createInteractMessage,
   createMoveMessage,
   createPhraseMessage,
+  createResumeProtocol,
   createSayMessage,
   decodeServerMessage,
   encodeClientMessage,
@@ -139,9 +141,14 @@ class Peer {
    * Connects to a server.
    *
    * @param {number} port - The TCP port the server is listening on.
+   * @param {string} [resumeToken] - The token to have a player back with,
+   *   as a welcome gave it, if any.
    */
-  constructor(port: number) {
-    this.#socket = new WebSocket(`ws://localhost:${String(port)}`);
+  constructor(port: number, resumeToken?: string) {
+    this.#socket = new WebSocket(
+      `ws://localhost:${String(port)}`,
+      resumeToken === undefined ? [] : [createResumeProtocol(resumeToken)],
+    );
     this.#socket.addEventListener('message', (event: MessageEvent) => {
       const message: ServerMessage = decodeServerMessage(String(event.data));
       this.#messages.push([message, performance.now()]);
@@ -762,6 +769,18 @@ describe('the game server', () => {
     expect(speaker.isClosed).toBe(false);
   });
 
+  it('keeps a peer that tells its player has seen the ending', async () => {
+    const [peer, id] = await connectPeer();
+    peer.send(createEndingSeenMessage());
+    peer.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
+    const snapshot: TimedSnapshot = await peer.receiveSnapshotWhere(
+      (players: readonly PlayerState[]) =>
+        players.some((player: PlayerState) => player.action === 'Walk'),
+    );
+    expect(findPlayer(snapshot, id).action).toBe('Walk');
+    expect(peer.isClosed).toBe(false);
+  });
+
   it('disconnects a peer that sends a malformed message', async () => {
     const [offender] = await connectPeer();
     const [watcher, watcherId] = await connectPeer();
@@ -841,7 +860,12 @@ describe('the game server', () => {
   });
 
   it('turns a peer away when it is full, with no player for it', async () => {
-    server = await startServer(0, DAY, DEFAULT_PEER_LIMITS, 2);
+    server = await startServer(
+      0,
+      DAY,
+      { ...DEFAULT_PEER_LIMITS, resumeWindow: 0 },
+      2,
+    );
     const [watcher, watcherId] = await connectPeer();
     const [other, otherId] = await connectPeer();
     const turnedAway = new Peer(server.port ?? 0);
@@ -859,6 +883,148 @@ describe('the game server', () => {
     );
     const [later] = await connectPeer();
     expect(later.isClosed).toBe(false);
+  });
+
+  /**
+   * Connects a peer to the server, which is started if it is not running,
+   * with a token to have a player back with.
+   *
+   * @param {string} [resumeToken] - The token, if any.
+   * @returns {Promise<[Peer, WelcomeMessage]>} The peer, and its welcome.
+   */
+  async function connectWith(
+    resumeToken?: string,
+  ): Promise<[Peer, WelcomeMessage]> {
+    server ??= await startServer(0, DAY);
+    const peer = new Peer(server.port ?? 0, resumeToken);
+    peers.push(peer);
+    return [peer, await peer.receiveWelcome()];
+  }
+
+  /**
+   * Walks the player of a peer some way from where it came in, and waits
+   * until it stands still there.
+   *
+   * @param {Peer} peer - The peer.
+   * @param {number} id - The identifier of its player.
+   * @returns {Promise<PlayerState>} The player, standing still.
+   */
+  async function walkAway(peer: Peer, id: number): Promise<PlayerState> {
+    peer.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
+    peer.send(createMoveMessage({ sequence: 2, after: 6 }, { x: 0, z: 0 }));
+    let seen: TimedSnapshot = await peer.receiveSnapshot();
+    while (seen.own.sequence < 2 || findPlayer(seen, id).action !== 'Idle') {
+      seen = await peer.receiveSnapshot();
+    }
+    return findPlayer(seen, id);
+  }
+
+  it('gives every peer a token of its own for its player', async () => {
+    const [, first] = await connectWith();
+    const [, second] = await connectWith();
+    expect(first.resumeToken).not.toBeNull();
+    expect(second.resumeToken).not.toBeNull();
+    expect(first.resumeToken).not.toBe(second.resumeToken);
+  });
+
+  it('gives a peer back with its token the player it dropped', async () => {
+    const [watcher, watcherId] = await connectPeer();
+    const [leaver, welcome] = await connectWith();
+    const { playerId: id, resumeToken } = welcome;
+    const stood: PlayerState = await walkAway(leaver, id);
+    leaver.leave();
+    await watcher.receiveSnapshotWhere(
+      (players: readonly PlayerState[]) => players.length === 1,
+    );
+    const [back, again] = await connectWith(resumeToken ?? undefined);
+    expect(again.playerId).toBe(id);
+    expect(again.resumeToken).not.toBeNull();
+    expect(again.resumeToken).not.toBe(resumeToken);
+    const snapshot: TimedSnapshot = await back.receiveSnapshot();
+    expect(listIds(snapshot)).toEqual([watcherId, id]);
+    expect(findPlayer(snapshot, id)).toMatchObject({
+      x: stood.x,
+      z: stood.z,
+      yaw: stood.yaw,
+      appearance: stood.appearance,
+    });
+    expect(snapshot.own.sequence).toBe(0);
+    back.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
+    await back.receiveSnapshotWhere(
+      (players: readonly PlayerState[]) =>
+        players.some(
+          (player: PlayerState) =>
+            player.id === id && player.action === 'Walk',
+        ),
+    );
+    expect(back.isClosed).toBe(false);
+  });
+
+  it('gives a new player for a token it has taken back', async () => {
+    const [leaver, welcome] = await connectWith();
+    leaver.leave();
+    await leaver.waitUntilClosed();
+    const [, again] = await connectWith(welcome.resumeToken ?? undefined);
+    expect(again.playerId).toBe(welcome.playerId);
+    const [, stale] = await connectWith(welcome.resumeToken ?? undefined);
+    expect(stale.playerId).not.toBe(welcome.playerId);
+  });
+
+  it('gives a new player for a token it never gave', async () => {
+    const [, welcome] = await connectWith();
+    const forged: string = 'A'.repeat(43);
+    expect(welcome.resumeToken).not.toBe(forged);
+    const [, other] = await connectWith(forged);
+    expect(other.playerId).not.toBe(welcome.playerId);
+  });
+
+  it('lets a dropped player go once it has been away too long', async () => {
+    server = await startServer(0, DAY, {
+      ...DEFAULT_PEER_LIMITS,
+      resumeWindow: 300,
+    });
+    const [leaver, welcome] = await connectWith();
+    leaver.leave();
+    await leaver.waitUntilClosed();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const [late, again] = await connectWith(welcome.resumeToken ?? undefined);
+    expect(again.playerId).not.toBe(welcome.playerId);
+    expect(listIds(await late.receiveSnapshot())).toEqual([again.playerId]);
+  });
+
+  it('hands a player over to a new peer with its token', async () => {
+    const [watcher, watcherId] = await connectPeer();
+    const [first, welcome] = await connectWith();
+    await watcher.receiveSnapshotWhere(isPair);
+    const [second, again] = await connectWith(welcome.resumeToken ?? undefined);
+    await first.waitUntilClosed();
+    expect(again.playerId).toBe(welcome.playerId);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const snapshot: TimedSnapshot = await second.receiveSnapshot();
+    expect(listIds(snapshot)).toEqual([watcherId, welcome.playerId]);
+    expect(second.isClosed).toBe(false);
+  });
+
+  it('keeps room for a dropped player, and lets it back if full', async () => {
+    server = await startServer(0, DAY, DEFAULT_PEER_LIMITS, 2);
+    const [watcher] = await connectPeer();
+    const [leaver, welcome] = await connectWith();
+    leaver.leave();
+    await leaver.waitUntilClosed();
+    const turnedAway = new Peer(server.port ?? 0);
+    peers.push(turnedAway);
+    await turnedAway.waitUntilClosed();
+    expect(turnedAway.closeCode).toBe(SERVER_FULL_CLOSE_CODE);
+    const [back, again] = await connectWith(welcome.resumeToken ?? undefined);
+    expect(again.playerId).toBe(welcome.playerId);
+    const [takeover, overAgain] = await connectWith(
+      again.resumeToken ?? undefined,
+    );
+    expect(overAgain.playerId).toBe(welcome.playerId);
+    await back.waitUntilClosed();
+    expect(back.closeCode).not.toBe(SERVER_FULL_CLOSE_CODE);
+    expect(takeover.isClosed).toBe(false);
+    expect(watcher.isClosed).toBe(false);
   });
 });
 
@@ -998,6 +1164,7 @@ describe('the game server on a Unix socket file', () => {
           // Only falling behind drops a peer here, not its silence.
           heartbeatInterval: 10 * STALL_TIMEOUT,
           unsentLimit: 64 * 1024,
+          resumeWindow: DEFAULT_PEER_LIMITS.resumeWindow,
         },
         // Room for the watcher and for every peer that reads nothing.
         101,

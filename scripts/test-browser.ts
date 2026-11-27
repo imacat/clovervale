@@ -32,6 +32,7 @@ import { checkChat } from './test-browser/chat.ts';
 import { startClientServer } from './test-browser/client-server.ts';
 import type { ClientServer } from './test-browser/client-server.ts';
 import {
+  checkDroppedConnection,
   checkFullServer,
   checkLostServer,
   checkUnusableServer,
@@ -125,7 +126,9 @@ import { checkTouch } from './test-browser/touch.ts';
  * names no server it can connect to tells it is disconnected, that a
  * page a full server turns away tells the village is full, and that a
  * page whose server stops tells the connection is lost, and plays on once
- * a server starts again on the same address.  The server
+ * a server starts again on the same address, and that a page whose
+ * connection drops while its server runs on has its player back once it
+ * connects again, where it stood, with the same bag.  The server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
  * black, while the other goes on showing noon.  On another server, whose
@@ -236,6 +239,7 @@ async function checkClient(): Promise<void> {
     await checkUnusableServer(session, clientServer);
     await checkFullServer(session, clientServer);
     await checkLostServer(session, clientServer);
+    await checkDroppedConnection(session, clientServer);
 
     const dayPort: number = await startGameServer([
       '--day-length',
@@ -285,7 +289,8 @@ try {
       'chosen, show the controls, say a line typed in a bubble, pick, ' +
       'carry and put down a clover, go down into a cave of their own, kill ' +
       'its two wild dogs, talk ' +
-      'to the prisoner through his bars, loot the store rooms, count ' +
+      'to the prisoner through his bars, and on after a reload, loot ' +
+      'the store rooms, count ' +
       'the silver coins of a barrel in the bag, use a ' +
       'healing potion, and climb back up, have Martha come over, talk ' +
       'with her and beat her, show her token to the gate guard to be ' +
@@ -299,8 +304,9 @@ try {
       'darken at night, preview a time of ' +
       'day on their own, agree on the time of day, tell they are ' +
       'disconnected from a server they cannot connect to, tell the ' +
-      'village is full on a server that turns them away, and connect ' +
-      'again to a server that comes back.',
+      'village is full on a server that turns them away, connect ' +
+      'again to a server that comes back, and have their players back ' +
+      'once their connections drop.',
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);

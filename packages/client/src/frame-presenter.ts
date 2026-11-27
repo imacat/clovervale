@@ -172,7 +172,7 @@ export class FramePresenter {
     for (const scene of Object.values(scenes)) {
       scene.centerShadows(focus);
     }
-    controls.showEnding(record.isEndingReached);
+    controls.showEnding(record.isEndingReached, record.isEndingSeen);
     this.#showTimeOfDay();
     for (const outline of outlines) {
       outline.visible = settings.obstacles.isShown;

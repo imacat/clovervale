@@ -205,6 +205,36 @@ describe('a player moved elsewhere', () => {
   });
 });
 
+describe('a player handed to a new peer', () => {
+  it('takes the inputs of the new peer from the first on', () => {
+    const player: AuthoritativePlayer = createPlayer();
+    player.receiveInput(steer(5, 0, 1));
+    stepTimes(player, 3);
+    player.receiveInput(steer(6, 10, 0));
+    player.forgetInputs();
+    expect(player.progress).toMatchObject({ sequence: 0, steps: 0 });
+    expect(player.receiveInput(steer(1, 2, 1))).toBe(true);
+    stepTimes(player, 3);
+    expect(player.progress).toMatchObject({ sequence: 1, steps: 1 });
+  });
+
+  it('stays where it is, wanting nothing, until told otherwise', () => {
+    const player: AuthoritativePlayer = createPlayer();
+    player.receiveInput(steer(1, 0, 1));
+    stepTimes(player, 3);
+    const { x } = player.motion;
+    player.receiveInput(steer(2, 0, -1));
+    player.forgetInputs();
+    stepTimes(player, 3);
+    expect(player.motion).toMatchObject({
+      action: 'Idle',
+      direction: { x: 0, z: 0 },
+      isInteracting: false,
+    });
+    expect(player.motion.x).toBeCloseTo(x);
+  });
+});
+
 describe('a player who dies', () => {
   it('takes its inputs in turn, only for the way it wants to move', () => {
     const player: AuthoritativePlayer = createPlayer();

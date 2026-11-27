@@ -27,6 +27,7 @@ import {
   MARTHA_POST,
   MONSTER_KINDS,
   PITCHFORK_STAND,
+  TALK_REACH,
   countSteps,
   getVillager,
   isVillagerFree,
@@ -379,6 +380,28 @@ export class Martha
   }
 
   /**
+   * Goes on at once with the talk a player keeps with her, once the player
+   * is back, as any villager does, as {@link BaseResident.resumeTalk}
+   * tells, if the player opened it by talking to her, she is free to be
+   * talked to, as {@link isVillagerFree} tells, and the player stands
+   * within {@link TALK_REACH} of her.  Otherwise the player keeps the talk,
+   * which goes on the next time she comes up to it, as its quests may ask
+   * her to, or it talks to her, as the talks of her map tell.
+   *
+   * @param {Player} player - The player, back, in no dialogue, keeping a
+   *   talk with her.
+   */
+  override resumeTalk(player: Player): void {
+    if (
+      player.keptTalk?.isApproach === false &&
+      isVillagerFree(MARTHA_VILLAGER, [this.state]) &&
+      measureDistance(player.mover.motion, this.#body.position) <= TALK_REACH
+    ) {
+      super.resumeTalk(player);
+    }
+  }
+
+  /**
    * Pays no heed to a player that leaves her map, whose quests take back
    * what they asked of her as it leaves.
    */
@@ -392,10 +415,10 @@ export class Martha
    * at the step.
    *
    * A player she comes up to is in a dialogue with her from then on, as
-   * the talks of her map tell.  A player in any other dialogue with her
-   * leaves it as soon as she is no longer free to be talked to, as
-   * {@link isVillagerFree} tells, and nothing comes of the line it has not
-   * answered.
+   * the talks of her map tell, which go on with the talk it keeps with her,
+   * if any.  A player in any other dialogue with her leaves it as soon as
+   * she is no longer free to be talked to, as {@link isVillagerFree} tells,
+   * and nothing comes of the line it has not answered.
    *
    * @returns {Strike[]} The thrusts of her pitchfork that strike at the
    *   step, each at the player she strikes at: she strikes once in every

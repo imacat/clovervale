@@ -103,9 +103,15 @@ option instead holds the clock at a fixed time of day, as in
 `--hold-time 12:00`.  The server takes 32 connections at once, or as
 many as its `MAX_CONNECTIONS` setting tells, and turns away a player
 beyond them, whose page tells the village is full; a setting of 0 turns
-every player away so.  A setting of the server is an environment
-variable, or else a line of the `.env` file in the directory that the
-server is run in, which is `packages/server/.env` for
+every player away so.  When the connection of a page drops, the server
+keeps its player for five minutes, out of sight, and still counts it
+among the connections; a page in the same browser tab that connects
+again in that time, by itself or once reloaded, gets that player back
+where it left it, with everything it had, and is never turned away; a
+copy of the tab gets a player of its own.  A server that has restarted
+keeps no players.  A setting of the server is
+an environment variable, or else a line of the `.env` file in the
+directory that the server is run in, which is `packages/server/.env` for
 `npm run dev:server`.  The client connects to port 8080 of the host
 that serves its page, or to the server named in the `SERVER_URL` setting
 of the `client.conf` file in the directory of the page, as in

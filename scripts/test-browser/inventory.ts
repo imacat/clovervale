@@ -63,7 +63,7 @@ interface BagLook {
 }
 
 /** How a page shows a player, the clovers and the items, and its bag. */
-interface InventoryLook {
+export interface InventoryLook {
   /** The player in the latest snapshot, if it is there. */
   readonly own: PlayerState | null;
   /** The prompt the page shows, or `null` if it shows none. */
@@ -233,7 +233,7 @@ function countClovers(look: InventoryLook): number {
  * @returns {Promise<InventoryLook>} How the page shows it, once stopped.
  * @throws {Error} If the player does not get there in time.
  */
-async function walkToClover(
+export async function walkToClover(
   session: BidiSession,
   context: string,
   id: number,

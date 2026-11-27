@@ -56,9 +56,11 @@ import {
   evaluateInPage,
   saveView,
   sendKey,
+  setControl,
   tapKey,
   waitFor,
 } from './page.ts';
+import { turnCameraTo } from './village-walk.ts';
 
 /** Martha as a page shows her, and its own player. */
 interface MarthaLook {
@@ -205,8 +207,11 @@ function describeMarthaLook(look: MarthaLook): string {
  * is no longer drawn against the wall of her house, and stand by the
  * player on her guard; the page of the player shows her asking who it is,
  * with the reply that tells of the envoy, as Edwin has told it who he is,
- * and Esc changes nothing.  Enter has her own up to being the spy, and
- * Enter again ends the dialogue, after which she fights the player, her
+ * and Esc changes nothing.  Enter has her own up to being the spy.
+ * Reloaded then, the page has its player back, and she comes over again
+ * and owns up again, without asking who it is again; the camera is turned
+ * and zoomed back the way it was.  Enter again ends the dialogue, after
+ * which she fights the player, her
  * health shown.  The player slashes at her, stepping up to her and
  * turning to face her, until she sits beaten on the ground, her pitchfork
  * dropped beside her, which both pages show, and it gets her token, which
@@ -370,6 +375,45 @@ async function talkWithMartha(
       `With the reply to Martha chosen, the first page tells ` +
       `${describeMarthaLook(seen)}.`,
   );
+  const { heading } = await look();
+  await session.send('browsingContext.reload', {
+    context: actor,
+    wait: 'complete',
+  });
+  // The page cannot be looked at until it has set itself up again.
+  const lookOnceReady = async (): Promise<MarthaLook | null> => {
+    try {
+      return await look();
+    } catch {
+      return null;
+    }
+  };
+  // She comes over again, and goes on after the reply chosen, without
+  // asking again.
+  await waitFor(
+    lookOnceReady,
+    (seen: MarthaLook | null) => {
+      if (seen !== null && isAsking(seen)) {
+        throw new Error(
+          'Reloaded after the reply to Martha, the first page tells ' +
+            `${describeMarthaLook(seen)}.`,
+        );
+      }
+      return (
+        seen?.martha?.mode === 'talk' &&
+        JSON.stringify(seen.dialogue) === JSON.stringify(MARTHA_CONFESSION)
+      );
+    },
+    LEG_TIMEOUT,
+    (seen: MarthaLook | null) =>
+      'Reloaded after the reply to Martha, the first page tells ' +
+      `${seen === null ? 'nothing yet' : describeMarthaLook(seen)}.`,
+  );
+  // The reloaded page has its camera trail its player again, as it does
+  // by default.
+  await setControl(session, actor, 'Trailing camera', false);
+  await turnCameraTo(session, actor, id, heading);
+  await zoomCamera(session, actor, MARTHA_CAMERA_ZOOM);
   await press(BAG_KEYS.enter);
   await waitFor(
     look,

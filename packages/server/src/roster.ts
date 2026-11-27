@@ -106,6 +106,18 @@ export class Roster {
   }
 
   /**
+   * Brings back in a player that was taken out, where it stands and doing
+   * what it does, told nothing more of what was said within its hearing
+   * before it was taken out.
+   *
+   * @param {Player} player - The player, as it was taken out.
+   */
+  restore(player: Player): void {
+    player.takeSayings();
+    this.#players.set(player.id, player);
+  }
+
+  /**
    * Takes a player out.
    *
    * @param {number} id - The identifier of the player.

@@ -34,8 +34,22 @@ import {
 } from './dialogue.ts';
 import type { DialogueNode, DialogueReply } from './dialogue.ts';
 import type { ItemKeeper } from './item-keeper.ts';
-import type { Dialogue, Player } from './player.ts';
+import type { Dialogue, DialogueOrigin, Player } from './player.ts';
 import type { StoryTeller } from './story.ts';
+
+/** What a line comes of that opens a talk of the player. */
+const OPENING: DialogueOrigin = { type: 'opening' };
+
+/** What a line comes of that a villager says as it comes up to a player. */
+const APPROACH: DialogueOrigin = { type: 'approach' };
+
+/**
+ * What comes of a talk a player keeps as it meets the villager again: it
+ * goes on after the reply chosen in it, the reply leads to no line now,
+ * or there is nothing to go on with, as there is not for a talk with
+ * nothing answered.
+ */
+type KeptTalkOutcome = 'resumed' | 'lost' | 'none';
 
 /**
  * The talks of the players with the villagers of a world: the lines the
@@ -96,12 +110,18 @@ export class Talks {
    * chooses, if any: a line said in passing is kept for the player to be
    * told once, and what it brings about comes about at once, and any other
    * line starts a dialogue, of which nothing comes about until the player
-   * answers it.  Any other talk changes nothing.
+   * answers it.  Any other talk changes nothing.  A player that keeps a
+   * talk with the villager in which it answered anything goes on with that
+   * talk instead, as {@link Talks.resume} tells, unless the reply it chose
+   * leads to no line now, when the talk opens afresh as if it kept none.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.
    */
   start(player: Player, villager: VillagerId): void {
+    if (this.#goOnKeptTalk(player, villager) === 'resumed') {
+      return;
+    }
     if (!hasServerWords(getVillager(villager), player.quests)) {
       return;
     }
@@ -117,22 +137,50 @@ export class Talks {
       this.#bringAbout(player, villager, node);
       return;
     }
-    this.#reachNode(player, villager, opening);
+    this.#reachNode(player, villager, opening, OPENING, false);
+  }
+
+  /**
+   * Has a player that keeps a talk, as {@link Player.keptTalk} tells, go on
+   * with it now, and keep it no more: a talk the player opened and answered
+   * nothing of opens again, as {@link Talks.start} tells, and one in which
+   * the player chose a reply goes on to the line the reply leads to, as
+   * {@link findReplyNode} tells of the player as it stands now, or ends.  A
+   * talk the villager opened as it came up to the player, of which the
+   * player answered nothing, does not go on.  Nothing that was to come
+   * about of a line the player had not answered has come about.
+   *
+   * @param {Player} player - The player, in no dialogue.
+   */
+  resume(player: Player): void {
+    const kept: Dialogue | null = player.keptTalk;
+    if (
+      kept !== null &&
+      this.#goOnKeptTalk(player, kept.villager) === 'none' &&
+      kept.origin.type === 'opening'
+    ) {
+      this.start(player, kept.villager);
+    }
   }
 
   /**
    * Has a villager who has come up to a player start a dialogue with it,
    * with the first of the approaches of its script whose condition holds
    * of the player, as {@link findApproach} finds, if any, of which nothing
-   * comes about until the player answers it.
+   * comes about until the player answers it.  A player that keeps a talk
+   * with the villager in which it answered anything goes on with that talk
+   * instead, as {@link Talks.resume} tells.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.
    */
   approach(player: Player, villager: VillagerId): void {
+    if (this.#goOnKeptTalk(player, villager) !== 'none') {
+      return;
+    }
     const approach: string | null = findApproach(villager, player);
     if (approach !== null) {
-      this.#reachNode(player, villager, approach);
+      this.#reachNode(player, villager, approach, APPROACH, true);
     }
   }
 
@@ -167,8 +215,48 @@ export class Talks {
     if (next === null) {
       player.leaveDialogue();
     } else if (next !== undefined) {
-      this.#reachNode(player, villager, next);
+      this.#reachNode(
+        player,
+        villager,
+        next,
+        { type: 'reply', node: dialogue.node, choice },
+        dialogue.isApproach,
+      );
     }
+  }
+
+  /**
+   * Has a player that keeps a talk with a villager keep it no more, and go
+   * on with it after the reply it last chose in it, if it chose any.
+   *
+   * @param {Player} player - The player.
+   * @param {VillagerId} villager - The villager.
+   * @returns {KeptTalkOutcome} What came of the talk kept: `resumed` if it
+   *   went on after a reply, `lost` if the reply leads to no line now, and
+   *   `none` if the player kept no talk with the villager, or answered
+   *   nothing of it.
+   */
+  #goOnKeptTalk(player: Player, villager: VillagerId): KeptTalkOutcome {
+    const kept: Dialogue | null = player.keptTalk;
+    if (kept?.villager !== villager) {
+      return 'none';
+    }
+    player.dropKeptTalk();
+    const { origin, isApproach } = kept;
+    if (origin.type !== 'reply') {
+      return 'none';
+    }
+    const next: string | null | undefined = findReplyNode(
+      villager,
+      origin.node,
+      origin.choice,
+      player,
+    );
+    if (typeof next !== 'string') {
+      return 'lost';
+    }
+    this.#reachNode(player, villager, next, origin, isApproach);
+    return 'resumed';
   }
 
   /**
@@ -179,9 +267,18 @@ export class Talks {
    * @param {VillagerId} villager - The villager.
    * @param {string} name - The name of the node of the line, whose condition
    *   holds of the player.
+   * @param {DialogueOrigin} origin - What the line comes of.
+   * @param {boolean} isApproach - Whether the villager opened the dialogue
+   *   by coming up to the player.
    */
-  #reachNode(player: Player, villager: VillagerId, name: string): void {
-    player.enterDialogue(villager, name);
+  #reachNode(
+    player: Player,
+    villager: VillagerId,
+    name: string,
+    origin: DialogueOrigin,
+    isApproach: boolean,
+  ): void {
+    player.enterDialogue(villager, name, origin, isApproach);
   }
 
   /**

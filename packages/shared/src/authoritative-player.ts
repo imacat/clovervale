@@ -153,6 +153,25 @@ export class AuthoritativePlayer {
   }
 
   /**
+   * Hands the player over to a new peer, as one that has had no input from
+   * it: the inputs still waiting for their turn never come into effect,
+   * the inputs of the new peer are taken from the first on, and the player
+   * wants neither to move nor to interact until they tell otherwise.  It
+   * goes on with whatever it is doing where it stands.
+   */
+  forgetInputs(): void {
+    this.#motion = {
+      ...this.#motion,
+      direction: { x: 0, z: 0 },
+      isInteracting: false,
+    };
+    this.#sequence = 0;
+    this.#steps = 0;
+    this.#receivedSequence = 0;
+    this.#waiting.length = 0;
+  }
+
+  /**
    * Makes the player die where it is, which its peer learns of only from
    * the motion of the player as the server tells it.
    *

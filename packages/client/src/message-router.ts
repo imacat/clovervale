@@ -48,6 +48,7 @@ import type { PanelReadouts } from './panel-readouts.ts';
 import type { PlayControls } from './play-controls.ts';
 import type { PlayerRecord } from './player-record.ts';
 import type { Reconnection } from './reconnection.ts';
+import type { ResumeTokenKeeper } from './resume-token.ts';
 import type { ServerLink } from './server-link.ts';
 import type { ClientSettings } from './settings.ts';
 import { applySnapshot } from './snapshot-intake.ts';
@@ -83,6 +84,8 @@ export interface RouterParts {
   readonly scenes: Readonly<Record<MapId, MapScene>>;
   /** The connection to the game server, as it comes and goes. */
   readonly reconnection: Reconnection;
+  /** What keeps the token the page has its player back with. */
+  readonly resumeTokens: ResumeTokenKeeper;
 }
 
 /**
@@ -107,7 +110,9 @@ export class MessageRouter {
   }
 
   /**
-   * Handles a message from the game server.
+   * Handles a message from the game server.  A welcome of the protocol of
+   * the page has the page keep the token it gives, for the page to have its
+   * player back with when it connects again.
    *
    * @param {string} data - The message as received.
    */
@@ -121,6 +126,7 @@ export class MessageRouter {
       story,
       dayClock,
       reconnection,
+      resumeTokens,
     } = this.#parts;
     let message: ServerMessage;
     try {
@@ -164,13 +170,18 @@ export class MessageRouter {
       return;
     }
     const version = String(message.protocolVersion);
-    if (message.protocolVersion !== PROTOCOL_VERSION || message.day === null) {
+    if (
+      message.protocolVersion !== PROTOCOL_VERSION ||
+      message.day === null ||
+      message.resumeToken === null
+    ) {
       readouts.showServer(() =>
         translator.translate('server.incompatible', { version }),
       );
       reconnection.noticeWelcome(false);
       return;
     }
+    resumeTokens.save(message.resumeToken);
     record.welcome(message.playerId);
     dayClock.start(message.day);
     readouts.showServer(() =>
@@ -183,10 +194,13 @@ export class MessageRouter {
   /**
    * Shows the page disconnected from the game server: it forgets its player
    * and the world, and shows the village as it does before it connects, so
-   * that nothing of them is left once a server welcomes the page again.
-   * The panel tells the village is full if the server turned the page away
-   * for that, or else that the page is disconnected, and the notice of the
-   * connection opens over the game for the reason given, if any, as
+   * that nothing of them is left once a server welcomes the page again,
+   * even with the same player back, which the page then shows anew from
+   * what the server tells, in whatever map it is in.  It keeps the token it
+   * has its player back with.  The panel tells the village is full if the
+   * server turned the page away for that, or else that the page is
+   * disconnected, and the notice of the connection opens over the game for
+   * the reason given, if any, as
    * {@link PlayControls.showNotice} tells.
    *
    * @param {NoticeReason | null} reason - Why the notice opens, or `null`

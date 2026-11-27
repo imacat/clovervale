@@ -24,6 +24,7 @@
 
 import {
   SERVER_FULL_CLOSE_CODE,
+  createResumeProtocol,
   createSayMessage,
   encodeClientMessage,
 } from '@clovervale/shared';
@@ -88,9 +89,13 @@ export class ServerLink {
   }
 
   /**
-   * Opens the connection to a game server, in place of any closed before.
+   * Opens the connection to a game server, in place of any closed before,
+   * handing back the token a server last welcomed the page with, if any,
+   * for the server to give the page its player back.
    *
    * @param {string} url - The address of the server.
+   * @param {string | null} resumeToken - The token, or `null` if the page
+   *   has none.
    * @param {(data: string) => void} receive - Handles a message from the
    *   server, once it has been held back.
    * @param {(isFull: boolean) => void} close - Called once the connection
@@ -100,11 +105,15 @@ export class ServerLink {
    */
   connect(
     url: string,
+    resumeToken: string | null,
     receive: (data: string) => void,
     close: (isFull: boolean) => void,
   ): void {
     this.#receive = receive;
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(
+      url,
+      resumeToken === null ? [] : [createResumeProtocol(resumeToken)],
+    );
     this.#socket = socket;
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {
       this.#incoming.send(String(event.data), this.#network.delay);

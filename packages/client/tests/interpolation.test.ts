@@ -99,6 +99,7 @@ function createPlainSnapshot(
       acquaintances: [],
       quests: [],
       isEndingReached: false,
+      isEndingSeen: false,
     },
   });
 }

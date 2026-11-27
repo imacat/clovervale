@@ -71,7 +71,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 37;
+export const PROTOCOL_VERSION = 38;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -99,6 +99,20 @@ export const DEFAULT_SERVER_PORT = 8080;
  * it already has as many connections as it takes.
  */
 export const SERVER_FULL_CLOSE_CODE = 4000;
+
+/**
+ * What starts the name of the WebSocket subprotocol a peer connects with to
+ * have its player back, the token it was last welcomed with following it.
+ * The token goes in the opening handshake, rather than in the address,
+ * which proxies log.
+ */
+const RESUME_PROTOCOL_PREFIX = 'clovervale.resume.';
+
+/**
+ * What a token to resume a player with is made of: 32 random bytes, in
+ * the 43 characters of base64url, each of which a subprotocol may hold.
+ */
+const RESUME_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 /** The number of snapshots the server sends every second. */
 export const SNAPSHOT_RATE = 10;
@@ -176,6 +190,13 @@ export interface WelcomeMessage {
    * another protocol version, which may not include it.
    */
   readonly day: DayCycle | null;
+  /**
+   * The token with which the peer has its player back if it connects again
+   * soon, as {@link createResumeProtocol} tells, which no other peer is
+   * told, and which no welcome before it gave, or `null` in a welcome of
+   * another protocol version, which may not include it.
+   */
+  readonly resumeToken: string | null;
 }
 
 /**
@@ -229,6 +250,12 @@ export interface PrivateView {
    * which it never takes back.
    */
   readonly isEndingReached: boolean;
+  /**
+   * Whether the player of the peer has seen the ending through, closing the
+   * scroll of the ending as a peer tells the server, once it had reached
+   * the end of the story, which it never takes back.
+   */
+  readonly isEndingSeen: boolean;
 }
 
 /**
@@ -433,6 +460,16 @@ export interface PhraseMessage {
   readonly code: string;
 }
 
+/**
+ * What a peer sends once its player has closed the scroll of the ending,
+ * for the server to keep that its player has seen it.  It is no input of
+ * the player, and is not numbered among them.
+ */
+export interface EndingSeenMessage {
+  /** The message discriminator. */
+  readonly type: 'ending-seen';
+}
+
 /** Any message a peer can send to the server. */
 export type ClientMessage =
   | MoveMessage
@@ -443,25 +480,57 @@ export type ClientMessage =
   | ReplyMessage
   | TravelMessage
   | SayMessage
-  | PhraseMessage;
+  | PhraseMessage
+  | EndingSeenMessage;
 
 /**
  * Creates the welcome message for the current protocol version.
  *
  * @param {number} playerId - The identifier of the player of the peer.
  * @param {DayCycle} day - How the time of day goes on the server.
+ * @param {string} resumeToken - The token with which the peer has its
+ *   player back.
  * @returns {WelcomeMessage} The welcome message.
  */
 export function createWelcomeMessage(
   playerId: number,
   day: DayCycle,
+  resumeToken: string,
 ): WelcomeMessage {
   return {
     type: 'welcome',
     protocolVersion: PROTOCOL_VERSION,
     playerId,
     day: { origin: day.origin, length: day.length },
+    resumeToken,
   };
+}
+
+/**
+ * Names the WebSocket subprotocol with which a peer connects to have its
+ * player back, handing the server back the token it was welcomed with.
+ *
+ * @param {string} token - The token.
+ * @returns {string} The name of the subprotocol.
+ */
+export function createResumeProtocol(token: string): string {
+  return `${RESUME_PROTOCOL_PREFIX}${token}`;
+}
+
+/**
+ * Reads the token a peer hands back in the name of a WebSocket subprotocol,
+ * as {@link createResumeProtocol} names it.
+ *
+ * @param {string} protocol - The name of the subprotocol.
+ * @returns {string | null} The token, or `null` if the subprotocol names
+ *   none that the server could have made.
+ */
+export function readResumeProtocol(protocol: string): string | null {
+  if (!protocol.startsWith(RESUME_PROTOCOL_PREFIX)) {
+    return null;
+  }
+  const token: string = protocol.slice(RESUME_PROTOCOL_PREFIX.length);
+  return RESUME_TOKEN_PATTERN.test(token) ? token : null;
 }
 
 /**
@@ -487,6 +556,7 @@ export function createSnapshotMessage({
     acquaintances,
     quests,
     isEndingReached,
+    isEndingSeen,
   } = view;
   return {
     type: 'snapshot',
@@ -505,6 +575,7 @@ export function createSnapshotMessage({
     acquaintances,
     quests,
     isEndingReached,
+    isEndingSeen,
   };
 }
 
@@ -588,6 +659,15 @@ export function createPhrasedMessage(
  */
 export function createPhraseMessage(code: string): PhraseMessage {
   return { type: 'phrase', code };
+}
+
+/**
+ * Creates an ending-seen message.
+ *
+ * @returns {EndingSeenMessage} The ending-seen message.
+ */
+export function createEndingSeenMessage(): EndingSeenMessage {
+  return { type: 'ending-seen' };
 }
 
 /**
@@ -746,6 +826,9 @@ function parseClientMessage(value: Record<string, unknown>): ClientMessage {
   if (value.type === 'phrase' && typeof value.code === 'string') {
     return { type: 'phrase', code: value.code };
   }
+  if (value.type === 'ending-seen') {
+    return { type: 'ending-seen' };
+  }
   const sequence: number = parseCount(value.sequence);
   const after: number = parseCount(value.after);
   if (sequence === 0) {
@@ -827,18 +910,39 @@ function decodeMessage<T>(
  * Parses a welcome message.
  *
  * @param {Record<string, unknown>} value - The decoded message.
- * @returns {WelcomeMessage} A copy of the message, without its day if it is
- *   of another protocol version.
+ * @returns {WelcomeMessage} A copy of the message, without its day and its
+ *   token if it is of another protocol version.
  * @throws {Error} If the message is malformed.
  */
 function parseWelcomeMessage(value: Record<string, unknown>): WelcomeMessage {
   const protocolVersion: number = parseInteger(value.protocolVersion);
   const playerId: number = parseInteger(value.playerId);
   if (protocolVersion !== PROTOCOL_VERSION) {
-    return { type: 'welcome', protocolVersion, playerId, day: null };
+    return {
+      type: 'welcome',
+      protocolVersion,
+      playerId,
+      day: null,
+      resumeToken: null,
+    };
   }
   const day: DayCycle = parseDayCycle(value.day);
-  return { type: 'welcome', protocolVersion, playerId, day };
+  const resumeToken: string = parseResumeToken(value.resumeToken);
+  return { type: 'welcome', protocolVersion, playerId, day, resumeToken };
+}
+
+/**
+ * Parses a token to resume a player with.
+ *
+ * @param {unknown} value - The decoded token.
+ * @returns {string} The token.
+ * @throws {MalformedValueError} If it is not a token the server could have
+ *   made.
+ */
+function parseResumeToken(value: unknown): string {
+  return typeof value === 'string' && RESUME_TOKEN_PATTERN.test(value)
+    ? value
+    : rejectValue();
 }
 
 /**
@@ -873,6 +977,7 @@ function parseSnapshotMessage(
     acquaintances: parseAcquaintanceList(value.acquaintances),
     quests: parseQuests(value.quests),
     isEndingReached: parseBoolean(value.isEndingReached),
+    isEndingSeen: parseBoolean(value.isEndingSeen),
   };
 }
 

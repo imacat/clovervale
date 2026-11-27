@@ -104,8 +104,12 @@ export class Player {
   #silver: number;
   readonly #acquaintances: VillagerId[];
   #dialogue: Dialogue | null = null;
+  /** The talk the player keeps to go on with, if any. */
+  #keptTalk: Dialogue | null = null;
   /** Whether the player has reached the end of the story. */
   #isEndingReached = false;
+  /** Whether the player has seen the ending through. */
+  #isEndingSeen = false;
   /** The number of lines said to the player in its dialogues so far. */
   #turnCount = 0;
   #speeches: Speech[] = [];
@@ -235,6 +239,26 @@ export class Player {
     }
     this.#isEndingReached = true;
     return true;
+  }
+
+  /**
+   * Whether the player has seen the ending through, as its peer has told,
+   * once it had reached the end of the story, which it never takes back.
+   *
+   * @returns {boolean} Whether it has.
+   */
+  get isEndingSeen(): boolean {
+    return this.#isEndingSeen;
+  }
+
+  /**
+   * Has the player have seen the ending through, as its peer tells, if it
+   * has reached the end of the story; before that, nothing changes.
+   */
+  seeEnding(): void {
+    if (this.#isEndingReached) {
+      this.#isEndingSeen = true;
+    }
   }
 
   /**
@@ -370,14 +394,57 @@ export class Player {
    *
    * @param {VillagerId} villager - The villager.
    * @param {string} node - The name of the node of the line.
+   * @param {DialogueOrigin} origin - What the line comes of.
+   * @param {boolean} isApproach - Whether the villager opened the dialogue
+   *   by coming up to the player.
    */
-  enterDialogue(villager: VillagerId, node: string): void {
-    this.#dialogue = { villager, node, turn: ++this.#turnCount };
+  enterDialogue(
+    villager: VillagerId,
+    node: string,
+    origin: DialogueOrigin,
+    isApproach: boolean,
+  ): void {
+    this.#dialogue = {
+      villager,
+      node,
+      turn: ++this.#turnCount,
+      origin,
+      isApproach,
+    };
   }
 
   /** Takes the player out of the dialogue it is in, if any. */
   leaveDialogue(): void {
     this.#dialogue = null;
+  }
+
+  /**
+   * Takes the player out of the dialogue it is in, if any, as its peer
+   * drops, keeping it as the talk to go on with the next time the player
+   * and that villager meet, in place of any talk kept before.  A player in
+   * no dialogue keeps the talk it kept, if any.
+   */
+  pauseDialogue(): void {
+    if (this.#dialogue !== null) {
+      this.#keptTalk = this.#dialogue;
+    }
+    this.#dialogue = null;
+  }
+
+  /**
+   * The talk the player keeps, to go on with the next time it and that
+   * villager meet: the dialogue it was in as its peer last dropped in one,
+   * until the talk goes on.
+   *
+   * @returns {Dialogue | null} The talk, or `null` if it keeps none.
+   */
+  get keptTalk(): Dialogue | null {
+    return this.#keptTalk;
+  }
+
+  /** Has the player keep no talk, as the talk it kept goes on. */
+  dropKeptTalk(): void {
+    this.#keptTalk = null;
   }
 
   /**
@@ -435,7 +502,40 @@ export interface Dialogue {
   readonly node: string;
   /** The number of the line among every line said to the player, from 1. */
   readonly turn: number;
+  /**
+   * What the player last did that the line comes of, from which the
+   * dialogue can be found again.
+   */
+  readonly origin: DialogueOrigin;
+  /**
+   * Whether the villager opened the dialogue by coming up to the player,
+   * rather than the player by talking to it.
+   */
+  readonly isApproach: boolean;
 }
+
+/**
+ * What a line of a dialogue comes of: the player opened the talk with the
+ * villager, the villager came up to the player, or the player chose a reply
+ * to a line.
+ */
+export type DialogueOrigin =
+  | {
+      /** That the player opened the talk with the villager. */
+      readonly type: 'opening';
+    }
+  | {
+      /** That the villager came up to the player. */
+      readonly type: 'approach';
+    }
+  | {
+      /** That the player replied to a line. */
+      readonly type: 'reply';
+      /** The name of the node of the line it replied to. */
+      readonly node: string;
+      /** The number of the reply it chose among those offered, from 0. */
+      readonly choice: number;
+    };
 
 /** What a villager says to a player in passing, outside any dialogue. */
 export interface Speech {

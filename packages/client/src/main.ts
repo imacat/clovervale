@@ -24,7 +24,12 @@
 import { Group } from 'three';
 import type { Object3D } from 'three';
 
-import { HOME_MAP, WORLD_MAPS, findSpawnPoint } from '@clovervale/shared';
+import {
+  HOME_MAP,
+  WORLD_MAPS,
+  createEndingSeenMessage,
+  findSpawnPoint,
+} from '@clovervale/shared';
 import type {
   MapId,
   MonsterKindId,
@@ -61,7 +66,7 @@ import { ModelLibrary } from './model-library.ts';
 import type { ModelProblem } from './model-report.ts';
 import { createObstacleOutlines } from './obstacle-outlines.ts';
 import { OwnPlayer } from './own-player.ts';
-import { findPageStorage } from './page-storage.ts';
+import { findPageStorage, findTabStorage } from './page-storage.ts';
 import type { PageStorage } from './page-storage.ts';
 import { createPanel } from './panel.ts';
 import type { Panel } from './panel.ts';
@@ -69,6 +74,7 @@ import { PanelReadouts } from './panel-readouts.ts';
 import { PlayControls } from './play-controls.ts';
 import { PlayerRecord } from './player-record.ts';
 import { Reconnection } from './reconnection.ts';
+import { ResumeTokenKeeper, findTabLocks } from './resume-token.ts';
 import { ServerLink } from './server-link.ts';
 import { resolveServerUrl } from './server-url.ts';
 import { createSettings } from './settings.ts';
@@ -94,6 +100,11 @@ const MUSIC_URL = `${import.meta.env.BASE_URL}music/${MUSIC_FILE}`;
  * the help sheet has been opened before.
  */
 const storage: PageStorage | null = findPageStorage();
+/**
+ * What keeps the token the page has its player back with, for as long as
+ * its tab is open, through reloads, but not in a copy of the tab.
+ */
+const resumeTokens = new ResumeTokenKeeper(findTabStorage(), findTabLocks());
 /** The translator of the text of the page into the language it speaks. */
 const translator = new Translator();
 // The page speaks English if the language chosen cannot be loaded.
@@ -136,6 +147,9 @@ const controls: PlayControls = new PlayControls(
     sendInput: (input: PlayerInput): boolean => sender.sendInput(input),
     sayLine: (line: string) => {
       sender.sayLine(line);
+    },
+    noteEndingSeen: () => {
+      link.send(createEndingSeenMessage());
     },
     hasPlayer: () => record.playerId !== null,
     isPlayerDead: () => ownPlayer.prediction?.motion.action === 'Die',
@@ -239,6 +253,7 @@ const router = new MessageRouter({
   dayClock,
   scenes,
   reconnection,
+  resumeTokens,
 });
 viewport.show(controls.cameraHolds, (seconds: number) => {
   presenter.showFrame(seconds);
@@ -315,16 +330,21 @@ function followPageVisibility(): void {
 /**
  * Connects to the game server of the page, which the settings of the site
  * may name, and connects to it again whenever the page loses the
- * connection, as {@link Reconnection} tells.  Settings that name no server
- * a page can connect to leave the page disconnected for good.
+ * connection, as {@link Reconnection} tells.  Every time, the page hands
+ * back the token it was last welcomed with in its tab, if any, for the
+ * server to give it its player back, unless the page is a copy of a tab
+ * still open, as {@link ResumeTokenKeeper} tells.  Settings that name no
+ * server a page can connect to leave the page disconnected for good.
  *
  * @returns {Promise<void>} A promise settled once the page is connecting,
  *   or is disconnected.
  */
 async function connectToServer(): Promise<void> {
+  const tokenClaimed: Promise<void> = resumeTokens.start();
   const config: ClientConfig = await fetchClientConfig(
     import.meta.env.BASE_URL,
   );
+  await tokenClaimed;
   const url: string = resolveServerUrl(
     new URL(window.location.href),
     config.serverUrl,
@@ -332,6 +352,7 @@ async function connectToServer(): Promise<void> {
   reconnection.start(() => {
     link.connect(
       url,
+      resumeTokens.read(),
       (data: string) => {
         router.receiveMessage(data);
       },

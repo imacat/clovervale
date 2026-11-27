@@ -91,6 +91,7 @@ export {
 export type { CaveContainer, CaveContainerModels } from './cave.ts';
 export {
   FOUNTAIN_HEALING,
+  TALK_REACH,
   findInteractable,
   findInteraction,
   findVillager,
@@ -203,12 +204,14 @@ export {
   PROTOCOL_VERSION,
   SERVER_FULL_CLOSE_CODE,
   SNAPSHOT_RATE,
+  createEndingSeenMessage,
   createEventsMessage,
   createInteractMessage,
   createMapMessage,
   createMoveMessage,
   createPhraseMessage,
   createPhrasedMessage,
+  createResumeProtocol,
   createSaidMessage,
   createSayMessage,
   createSnapshotMessage,
@@ -218,9 +221,11 @@ export {
   decodeServerMessage,
   encodeClientMessage,
   encodeServerMessage,
+  readResumeProtocol,
 } from './protocol.ts';
 export type {
   ClientMessage,
+  EndingSeenMessage,
   EventsMessage,
   GameEvent,
   HealEvent,

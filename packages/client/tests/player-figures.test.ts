@@ -370,6 +370,7 @@ describe('PlayerFigures', () => {
           acquaintances: [],
           quests: [],
           isEndingReached: false,
+          isEndingSeen: false,
         },
       });
       timeline.addSnapshot(snapshot, step * 50);
