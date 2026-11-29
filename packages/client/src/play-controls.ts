@@ -170,7 +170,9 @@ export class PlayControls {
   /**
    * Shows the controls, the sheets and the boxes on the page, with the help
    * sheet open on the first visit with the welcome to the game, which moves
-   * on to the page of touch on a touch device.
+   * on to the page of touch on a touch device.  Once the page comes to be
+   * used by touch, or by a mouse again, the hints of the devices are shown
+   * again, as {@link #renderDeviceHints} tells.
    *
    * @param {HTMLElement} parent - What they are shown in.
    * @param {Translator} translator - The translator of the page.
@@ -199,8 +201,7 @@ export class PlayControls {
         this.#touchControls.pressAction(this.#input);
       },
       () => {
-        this.#bag.render();
-        this.#dialogue.render();
+        this.#renderDeviceHints();
       },
     );
     const { isTouch } = this.#touchView;
@@ -499,9 +500,8 @@ export class PlayControls {
 
   /**
    * Takes note of an input, and marks the root of the page while the person
-   * at the page plays with a gamepad.  The bag, the help sheet and the
-   * dialogue box are shown again as it changes, so that their hints tell of
-   * the device played with.
+   * at the page plays with a gamepad.  The hints of the device played with
+   * are shown again as it changes, as {@link #renderDeviceHints} tells.
    *
    * @param {InputKind} kind - Where the input comes from.
    */
@@ -513,6 +513,15 @@ export class PlayControls {
       PAD_CLASS,
       this.#inputMode.isPad,
     );
+    this.#renderDeviceHints();
+  }
+
+  /**
+   * Shows the bag, the help sheet, the question whether to start the game
+   * over and the dialogue box again, so that their hints tell of the device
+   * played with and whether the page is shown on a touch device.
+   */
+  #renderDeviceHints(): void {
     this.#bag.render();
     this.#help.render();
     this.#restart.render();
