@@ -26,6 +26,7 @@ import { CAVE_EDWIN_POST } from './cave.ts';
 import { MONSTER_KINDS } from './combat.ts';
 import type { MonsterKindId, MonsterState } from './combat.ts';
 import type { GroundVector } from './movement.ts';
+import { parseGuarded, parseList, rejectValue } from './parse.ts';
 import type { Pusher } from './pusher.ts';
 import { findQuest } from './quests.ts';
 import type { Quest, QuestId } from './quests.ts';
@@ -291,4 +292,21 @@ export function locateVillager(
     throw new Error(`The villager ${villager.id} stands nowhere.`);
   }
   return { x: villager.post.x, z: villager.post.z };
+}
+
+/**
+ * Parses a decoded value that lists villagers, each once.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {VillagerId[]} A copy of the list.
+ * @throws {Error} If the value lists no villagers each once.
+ */
+export function parseAcquaintanceList(value: unknown): VillagerId[] {
+  const villagers: VillagerId[] = parseList(value, (item: unknown) =>
+    parseGuarded(item, isVillagerId),
+  );
+  if (new Set(villagers).size !== villagers.length) {
+    rejectValue();
+  }
+  return villagers;
 }

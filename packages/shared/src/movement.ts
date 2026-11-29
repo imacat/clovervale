@@ -21,6 +21,8 @@
  * @module shared/movement Movement rules applied by the server and its peers.
  */
 
+import { parseFinite, parseRecord } from './parse.ts';
+
 /** The speed a character walks at, in meters per second. */
 export const WALK_SPEED = 1.5;
 
@@ -99,4 +101,16 @@ export function movePosition(
  */
 export function findYaw(direction: GroundVector): number {
   return (Math.atan2(direction.x, direction.z) * 180) / Math.PI;
+}
+
+/**
+ * Parses a decoded value that is a point or a direction on the ground.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {GroundVector} A copy of the point or the direction.
+ * @throws {Error} If the value is neither.
+ */
+export function parseGroundVector(value: unknown): GroundVector {
+  const record: Record<string, unknown> = parseRecord(value);
+  return { x: parseFinite(record.x), z: parseFinite(record.z) };
 }

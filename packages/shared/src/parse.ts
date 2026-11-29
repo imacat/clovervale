@@ -189,3 +189,25 @@ export function parseList<T>(value: unknown, parse: (item: unknown) => T): T[] {
   }
   return value.map((item: unknown) => parse(item));
 }
+
+/**
+ * Parses a decoded value that lists things by their numbers, such as
+ * patches of clover or containers: numbers of things there are, each once,
+ * in ascending order.
+ *
+ * @param {unknown} value - The value to parse.
+ * @param {number} count - How many such things there are, numbered from 0.
+ * @returns {number[]} A copy of the list.
+ * @throws {Error} If the value lists no such things.
+ */
+export function parseNumberList(value: unknown, count: number): number[] {
+  const numbers: number[] = parseList(value, parseCount);
+  let previous = -1;
+  for (const number of numbers) {
+    if (number >= count || number <= previous) {
+      rejectValue();
+    }
+    previous = number;
+  }
+  return numbers;
+}

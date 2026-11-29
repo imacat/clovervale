@@ -25,6 +25,13 @@
  * so that 0.5 is noon.
  */
 
+import {
+  parseFinite,
+  parseNullable,
+  parseRecord,
+  rejectValue,
+} from './parse.ts';
+
 /** The parts of a day, in the order they come, from dawn to night. */
 export const DAY_PHASES = ['dawn', 'day', 'dusk', 'night'] as const;
 
@@ -166,4 +173,21 @@ export function findPhaseTime(phase: DayPhase, progress: number): number {
   const sinceNight: number =
     findPhaseOffset(phase) + progress * DAY_SPLIT[phase];
   return wrapTimeOfDay(sinceNight - DAY_SPLIT.night / 2);
+}
+
+/**
+ * Parses a decoded value that describes how the time of day goes.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {DayCycle} A copy of what it describes.
+ * @throws {Error} If the value does not describe that.
+ */
+export function parseDayCycle(value: unknown): DayCycle {
+  const record: Record<string, unknown> = parseRecord(value);
+  const origin: number = parseFinite(record.origin);
+  const length: number | null = parseNullable(record.length, parseFinite);
+  if (origin < 0 || origin >= 1 || (length !== null && length <= 0)) {
+    rejectValue();
+  }
+  return { origin, length };
 }

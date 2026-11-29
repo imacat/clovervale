@@ -21,51 +21,50 @@
  * @module shared/protocol Messages exchanged between the server and its peers.
  */
 
-import { ACTION_STATES, MONSTER_ACTIONS } from './actions.ts';
+import { parseInputProgress } from './authoritative-player.ts';
 import type { InputProgress, InputStamp } from './authoritative-player.ts';
 import { isPhraseCode, isSayText } from './chat.ts';
 import type { PhraseCode } from './chat.ts';
-import { MONSTER_KINDS, isMonsterKindId } from './combat.ts';
-import type {
-  EntityKind,
-  EntityRef,
-  MonsterKind,
-  MonsterKindId,
-  MonsterState,
+import {
+  parseGameEvent,
+  parseMonsterState,
+  parseSlashJudgment,
 } from './combat.ts';
+import type { GameEvent, MonsterState, SlashJudgment } from './combat.ts';
+import { parseDayCycle } from './day-cycle.ts';
 import type { DayCycle } from './day-cycle.ts';
-import { DIALOGUE_REPLY_LIMIT, isDialogueText } from './dialogue.ts';
+import { isDialogueText, parseDialogueView } from './dialogue.ts';
 import type { DialogueView } from './dialogue.ts';
-import { INVENTORY_SIZE, isItemKindId } from './items.ts';
+import { parseGroundItem, parseInventory } from './items.ts';
 import type { GroundItem, ItemKindId, WorldItems } from './items.ts';
+import { parseGroundVector } from './movement.ts';
 import type { GroundVector } from './movement.ts';
 import {
   MalformedValueError,
   parseBoolean,
   parseCount,
   parseFinite,
-  parseGuarded,
   parseInteger,
   parseList,
-  parseMember,
   parseNullable,
+  parseNumberList,
   parseRecord,
   rejectValue,
 } from './parse.ts';
 import { parseQuests } from './quests.ts';
 import type { Quest } from './quests.ts';
+import { parsePlayerState } from './player-motion.ts';
 import type {
   DropInput,
   InteractInput,
   MoveInput,
   PickInput,
-  PlayerMotion,
   PlayerState,
   ReplyInput,
   TravelInput,
   UseInput,
 } from './player-motion.ts';
-import { isVillagerId } from './villagers.ts';
+import { isVillagerId, parseAcquaintanceList } from './villagers.ts';
 import type { VillagerId } from './villagers.ts';
 import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
@@ -116,65 +115,6 @@ const RESUME_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 /** The number of snapshots the server sends every second. */
 export const SNAPSHOT_RATE = 10;
-
-/** What can take part in a fight. */
-const ENTITY_KINDS: readonly EntityKind[] = ['player', 'monster'];
-
-/** That something took damage from something else, once. */
-export interface HitEvent {
-  /** The event discriminator. */
-  readonly type: 'hit';
-  /**
-   * The number of the event among the events of the server, which goes up
-   * with every event, from 1.
-   */
-  readonly id: number;
-  /** The simulation step at which it happened. */
-  readonly step: number;
-  /** Who struck. */
-  readonly attacker: EntityRef;
-  /** Who was struck. */
-  readonly target: EntityRef;
-  /** How much health the target lost. */
-  readonly damage: number;
-}
-
-/** That something got health back, once. */
-export interface HealEvent {
-  /** The event discriminator. */
-  readonly type: 'heal';
-  /**
-   * The number of the event among the events of the server, which goes up
-   * with every event, from 1.
-   */
-  readonly id: number;
-  /** The simulation step at which it happened. */
-  readonly step: number;
-  /** Who got health back. */
-  readonly target: EntityRef;
-  /** How much health the target got back. */
-  readonly amount: number;
-}
-
-/**
- * Anything that happens once, at one moment, unlike the state that the
- * snapshots tell again and again.
- */
-export type GameEvent = HitEvent | HealEvent;
-
-/** How the server judged a slash of a player. */
-export interface SlashJudgment {
-  /** The simulation step at which the slash started, and was judged. */
-  readonly step: number;
-  /**
-   * How long before that step the world was as the slash was judged on, in
-   * milliseconds, which is 0 for a slash judged on the world as it was at
-   * the step.
-   */
-  readonly rewind: number;
-  /** Whether the slash hit. */
-  readonly isHit: boolean;
-}
 
 /** The first message the server sends to every newly connected peer. */
 export interface WelcomeMessage {
@@ -1005,94 +945,6 @@ function parseSnapshotMessage(
 }
 
 /**
- * Parses a decoded value that is a point or a direction on the ground.
- *
- * @param {unknown} value - The value to parse.
- * @returns {GroundVector} A copy of the point or the direction.
- * @throws {Error} If the value is neither.
- */
-function parseGroundVector(value: unknown): GroundVector {
-  const record: Record<string, unknown> = parseRecord(value);
-  return { x: parseFinite(record.x), z: parseFinite(record.z) };
-}
-
-/**
- * Parses a decoded value that describes how the time of day goes.
- *
- * @param {unknown} value - The value to parse.
- * @returns {DayCycle} A copy of what it describes.
- * @throws {Error} If the value does not describe that.
- */
-function parseDayCycle(value: unknown): DayCycle {
-  const record: Record<string, unknown> = parseRecord(value);
-  const origin: number = parseFinite(record.origin);
-  const length: number | null = parseNullable(record.length, parseFinite);
-  if (origin < 0 || origin >= 1 || (length !== null && length <= 0)) {
-    rejectValue();
-  }
-  return { origin, length };
-}
-
-/**
- * Parses a decoded value that is the motion of a player.
- *
- * @param {unknown} value - The value to parse.
- * @returns {PlayerMotion} A copy of the motion.
- * @throws {Error} If the value is not the motion of a player.
- */
-function parsePlayerMotion(value: unknown): PlayerMotion {
-  const record: Record<string, unknown> = parseRecord(value);
-  return {
-    x: parseFinite(record.x),
-    z: parseFinite(record.z),
-    yaw: parseFinite(record.yaw),
-    action: parseMember(record.action, ACTION_STATES),
-    actionCount: parseCount(record.actionCount),
-    direction: parseGroundVector(record.direction),
-    isInteracting: parseBoolean(record.isInteracting),
-    actionSteps: parseCount(record.actionSteps),
-  };
-}
-
-/**
- * Parses a decoded value that tells how far a player has gotten with the
- * inputs of its peer.
- *
- * @param {unknown} value - The value to parse.
- * @returns {InputProgress} A copy of what it tells.
- * @throws {Error} If the value does not tell that.
- */
-function parseInputProgress(value: unknown): InputProgress {
-  const record: Record<string, unknown> = parseRecord(value);
-  return {
-    sequence: parseCount(record.sequence),
-    steps: parseCount(record.steps),
-    motion: parsePlayerMotion(record.motion),
-  };
-}
-
-/**
- * Parses a decoded value that is the state of a player.
- *
- * @param {unknown} value - The value to parse.
- * @returns {PlayerState} A copy of the state.
- * @throws {Error} If the value is not the state of a player.
- */
-function parsePlayerState(value: unknown): PlayerState {
-  const record: Record<string, unknown> = parseRecord(value);
-  return {
-    id: parseInteger(record.id),
-    appearance: parseInteger(record.appearance),
-    x: parseFinite(record.x),
-    z: parseFinite(record.z),
-    yaw: parseFinite(record.yaw),
-    action: parseMember(record.action, ACTION_STATES),
-    actionCount: parseInteger(record.actionCount),
-    health: parseCount(record.health),
-  };
-}
-
-/**
  * Checks whether no two of the monsters of a snapshot share an identifier.
  *
  * @param {readonly MonsterState[]} monsters - The monsters.
@@ -1103,197 +955,4 @@ function hasUniqueIds(monsters: readonly MonsterState[]): boolean {
     new Set(monsters.map((monster: MonsterState) => monster.id)).size ===
     monsters.length
   );
-}
-
-/**
- * Parses a decoded value that is the state of a monster, up to one of the
- * modes of its kind.
- *
- * @param {unknown} value - The value to parse.
- * @returns {MonsterState} A copy of the state, telling whether the monster
- *   holds its weapon only for a kind that holds one now and then.
- * @throws {Error} If the value is not the state of a monster.
- */
-function parseMonsterState(value: unknown): MonsterState {
-  const record: Record<string, unknown> = parseRecord(value);
-  const kind: MonsterKindId = parseGuarded(record.kind, isMonsterKindId);
-  const { modes, hasWeapon }: MonsterKind = MONSTER_KINDS[kind];
-  return {
-    id: parseInteger(record.id),
-    kind,
-    x: parseFinite(record.x),
-    z: parseFinite(record.z),
-    yaw: parseFinite(record.yaw),
-    action: parseMember(record.action, MONSTER_ACTIONS),
-    actionCount: parseInteger(record.actionCount),
-    health: parseCount(record.health),
-    mode: parseMember(record.mode, modes),
-    ...(!hasWeapon || record.isArmed === undefined
-      ? {}
-      : { isArmed: parseBoolean(record.isArmed) }),
-  };
-}
-
-/**
- * Parses a decoded value that tells how a slash was judged.
- *
- * @param {unknown} value - The value to parse.
- * @returns {SlashJudgment} A copy of what it tells.
- * @throws {Error} If the value does not tell that.
- */
-function parseSlashJudgment(value: unknown): SlashJudgment {
-  const record: Record<string, unknown> = parseRecord(value);
-  const rewind: number = parseFinite(record.rewind);
-  if (rewind < 0) {
-    rejectValue();
-  }
-  return {
-    step: parseCount(record.step),
-    rewind,
-    isHit: parseBoolean(record.isHit),
-  };
-}
-
-/**
- * Parses a decoded value that lists things by their numbers, such as
- * patches of clover or containers: numbers of things there are, each once,
- * in ascending order.
- *
- * @param {unknown} value - The value to parse.
- * @param {number} count - How many such things there are, numbered from 0.
- * @returns {number[]} A copy of the list.
- * @throws {Error} If the value lists no such things.
- */
-function parseNumberList(value: unknown, count: number): number[] {
-  const numbers: number[] = parseList(value, parseCount);
-  let previous = -1;
-  for (const number of numbers) {
-    if (number >= count || number <= previous) {
-      rejectValue();
-    }
-    previous = number;
-  }
-  return numbers;
-}
-
-/**
- * Parses a decoded value that is an item on the ground.
- *
- * @param {unknown} value - The value to parse.
- * @returns {GroundItem} A copy of the item.
- * @throws {Error} If the value is no item on the ground.
- */
-function parseGroundItem(value: unknown): GroundItem {
-  const record: Record<string, unknown> = parseRecord(value);
-  return {
-    id: parseCount(record.id),
-    kind: parseGuarded(record.kind, isItemKindId),
-    x: parseFinite(record.x),
-    z: parseFinite(record.z),
-  };
-}
-
-/**
- * Parses a decoded value that is what a player carries: no more items
- * than an inventory has slots, each of a kind there is.
- *
- * @param {unknown} value - The value to parse.
- * @returns {ItemKindId[]} A copy of what the player carries.
- * @throws {Error} If the value is not what a player can carry.
- */
-function parseInventory(value: unknown): ItemKindId[] {
-  const inventory: ItemKindId[] = parseList(value, (item: unknown) =>
-    parseGuarded(item, isItemKindId),
-  );
-  if (inventory.length > INVENTORY_SIZE) {
-    rejectValue();
-  }
-  return inventory;
-}
-
-/**
- * Parses a decoded value that is a dialogue as it stands: a villager, what
- * it has just said, no more replies than a player is offered at once, and
- * a number of the line from 1.
- *
- * @param {unknown} value - The value to parse.
- * @returns {DialogueView} A copy of the dialogue.
- * @throws {Error} If the value is no such dialogue.
- */
-function parseDialogueView(value: unknown): DialogueView {
-  const record: Record<string, unknown> = parseRecord(value);
-  const replies: string[] = parseList(record.replies, (reply: unknown) =>
-    parseGuarded(reply, isDialogueText),
-  );
-  const turn: number = parseCount(record.turn);
-  if (replies.length > DIALOGUE_REPLY_LIMIT || turn === 0) {
-    rejectValue();
-  }
-  return {
-    villager: parseGuarded(record.villager, isVillagerId),
-    line: parseGuarded(record.line, isDialogueText),
-    replies,
-    turn,
-  };
-}
-
-/**
- * Parses a decoded value that lists villagers, each once.
- *
- * @param {unknown} value - The value to parse.
- * @returns {VillagerId[]} A copy of the list.
- * @throws {Error} If the value lists no villagers each once.
- */
-function parseAcquaintanceList(value: unknown): VillagerId[] {
-  const villagers: VillagerId[] = parseList(value, (item: unknown) =>
-    parseGuarded(item, isVillagerId),
-  );
-  if (new Set(villagers).size !== villagers.length) {
-    rejectValue();
-  }
-  return villagers;
-}
-
-/**
- * Parses a decoded value that tells who takes part in something.
- *
- * @param {unknown} value - The value to parse.
- * @returns {EntityRef} A copy of what it tells.
- * @throws {Error} If the value does not tell that.
- */
-function parseEntityRef(value: unknown): EntityRef {
-  const record: Record<string, unknown> = parseRecord(value);
-  return {
-    kind: parseMember(record.kind, ENTITY_KINDS),
-    id: parseInteger(record.id),
-  };
-}
-
-/**
- * Parses a decoded value that is an event: a hit or a heal.
- *
- * @param {unknown} value - The value to parse.
- * @returns {GameEvent} A copy of the event, without anything else it may
- *   carry.
- * @throws {Error} If the value is no event.
- */
-function parseGameEvent(value: unknown): GameEvent {
-  const record: Record<string, unknown> = parseRecord(value);
-  const id: number = parseCount(record.id);
-  const step: number = parseCount(record.step);
-  const target: EntityRef = parseEntityRef(record.target);
-  if (record.type === 'heal') {
-    return { type: 'heal', id, step, target, amount: parseCount(record.amount) };
-  }
-  if (record.type === 'hit') {
-    return {
-      type: 'hit',
-      id,
-      step,
-      attacker: parseEntityRef(record.attacker),
-      target,
-      damage: parseCount(record.damage),
-    };
-  }
-  return rejectValue();
 }

@@ -24,6 +24,14 @@
 
 import { PLAYER_HEALTH } from './combat.ts';
 import type { GroundVector } from './movement.ts';
+import {
+  parseCount,
+  parseFinite,
+  parseGuarded,
+  parseList,
+  parseRecord,
+  rejectValue,
+} from './parse.ts';
 import { VILLAGE_PLACEMENTS } from './village-layout.ts';
 import type { Placement } from './village-layout.ts';
 
@@ -228,4 +236,39 @@ export function canUseItem(id: ItemKindId, health: number): boolean {
  */
 export function hasRoom(inventory: readonly ItemKindId[]): boolean {
   return inventory.length < INVENTORY_SIZE;
+}
+
+/**
+ * Parses a decoded value that is an item on the ground.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {GroundItem} A copy of the item.
+ * @throws {Error} If the value is no item on the ground.
+ */
+export function parseGroundItem(value: unknown): GroundItem {
+  const record: Record<string, unknown> = parseRecord(value);
+  return {
+    id: parseCount(record.id),
+    kind: parseGuarded(record.kind, isItemKindId),
+    x: parseFinite(record.x),
+    z: parseFinite(record.z),
+  };
+}
+
+/**
+ * Parses a decoded value that is what a player carries: no more items
+ * than an inventory has slots, each of a kind there is.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {ItemKindId[]} A copy of what the player carries.
+ * @throws {Error} If the value is not what a player can carry.
+ */
+export function parseInventory(value: unknown): ItemKindId[] {
+  const inventory: ItemKindId[] = parseList(value, (item: unknown) =>
+    parseGuarded(item, isItemKindId),
+  );
+  if (inventory.length > INVENTORY_SIZE) {
+    rejectValue();
+  }
+  return inventory;
 }

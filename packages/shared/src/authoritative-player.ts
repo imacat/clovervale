@@ -25,9 +25,11 @@
 import type { MonsterState } from './combat.ts';
 import { SIMULATION_RATE } from './movement.ts';
 import type { GroundVector } from './movement.ts';
+import { parseCount, parseRecord } from './parse.ts';
 import {
   applyInput,
   killMotion,
+  parsePlayerMotion,
   relocateMotion,
   stepMotion,
 } from './player-motion.ts';
@@ -253,4 +255,21 @@ export class AuthoritativePlayer {
     this.#steps++;
     return applied;
   }
+}
+
+/**
+ * Parses a decoded value that tells how far a player has gotten with the
+ * inputs of its peer.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {InputProgress} A copy of what it tells.
+ * @throws {Error} If the value does not tell that.
+ */
+export function parseInputProgress(value: unknown): InputProgress {
+  const record: Record<string, unknown> = parseRecord(value);
+  return {
+    sequence: parseCount(record.sequence),
+    steps: parseCount(record.steps),
+    motion: parsePlayerMotion(record.motion),
+  };
 }

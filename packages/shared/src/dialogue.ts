@@ -22,6 +22,14 @@
  *   the server tells the peer of the player to show it.
  */
 
+import {
+  parseCount,
+  parseGuarded,
+  parseList,
+  parseRecord,
+  rejectValue,
+} from './parse.ts';
+import { isVillagerId } from './villagers.ts';
 import type { VillagerId } from './villagers.ts';
 
 /** The most replies a player is offered at once in a dialogue. */
@@ -67,4 +75,30 @@ export function isDialogueText(value: unknown): value is string {
     value.length <= TEXT_NAME_LIMIT &&
     /^[A-Za-z0-9.-]+$/u.test(value)
   );
+}
+
+/**
+ * Parses a decoded value that is a dialogue as it stands: a villager, what
+ * it has just said, no more replies than a player is offered at once, and
+ * a number of the line from 1.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {DialogueView} A copy of the dialogue.
+ * @throws {Error} If the value is no such dialogue.
+ */
+export function parseDialogueView(value: unknown): DialogueView {
+  const record: Record<string, unknown> = parseRecord(value);
+  const replies: string[] = parseList(record.replies, (reply: unknown) =>
+    parseGuarded(reply, isDialogueText),
+  );
+  const turn: number = parseCount(record.turn);
+  if (replies.length > DIALOGUE_REPLY_LIMIT || turn === 0) {
+    rejectValue();
+  }
+  return {
+    villager: parseGuarded(record.villager, isVillagerId),
+    line: parseGuarded(record.line, isDialogueText),
+    replies,
+    turn,
+  };
 }

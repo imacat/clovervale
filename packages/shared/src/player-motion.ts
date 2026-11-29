@@ -22,12 +22,30 @@
  *   server and for whoever predicts what the server will do.
  */
 
-import { DRINK_DURATION, SLASH_DURATION, TALK_DURATION } from './actions.ts';
+import {
+  ACTION_STATES,
+  DRINK_DURATION,
+  SLASH_DURATION,
+  TALK_DURATION,
+} from './actions.ts';
 import type { ActionState, Interaction } from './actions.ts';
 import type { MonsterState } from './combat.ts';
 import { findInteraction } from './interaction.ts';
-import { SIMULATION_RATE, findYaw, movePosition } from './movement.ts';
+import {
+  SIMULATION_RATE,
+  findYaw,
+  movePosition,
+  parseGroundVector,
+} from './movement.ts';
 import type { GroundVector } from './movement.ts';
+import {
+  parseBoolean,
+  parseCount,
+  parseFinite,
+  parseInteger,
+  parseMember,
+  parseRecord,
+} from './parse.ts';
 import type { Pusher } from './pusher.ts';
 import type { Terrain } from './terrain.ts';
 import { findPusher } from './villagers.ts';
@@ -433,4 +451,46 @@ function startAction(motion: PlayerMotion, action: ActionState): PlayerMotion {
     return motion;
   }
   return { ...motion, action, actionCount: motion.actionCount + 1 };
+}
+
+/**
+ * Parses a decoded value that is the motion of a player.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {PlayerMotion} A copy of the motion.
+ * @throws {Error} If the value is not the motion of a player.
+ */
+export function parsePlayerMotion(value: unknown): PlayerMotion {
+  const record: Record<string, unknown> = parseRecord(value);
+  return {
+    x: parseFinite(record.x),
+    z: parseFinite(record.z),
+    yaw: parseFinite(record.yaw),
+    action: parseMember(record.action, ACTION_STATES),
+    actionCount: parseCount(record.actionCount),
+    direction: parseGroundVector(record.direction),
+    isInteracting: parseBoolean(record.isInteracting),
+    actionSteps: parseCount(record.actionSteps),
+  };
+}
+
+/**
+ * Parses a decoded value that is the state of a player.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {PlayerState} A copy of the state.
+ * @throws {Error} If the value is not the state of a player.
+ */
+export function parsePlayerState(value: unknown): PlayerState {
+  const record: Record<string, unknown> = parseRecord(value);
+  return {
+    id: parseInteger(record.id),
+    appearance: parseInteger(record.appearance),
+    x: parseFinite(record.x),
+    z: parseFinite(record.z),
+    yaw: parseFinite(record.yaw),
+    action: parseMember(record.action, ACTION_STATES),
+    actionCount: parseInteger(record.actionCount),
+    health: parseCount(record.health),
+  };
 }

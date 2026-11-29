@@ -22,6 +22,7 @@
  *   take and deal, how they go about it, and what a strike reaches.
  */
 
+import { MONSTER_ACTIONS } from './actions.ts';
 import type { MonsterAction } from './actions.ts';
 import {
   MARTHA_FIGHT_MODES,
@@ -30,6 +31,16 @@ import {
 } from './martha.ts';
 import type { MarthaMode } from './martha.ts';
 import type { GroundVector } from './movement.ts';
+import {
+  parseBoolean,
+  parseCount,
+  parseFinite,
+  parseGuarded,
+  parseInteger,
+  parseMember,
+  parseRecord,
+  rejectValue,
+} from './parse.ts';
 import type { Pose } from './terrain.ts';
 
 /** The health of a player at full health. */
@@ -263,12 +274,71 @@ export function isFighting(monster: MonsterState): boolean {
 /** What can take part in a fight. */
 export type EntityKind = 'player' | 'monster';
 
+/** What can take part in a fight. */
+const ENTITY_KINDS: readonly EntityKind[] = ['player', 'monster'];
+
 /** Who takes part in something that happens: a player or a monster. */
 export interface EntityRef {
   /** Whether it is a player or a monster. */
   readonly kind: EntityKind;
   /** The identifier of the player or of the monster. */
   readonly id: number;
+}
+
+/** That something took damage from something else, once. */
+export interface HitEvent {
+  /** The event discriminator. */
+  readonly type: 'hit';
+  /**
+   * The number of the event among the events of the server, which goes up
+   * with every event, from 1.
+   */
+  readonly id: number;
+  /** The simulation step at which it happened. */
+  readonly step: number;
+  /** Who struck. */
+  readonly attacker: EntityRef;
+  /** Who was struck. */
+  readonly target: EntityRef;
+  /** How much health the target lost. */
+  readonly damage: number;
+}
+
+/** That something got health back, once. */
+export interface HealEvent {
+  /** The event discriminator. */
+  readonly type: 'heal';
+  /**
+   * The number of the event among the events of the server, which goes up
+   * with every event, from 1.
+   */
+  readonly id: number;
+  /** The simulation step at which it happened. */
+  readonly step: number;
+  /** Who got health back. */
+  readonly target: EntityRef;
+  /** How much health the target got back. */
+  readonly amount: number;
+}
+
+/**
+ * Anything that happens once, at one moment, unlike the state that the
+ * snapshots tell again and again.
+ */
+export type GameEvent = HitEvent | HealEvent;
+
+/** How the server judged a slash of a player. */
+export interface SlashJudgment {
+  /** The simulation step at which the slash started, and was judged. */
+  readonly step: number;
+  /**
+   * How long before that step the world was as the slash was judged on, in
+   * milliseconds, which is 0 for a slash judged on the world as it was at
+   * the step.
+   */
+  readonly rewind: number;
+  /** Whether the slash hit. */
+  readonly isHit: boolean;
 }
 
 /**
@@ -315,4 +385,103 @@ export function isWithinStrike(
   const yaw: number = (striker.yaw * Math.PI) / 180;
   const along: number = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / distance;
   return along >= Math.cos((STRIKE_HALF_ANGLE * Math.PI) / 180);
+}
+
+/**
+ * Parses a decoded value that is the state of a monster, up to one of the
+ * modes of its kind.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {MonsterState} A copy of the state, telling whether the monster
+ *   holds its weapon only for a kind that holds one now and then.
+ * @throws {Error} If the value is not the state of a monster.
+ */
+export function parseMonsterState(value: unknown): MonsterState {
+  const record: Record<string, unknown> = parseRecord(value);
+  const kind: MonsterKindId = parseGuarded(record.kind, isMonsterKindId);
+  const { modes, hasWeapon }: MonsterKind = MONSTER_KINDS[kind];
+  return {
+    id: parseInteger(record.id),
+    kind,
+    x: parseFinite(record.x),
+    z: parseFinite(record.z),
+    yaw: parseFinite(record.yaw),
+    action: parseMember(record.action, MONSTER_ACTIONS),
+    actionCount: parseInteger(record.actionCount),
+    health: parseCount(record.health),
+    mode: parseMember(record.mode, modes),
+    ...(!hasWeapon || record.isArmed === undefined
+      ? {}
+      : { isArmed: parseBoolean(record.isArmed) }),
+  };
+}
+
+/**
+ * Parses a decoded value that tells who takes part in something.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {EntityRef} A copy of what it tells.
+ * @throws {Error} If the value does not tell that.
+ */
+function parseEntityRef(value: unknown): EntityRef {
+  const record: Record<string, unknown> = parseRecord(value);
+  return {
+    kind: parseMember(record.kind, ENTITY_KINDS),
+    id: parseInteger(record.id),
+  };
+}
+
+/**
+ * Parses a decoded value that tells how a slash was judged.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {SlashJudgment} A copy of what it tells.
+ * @throws {Error} If the value does not tell that.
+ */
+export function parseSlashJudgment(value: unknown): SlashJudgment {
+  const record: Record<string, unknown> = parseRecord(value);
+  const rewind: number = parseFinite(record.rewind);
+  if (rewind < 0) {
+    rejectValue();
+  }
+  return {
+    step: parseCount(record.step),
+    rewind,
+    isHit: parseBoolean(record.isHit),
+  };
+}
+
+/**
+ * Parses a decoded value that is an event: a hit or a heal.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {GameEvent} A copy of the event, without anything else it may
+ *   carry.
+ * @throws {Error} If the value is no event.
+ */
+export function parseGameEvent(value: unknown): GameEvent {
+  const record: Record<string, unknown> = parseRecord(value);
+  const id: number = parseCount(record.id);
+  const step: number = parseCount(record.step);
+  const target: EntityRef = parseEntityRef(record.target);
+  if (record.type === 'heal') {
+    return {
+      type: 'heal',
+      id,
+      step,
+      target,
+      amount: parseCount(record.amount),
+    };
+  }
+  if (record.type === 'hit') {
+    return {
+      type: 'hit',
+      id,
+      step,
+      attacker: parseEntityRef(record.attacker),
+      target,
+      damage: parseCount(record.damage),
+    };
+  }
+  return rejectValue();
 }

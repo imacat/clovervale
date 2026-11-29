@@ -48,11 +48,15 @@ export {
 export type {
   BeastMode,
   EntityRef,
+  GameEvent,
+  HealEvent,
+  HitEvent,
   MonsterKind,
   MonsterKindId,
   MonsterMode,
   MonsterState,
   MonsterWander,
+  SlashJudgment,
 } from './combat.ts';
 export { compareCodeUnits } from './compare.ts';
 export {
@@ -228,9 +232,6 @@ export type {
   ClientMessage,
   EndingSeenMessage,
   EventsMessage,
-  GameEvent,
-  HealEvent,
-  HitEvent,
   MapMessage,
   PhraseMessage,
   PhrasedMessage,
@@ -239,7 +240,6 @@ export type {
   SaidMessage,
   SayMessage,
   ServerMessage,
-  SlashJudgment,
   SnapshotContents,
   SnapshotMessage,
 } from './protocol.ts';
