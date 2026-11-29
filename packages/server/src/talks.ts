@@ -34,6 +34,7 @@ import {
 } from './dialogue.ts';
 import type { DialogueNode, DialogueReply } from './dialogue.ts';
 import type { ItemKeeper } from './item-keeper.ts';
+import type { Outbox } from './outbox.ts';
 import type { Dialogue, DialogueOrigin, Player } from './player.ts';
 import type { StoryTeller } from './story.ts';
 
@@ -74,6 +75,8 @@ type KeptTalkOutcome = 'resumed' | 'lost' | 'none';
  */
 export class Talks {
   readonly #items: ItemKeeper;
+  /** What the players of the world are still to be told. */
+  readonly #outbox: Outbox;
   /** Gives a random number from 0 up to but not including 1. */
   readonly #drawRandom: () => number;
   /** Finds a villager of the world, as one who tells of the story. */
@@ -84,6 +87,8 @@ export class Talks {
    *
    * @param {ItemKeeper} items - What there is to pick in the world, where
    *   an item given to a player without room is laid.
+   * @param {Outbox} outbox - What the players of the world are still to be
+   *   told, where a line said in passing is kept.
    * @param {() => number} drawRandom - Gives a random number from 0 up to
    *   but not including 1, for the chatter of the villagers.
    * @param {(id: VillagerId) => StoryTeller | undefined} findTeller - Finds
@@ -92,10 +97,12 @@ export class Talks {
    */
   constructor(
     items: ItemKeeper,
+    outbox: Outbox,
     drawRandom: () => number,
     findTeller: (id: VillagerId) => StoryTeller | undefined,
   ) {
     this.#items = items;
+    this.#outbox = outbox;
     this.#drawRandom = drawRandom;
     this.#findTeller = findTeller;
   }
@@ -133,7 +140,7 @@ export class Talks {
     }
     const node: DialogueNode = getDialogueNode(villager, opening);
     if (node.isRemark === true) {
-      player.hear({ villager, line: node.line });
+      this.#outbox.addSpeech(player.id, { villager, line: node.line });
       this.#bringAbout(player, villager, node);
       return;
     }

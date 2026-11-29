@@ -62,7 +62,10 @@ export class Toby extends StandingVillager {
     this.#find = step;
     const pose: Pose = findTobyPose(step);
     for (const player of this.world.roster.listHearers(pose)) {
-      player.hear({ villager: 'toby', line: TOBY_FOUND_LINE });
+      this.world.outbox.addSpeech(player.id, {
+        villager: 'toby',
+        line: TOBY_FOUND_LINE,
+      });
     }
   }
 

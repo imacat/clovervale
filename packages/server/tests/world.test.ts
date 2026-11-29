@@ -1721,6 +1721,20 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     expect(findSpeeches(news, near)).toEqual(FOUND);
   });
 
+  it('is still told to a player taken out and brought back', () => {
+    const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
+    stepToGrab(world, TOBY_PATCHES[1]);
+    const near: number = admitBystander(world, 1, 1.5);
+    world.step();
+    const player: Player | null = world.parkPlayer(near);
+    if (player === null) {
+      throw new Error('The player was not in the village.');
+    }
+    world.restorePlayer(player);
+    expect(findSpeeches(world.takeNews(), near)).toEqual(FOUND);
+    expect(findSpeeches(world.takeNews(), near)).toEqual([]);
+  });
+
   it('is not heard by a player who comes within range afterward', () => {
     const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
     stepToGrab(world, TOBY_PATCHES[1]);
@@ -4611,6 +4625,21 @@ describe('a player who says a line', () => {
       { kind: 'say', player: speaker, text: 'One.' },
       { kind: 'say', player: other, text: 'Two.' },
     ]);
+  });
+
+  it('is not told to a player taken out and brought back', () => {
+    const world = new World(createRandom(), RESIDENT_FACTORIES);
+    const speaker: number = admitListener(world, 1, 0);
+    const listener: number = admitListener(world, 2, 1.5);
+    world.say(speaker, 'Hello there!');
+    const player: Player | null = world.parkPlayer(listener);
+    if (player === null) {
+      throw new Error('The player was not in the world.');
+    }
+    world.restorePlayer(player);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, listener)).toEqual([]);
+    expect(findSayings(news, speaker)).toHaveLength(1);
   });
 
   it('says nothing for a player who is not in the world', () => {

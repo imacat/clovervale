@@ -19,7 +19,7 @@
 
 /**
  * @module server/player A player in a world, with everything it takes
- *   along from one world into another, and what it is told.
+ *   along from one world into another, and what is said to it.
  */
 
 import {
@@ -112,12 +112,10 @@ export class Player {
   #isEndingSeen = false;
   /** The number of lines said to the player in its dialogues so far. */
   #turnCount = 0;
-  #speeches: Speech[] = [];
-  #sayings: Saying[] = [];
 
   /**
-   * Starts a player alive, in no dialogue, told and having said nothing,
-   * short of the end of the story.
+   * Starts a player alive, in no dialogue, having said nothing, short of
+   * the end of the story.
    *
    * @param {PlayerSetup} setup - Who the player is, and what it has.
    */
@@ -447,51 +445,6 @@ export class Player {
     this.#keptTalk = null;
   }
 
-  /**
-   * Keeps what a villager says to the player in passing, or within its
-   * hearing, for the player to be told once.
-   *
-   * @param {Speech} speech - What the villager says.
-   */
-  hear(speech: Speech): void {
-    this.#speeches.push(speech);
-  }
-
-  /**
-   * Takes what the villagers have said to the player in passing, or within
-   * its hearing, since it was last taken.
-   *
-   * @returns {Speech[]} What they said, in the order they said it, each
-   *   taken only once.
-   */
-  takeSpeeches(): Speech[] {
-    const speeches: Speech[] = this.#speeches;
-    this.#speeches = [];
-    return speeches;
-  }
-
-  /**
-   * Keeps what a player says within the hearing of the player, for the
-   * player to be told once.
-   *
-   * @param {Saying} saying - What is said.
-   */
-  overhear(saying: Saying): void {
-    this.#sayings.push(saying);
-  }
-
-  /**
-   * Takes what the players nearby, and the player itself, have said within
-   * its hearing since it was last taken.
-   *
-   * @returns {Saying[]} What was said, in the order it was said, each taken
-   *   only once.
-   */
-  takeSayings(): Saying[] {
-    const sayings: Saying[] = this.#sayings;
-    this.#sayings = [];
-    return sayings;
-  }
 }
 
 /** A dialogue a player is in. */

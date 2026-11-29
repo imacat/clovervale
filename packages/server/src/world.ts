@@ -60,6 +60,7 @@ import type { Strike, Target } from './combatants.ts';
 import { ItemKeeper } from './item-keeper.ts';
 import { MONSTER_SPAWNS, Monster } from './monster.ts';
 import type { MonsterSpawn, Quarry } from './monster.ts';
+import { Outbox } from './outbox.ts';
 import { describePlayer } from './player.ts';
 import type { Dialogue, Player, Saying, Speech } from './player.ts';
 import type { QuestWorld } from './quest-book.ts';
@@ -88,7 +89,15 @@ export interface Departure {
    * a spawn point on the plaza of the village.
    */
   readonly arrival: Pose | null;
+  /**
+   * What the villagers of the world it left said to it in passing, or
+   * within its hearing, that it has not been told yet, in order.
+   */
+  readonly speeches: readonly Speech[];
 }
+
+/** Where a player leaves a world for, at the step it leaves. */
+type Trip = Omit<Departure, 'speeches'>;
 
 /** What a player alone is to be told now, taken from its world. */
 export interface PlayerNews {
@@ -194,11 +203,13 @@ export class World extends EventTarget implements QuestWorld {
    */
   readonly #targets: readonly Target[];
   readonly #items: ItemKeeper;
+  /** What the players of the world are still to be told. */
+  readonly #outbox = new Outbox();
   readonly #talks: Talks;
   readonly #history = new SlashHistory();
   readonly #referee: Referee;
   #stepCount: number;
-  #departures: Departure[] = [];
+  #trips: Trip[] = [];
 
   /**
    * Starts a world without players and with nothing on the ground, with
@@ -232,8 +243,11 @@ export class World extends EventTarget implements QuestWorld {
         new Monster(index + 1, map, spawn, drawRandom),
     );
     this.#items = new ItemKeeper(map, getStep);
-    this.#talks = new Talks(this.#items, drawRandom, (id: VillagerId) =>
-      this.findResident(id),
+    this.#talks = new Talks(
+      this.#items,
+      this.#outbox,
+      drawRandom,
+      (id: VillagerId) => this.findResident(id),
     );
     const cast: Cast = createResidents(
       map,
@@ -242,6 +256,7 @@ export class World extends EventTarget implements QuestWorld {
         roster: this.#roster,
         talks: this.#talks,
         items: this.#items,
+        outbox: this.#outbox,
         getStep,
       },
       residents,
@@ -297,13 +312,15 @@ export class World extends EventTarget implements QuestWorld {
    * Takes a player that leaves the game out of the world, if it is in it,
    * with whatever it carries, and its quests with it, and has every
    * villager of the world let go of it, as {@link Resident.forget} tells,
-   * whether it was in the world or not.
+   * whether it was in the world or not.  Nothing that was said to it, or
+   * within its hearing, in the world is told to it anymore.
    *
    * @param {number} id - The identifier of the player.
    */
   removePlayer(id: number): void {
     this.#roster.find(id)?.book.leave();
     this.#roster.remove(id);
+    this.#outbox.forget(id);
     for (const resident of this.#residents) {
       resident.forget(id);
     }
@@ -356,6 +373,7 @@ export class World extends EventTarget implements QuestWorld {
    */
   restorePlayer(player: Player): void {
     player.mover.forgetInputs();
+    this.#outbox.takeSayings(player.id);
     this.#roster.restore(player);
     const { x, z, yaw } = player.mover.motion;
     this.#enter(player, { x, z, yaw });
@@ -389,14 +407,27 @@ export class World extends EventTarget implements QuestWorld {
    * the end of the story, and the inputs of its peer still to come.  It
    * stops whatever it was doing and idles where it arrives, but still
    * wants to move the way it did, and is told nothing more of what was
-   * said within its hearing in the world it left.
+   * said within its hearing in the world it left, but is still told what
+   * the villagers there said to it in passing, or within its hearing, that
+   * it has not been told yet, before anything said to it here.
    *
    * @param {Player} player - The player, as it left the other world.
    * @param {Pose | null} arrival - Where it is to stand, and which way it
    *   is to face, or `null` for where a new player would, facing the
    *   fountain.
+   * @param {readonly Speech[]} [speeches] - What the villagers of the world
+   *   it left said to it that it has not been told yet, in order, nothing
+   *   by default.
    */
-  admitPlayer(player: Player, arrival: Pose | null): void {
+  admitPlayer(
+    player: Player,
+    arrival: Pose | null,
+    speeches: readonly Speech[] = [],
+  ): void {
+    this.#outbox.takeSayings(player.id);
+    for (const speech of speeches) {
+      this.#outbox.addSpeech(player.id, speech);
+    }
     this.#roster.admit(player, arrival);
     this.#enter(player, arrival);
   }
@@ -406,11 +437,21 @@ export class World extends EventTarget implements QuestWorld {
    * since they were last taken.
    *
    * @returns {Departure[]} The players, each taken only once, with where
-   *   they are to go.
+   *   they are to go and what the villagers of the world said to them that
+   *   they have not been told yet.  Nothing that was said to them, or
+   *   within their hearing, in the world is told to them here anymore.
    */
   takeDepartures(): Departure[] {
-    const departures: Departure[] = this.#departures;
-    this.#departures = [];
+    const departures: Departure[] = this.#trips.map(
+      (trip: Trip): Departure => ({
+        ...trip,
+        speeches: this.#outbox.takeSpeeches(trip.player.id),
+      }),
+    );
+    for (const { player } of this.#trips) {
+      this.#outbox.forget(player.id);
+    }
+    this.#trips = [];
     return departures;
   }
 
@@ -578,8 +619,8 @@ export class World extends EventTarget implements QuestWorld {
       news: this.#roster.list().map((player: Player): PlayerNews => ({
         id: player.id,
         view: this.#describeView(player),
-        speeches: player.takeSpeeches(),
-        sayings: player.takeSayings(),
+        speeches: this.#outbox.takeSpeeches(player.id),
+        sayings: this.#outbox.takeSayings(player.id),
       })),
     };
   }
@@ -649,7 +690,7 @@ export class World extends EventTarget implements QuestWorld {
    * Has a player say a line to the players nearby, at once.
    *
    * The line is made of the text as {@link cleanSayText} tells, and is
-   * heard as {@link Roster.tellNearby} tells: by every player of the world
+   * heard as {@link Roster.letSpeak} tells: by every player of the world
    * within hearing of the player then, the player itself among them, and
    * by nobody else.  Nothing is said if the player is not in the world, if
    * nothing is left of the text to say, or if the player said its last
@@ -661,7 +702,7 @@ export class World extends EventTarget implements QuestWorld {
   say(id: number, text: string): void {
     const line: string | null = cleanSayText(text);
     if (line !== null) {
-      this.#roster.tellNearby(id, { kind: 'say', player: id, text: line });
+      this.#tellNearby(id, { kind: 'say', player: id, text: line });
     }
   }
 
@@ -680,7 +721,20 @@ export class World extends EventTarget implements QuestWorld {
    */
   sayPhrase(id: number, code: string): void {
     if (isPhraseCode(code)) {
-      this.#roster.tellNearby(id, { kind: 'phrase', player: id, phrase: code });
+      this.#tellNearby(id, { kind: 'phrase', player: id, phrase: code });
+    }
+  }
+
+  /**
+   * Has a player say something to the players nearby, at once, heard as
+   * {@link Roster.letSpeak} tells, for each of them to be told once.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {Saying} saying - What it says.
+   */
+  #tellNearby(id: number, saying: Saying): void {
+    for (const hearer of this.#roster.letSpeak(id)) {
+      this.#outbox.addSaying(hearer.id, saying);
     }
   }
 
@@ -776,12 +830,12 @@ export class World extends EventTarget implements QuestWorld {
     );
     const after: PlayerMotion = player.mover.motion;
     const moved: MovedPlayer = { player, applied, before, after, isHeld };
-    const travel: Departure | null = this.#applyInputs(moved, monsters);
+    const travel: Trip | null = this.#applyInputs(moved, monsters);
     const slasher: Slasher | null = this.#startAction(moved, monsters);
-    const revival: Departure | null = this.#comeBackToLife(player);
-    for (const departure of [travel, revival]) {
-      if (departure !== null) {
-        this.#departures.push(departure);
+    const revival: Trip | null = this.#comeBackToLife(player);
+    for (const trip of [travel, revival]) {
+      if (trip !== null) {
+        this.#trips.push(trip);
       }
     }
     return {
@@ -798,16 +852,16 @@ export class World extends EventTarget implements QuestWorld {
    * @param {MovedPlayer} moved - The player, as it has moved at the step.
    * @param {readonly MonsterState[]} monsters - The monsters as they were
    *   before the step.
-   * @returns {Departure | null} Where the player leaves for, or `null` if
+   * @returns {Trip | null} Where the player leaves for, or `null` if
    *   it does not travel.
    */
   #applyInputs(
     moved: MovedPlayer,
     monsters: readonly MonsterState[],
-  ): Departure | null {
-    let departure: Departure | null = null;
+  ): Trip | null {
+    let departure: Trip | null = null;
     for (const input of moved.applied) {
-      const leaving: Departure | null = this.#applyInput(
+      const leaving: Trip | null = this.#applyInput(
         moved,
         input,
         monsters,
@@ -830,7 +884,7 @@ export class World extends EventTarget implements QuestWorld {
    *   before the step.
    * @param {boolean} canTravel - Whether the player may still travel at
    *   the step.
-   * @returns {Departure | null} Where the player leaves for, or `null` if
+   * @returns {Trip | null} Where the player leaves for, or `null` if
    *   it does not travel.
    */
   #applyInput(
@@ -838,7 +892,7 @@ export class World extends EventTarget implements QuestWorld {
     input: StampedInput,
     monsters: readonly MonsterState[],
     canTravel: boolean,
-  ): Departure | null {
+  ): Trip | null {
     const isFree: boolean = canInteract(before) && !isHeld;
     const canHandle: boolean = before.action !== 'Die' && !isHeld;
     if (input.type === 'pick' && isFree) {
@@ -902,7 +956,7 @@ export class World extends EventTarget implements QuestWorld {
    * @param {readonly MonsterState[]} monsters - The monsters as they were
    *   before the step.
    * @param {InteractionInput} input - The input the player uses it with.
-   * @returns {Departure | null} Where the player leaves for, or `null` if
+   * @returns {Trip | null} Where the player leaves for, or `null` if
    *   it does not leave.
    */
   #use(
@@ -910,7 +964,7 @@ export class World extends EventTarget implements QuestWorld {
     pose: Pose,
     monsters: readonly MonsterState[],
     input: InteractionInput,
-  ): Departure | null {
+  ): Trip | null {
     const target: Interactable | null = findInteractable(
       pose,
       this.#stepCount,
@@ -948,10 +1002,10 @@ export class World extends EventTarget implements QuestWorld {
    * village, or by leaving a cave for the village.
    *
    * @param {Player} player - The player.
-   * @returns {Departure | null} Where the player leaves for, or `null` if
+   * @returns {Trip | null} Where the player leaves for, or `null` if
    *   it does not leave.
    */
-  #comeBackToLife(player: Player): Departure | null {
+  #comeBackToLife(player: Player): Trip | null {
     if (!player.countDownDeath()) {
       return null;
     }

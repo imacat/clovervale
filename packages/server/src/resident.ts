@@ -37,6 +37,7 @@ import type {
 
 import type { Strike, Target } from './combatants.ts';
 import type { ItemKeeper } from './item-keeper.ts';
+import type { Outbox } from './outbox.ts';
 import type { Player } from './player.ts';
 import type { Roster } from './roster.ts';
 import { StoryEvent } from './story.ts';
@@ -51,6 +52,11 @@ export interface ResidentWorld {
   readonly talks: Talks;
   /** What there is to pick in the world. */
   readonly items: ItemKeeper;
+  /**
+   * What the players of the world are still to be told, where what a
+   * villager says in passing is kept.
+   */
+  readonly outbox: Outbox;
   /**
    * Gives the number of the current step of the world.
    *

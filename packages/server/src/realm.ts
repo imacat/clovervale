@@ -281,19 +281,24 @@ export class Realm {
         departures.push([world.map, departure]);
       }
     }
-    for (const [origin, { player, destination, arrival }] of departures) {
+    for (const [origin, departure] of departures) {
+      const { player, destination, arrival, speeches } = departure;
       if (!this.#isShared(origin)) {
         this.#deletePrivateWorld(player.id, origin);
       }
       if (this.#isShared(destination)) {
-        this.#findSharedWorld(destination).admitPlayer(player, arrival);
+        this.#findSharedWorld(destination).admitPlayer(
+          player,
+          arrival,
+          speeches,
+        );
         continue;
       }
       const world = new World(this.#drawRandom, this.#residents, {
         map: destination,
         step: this.#stepCount,
       });
-      world.admitPlayer(player, arrival);
+      world.admitPlayer(player, arrival, speeches);
       const worlds: Map<MapId, World> =
         this.#privateWorlds.get(player.id) ?? new Map<MapId, World>();
       worlds.set(destination, world);

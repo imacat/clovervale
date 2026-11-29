@@ -36,7 +36,6 @@ import {
 import type { GroundVector, Pose } from '@clovervale/shared';
 
 import { Player } from './player.ts';
-import type { Saying } from './player.ts';
 
 /** The least distance between a new player and everyone else, in meters. */
 const SPAWN_CLEARANCE = 1;
@@ -88,8 +87,7 @@ export class Roster {
   }
 
   /**
-   * Brings in a player from another world, where it is to arrive, told
-   * nothing more of what was said within its hearing in the world it left.
+   * Brings in a player from another world, where it is to arrive.
    *
    * @param {Player} player - The player, as it left the other world.
    * @param {Pose | null} arrival - Where it is to stand, and which way it
@@ -101,19 +99,16 @@ export class Roster {
     } else {
       player.mover.relocate(arrival, arrival.yaw);
     }
-    player.takeSayings();
     this.#players.set(player.id, player);
   }
 
   /**
    * Brings back in a player that was taken out, where it stands and doing
-   * what it does, told nothing more of what was said within its hearing
-   * before it was taken out.
+   * what it does.
    *
    * @param {Player} player - The player, as it was taken out.
    */
   restore(player: Player): void {
-    player.takeSayings();
     this.#players.set(player.id, player);
   }
 
@@ -171,29 +166,27 @@ export class Roster {
   }
 
   /**
-   * Has a player say something to the players nearby, at once, unless it
+   * Lets a player say something to the players nearby, at once, unless it
    * is not in the world or said its last line or phrase less than
-   * {@link SAY_INTERVAL} seconds ago.  What it says is heard by every
-   * player within {@link SAY_RANGE} meters of it, itself among them, and by
-   * nobody else.
+   * {@link SAY_INTERVAL} seconds ago.
    *
    * @param {number} id - The identifier of the player.
-   * @param {Saying} saying - What it says.
+   * @returns {Player[]} The players who hear what it says: every player
+   *   within {@link SAY_RANGE} meters of it, itself among them, in the
+   *   order they came in, or none if it may not say anything now.
    */
-  tellNearby(id: number, saying: Saying): void {
+  letSpeak(id: number): Player[] {
     const speaker: Player | undefined = this.#players.get(id);
     if (speaker === undefined) {
-      return;
+      return [];
     }
     const step: number = this.#getStep();
     const { saidStep } = speaker;
     if (saidStep !== null && step - saidStep < SAY_INTERVAL_STEPS) {
-      return;
+      return [];
     }
     speaker.saidStep = step;
-    for (const player of this.listHearers(speaker.mover.motion)) {
-      player.overhear(saying);
-    }
+    return this.listHearers(speaker.mover.motion);
   }
 
   /**
