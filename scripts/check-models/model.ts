@@ -28,11 +28,11 @@ import path from 'node:path';
 
 import { Vector3 } from 'three';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   FARM_FIELDS,
   FARM_FIELD_IDS,
   FIELD_FLOOR_HEIGHT,
-  MODEL_FILES,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
 } from '@clovervale/shared';

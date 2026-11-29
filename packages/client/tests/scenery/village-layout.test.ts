@@ -28,8 +28,8 @@ import {
   MODEL_FILES,
   MONSTER_FILE,
   REQUIRED_MODEL_FILES,
-  findSpawnPoint,
-} from '@clovervale/shared';
+} from '@clovervale/models';
+import { findSpawnPoint } from '@clovervale/shared';
 
 import { layoutVillage } from '../../src/scenery/village-layout.ts';
 import type { Placement } from '../../src/scenery/village-layout.ts';

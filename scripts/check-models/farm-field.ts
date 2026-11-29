@@ -26,12 +26,12 @@ import { Raycaster, Vector3 } from 'three';
 import type { Intersection, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   FARM_FIELDS,
   FARM_FIELD_IDS,
   FIELD_BED_WIDTH,
   FIELD_FLOOR_HEIGHT,
-  MODEL_FILES,
   PLAYER_RADIUS,
   VILLAGE_TERRAIN,
   findPlacement,

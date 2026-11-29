@@ -28,7 +28,7 @@ import {
   MONSTER_FILE,
   REQUIRED_MODEL_FILES,
   isModelUsed,
-} from '@clovervale/shared';
+} from '@clovervale/models';
 
 /** What a model stands for in the game. */
 export type ModelKind = 'character' | 'npc' | 'monster' | 'static';

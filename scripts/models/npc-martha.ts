@@ -25,7 +25,7 @@
 
 import { Quaternion, Vector3 } from 'three';
 
-import { PITCHFORK_BONE } from '@clovervale/shared';
+import { PITCHFORK_BONE } from '@clovervale/models';
 
 import {
   SIDES,

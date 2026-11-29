@@ -26,13 +26,13 @@ import { Box3, Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer, Mesh, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   CAVE_CELLS,
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
   CAVE_FIXTURE_FOOTPRINTS,
   CAVE_PLACEMENTS,
-  MODEL_FILES,
   placePoint,
   placeShape,
 } from '@clovervale/shared';

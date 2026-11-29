@@ -26,7 +26,7 @@
 import type { Object3D } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
-import { CHARACTER_FILES } from '@clovervale/shared';
+import { CHARACTER_FILES } from '@clovervale/models';
 import type { MonsterKindId } from '@clovervale/shared';
 
 import { MONSTER_MODELS } from '../models/model-catalog.ts';

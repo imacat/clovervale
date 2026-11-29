@@ -24,7 +24,7 @@
 
 import type { Object3D } from 'three';
 
-import { REQUIRED_MODEL_FILES } from '@clovervale/shared';
+import { REQUIRED_MODEL_FILES } from '@clovervale/models';
 
 import { planModels } from './model-catalog.ts';
 import {

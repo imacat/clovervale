@@ -26,7 +26,8 @@ import { Box3, BoxGeometry, Mesh, Scene } from 'three';
 import type { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { FIELD_FLOOR_HEIGHT, LYING_ITEM_MODELS } from '@clovervale/shared';
+import { LYING_ITEM_MODELS } from '@clovervale/models';
+import { FIELD_FLOOR_HEIGHT } from '@clovervale/shared';
 import type { GroundItem, WorldItems } from '@clovervale/shared';
 
 import type { FigureFrame } from '../../src/figures/figure-set.ts';

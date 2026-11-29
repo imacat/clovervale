@@ -25,8 +25,8 @@
 import type { AnimationClip, AnimationMixer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
-  MODEL_FILES,
   PLAYER_RADIUS,
   SPAWN_POINT_COUNT,
   TOBY_ENDS,

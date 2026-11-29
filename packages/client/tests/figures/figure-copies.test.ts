@@ -26,7 +26,7 @@ import { Camera, Group, Layers, Mesh } from 'three';
 import type { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTER_FILES, MODEL_FILES } from '@clovervale/shared';
+import { CHARACTER_FILES, MODEL_FILES } from '@clovervale/models';
 
 import {
   createMonsterFigure,

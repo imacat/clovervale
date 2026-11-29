@@ -24,12 +24,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  MODEL_FILES,
-  REQUIRED_MODEL_FILES,
-  VILLAGERS,
-  VILLAGE_PLACEMENTS,
-} from '@clovervale/shared';
+import { MODEL_FILES, REQUIRED_MODEL_FILES } from '@clovervale/models';
+import { VILLAGERS, VILLAGE_PLACEMENTS } from '@clovervale/shared';
 import type { Placement, Villager } from '@clovervale/shared';
 
 import { planModels } from '../../src/models/model-catalog.ts';

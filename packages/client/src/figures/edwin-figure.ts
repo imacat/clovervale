@@ -24,7 +24,8 @@
 
 import type { Object3D, Vector3 } from 'three';
 
-import { MODEL_FILES, getVillager } from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { getVillager } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import { isOnScreen } from '../camera/on-screen.ts';

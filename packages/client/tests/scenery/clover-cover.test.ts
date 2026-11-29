@@ -25,10 +25,10 @@
 import { Box3, BoxGeometry, Group, InstancedMesh, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   CLOVER_PATCHES,
   FARM_FIELDS,
-  MODEL_FILES,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
   findTurn,

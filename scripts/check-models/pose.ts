@@ -31,12 +31,8 @@ import type { AnimationAction, AnimationClip, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import {
-  MODEL_FILES,
-  findFootprints,
-  findTurn,
-  turnVector,
-} from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { findFootprints, findTurn, turnVector } from '@clovervale/shared';
 import type { GroundVector, Placement, Shape } from '@clovervale/shared';
 
 import { getItem } from '../models/items.ts';

@@ -18,14 +18,11 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module shared/model-files Knowing which model files the game uses.
+ * @module models/model-files Knowing which model files the game uses.
  */
 
-import type { ItemKindId } from './items.ts';
-import type { ModelId } from './models.ts';
-import { APPEARANCE_COUNT } from './player-motion.ts';
-import { VILLAGERS } from './villagers.ts';
-import type { Villager } from './villagers.ts';
+import { APPEARANCE_COUNT, VILLAGERS } from '@clovervale/shared';
+import type { ItemKindId, ModelId, Villager } from '@clovervale/shared';
 
 /**
  * The file names of the player and bot characters, in the order of the

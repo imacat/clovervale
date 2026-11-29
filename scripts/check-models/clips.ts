@@ -24,11 +24,8 @@
 
 import { Vector3 } from 'three';
 
-import {
-  MODEL_FILES,
-  SIMULATION_RATE,
-  TOBY_ACTIVITY_STEPS,
-} from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { SIMULATION_RATE, TOBY_ACTIVITY_STEPS } from '@clovervale/shared';
 import type { TobyActivity } from '@clovervale/shared';
 
 import { TOLERANCE } from './constants.ts';

@@ -36,12 +36,8 @@ import {
   mergeGeometries,
 } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import {
-  CLOVER_PATCHES,
-  FIELD_FLOOR_HEIGHT,
-  LYING_CLOVER_MODEL,
-  LYING_ITEM_MODELS,
-} from '@clovervale/shared';
+import { LYING_CLOVER_MODEL, LYING_ITEM_MODELS } from '@clovervale/models';
+import { CLOVER_PATCHES, FIELD_FLOOR_HEIGHT } from '@clovervale/shared';
 import type { GroundItem, WorldItems } from '@clovervale/shared';
 
 import type { LoadedModel } from '../models/model-loader.ts';

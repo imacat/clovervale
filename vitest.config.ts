@@ -23,7 +23,7 @@
 
 import { defineConfig } from 'vitest/config';
 
-const packages = ['shared', 'server', 'client', 'bots'];
+const packages = ['shared', 'models', 'server', 'client', 'bots'];
 
 export default defineConfig({
   test: {

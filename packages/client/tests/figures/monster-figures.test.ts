@@ -24,7 +24,8 @@
 import { AnimationClip, NumberKeyframeTrack, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MONSTER_KINDS, PITCHFORK_BONE } from '@clovervale/shared';
+import { PITCHFORK_BONE } from '@clovervale/models';
+import { MONSTER_KINDS } from '@clovervale/shared';
 import type { MonsterState } from '@clovervale/shared';
 
 import type { FigureFrame } from '../../src/figures/figure-set.ts';

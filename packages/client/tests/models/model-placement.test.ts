@@ -25,7 +25,7 @@
 import { Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MODEL_FILES } from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
 
 import type { LoadedModel } from '../../src/models/model-loader.ts';
 import { createModelPlacer } from '../../src/models/model-placement.ts';

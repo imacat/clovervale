@@ -24,7 +24,7 @@
 
 import type { Scene, Vector3 } from 'three';
 
-import { MODEL_FILES } from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import type { Viewport } from '../camera/viewport.ts';

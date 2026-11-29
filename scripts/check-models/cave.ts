@@ -30,6 +30,7 @@ import path from 'node:path';
 import { Box3, Raycaster, Vector3 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
@@ -42,7 +43,6 @@ import {
   CAVE_PLACEMENTS,
   CAVE_ROPE,
   CAVE_TERRAIN,
-  MODEL_FILES,
   PLAYER_RADIUS,
   Terrain,
   placePoint,

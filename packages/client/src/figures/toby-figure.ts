@@ -30,8 +30,8 @@ import type {
   Scene,
 } from 'three';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
-  MODEL_FILES,
   TOBY_ACTIVITY_STEPS,
   TOBY_FOUND_LINE,
   TOBY_GRAB_STEPS,

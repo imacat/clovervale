@@ -23,12 +23,12 @@
 
 import {
   CHARACTER_FILES,
-  FARM_FIELD_IDS,
   LYING_ITEM_MODELS,
   LYING_PITCHFORK_FILE,
   MODEL_FILES,
   MONSTER_FILE,
-} from '@clovervale/shared';
+} from '@clovervale/models';
+import { FARM_FIELD_IDS } from '@clovervale/shared';
 import type { FarmFieldId } from '@clovervale/shared';
 
 import {

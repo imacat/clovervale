@@ -21,11 +21,8 @@
  * @module client/scenery/village-layout Arranging the models into a village.
  */
 
-import {
-  MODEL_FILES,
-  VILLAGERS,
-  VILLAGE_PLACEMENTS,
-} from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { VILLAGERS, VILLAGE_PLACEMENTS } from '@clovervale/shared';
 import type { Placement, Villager } from '@clovervale/shared';
 
 export type { Placement } from '@clovervale/shared';

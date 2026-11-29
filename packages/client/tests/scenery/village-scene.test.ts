@@ -25,7 +25,8 @@ import { DirectionalLight, Group, Mesh } from 'three';
 import type { Layers, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { CAVE_CONTAINERS, MODEL_FILES } from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { CAVE_CONTAINERS } from '@clovervale/shared';
 import type { ModelId } from '@clovervale/shared';
 
 import type { LoadedModel } from '../../src/models/model-loader.ts';

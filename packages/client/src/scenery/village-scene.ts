@@ -35,7 +35,8 @@ import {
 } from 'three';
 import type { Color, Object3D } from 'three';
 
-import { MODEL_FILES, VILLAGERS } from '@clovervale/shared';
+import { MODEL_FILES } from '@clovervale/models';
+import { VILLAGERS } from '@clovervale/shared';
 import type { GroundVector, ModelId, Villager } from '@clovervale/shared';
 
 import { Actor } from '../figures/actor.ts';

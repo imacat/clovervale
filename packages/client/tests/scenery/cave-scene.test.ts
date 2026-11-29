@@ -25,10 +25,10 @@
 import { Group, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
-  MODEL_FILES,
   NOON,
   findPhaseTime,
 } from '@clovervale/shared';

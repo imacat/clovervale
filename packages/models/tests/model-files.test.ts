@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module shared/tests/model-files Tests for knowing the model files.
+ * @module models/tests/model-files Tests for knowing the model files.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@clovervale/models": "*",
     "@clovervale/shared": "*",
     "lil-gui": "^0.21.0",
     "three": "^0.187.0"

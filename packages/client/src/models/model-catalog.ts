@@ -27,9 +27,9 @@ import {
   MONSTER_FILE,
   PITCHFORK_BONE,
   REQUIRED_MODEL_FILES,
-  compareCodeUnits,
   isModelUsed,
-} from '@clovervale/shared';
+} from '@clovervale/models';
+import { compareCodeUnits } from '@clovervale/shared';
 import type { MonsterKindId } from '@clovervale/shared';
 
 /** The models to show, and the required ones that cannot be shown. */

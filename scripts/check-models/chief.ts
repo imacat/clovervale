@@ -26,8 +26,8 @@ import { Raycaster, Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { MODEL_FILES } from '@clovervale/models';
 import {
-  MODEL_FILES,
   VILLAGE_PLACEMENTS,
   findPlacement,
   placePoint,

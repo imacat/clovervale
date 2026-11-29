@@ -24,11 +24,8 @@
 
 import type { Object3D, Scene, Vector3 } from 'three';
 
-import {
-  LYING_PITCHFORK_FILE,
-  MODEL_FILES,
-  getVillager,
-} from '@clovervale/shared';
+import { LYING_PITCHFORK_FILE, MODEL_FILES } from '@clovervale/models';
+import { getVillager } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import type { FigureFrame } from './figure-set.ts';

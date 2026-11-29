@@ -23,13 +23,12 @@
 
 import { readdirSync } from 'node:fs';
 
+import { MODEL_FILES, isModelUsed } from '@clovervale/models';
 import {
   CAVE_CONTAINER_MODELS,
   CAVE_PLACEMENTS,
   FARM_FIELD_IDS,
-  MODEL_FILES,
   compareCodeUnits,
-  isModelUsed,
 } from '@clovervale/shared';
 import type { FarmFieldId, ModelId, Placement } from '@clovervale/shared';
 
