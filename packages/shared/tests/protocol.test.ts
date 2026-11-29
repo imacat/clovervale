@@ -27,6 +27,7 @@ import {
   ClovervaleQuest,
   INVENTORY_SIZE,
   NO_WORLD_ITEMS,
+  PLAYER_HEALTH,
   PROTOCOL_VERSION,
   TobyQuest,
   createEndingSeenMessage,
@@ -47,6 +48,8 @@ import {
   decodeServerMessage,
   encodeClientMessage,
   encodeServerMessage,
+  findOwnHealth,
+  isCurrentWelcome,
   readResumeProtocol,
 } from '../src/index.ts';
 import type {
@@ -59,6 +62,7 @@ import type {
   MonsterState,
   PlayerState,
   Quest,
+  ServerMessage,
   SlashJudgment,
   SnapshotMessage,
 } from '../src/index.ts';
@@ -1371,5 +1375,51 @@ describe('the subprotocol a peer resumes its player with', () => {
     ['a token of other characters', createResumeProtocol('!'.repeat(43))],
   ])('names no token in %s', (_, protocol: string) => {
     expect(readResumeProtocol(protocol)).toBeNull();
+  });
+});
+
+describe('the welcome a peer goes on with', () => {
+  it('goes on with a welcome of the current protocol version', () => {
+    const message = createWelcomeMessage(7, DAY, RESUME_TOKEN);
+    const data: string = encodeServerMessage(message);
+    expect(decodeServerMessage(data)).toSatisfy(
+      (decoded: ServerMessage) =>
+        decoded.type === 'welcome' && isCurrentWelcome(decoded),
+    );
+  });
+
+  it.each([PROTOCOL_VERSION - 1, PROTOCOL_VERSION + 1])(
+    'does not go on with a welcome of protocol version %i',
+    (protocolVersion: number) => {
+      const data = JSON.stringify({
+        type: 'welcome',
+        protocolVersion,
+        playerId: 7,
+        day: DAY,
+        resumeToken: RESUME_TOKEN,
+      });
+      expect(decodeServerMessage(data)).toSatisfy(
+        (decoded: ServerMessage) =>
+          decoded.type === 'welcome' && !isCurrentWelcome(decoded),
+      );
+    },
+  );
+});
+
+describe('the health of the player of a peer', () => {
+  it('is what the snapshot tells of the player', () => {
+    const other: PlayerState = { ...PLAYER, id: 8, health: 30 };
+    const message = createPlainSnapshot(40, [other, PLAYER], [], OWN);
+    expect(findOwnHealth(message, PLAYER.id)).toBe(PLAYER.health);
+  });
+
+  it('is full when the snapshot does not tell of the player', () => {
+    const message = createPlainSnapshot(40, [PLAYER], [], OWN);
+    expect(findOwnHealth(message, 9)).toBe(PLAYER_HEALTH);
+  });
+
+  it('is full when the peer has no player yet', () => {
+    const message = createPlainSnapshot(40, [PLAYER], [], OWN);
+    expect(findOwnHealth(message, null)).toBe(PLAYER_HEALTH);
   });
 });

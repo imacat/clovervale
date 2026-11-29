@@ -25,17 +25,13 @@
 import { WebSocket } from 'ws';
 
 import {
-  PLAYER_HEALTH,
-  PROTOCOL_VERSION,
   SERVER_FULL_CLOSE_CODE,
   decodeServerMessage,
   encodeClientMessage,
+  findOwnHealth,
+  isCurrentWelcome,
 } from '@clovervale/shared';
-import type {
-  ClientMessage,
-  PlayerState,
-  ServerMessage,
-} from '@clovervale/shared';
+import type { ClientMessage, ServerMessage } from '@clovervale/shared';
 
 import { DEFAULT_PATROL, Patroller } from './patroller.ts';
 import type { PatrolSettings } from './patroller.ts';
@@ -102,12 +98,9 @@ export function startBot(
       }
       if (message.type === 'snapshot') {
         if (playerId !== null && !isStopping) {
-          const own: PlayerState | undefined = message.players.find(
-            (player: PlayerState) => player.id === playerId,
-          );
           patroller.observe(
             message.own,
-            own?.health ?? PLAYER_HEALTH,
+            findOwnHealth(message, playerId),
             message.step,
             performance.now(),
           );
@@ -127,7 +120,7 @@ export function startBot(
       ) {
         return;
       }
-      if (message.protocolVersion !== PROTOCOL_VERSION) {
+      if (!isCurrentWelcome(message)) {
         const version = String(message.protocolVersion);
         fail(new Error(`The server at ${url} speaks protocol ${version}.`));
         socket.close();

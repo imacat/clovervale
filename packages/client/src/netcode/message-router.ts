@@ -24,13 +24,13 @@
 
 import {
   PLAYER_HEALTH,
-  PROTOCOL_VERSION,
   decodeServerMessage,
+  findOwnHealth,
+  isCurrentWelcome,
 } from '@clovervale/shared';
 import type {
   DialogueView,
   MapId,
-  PlayerState,
   ServerMessage,
   SnapshotMessage,
   VillagerId,
@@ -170,11 +170,7 @@ export class MessageRouter {
       return;
     }
     const version = String(message.protocolVersion);
-    if (
-      message.protocolVersion !== PROTOCOL_VERSION ||
-      message.day === null ||
-      message.resumeToken === null
-    ) {
+    if (!isCurrentWelcome(message)) {
       readouts.showServer(() =>
         translator.translate('server.incompatible', { version }),
       );
@@ -273,9 +269,7 @@ export class MessageRouter {
     for (const scene of Object.values(scenes)) {
       scene.showLooted(message.looted);
     }
-    const health: number =
-      message.players.find((player: PlayerState) => player.id === ownId)
-        ?.health ?? PLAYER_HEALTH;
+    const health: number = findOwnHealth(message, ownId);
     controls.showBag(message.inventory, health, message.silver);
     this.#showDialogue(message.dialogue, message.acquaintances);
   }

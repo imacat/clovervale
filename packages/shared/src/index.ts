@@ -226,6 +226,8 @@ export {
   decodeServerMessage,
   encodeClientMessage,
   encodeServerMessage,
+  findOwnHealth,
+  isCurrentWelcome,
   readResumeProtocol,
 } from './protocol.ts';
 export type {

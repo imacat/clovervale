@@ -26,6 +26,7 @@ import type { InputProgress, InputStamp } from './authoritative-player.ts';
 import { isPhraseCode, isSayText } from './chat.ts';
 import type { PhraseCode } from './chat.ts';
 import {
+  PLAYER_HEALTH,
   parseGameEvent,
   parseMonsterState,
   parseSlashJudgment,
@@ -455,6 +456,46 @@ export function createWelcomeMessage(
     day: { origin: day.origin, length: day.length },
     resumeToken,
   };
+}
+
+/**
+ * Tells whether a welcome message is of the current protocol version, and
+ * so tells the day and the token, which a peer can then go on with.
+ *
+ * @param {WelcomeMessage} message - The welcome message.
+ * @returns {boolean} Whether the welcome is of the current protocol
+ *   version, with its day and its token.
+ */
+export function isCurrentWelcome(
+  message: WelcomeMessage,
+): message is WelcomeMessage & {
+  readonly day: DayCycle;
+  readonly resumeToken: string;
+} {
+  return (
+    message.protocolVersion === PROTOCOL_VERSION &&
+    message.day !== null &&
+    message.resumeToken !== null
+  );
+}
+
+/**
+ * Finds the health of the player of a peer in a snapshot.
+ *
+ * @param {SnapshotMessage} message - The snapshot.
+ * @param {number | null} playerId - The identifier of the player of the
+ *   peer, or `null` if the peer has none yet.
+ * @returns {number} The health of the player, or the full health of a
+ *   player if the snapshot does not tell of it.
+ */
+export function findOwnHealth(
+  message: SnapshotMessage,
+  playerId: number | null,
+): number {
+  const own: PlayerState | undefined = message.players.find(
+    (player: PlayerState) => player.id === playerId,
+  );
+  return own?.health ?? PLAYER_HEALTH;
 }
 
 /**
