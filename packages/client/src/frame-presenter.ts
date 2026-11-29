@@ -32,27 +32,27 @@ import type {
   PlayerState,
 } from '@clovervale/shared';
 
-import type { BackgroundMusic } from './background-music.ts';
-import { findShownTime } from './day-clock.ts';
-import type { DayClock } from './day-clock.ts';
-import type { DrawnPusherStep } from './drawn-pusher-step.ts';
-import type { FigureFrame } from './figure-set.ts';
-import type { PlayersView } from './interpolation.ts';
-import type { MapScene } from './map-scene.ts';
-import type { MapStage } from './map-stage.ts';
-import type { OwnPlayer } from './own-player.ts';
-import type { PanelReadouts } from './panel-readouts.ts';
-import type { PlayControls } from './play-controls.ts';
-import type { PlayerRecord } from './player-record.ts';
-import { placeOwnPlayer } from './prediction.ts';
-import type { PlayerPrediction } from './prediction.ts';
+import type { Viewport } from './camera/viewport.ts';
+import type { PanelReadouts } from './debug/panel-readouts.ts';
+import type { FigureFrame } from './figures/figure-set.ts';
+import { findShownItems } from './figures/toby-finds.ts';
+import type { WorldNews } from './figures/toby-finds.ts';
+import type { PlayControls } from './input/play-controls.ts';
+import type { SpaceAction } from './input/space-action.ts';
+import type { MapScene } from './maps/map-scene.ts';
+import type { MapStage } from './maps/map-stage.ts';
+import type { DrawnPusherStep } from './netcode/drawn-pusher-step.ts';
+import type { OwnPlayer } from './netcode/own-player.ts';
+import type { PlayerRecord } from './netcode/player-record.ts';
+import { placeOwnPlayer } from './netcode/prediction.ts';
+import type { PlayerPrediction } from './netcode/prediction.ts';
+import type { PlayersView } from './netcode/snapshot-timeline.ts';
+import type { BackgroundMusic } from './page/background-music.ts';
+import { findShownTime } from './scenery/day-clock.ts';
+import type { DayClock } from './scenery/day-clock.ts';
 import type { ClientSettings } from './settings.ts';
-import type { SpaceAction } from './space-action.ts';
-import { describePrompt } from './space-words.ts';
-import { findShownItems } from './toby-finds.ts';
-import type { WorldNews } from './toby-finds.ts';
-import type { Translator } from './translator.ts';
-import type { Viewport } from './viewport.ts';
+import { describePrompt } from './words/space-words.ts';
+import type { Translator } from './words/translator.ts';
 
 /** What a frame has the input of the player of the page do. */
 export interface FrameInput {

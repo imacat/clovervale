@@ -43,8 +43,12 @@ import type {
   PlayerState,
   Villager,
 } from '@clovervale/shared';
-import type { DialogueShown } from '../../packages/client/src/dialogue-view.ts';
-import type { SpeechView } from '../../packages/client/src/speech-bubble.ts';
+import type {
+  DialogueShown,
+} from '../../packages/client/src/overlays/dialogue-view.ts';
+import type {
+  SpeechView,
+} from '../../packages/client/src/speech/speech-bubble.ts';
 
 import type { BidiSession } from './bidi.ts';
 import { tiltCamera, turnCamera, zoomCamera } from './camera.ts';

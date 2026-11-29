@@ -22,16 +22,16 @@
  *   changes in the panel and the game reads at every frame.
  */
 
-import { DEFAULT_MUSIC_VOLUME } from './background-music.ts';
-import type { MusicSettings } from './background-music.ts';
-import type { SmoothingSettings } from './correction-smoothing.ts';
-import type { TimePreviewSettings } from './day-clock.ts';
-import { DEFAULT_DELAY } from './interpolation.ts';
-import type { PredictionSettings } from './prediction.ts';
-import type { PushForecastSettings } from './push-forecast.ts';
-import type { NetworkSettings } from './server-link.ts';
-import { DEFAULT_TRAILING_CAMERA } from './trailing-camera.ts';
-import type { TrailingCameraSettings } from './trailing-camera.ts';
+import { DEFAULT_TRAILING_CAMERA } from './camera/trailing-camera.ts';
+import type { TrailingCameraSettings } from './camera/trailing-camera.ts';
+import type { SmoothingSettings } from './netcode/correction-smoothing.ts';
+import type { PredictionSettings } from './netcode/prediction.ts';
+import type { PushForecastSettings } from './netcode/push-forecast.ts';
+import type { NetworkSettings } from './netcode/server-link.ts';
+import { DEFAULT_DELAY } from './netcode/snapshot-timeline.ts';
+import { DEFAULT_MUSIC_VOLUME } from './page/background-music.ts';
+import type { MusicSettings } from './page/background-music.ts';
+import type { TimePreviewSettings } from './scenery/day-clock.ts';
 
 /** How the owner has the players shown. */
 export interface InterpolationSettings {

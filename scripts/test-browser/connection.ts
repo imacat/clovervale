@@ -29,7 +29,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { PlayerState } from '@clovervale/shared';
 
-import type { FigureView } from '../../packages/client/src/player-figures.ts';
+import type {
+  FigureView,
+} from '../../packages/client/src/figures/player-figures.ts';
 
 import type { BidiSession } from './bidi.ts';
 import type { ClientServer } from './client-server.ts';

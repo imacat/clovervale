@@ -31,9 +31,15 @@ import type {
   PlayerState,
   Villager,
 } from '@clovervale/shared';
-import type { DialogueShown } from '../../packages/client/src/dialogue-view.ts';
-import type { MonsterView } from '../../packages/client/src/monster-figures.ts';
-import type { PitchforkView } from '../../packages/client/src/martha-figure.ts';
+import type {
+  DialogueShown,
+} from '../../packages/client/src/overlays/dialogue-view.ts';
+import type {
+  MonsterView,
+} from '../../packages/client/src/figures/monster-figures.ts';
+import type {
+  PitchforkView,
+} from '../../packages/client/src/figures/martha-figure.ts';
 
 import type { BidiSession } from './bidi.ts';
 import { turnCamera, zoomCamera } from './camera.ts';

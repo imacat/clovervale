@@ -30,7 +30,9 @@ import {
   placePoint,
 } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
-import type { DialogueShown } from '../../packages/client/src/dialogue-view.ts';
+import type {
+  DialogueShown,
+} from '../../packages/client/src/overlays/dialogue-view.ts';
 
 import type { BidiSession } from './bidi.ts';
 import { tiltCamera, zoomCamera } from './camera.ts';

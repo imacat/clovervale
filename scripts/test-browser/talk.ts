@@ -25,8 +25,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { PlayerState } from '@clovervale/shared';
-import type { SpeechScreen } from '../../packages/client/src/bubble-sprite.ts';
-import type { SpeechView } from '../../packages/client/src/speech-bubble.ts';
+import type {
+  SpeechScreen,
+} from '../../packages/client/src/speech/bubble-sprite.ts';
+import type {
+  SpeechView,
+} from '../../packages/client/src/speech/speech-bubble.ts';
 
 import type { BidiSession } from './bidi.ts';
 import { zoomCamera } from './camera.ts';

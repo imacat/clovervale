@@ -34,8 +34,12 @@ import {
   findTobyGrab,
 } from '@clovervale/shared';
 import type { GroundVector, TobyActivity, TobyGrab } from '@clovervale/shared';
-import type { SpeechView } from '../../packages/client/src/speech-bubble.ts';
-import type { TobyView } from '../../packages/client/src/toby-figure.ts';
+import type {
+  SpeechView,
+} from '../../packages/client/src/speech/speech-bubble.ts';
+import type {
+  TobyView,
+} from '../../packages/client/src/figures/toby-figure.ts';
 
 import type { BidiSession } from './bidi.ts';
 import { zoomCamera } from './camera.ts';

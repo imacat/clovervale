@@ -21,7 +21,9 @@
  * @module scripts/test-browser/language Checks the language the page speaks.
  */
 
-import type { SpeechView } from '../../packages/client/src/speech-bubble.ts';
+import type {
+  SpeechView,
+} from '../../packages/client/src/speech/speech-bubble.ts';
 
 import type { BidiSession } from './bidi.ts';
 import {

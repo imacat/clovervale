@@ -31,7 +31,7 @@ import path from 'node:path';
 
 import type { Plugin } from 'vite';
 
-import { CLIENT_CONFIG_FILE } from '../src/client-config.ts';
+import { CLIENT_CONFIG_FILE } from '../src/page/client-config.ts';
 
 /**
  * Creates the Vite plugin that leaves the settings file out of a build.

@@ -37,58 +37,65 @@ import type {
   WorldMap,
 } from '@clovervale/shared';
 
+import { prepareViewport } from './camera/viewport.ts';
+import type { PreparedViewport } from './camera/viewport.ts';
+import { exposeDebugHook } from './debug/debug-hook.ts';
+import { createPanel } from './debug/panel.ts';
+import type { Panel } from './debug/panel.ts';
+import { PanelReadouts } from './debug/panel-readouts.ts';
+import { EdwinFigure } from './figures/edwin-figure.ts';
+import {
+  createMonsterFigure,
+  createPlayerFigure,
+} from './figures/figure-copies.ts';
+import { MarthaFigure } from './figures/martha-figure.ts';
+import { StoryFigures } from './figures/story-figures.ts';
+import { TobyFigure } from './figures/toby-figure.ts';
+import type { FigureContext } from './figures/villager-figure.ts';
+import { FramePresenter } from './frame-presenter.ts';
+import { PlayControls } from './input/play-controls.ts';
+import { createMapFade } from './maps/map-fade.ts';
+import type { MapScene } from './maps/map-scene.ts';
+import { MapStage } from './maps/map-stage.ts';
+import { ModelLibrary } from './models/model-library.ts';
+import type { ModelProblem } from './models/model-report.ts';
+import { InputSender } from './netcode/input-sender.ts';
+import { MessageRouter } from './netcode/message-router.ts';
+import { OwnPlayer } from './netcode/own-player.ts';
+import { PlayerRecord } from './netcode/player-record.ts';
+import { Reconnection } from './netcode/reconnection.ts';
+import { ResumeTokenKeeper, findTabLocks } from './netcode/resume-token.ts';
+import { ServerLink } from './netcode/server-link.ts';
+import { resolveServerUrl } from './netcode/server-url.ts';
+import type { NoticeReason } from './overlays/connection-notice.ts';
+import { createItemNotices } from './overlays/item-notices.ts';
+import type { ItemNotices } from './overlays/item-notices.ts';
 import {
   BackgroundMusic,
   MUSIC_FILE,
   listenForSoundGestures,
-} from './background-music.ts';
-import { createCaveScene } from './cave-scene.ts';
-import type { CaveScene } from './cave-scene.ts';
-import { fetchClientConfig } from './client-config.ts';
-import type { ClientConfig } from './client-config.ts';
-import type { NoticeReason } from './connection-notice.ts';
-import { DayClock } from './day-clock.ts';
-import { exposeDebugHook } from './debug-hook.ts';
-import { EdwinFigure } from './edwin-figure.ts';
-import { createMonsterFigure, createPlayerFigure } from './figure-copies.ts';
-import { FramePresenter } from './frame-presenter.ts';
-import { InputSender } from './input-sender.ts';
-import { createItemNotices } from './item-notices.ts';
-import type { ItemNotices } from './item-notices.ts';
-import { chooseLanguage, readSavedLanguage, saveLanguage } from './language.ts';
-import type { LanguageCode } from './language.ts';
-import { createMapFade } from './map-fade.ts';
-import type { MapScene } from './map-scene.ts';
-import { MapStage } from './map-stage.ts';
-import { MarthaFigure } from './martha-figure.ts';
-import { MessageRouter } from './message-router.ts';
-import { ModelLibrary } from './model-library.ts';
-import type { ModelProblem } from './model-report.ts';
-import { createObstacleOutlines } from './obstacle-outlines.ts';
-import { OwnPlayer } from './own-player.ts';
-import { findPageStorage, findTabStorage } from './page-storage.ts';
-import type { PageStorage } from './page-storage.ts';
-import { createPanel } from './panel.ts';
-import type { Panel } from './panel.ts';
-import { PanelReadouts } from './panel-readouts.ts';
-import { PlayControls } from './play-controls.ts';
-import { PlayerRecord } from './player-record.ts';
-import { Reconnection } from './reconnection.ts';
-import { ResumeTokenKeeper, findTabLocks } from './resume-token.ts';
-import { ServerLink } from './server-link.ts';
-import { resolveServerUrl } from './server-url.ts';
+} from './page/background-music.ts';
+import { fetchClientConfig } from './page/client-config.ts';
+import type { ClientConfig } from './page/client-config.ts';
+import { findPageStorage, findTabStorage } from './page/page-storage.ts';
+import type { PageStorage } from './page/page-storage.ts';
+import { createCaveScene } from './scenery/cave-scene.ts';
+import type { CaveScene } from './scenery/cave-scene.ts';
+import { DayClock } from './scenery/day-clock.ts';
+import { createObstacleOutlines } from './scenery/obstacle-outlines.ts';
+import { createVillageScene } from './scenery/village-scene.ts';
+import type { VillageScene } from './scenery/village-scene.ts';
 import { createSettings } from './settings.ts';
 import type { ClientSettings } from './settings.ts';
-import { SpeechBubble } from './speech-bubble.ts';
-import { StoryFigures } from './story-figures.ts';
+import { SpeechBubble } from './speech/speech-bubble.ts';
 import './style.css';
-import { TobyFigure } from './toby-figure.ts';
-import { Translator } from './translator.ts';
-import type { FigureContext } from './villager-figure.ts';
-import { createVillageScene } from './village-scene.ts';
-import type { VillageScene } from './village-scene.ts';
-import { prepareViewport } from './viewport.ts';
-import type { PreparedViewport } from './viewport.ts';
+import {
+  chooseLanguage,
+  readSavedLanguage,
+  saveLanguage,
+} from './words/language.ts';
+import type { LanguageCode } from './words/language.ts';
+import { Translator } from './words/translator.ts';
 
 /** The URL of the directory of the models, relative to the page. */
 const MODELS_URL = `${import.meta.env.BASE_URL}models/`;
