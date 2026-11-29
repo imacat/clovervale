@@ -53,6 +53,7 @@ import {
   createInteractMessage,
   createMoveMessage,
   createPhraseMessage,
+  createQuitMessage,
   createResumeProtocol,
   createSayMessage,
   decodeServerMessage,
@@ -976,6 +977,16 @@ describe('the game server', () => {
     expect(welcome.resumeToken).not.toBe(forged);
     const [, other] = await connectWith(forged);
     expect(other.playerId).not.toBe(welcome.playerId);
+  });
+
+  it('lets a player go at once when its peer quits the game', async () => {
+    server = await startServer(0, DAY, DEFAULT_PEER_LIMITS, 1);
+    const [leaver, welcome] = await connectWith();
+    leaver.send(createQuitMessage());
+    await leaver.waitUntilClosed();
+    const [late, again] = await connectWith(welcome.resumeToken ?? undefined);
+    expect(again.playerId).not.toBe(welcome.playerId);
+    expect(listIds(await late.receiveSnapshot())).toEqual([again.playerId]);
   });
 
   it('lets a dropped player go once it has been away too long', async () => {

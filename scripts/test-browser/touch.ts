@@ -84,6 +84,11 @@ const PLAY_APART: readonly (readonly [string, string])[] = [
   ['chatButton', 'helpButton'],
   ['chatButton', 'stick'],
   ['chatButton', 'panel'],
+  ['restartButton', 'bagIcon'],
+  ['restartButton', 'helpButton'],
+  ['restartButton', 'chatButton'],
+  ['restartButton', 'stick'],
+  ['restartButton', 'panel'],
   ['bagIcon', 'panel'],
   ['helpButton', 'panel'],
   ['prompt', 'panel'],
@@ -153,6 +158,7 @@ const TOUCH_EXPRESSION = `(() => {
     bagIcon: '.bag-icon',
     helpButton: '.help-button',
     chatButton: '.chat-button',
+    restartButton: '.restart-button',
     chatBox: '.chat-box',
     panel: '.panel',
     prompt: '.interaction-prompt',
@@ -172,7 +178,7 @@ const TOUCH_EXPRESSION = `(() => {
   let leastTarget = Infinity;
   let leastTargetName = '';
   const targets = '.touch-action, .bag-icon, .help-button, .bag-slot, ' +
-    '.chat-button, .chat-send, .chat-cancel, ' +
+    '.chat-button, .chat-send, .chat-cancel, .restart-button, ' +
     '.bag-action, .dialogue-reply, .help-previous, .help-next, ' +
     '.help-close, .help-ok';
   for (const element of document.querySelectorAll(targets)) {
@@ -195,7 +201,9 @@ const TOUCH_EXPRESSION = `(() => {
     isPanelClosed: document.querySelector('.panel') !== null &&
       !isShown(document.querySelector('.panel-contents')),
     isKeyShown: [
-      ...document.querySelectorAll('.bag-key, .help-key, .chat-key'),
+      ...document.querySelectorAll(
+        '.bag-key, .help-key, .chat-key, .restart-key',
+      ),
     ].some(isShown),
     isChatFocused: document.activeElement !== null &&
       document.activeElement === document.querySelector('.chat-input'),

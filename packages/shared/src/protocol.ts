@@ -71,7 +71,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -470,6 +470,16 @@ export interface EndingSeenMessage {
   readonly type: 'ending-seen';
 }
 
+/**
+ * What a peer sends as its player quits the game for good, for the server
+ * to let the player go at once rather than keep it for the peer to have it
+ * back.  It is no input of the player, and is not numbered among them.
+ */
+export interface QuitMessage {
+  /** The message discriminator. */
+  readonly type: 'quit';
+}
+
 /** Any message a peer can send to the server. */
 export type ClientMessage =
   | MoveMessage
@@ -481,7 +491,8 @@ export type ClientMessage =
   | TravelMessage
   | SayMessage
   | PhraseMessage
-  | EndingSeenMessage;
+  | EndingSeenMessage
+  | QuitMessage;
 
 /**
  * Creates the welcome message for the current protocol version.
@@ -671,6 +682,15 @@ export function createEndingSeenMessage(): EndingSeenMessage {
 }
 
 /**
+ * Creates a quit message.
+ *
+ * @returns {QuitMessage} The quit message.
+ */
+export function createQuitMessage(): QuitMessage {
+  return { type: 'quit' };
+}
+
+/**
  * Creates a move message.
  *
  * @param {InputStamp} stamp - What places the input in time.
@@ -828,6 +848,9 @@ function parseClientMessage(value: Record<string, unknown>): ClientMessage {
   }
   if (value.type === 'ending-seen') {
     return { type: 'ending-seen' };
+  }
+  if (value.type === 'quit') {
+    return { type: 'quit' };
   }
   const sequence: number = parseCount(value.sequence);
   const after: number = parseCount(value.after);

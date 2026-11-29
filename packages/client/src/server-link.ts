@@ -24,6 +24,7 @@
 
 import {
   SERVER_FULL_CLOSE_CODE,
+  createQuitMessage,
   createResumeProtocol,
   createSayMessage,
   encodeClientMessage,
@@ -32,6 +33,12 @@ import type { ClientMessage } from '@clovervale/shared';
 
 import { DelayLine } from './network-delay.ts';
 import { SayQueue } from './say-queue.ts';
+
+/**
+ * How long the page waits for the server to close the connection as its
+ * player leaves the game, in milliseconds.
+ */
+export const LEAVE_WAIT = 2000;
 
 /** The connection the owner has the page pretend to have. */
 export interface NetworkSettings {
@@ -60,6 +67,8 @@ export class ServerLink {
   readonly #sayQueue = new SayQueue();
   /** Handles a message from the server, once the page has connected. */
   #receive: ((data: string) => void) | null = null;
+  /** Whether the player of the page has left the game. */
+  #hasLeft = false;
 
   /**
    * Starts without a connection.
@@ -91,7 +100,8 @@ export class ServerLink {
   /**
    * Opens the connection to a game server, in place of any closed before,
    * handing back the token a server last welcomed the page with, if any,
-   * for the server to give the page its player back.
+   * for the server to give the page its player back.  Once the player of
+   * the page has left the game, nothing is opened.
    *
    * @param {string} url - The address of the server.
    * @param {string | null} resumeToken - The token, or `null` if the page
@@ -99,7 +109,8 @@ export class ServerLink {
    * @param {(data: string) => void} receive - Handles a message from the
    *   server, once it has been held back.
    * @param {(isFull: boolean) => void} close - Called once the connection
-   *   closes, told whether the server turned the page away for being full.
+   *   closes, told whether the server turned the page away for being full,
+   *   unless the player of the page has left the game by then.
    * @throws {SyntaxError} If the address names no server a page can
    *   connect to.
    */
@@ -109,6 +120,9 @@ export class ServerLink {
     receive: (data: string) => void,
     close: (isFull: boolean) => void,
   ): void {
+    if (this.#hasLeft) {
+      return;
+    }
     this.#receive = receive;
     const socket = new WebSocket(
       url,
@@ -119,7 +133,39 @@ export class ServerLink {
       this.#incoming.send(String(event.data), this.#network.delay);
     });
     socket.addEventListener('close', (event: CloseEvent) => {
-      close(event.code === SERVER_FULL_CLOSE_CODE);
+      if (!this.#hasLeft) {
+        close(event.code === SERVER_FULL_CLOSE_CODE);
+      }
+    });
+  }
+
+  /**
+   * Tells the server the player of the page leaves the game for good, at
+   * once, without the messages held back, for the server to let it go
+   * rather than keep it for the page to have it back.  Every message held
+   * back either way is dropped, and from then on the page neither connects
+   * nor hears that the connection has closed.
+   *
+   * @returns {Promise<void>} A promise settled once the server has closed
+   *   the connection, or after {@link LEAVE_WAIT} at the most.
+   */
+  leave(): Promise<void> {
+    this.#hasLeft = true;
+    this.forget();
+    const socket: WebSocket | null = this.#socket;
+    if (socket === null || !this.isOpen) {
+      return Promise.resolve();
+    }
+    socket.send(encodeClientMessage(createQuitMessage()));
+    return new Promise<void>((resolve) => {
+      const timer: ReturnType<typeof setTimeout> = setTimeout(
+        resolve,
+        LEAVE_WAIT,
+      );
+      socket.addEventListener('close', () => {
+        clearTimeout(timer);
+        resolve();
+      });
     });
   }
 

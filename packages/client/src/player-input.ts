@@ -42,7 +42,7 @@ const KEY_COMMANDS: Readonly<Record<string, KeyCommand>> = {
 
 /**
  * The codes of the keys the game uses anywhere: the walking keys, the space
- * bar, the arrow keys, I and H, Enter, and Esc.
+ * bar, the arrow keys, I, H and R, Enter, and Esc.
  */
 const GAME_KEYS: ReadonlySet<string> = new Set([
   ...Object.keys(KEY_COMMANDS),
@@ -52,6 +52,7 @@ const GAME_KEYS: ReadonlySet<string> = new Set([
   'ArrowRight',
   'KeyI',
   'KeyH',
+  'KeyR',
   'Enter',
   'NumpadEnter',
   'Escape',

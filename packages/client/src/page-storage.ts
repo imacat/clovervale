@@ -41,6 +41,12 @@ export interface PageStorage {
    * @param {string} value - The item.
    */
   setItem(key: string, value: string): void;
+  /**
+   * Removes an item, if there is one.
+   *
+   * @param {string} key - The key of the item.
+   */
+  removeItem(key: string): void;
 }
 
 /**

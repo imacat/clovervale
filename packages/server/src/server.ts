@@ -165,7 +165,9 @@ const SOCKET_FILE_MODE = 0o660;
  * than can wait for their turn, is disconnected.  A line or a phrase a
  * peer has its player say is heard as {@link Realm.receiveChat} tells, and
  * a peer that tells its player has closed the scroll of the ending has its
- * player have seen it, as {@link Realm.noteEndingSeen} tells.
+ * player have seen it, as {@link Realm.noteEndingSeen} tells.  A peer
+ * that tells its player quits the game has its player leave at once,
+ * its token with it, and is disconnected.
  * Every peer is sent what
  * {@link Realm.composeMessages} composes for its player, again and again
  * as the simulation of the worlds goes on: snapshots of the world its
@@ -279,6 +281,12 @@ export async function startServer(
       }
       if (message.type === 'ending-seen') {
         realm.noteEndingSeen(playerId);
+        return;
+      }
+      if (message.type === 'quit') {
+        parkPlayer(socket, playerId);
+        sessions.remove(playerId);
+        socket.close(NORMAL_CLOSURE, 'The player has left.');
         return;
       }
       if (!realm.receiveInput(playerId, message)) {

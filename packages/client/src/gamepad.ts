@@ -53,8 +53,9 @@ export interface PadState {
 
 /**
  * A button of a gamepad the game uses: A, B and Y; LB and RB, the left and
- * right shoulder buttons; Start; and the left stick pushed up, down, left
- * or right, which tells as a button too, for choosing.
+ * right shoulder buttons; Back, which some pads call Select; Start; and the
+ * left stick pushed up, down, left or right, which tells as a button too,
+ * for choosing.
  */
 export type PadButton =
   | 'a'
@@ -62,6 +63,7 @@ export type PadButton =
   | 'y'
   | 'lb'
   | 'rb'
+  | 'back'
   | 'start'
   | 'up'
   | 'down'
@@ -112,6 +114,7 @@ const BUTTON_PLACES: readonly (readonly [PadButton, number])[] = [
   ['y', 3],
   ['lb', 4],
   ['rb', 5],
+  ['back', 8],
   ['start', 9],
 ];
 
@@ -141,6 +144,7 @@ const HELP_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
 const BUTTON_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   b: 'Escape',
   y: 'KeyI',
+  back: 'KeyR',
   start: 'KeyH',
 };
 
@@ -372,7 +376,8 @@ export class Gamepads implements CameraHold {
 
 /**
  * Finds the key a button pressed acts as: A as the space bar, or as Enter
- * on the help sheet, in the bag and in dialogues; B as Esc; Y as I; Start as H; the left stick
+ * on the help sheet, in the bag and in dialogues; B as Esc; Y as I; Back
+ * as R; Start as H; the left stick
  * pushed as the arrow keys in the bag and in dialogues; and LB and RB as
  * the left and right arrows on the help sheet.
  *

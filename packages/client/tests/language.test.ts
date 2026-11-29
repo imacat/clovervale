@@ -40,6 +40,9 @@ const REFUSING_STORAGE: PageStorage = {
   setItem: (): void => {
     throw new Error('The storage is not available.');
   },
+  removeItem: (): void => {
+    throw new Error('The storage is not available.');
+  },
 };
 
 /**
@@ -55,6 +58,9 @@ function createStorage(): PageStorage & { items: Map<string, string> } {
     getItem: (key: string): string | null => items.get(key) ?? null,
     setItem: (key: string, value: string): void => {
       items.set(key, value);
+    },
+    removeItem: (key: string): void => {
+      items.delete(key);
     },
   };
 }

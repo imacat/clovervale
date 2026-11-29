@@ -36,6 +36,7 @@ import {
   createMoveMessage,
   createPhraseMessage,
   createPhrasedMessage,
+  createQuitMessage,
   createResumeProtocol,
   createSaidMessage,
   createSayMessage,
@@ -1306,6 +1307,13 @@ describe('the client message codec', () => {
     const message = createEndingSeenMessage();
     expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
       type: 'ending-seen',
+    });
+  });
+
+  it('decodes the quit message it encodes', () => {
+    const message = createQuitMessage();
+    expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
+      type: 'quit',
     });
   });
 

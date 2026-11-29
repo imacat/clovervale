@@ -47,6 +47,9 @@ function createStorage(): PageStorage {
     setItem: (key: string, value: string): void => {
       items.set(key, value);
     },
+    removeItem: (key: string): void => {
+      items.delete(key);
+    },
   };
 }
 
@@ -56,6 +59,9 @@ const BROKEN_STORAGE: PageStorage = {
     throw new Error('The storage is not allowed.');
   },
   setItem: (): void => {
+    throw new Error('The storage is not allowed.');
+  },
+  removeItem: (): void => {
     throw new Error('The storage is not allowed.');
   },
 };

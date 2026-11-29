@@ -140,7 +140,7 @@ describe('reading the buttons of the gamepads', () => {
         'dpadRight',
       ],
     });
-    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'start']);
+    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'back', 'start']);
   });
 
   it('ignores the D-pad', () => {
@@ -418,6 +418,7 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('b', 'play')).toBe('Escape');
     expect(findPadKey('y', 'play')).toBe('KeyI');
     expect(findPadKey('start', 'play')).toBe('KeyH');
+    expect(findPadKey('back', 'play')).toBe('KeyR');
     for (const button of ['lb', 'rb', 'up', 'down', 'left', 'right'] as const) {
       expect(findPadKey(button, 'play')).toBeNull();
     }
@@ -428,6 +429,7 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('b', 'choice')).toBe('Escape');
     expect(findPadKey('y', 'choice')).toBe('KeyI');
     expect(findPadKey('start', 'choice')).toBe('KeyH');
+    expect(findPadKey('back', 'choice')).toBe('KeyR');
     expect(findPadKey('up', 'choice')).toBe('ArrowUp');
     expect(findPadKey('down', 'choice')).toBe('ArrowDown');
     expect(findPadKey('left', 'choice')).toBe('ArrowLeft');

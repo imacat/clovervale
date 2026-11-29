@@ -183,6 +183,9 @@ export const EN_MESSAGES = {
   'chat.input': 'Say something to the players nearby',
   'chat.send': 'Say it',
   'chat.cancel': 'Cancel',
+  'restart.icon': 'Start over (R)',
+  'restart.padIcon': 'Start over (BACK)',
+  'restart.question': 'Leave this journey behind and start over?',
   'help.title': 'Controls',
   'help.icon': 'Controls (H)',
   'help.padIcon': 'Controls (START)',
@@ -197,6 +200,7 @@ export const EN_MESSAGES = {
   'help.choose': 'Choose and confirm in the inventory and in dialogues',
   'help.escape': 'Close the inventory or this help',
   'help.help': 'Open this help',
+  'help.restart': 'Start the game over',
   'help.keyboard': 'Keyboard and mouse',
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interact, talk, attack, or close this help',
@@ -214,7 +218,8 @@ export const EN_MESSAGES = {
     'Tap the action button at the bottom right to interact, talk, attack',
   'help.touchChoose': 'Tap to choose in the inventory and in dialogues',
   'help.touchButtons':
-    'The buttons at the top left open the inventory, this help and the chat',
+    'The buttons at the top left open the inventory, this help and the ' +
+    'chat, or start the game over',
   'help.credits': 'Credits',
   'help.source': 'Source code: ',
   'help.docs': 'Developer docs',

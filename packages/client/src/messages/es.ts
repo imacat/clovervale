@@ -179,6 +179,9 @@ export const ES_MESSAGES: MessageTable = {
   'chat.input': 'Di algo a quien esté cerca',
   'chat.send': 'Decir',
   'chat.cancel': 'Cancelar',
+  'restart.icon': 'Empezar de nuevo (R)',
+  'restart.padIcon': 'Empezar de nuevo (BACK)',
+  'restart.question': '¿Quieres dejar tu viaje aquí y empezar de cero?',
   'help.title': 'Controles',
   'help.icon': 'Controles (H)',
   'help.padIcon': 'Controles (START)',
@@ -193,6 +196,7 @@ export const ES_MESSAGES: MessageTable = {
   'help.choose': 'Elegir y confirmar en el inventario y en los diálogos',
   'help.escape': 'Cerrar el inventario o esta ayuda',
   'help.help': 'Abrir esta ayuda',
+  'help.restart': 'Empezar el juego de nuevo',
   'help.keyboard': 'Teclado y ratón',
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interactuar, hablar, atacar o cerrar esta ayuda',
@@ -212,7 +216,8 @@ export const ES_MESSAGES: MessageTable = {
     'Toca el botón de acción, abajo a la derecha, para interactuar, hablar o atacar',
   'help.touchChoose': 'Toca para elegir en el inventario y en los diálogos',
   'help.touchButtons':
-    'Los botones de la esquina superior izquierda abren el inventario, esta ayuda y el chat',
+    'Los botones de la esquina superior izquierda abren el inventario, ' +
+    'esta ayuda y el chat, o empiezan el juego de nuevo',
   'help.credits': 'Créditos',
   'help.source': 'Código fuente: ',
   'help.docs': 'Documentación para desarrolladores',

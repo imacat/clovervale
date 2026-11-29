@@ -136,6 +136,17 @@ export class ResumeTokenKeeper {
   }
 
   /**
+   * Forgets the token kept, as the player of the page leaves the game for
+   * good, and has the page let go of the lock it holds, so that the page,
+   * reloaded too, connects for a new player.
+   */
+  forget(): void {
+    forgetResumeToken(this.#storage);
+    this.#release?.();
+    this.#release = null;
+  }
+
+  /**
    * Has the page hold the lock of a token.
    *
    * @param {string} token - The token.
@@ -224,5 +235,20 @@ export function saveResumeToken(
     storage?.setItem(STORAGE_KEY, token);
   } catch {
     // The page works the same, only without having its player back.
+  }
+}
+
+/**
+ * Forgets the token the page last saved, if any.
+ *
+ * @param {PageStorage | null} storage - Where it is kept, or `null` if
+ *   nowhere.
+ */
+export function forgetResumeToken(storage: PageStorage | null): void {
+  try {
+    storage?.removeItem(STORAGE_KEY);
+  } catch {
+    // The token stays, and the server, which has let its player go, gives
+    // the page a new player for it all the same.
   }
 }

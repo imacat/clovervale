@@ -175,6 +175,10 @@ export const JA_MESSAGES: MessageTable = {
   'chat.input': '近くのプレイヤーにひとこと',
   'chat.send': '送信',
   'chat.cancel': 'キャンセル',
+  'restart.icon': 'はじめから (R)',
+  'restart.padIcon': 'はじめから (BACK)',
+  'restart.question':
+    '今の旅はここまでにして、はじめからやり直しますか？',
   'help.title': '操作説明',
   'help.icon': '操作説明 (H)',
   'help.padIcon': '操作説明 (START)',
@@ -189,6 +193,7 @@ export const JA_MESSAGES: MessageTable = {
   'help.choose': '持ち物や会話で選んで決定',
   'help.escape': '持ち物やこの説明を閉じる',
   'help.help': 'この説明を開く',
+  'help.restart': 'ゲームをはじめからやり直す',
   'help.keyboard': 'キーボードとマウス',
   'help.gamepad': 'ゲームパッド',
   'help.padInteract': '調べる・話す・攻撃、この説明を閉じる',
@@ -204,7 +209,9 @@ export const JA_MESSAGES: MessageTable = {
   'help.touchZoom': '2本指でつまんでズームイン・アウト',
   'help.touchAction': '右下のアクションボタンで調べる・話す・攻撃',
   'help.touchChoose': '持ち物や会話ではタップして選ぶ',
-  'help.touchButtons': '左上のボタンで持ち物・この説明・チャットを開く',
+  'help.touchButtons':
+    '左上のボタンで持ち物・この説明・チャットを開いたり、' +
+    'はじめからやり直したりする',
   'help.credits': 'クレジット',
   'help.source': 'ソースコード：',
   'help.docs': '開発者向けドキュメント',

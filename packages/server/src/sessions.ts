@@ -141,6 +141,23 @@ export class Sessions {
   }
 
   /**
+   * Lets a player go at once, its token with it, as its peer leaves the
+   * game for good, whether its peer is connected or has dropped.
+   *
+   * @param {number} id - The identifier of the player.
+   */
+  remove(id: number): void {
+    const session: Session | undefined = this.#sessions.get(id);
+    if (session === undefined) {
+      return;
+    }
+    if (session.timer !== null) {
+      clearTimeout(session.timer);
+    }
+    this.#letGo(id);
+  }
+
+  /**
    * Lets go of every player held without calling for any to be let go, as
    * the server stops.
    */

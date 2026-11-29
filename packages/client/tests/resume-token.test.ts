@@ -27,6 +27,7 @@ import { describe, expect, it } from 'vitest';
 import type { PageStorage } from '../src/page-storage.ts';
 import {
   ResumeTokenKeeper,
+  forgetResumeToken,
   readResumeToken,
   saveResumeToken,
 } from '../src/resume-token.ts';
@@ -48,6 +49,9 @@ const REFUSING_STORAGE: PageStorage = {
   setItem: (): void => {
     throw new Error('The storage is not available.');
   },
+  removeItem: (): void => {
+    throw new Error('The storage is not available.');
+  },
 };
 
 /**
@@ -65,6 +69,7 @@ function createStorage(token?: string): PageStorage {
         setItem: (key: string, value: string): void => {
           items.set(key, value);
         },
+        removeItem: (): void => undefined,
       },
       token,
     );
@@ -73,6 +78,9 @@ function createStorage(token?: string): PageStorage {
     getItem: (key: string): string | null => items.get(key) ?? null,
     setItem: (key: string, value: string): void => {
       items.set(key, value);
+    },
+    removeItem: (key: string): void => {
+      items.delete(key);
     },
   };
 }
@@ -177,6 +185,16 @@ describe('the token the page has its player back with', () => {
     }).not.toThrow();
     expect(readResumeToken(REFUSING_STORAGE)).toBeNull();
   });
+
+  it('is not there once forgotten, which a refusing storage bears', () => {
+    const storage: PageStorage = createStorage(TOKEN);
+    forgetResumeToken(storage);
+    expect(readResumeToken(storage)).toBeNull();
+    expect(() => {
+      forgetResumeToken(REFUSING_STORAGE);
+      forgetResumeToken(null);
+    }).not.toThrow();
+  });
 });
 
 describe('a keeper of the token of a page', () => {
@@ -262,6 +280,22 @@ describe('a keeper of the token of a page', () => {
       keeper.save(OTHER_TOKEN);
       expect(keeper.read()).toBe(OTHER_TOKEN);
     }
+  });
+
+  it('forgets its token and lets go of its lock', async () => {
+    const locks = new SharedLocks();
+    const storage: PageStorage = createStorage(TOKEN);
+    const keeper = new ResumeTokenKeeper(
+      storage,
+      locks.createManager(),
+      WAIT,
+    );
+    await keeper.start();
+    keeper.forget();
+    await sleep(0);
+    expect(keeper.read()).toBeNull();
+    expect(readResumeToken(storage)).toBeNull();
+    expect([...locks.held]).toEqual([]);
   });
 
   it('connects with no token when none is kept', async () => {

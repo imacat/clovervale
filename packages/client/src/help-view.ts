@@ -72,12 +72,14 @@ interface ControlRow {
 
 /**
  * A button or a stick of a gamepad, as the sheet draws it: a face button,
- * colored as on a Logitech F310, a shoulder button, Start, or a stick.
+ * colored as on a Logitech F310, a shoulder button, Start, Back, or a
+ * stick.
  */
 type PadBadge =
   | { readonly kind: 'face'; readonly label: 'A' | 'B' | 'Y' }
   | { readonly kind: 'shoulder'; readonly label: 'LB' | 'RB' }
   | { readonly kind: 'start' }
+  | { readonly kind: 'back' }
   | { readonly kind: 'stick'; readonly label: 'L' | 'R' };
 
 /** A control of the gamepad, as the sheet lists it. */
@@ -121,6 +123,7 @@ const CONTROL_ROWS: readonly ControlRow[] = [
   },
   { caps: [[['Esc']]], labelKey: 'help.escape' },
   { caps: [[['H']]], labelKey: 'help.help' },
+  { caps: [[['R']]], labelKey: 'help.restart' },
 ];
 
 /**
@@ -148,6 +151,7 @@ const PAD_ROWS: readonly PadRow[] = [
   },
   { badges: [{ kind: 'face', label: 'B' }], labelKey: 'help.escape' },
   { badges: [{ kind: 'start' }], labelKey: 'help.padHelp' },
+  { badges: [{ kind: 'back' }], labelKey: 'help.restart' },
 ];
 
 /** The touch controls the sheet lists, in the order it lists them. */
@@ -347,8 +351,9 @@ function drawBadge(badge: PadBadge): HTMLElement {
     button.className = 'help-pad-shoulder';
     button.textContent = badge.label;
   } else {
+    // Back is drawn as Start is, small and oval.
     button.className = 'help-pad-start';
-    button.textContent = 'START';
+    button.textContent = badge.kind === 'start' ? 'START' : 'BACK';
   }
   return button;
 }
@@ -636,6 +641,7 @@ export function createHelpView(
   const [padPage, padLabels] = drawPage(PAD_ROWS.map(drawBadges));
   const [touchPage, touchLabels] = drawPage(TOUCH_ROWS.map(drawTouchBadge));
   keyboardPage.classList.add('is-keyboard-page');
+  padPage.classList.add('is-pad-page');
   touchPage.classList.add('is-touch-page');
   const credits: CreditsView = drawCredits(translator);
   const creditsPage: HTMLDivElement = document.createElement('div');

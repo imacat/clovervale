@@ -289,7 +289,8 @@ canvas {
 
 .bag-icon,
 .help-button,
-.chat-button {
+.chat-button,
+.restart-button {
   position: relative;
   box-sizing: border-box;
   width: 48px;
@@ -305,6 +306,7 @@ canvas {
 .bag-slot svg,
 .help-button svg,
 .chat-button svg,
+.restart-button svg,
 .help-mouse svg {
   display: block;
   width: 100%;
@@ -328,12 +330,14 @@ canvas {
 
 /*
  * The key that opens the bag, on its icon, the key that opens the help
- * sheet, on its button, and the key that opens the chat, on its button,
- * drawn as key caps.
+ * sheet, on its button, the key that opens the chat, on its button, and
+ * the key that asks whether to start over, on its button, drawn as key
+ * caps.
  */
 .bag-key,
 .help-key,
-.chat-key {
+.chat-key,
+.restart-key {
   position: absolute;
   right: -6px;
   bottom: -6px;
@@ -678,6 +682,31 @@ canvas {
   display: none;
 }
 
+/*
+ * The button that asks whether to start over, right of that of the chat,
+ * drawn like it: a circular arrow.
+ */
+.restart-button {
+  position: fixed;
+  bottom: 16px;
+  left: 196px;
+  user-select: none;
+}
+
+.restart-icon-arc {
+  fill: none;
+  stroke: #e8c46a;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.restart-icon-head {
+  fill: #e8c46a;
+  stroke: #e8c46a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 .chat-icon-bubble {
   fill: #fffdf4;
   stroke: #4a3a28;
@@ -881,8 +910,12 @@ canvas {
   gap: 14px 24px;
 }
 
-/* The page of the keyboard lists one control more than twice four. */
-.help-controls.is-keyboard-page {
+/*
+ * The pages of the keyboard and the gamepad list more controls than twice
+ * four.
+ */
+.help-controls.is-keyboard-page,
+.help-controls.is-pad-page {
   grid-template-rows: repeat(5, auto);
 }
 
@@ -1074,12 +1107,13 @@ canvas {
 }
 
 /*
- * Y on the icon of the bag and Start on the button of the help sheet, drawn
- * small as on the help sheet, in place of their keys while the gamepad is
- * played with.
+ * Y on the icon of the bag, Start on the button of the help sheet and Back
+ * on the button that asks whether to start over, drawn small as on the
+ * help sheet, in place of their keys while the gamepad is played with.
  */
 .bag-pad-key,
-.help-pad-key {
+.help-pad-key,
+.restart-pad-key {
   display: none;
   position: absolute;
   right: -6px;
@@ -1092,19 +1126,22 @@ canvas {
   font: bold 11px/16px sans-serif;
 }
 
-.help-pad-key {
+.help-pad-key,
+.restart-pad-key {
   height: 16px;
   padding: 0 5px;
   font: bold 8px/14px sans-serif;
 }
 
 .is-pad .bag-key,
-.is-pad .help-key {
+.is-pad .help-key,
+.is-pad .restart-key {
   display: none;
 }
 
 .is-pad .bag-pad-key,
-.is-pad .help-pad-key {
+.is-pad .help-pad-key,
+.is-pad .restart-pad-key {
   display: block;
 }
 
@@ -1337,6 +1374,78 @@ canvas {
 }
 
 /*
+ * The question whether to start over: a clear veil over the whole page but
+ * the panel, which keeps the pointer from the game, and in the middle, over
+ * the panel too, a small sheet of the parchment of the welcome, its line
+ * centered, with the buttons that answer it side by side under it, drawn
+ * as the button at the foot of the help sheet.
+ */
+.restart {
+  position: fixed;
+  inset: 0;
+}
+
+.restart-confirm {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1002;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px 32px;
+  border: 1px solid #a8864e;
+  border-radius: 4px 10px 6px 12px;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #f6ebcd 0%,
+      #eedcaf 60%,
+      #ddc28a 100%
+    );
+  box-shadow:
+    inset 0 0 28px rgb(122 82 34 / 45%),
+    0 8px 24px rgb(0 0 0 / 45%);
+  color: #3e2a14;
+  text-align: center;
+}
+
+.restart-question {
+  margin: 0;
+  font: 19px/1.6 serif;
+}
+
+.restart-choices {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.restart-yes,
+.restart-no {
+  min-width: 96px;
+  padding: 6px 18px;
+  box-sizing: border-box;
+  border: 1px solid #7a5a30;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #e6cf98;
+  color: #3e2a14;
+  font: bold 16px serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.restart-yes:hover,
+.restart-no:hover {
+  background: #f0dcab;
+}
+
+/*
  * The ending sheet: a scroll of parchment in the middle of the page, over
  * the panel too, between two wooden rollers, its parchment as tall as what
  * it tells while it is unrolled and none at all while it is rolled up, so
@@ -1526,7 +1635,8 @@ canvas {
 /* One column of controls on a narrow page. */
 @media (width <= 560px) {
   .help-controls,
-  .help-controls.is-keyboard-page {
+  .help-controls.is-keyboard-page,
+  .help-controls.is-pad-page {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
     grid-template-rows: none;
@@ -1665,8 +1775,10 @@ canvas {
 .is-touch .bag-key,
 .is-touch .help-key,
 .is-touch .chat-key,
+.is-touch .restart-key,
 .is-touch .bag-pad-key,
-.is-touch .help-pad-key {
+.is-touch .help-pad-key,
+.is-touch .restart-pad-key {
   display: none;
 }
 
@@ -1696,6 +1808,17 @@ canvas {
   left: calc(76px + env(safe-area-inset-left, 0px));
 }
 
+/*
+ * The button that asks whether to start over, right of that of the chat,
+ * where the open bag would cover it too, so it is hidden while the bag is
+ * open.
+ */
+.is-touch .restart-button {
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  left: calc(140px + env(safe-area-inset-left, 0px));
+}
+
 .is-touch .chat-box {
   top: calc(12px + env(safe-area-inset-top, 0px));
   right: calc(12px + env(safe-area-inset-right, 0px));
@@ -1718,7 +1841,8 @@ canvas {
 
 .is-touch .bag-icon,
 .is-touch .help-button,
-.is-touch .chat-button {
+.is-touch .chat-button,
+.is-touch .restart-button {
   width: 52px;
   height: 52px;
 }
@@ -1831,6 +1955,13 @@ canvas {
   padding: 10px 24px;
 }
 
+.is-touch .restart-yes,
+.is-touch .restart-no {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 10px 24px;
+}
+
 .is-touch .help-links {
   margin-top: 8px;
 }
@@ -1894,6 +2025,14 @@ canvas {
 
   .is-touch .chat-button {
     left: calc(12px + env(safe-area-inset-left, 0px));
+  }
+
+  /*
+   * The row of the bag and help buttons has no room left beside the panel,
+   * so the button goes right of that of the chat, below them.
+   */
+  .is-touch .restart-button {
+    left: calc(76px + env(safe-area-inset-left, 0px));
   }
 
   .is-touch .help-sheet {

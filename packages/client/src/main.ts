@@ -151,6 +151,15 @@ const controls: PlayControls = new PlayControls(
     noteEndingSeen: () => {
       link.send(createEndingSeenMessage());
     },
+    // The server lets the player go at once, and the page, which forgets
+    // the token of the player, comes back reloaded with a new one.
+    restart: () => {
+      const left: Promise<void> = link.leave();
+      resumeTokens.forget();
+      void left.then(() => {
+        window.location.reload();
+      });
+    },
     hasPlayer: () => record.playerId !== null,
     isPlayerDead: () => ownPlayer.prediction?.motion.action === 'Die',
     findSpaceInput: (): PlayerInput | null => sender.findSpaceInput(),

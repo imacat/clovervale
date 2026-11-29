@@ -20,8 +20,9 @@
 /**
  * @module client/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
- *   chat, the help sheet, the ending sheet and the dialogue box they open
- *   and work over play, under the notice of the connection.
+ *   chat, the help sheet, the question whether to start over, the ending
+ *   sheet and the dialogue box they open and work over play, under the
+ *   notice of the connection.
  */
 
 import type {
@@ -48,6 +49,7 @@ import {
   DialogueController,
   EndingController,
   HelpController,
+  RestartController,
 } from './overlay-controllers.ts';
 import type { OverlayHost } from './overlay-controllers.ts';
 import { OverlayStack } from './overlay-stack.ts';
@@ -85,6 +87,11 @@ export interface PlayHooks {
    * closing the scroll of the ending.
    */
   readonly noteEndingSeen: () => void;
+  /**
+   * Starts the game over with a new player, as the person at the page has
+   * asked to.
+   */
+  readonly restart: () => void;
   /**
    * Tells whether the page has a player, as the server has told.
    *
@@ -124,8 +131,9 @@ export interface PlayHooks {
 
 /**
  * The controls of play, and the sheets and the boxes over play: the bag,
- * the box of the chat, the help sheet, the ending sheet, the dialogue box,
- * and the prompt of what the space bar does.
+ * the box of the chat, the help sheet, the question whether to start over,
+ * the ending sheet, the dialogue box, and the prompt of what the space bar
+ * does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -144,6 +152,8 @@ export class PlayControls {
   readonly #chat: ChatController;
   /** The help sheet, over play. */
   readonly #help: HelpController;
+  /** The question whether to start the game over, over play. */
+  readonly #restart: RestartController;
   /** The ending sheet, over play. */
   readonly #ending: EndingController;
   /** The dialogue box, over play. */
@@ -224,6 +234,17 @@ export class PlayControls {
       isPad,
       storage,
     );
+    // The button of the question goes under the open bag on a touch
+    // device, as that of the chat does, so it is shown only while the bag
+    // is closed.
+    this.#restart = new RestartController(
+      parent,
+      translator,
+      host,
+      hooks.restart,
+      () => !this.#bag.isOpen(),
+      () => !isTouch() && isPad(),
+    );
     this.#ending = new EndingController(
       parent,
       translator,
@@ -250,6 +271,7 @@ export class PlayControls {
         this.#dialogue,
         this.#ending,
         this.#help,
+        this.#restart,
         this.#bag,
         this.#chat,
       ],
@@ -432,6 +454,7 @@ export class PlayControls {
     this.#input.update(seconds);
     this.#touchView.render();
     this.#chat.render();
+    this.#restart.render();
     this.#input.sendMove();
   }
 
@@ -492,6 +515,7 @@ export class PlayControls {
     );
     this.#bag.render();
     this.#help.render();
+    this.#restart.render();
     this.#dialogue.render();
   }
 
