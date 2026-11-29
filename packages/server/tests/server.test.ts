@@ -48,6 +48,7 @@ import {
   SERVER_FULL_CLOSE_CODE,
   SIMULATION_RATE,
   SNAPSHOT_RATE,
+  STEP_MILLISECONDS,
   WALK_SPEED,
   createEndingSeenMessage,
   createInteractMessage,
@@ -64,6 +65,7 @@ import type {
   ClientMessage,
   DayCycle,
   GroundItem,
+  GroundVector,
   InputProgress,
   ItemKindId,
   MonsterState,
@@ -84,6 +86,12 @@ const MESSAGE_TIMEOUT = 3000;
 
 /** How long peers that read nothing may take to be dropped, in ms. */
 const STALL_TIMEOUT = 20_000;
+
+/** How long a test that sends inputs for seconds may take, in ms. */
+const PACED_TIMEOUT = 15_000;
+
+/** The way a player is told to walk by the inputs a test sends for long. */
+const X_AXIS: GroundVector = { x: 1, z: 0 };
 
 /** The opening handshake of a peer that speaks WebSocket by hand. */
 const HANDSHAKE: string =
@@ -828,6 +836,70 @@ describe('the game server', () => {
     expect(listIds(snapshot)).toEqual([watcherId]);
   });
 
+  it(
+    'disconnects a peer that floods it with inputs',
+    async () => {
+      const [offender] = await connectPeer();
+      const [watcher, watcherId] = await connectPeer();
+      await watcher.receiveSnapshotWhere(isPair);
+      // Ten inputs a step, each to come into effect at once, so that they
+      // never pile up beyond what can wait for its turn.
+      let sequence = 0;
+      for (let round = 0; round < 60 && !offender.isClosed; round++) {
+        for (let count = 0; count < 10; count++) {
+          sequence++;
+          offender.send(createMoveMessage({ sequence, after: 0 }, X_AXIS));
+        }
+        await new Promise((resolve) =>
+          setTimeout(resolve, STEP_MILLISECONDS),
+        );
+      }
+      await offender.waitUntilClosed();
+      const snapshot: TimedSnapshot = await watcher.receiveSnapshotWhere(
+        (players: readonly PlayerState[]) => !isPair(players),
+      );
+      expect(listIds(snapshot)).toEqual([watcherId]);
+    },
+    PACED_TIMEOUT,
+  );
+
+  it(
+    'keeps a peer that sends an input every step, and a pile after a stall',
+    async () => {
+      const [peer] = await connectPeer();
+      let sequence = 0;
+      /**
+       * Sends an input for every step, one step apart.
+       *
+       * @param {number} count - The number of inputs.
+       * @returns {Promise<void>} A promise settled once they are sent.
+       */
+      const sendPaced = async (count: number): Promise<void> => {
+        for (let index = 0; index < count; index++) {
+          sequence++;
+          peer.send(createMoveMessage({ sequence, after: 1 }, X_AXIS));
+          await new Promise((resolve) =>
+            setTimeout(resolve, STEP_MILLISECONDS),
+          );
+        }
+      };
+      await sendPaced(SIMULATION_RATE);
+      // The inputs of three seconds of a stall all arrive at once.
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      for (let index = 0; index < 3 * SIMULATION_RATE; index++) {
+        sequence++;
+        peer.send(createMoveMessage({ sequence, after: 1 }, X_AXIS));
+      }
+      await sendPaced(SIMULATION_RATE);
+      let seen: TimedSnapshot = await peer.receiveSnapshot();
+      while (seen.own.sequence < sequence) {
+        seen = await peer.receiveSnapshot();
+      }
+      expect(peer.isClosed).toBe(false);
+    },
+    PACED_TIMEOUT,
+  );
+
   it('keeps a peer that says the longest line, in escapes', async () => {
     const [speaker, speakerId] = await connectPeer();
     // Every character of the line takes the six bytes of an escape.
@@ -1173,9 +1245,9 @@ describe('the game server on a Unix socket file', () => {
         DAY,
         {
           // Only falling behind drops a peer here, not its silence.
+          ...DEFAULT_PEER_LIMITS,
           heartbeatInterval: 10 * STALL_TIMEOUT,
           unsentLimit: 64 * 1024,
-          resumeWindow: DEFAULT_PEER_LIMITS.resumeWindow,
         },
         // Room for the watcher and for every peer that reads nothing.
         101,

@@ -79,8 +79,9 @@ export interface RunningServer {
 }
 
 /**
- * How long a server bears with its peers before it drops them, and how
- * long it keeps the player of a peer that has dropped.
+ * How long a server bears with its peers before it drops them, how fast
+ * they may send it messages, and how long it keeps the player of a peer
+ * that has dropped.
  */
 export interface PeerLimits {
   /**
@@ -99,18 +100,35 @@ export interface PeerLimits {
    * once.
    */
   readonly resumeWindow: number;
+  /**
+   * How many messages a peer may send a second over a long time.  A peer
+   * earns that many a second, up to its burst, and spends one with every
+   * message; a peer that sends one it has not earned is disconnected.
+   */
+  readonly messageRate: number;
+  /**
+   * The most messages a peer may send at once, which it has earned when it
+   * connects.
+   */
+  readonly messageBurst: number;
 }
 
 /**
  * How long a server bears with its peers unless it is told otherwise: a
  * peer that has gone silent is dropped within half a minute, and one that
  * has fallen a megabyte behind, many seconds of snapshots, is dropped.  The
- * player of a peer that has dropped is kept for five minutes.
+ * player of a peer that has dropped is kept for five minutes.  A peer may
+ * send a quarter more messages than the one input a step a client sends,
+ * so that a client whose clock runs fast is never disconnected, and as many
+ * at once as the inputs of ten seconds, which pile up while a connection
+ * stalls.
  */
 export const DEFAULT_PEER_LIMITS: PeerLimits = {
   heartbeatInterval: 15_000,
   unsentLimit: 1024 * 1024,
   resumeWindow: 5 * 60_000,
+  messageRate: SIMULATION_RATE * 1.25,
+  messageBurst: SIMULATION_RATE * 10,
 };
 
 /** The most peers a server takes at once unless it is told otherwise. */
@@ -178,8 +196,9 @@ const SOCKET_FILE_MODE = 0o660;
  *
  * A peer that sends a message longer than any client sends, or anything
  * that breaks the WebSocket protocol, is disconnected, and so is a peer
- * that does not answer the pings of the server in time, or that falls too
- * far behind with what it is sent, as the limits tell.
+ * that sends messages faster than it may, or that does not answer the
+ * pings of the server in time, or that falls too far behind with what it
+ * is sent, as the limits tell.
  *
  * A peer that connects for a new player while the server already holds as
  * many players as it takes, whether their peers are connected or have
@@ -264,10 +283,23 @@ export async function startServer(
         ? resumed
         : realm.addPlayer().id;
     playerIds.set(socket, playerId);
+    let earned: number = limits.messageBurst;
+    let earnedTime: number = performance.now();
     socket.on('message', (data: RawData) => {
       if (playerIds.get(socket) !== playerId) {
         return;
       }
+      const now: number = performance.now();
+      earned = Math.min(
+        earned + ((now - earnedTime) * limits.messageRate) / 1000,
+        limits.messageBurst,
+      );
+      earnedTime = now;
+      if (earned < 1) {
+        socket.close(POLICY_VIOLATION, 'The messages come too fast.');
+        return;
+      }
+      earned--;
       let message: ClientMessage;
       try {
         message = decodeClientMessage(readText(data));
