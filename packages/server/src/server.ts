@@ -44,8 +44,6 @@ import {
 import type {
   ClientMessage,
   DayCycle,
-  MapId,
-  MapMessage,
   ServerMessage,
 } from '@clovervale/shared';
 
@@ -53,7 +51,6 @@ import { isChatMessage } from './chat-channels.ts';
 import { Realm } from './realm.ts';
 import { RESIDENT_FACTORIES } from './resident-factories.ts';
 import { Sessions } from './sessions.ts';
-import { ToldMaps } from './told-maps.ts';
 
 /** A running game server. */
 export interface RunningServer {
@@ -243,7 +240,6 @@ export async function startServer(
   });
   const realm = new Realm(RESIDENT_FACTORIES);
   const playerIds = new Map<WebSocket, number>();
-  const toldMaps = new ToldMaps();
   const sessions = new Sessions(limits.resumeWindow, (id: number) => {
     realm.removePlayer(id);
   });
@@ -256,7 +252,6 @@ export async function startServer(
    */
   const parkPlayer = (socket: WebSocket, id: number): void => {
     playerIds.delete(socket);
-    toldMaps.forget(id);
     realm.parkPlayer(id);
   };
   sockets.on('connection', (socket: WebSocket) => {
@@ -346,7 +341,7 @@ export async function startServer(
   );
   const stopSimulation: () => void = runSimulation(
     realm,
-    { playerIds, toldMaps },
+    { playerIds },
     limits.unsentLimit,
   );
   const address = listener.address();
@@ -516,16 +511,12 @@ function keepHeartbeat(
 interface Peers {
   /** The identifiers of their players, by their connections. */
   readonly playerIds: ReadonlyMap<WebSocket, number>;
-  /** Which map each has been told its player is in. */
-  readonly toldMaps: ToldMaps;
 }
 
 /**
  * Keeps the simulation of the worlds going at its fixed rate, and sends
- * every peer what the realm composes for its player at the snapshot rate.
- * Whenever its player is in a map other than the one the peer was last
- * told of, or than the village if it has been told of none, the peer is
- * first told which map its player is in.  A message that
+ * every peer what the realm composes for its player at the snapshot rate,
+ * as {@link Realm.composeMessages} tells.  A message that
  * several peers are sent alike is encoded once.  A peer that has more than
  * its limit waiting to be sent when it is due another snapshot is dropped
  * instead.
@@ -566,11 +557,10 @@ function runSimulation(
 }
 
 /**
- * Sends every open peer what the realm composes for its player now, first
- * telling it which map its player is in whenever that is a map other than
- * the one it was last told of, or than the village if it has been told of
- * none.  A message that several peers are sent alike is encoded once.  A
- * peer that has more than its limit waiting to be sent is dropped instead.
+ * Sends every open peer what the realm composes for its player now, as
+ * {@link Realm.composeMessages} tells.  A message that several peers are
+ * sent alike is encoded once.  A peer that has more than its limit waiting
+ * to be sent is dropped instead.
  *
  * @param {Realm} realm - The worlds whose snapshots to send.
  * @param {Peers} peers - The connected peers.
@@ -579,7 +569,7 @@ function runSimulation(
  */
 function sendSnapshots(
   realm: Realm,
-  { playerIds, toldMaps }: Peers,
+  { playerIds }: Peers,
   unsentLimit: number,
 ): void {
   const composed: Map<number, ServerMessage[]> = realm.composeMessages();
@@ -592,13 +582,7 @@ function sendSnapshots(
       socket.terminate();
       continue;
     }
-    const map: MapId | undefined = realm.findWorld(id)?.map;
-    const notice: MapMessage | null =
-      map === undefined ? null : toldMaps.tell(id, map);
-    const messages: ServerMessage[] = composed.get(id) ?? [];
-    for (const message of notice === null
-      ? messages
-      : [notice, ...messages]) {
+    for (const message of composed.get(id) ?? []) {
       let data: string | undefined = encoded.get(message);
       if (data === undefined) {
         data = encodeServerMessage(message);

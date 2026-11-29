@@ -32,50 +32,22 @@ import {
 } from '@clovervale/shared';
 import type {
   EventsMessage,
-  GameEvent,
   MapId,
-  MonsterState,
+  MapMessage,
   PlayerState,
-  PrivateView,
   ServerMessage,
   StampedInput,
-  WorldItems,
   WorldMap,
 } from '@clovervale/shared';
 
 import { hearChat, tellSaying } from './chat-channels.ts';
 import type { ChatMessage } from './chat-channels.ts';
 import { describePlayer } from './player.ts';
-import type { Player, Saying, Speech } from './player.ts';
+import type { Player, Speech } from './player.ts';
 import type { ResidentFactories } from './resident.ts';
+import { ToldMaps } from './told-maps.ts';
 import { World } from './world.ts';
-import type { Departure } from './world.ts';
-
-/** What a player alone is to be told now, taken from its world. */
-interface PlayerNews {
-  /** The identifier of the player. */
-  readonly id: number;
-  /** What the player alone is told of itself. */
-  readonly view: PrivateView;
-  /** What the villagers have said to it in passing, in order. */
-  readonly speeches: readonly Speech[];
-  /** What the players have said within its hearing, in order. */
-  readonly sayings: readonly Saying[];
-}
-
-/** What the players of a world are to be told now, taken from it. */
-interface WorldNews {
-  /** The players to be seen in the world. */
-  readonly players: PlayerState[];
-  /** The monsters to be seen in the world. */
-  readonly monsters: MonsterState[];
-  /** What there is to pick in the world. */
-  readonly items: WorldItems;
-  /** The events that have happened in the world, in order. */
-  readonly events: readonly GameEvent[];
-  /** What each player alone is to be told, in the order they came in. */
-  readonly news: readonly PlayerNews[];
-}
+import type { Departure, WorldNews } from './world.ts';
 
 /** A player whose peer has dropped, and the world it is to come back to. */
 interface ParkedPlayer {
@@ -116,6 +88,8 @@ export class Realm {
   readonly #privateWorlds = new Map<number, Map<MapId, World>>();
   /** The players whose peers have dropped, by their identifiers. */
   readonly #parked = new Map<number, ParkedPlayer>();
+  /** Which map each player has been told it is in. */
+  readonly #toldMaps = new ToldMaps();
   #stepCount = 0;
 
   /**
@@ -187,6 +161,7 @@ export class Realm {
    */
   removePlayer(id: number): void {
     this.#parked.delete(id);
+    this.#toldMaps.forget(id);
     for (const world of this.#sharedWorlds.values()) {
       world.removePlayer(id);
     }
@@ -197,11 +172,14 @@ export class Realm {
    * Takes a player whose peer has dropped out of the world it is in, if it
    * is in one, for it to come back later, as {@link World.parkPlayer}
    * tells: nothing in any world sees it until then, and its private worlds,
-   * if it has any, stand still, with everything in them, until then.
+   * if it has any, stand still, with everything in them, until then.  The
+   * player is told which map it is in again once it is back, as
+   * {@link Realm.composeMessages} tells.
    *
    * @param {number} id - The identifier of the player.
    */
   parkPlayer(id: number): void {
+    this.#toldMaps.forget(id);
     const world: World | null = this.findWorld(id);
     const player: Player | null = world?.parkPlayer(id) ?? null;
     if (world !== null && player !== null) {
@@ -375,108 +353,71 @@ export class Realm {
    * of every world, for the slashes to be judged on the world as a peer
    * showed it.
    *
-   * Each player is sent, first, a snapshot of the world it is in, with
-   * every player and monster to be seen there, what there is to pick there
-   * and, in its private world, which of the chests and barrels it has
-   * looted, and
-   * with what that player alone is told of itself: what it carries, its
-   * silver coins, the dialogue it is in, the villagers who have told it who
-   * they are, how far it has gotten with the quests, and whether it has
-   * reached the end of the story and seen the ending through; then what the
-   * villagers have said to it in passing since the last snapshots, each
-   * once; then what the players have said within its hearing since, each
-   * once; and then the events that have happened in that world since the
-   * last snapshots, if any have, so that each player hears of each event of
-   * the world it is in once.  A player is told nothing of any other world.
+   * Each player is sent, first, which map it is in, whenever that is a map
+   * other than the one it was last told of, or than the village if it has
+   * been told of none since it came in or was last taken out of its world;
+   * then a snapshot of the world it is in, with every player and monster to
+   * be seen there, what there is to pick there and, in its private world,
+   * which of the chests and barrels it has looted, and with what that
+   * player alone is told of itself: what it carries, its silver coins, the
+   * dialogue it is in, the villagers who have told it who they are, how far
+   * it has gotten with the quests, and whether it has reached the end of
+   * the story and seen the ending through; then what the villagers have
+   * said to it in passing since the last snapshots, each once; then what
+   * the players have said within its hearing since, each once; and then the
+   * events that have happened in that world since the last snapshots, if
+   * any have, so that each player hears of each event of the world it is
+   * in once.  A player is told nothing of any other world.
    *
    * @returns {Map<number, ServerMessage[]>} The messages, by the identifier
    *   of the player, for every player in a world.
    */
   composeMessages(): Map<number, ServerMessage[]> {
-    const worlds: World[] = this.#listWorlds();
-    this.#recordSnapshots(worlds);
-    return this.#buildMessages(
-      worlds.map((world: World) => this.#takeNews(world)),
-    );
-  }
-
-  /**
-   * Records a snapshot of every world, as a snapshot taken now tells it.
-   *
-   * @param {readonly World[]} worlds - The worlds.
-   */
-  #recordSnapshots(worlds: readonly World[]): void {
-    for (const world of worlds) {
-      world.recordSnapshot();
-    }
-  }
-
-  /**
-   * Takes what the players of a world are to be told now, each thing that
-   * is to be told once taken only once.
-   *
-   * @param {World} world - The world.
-   * @returns {WorldNews} What they are to be told.
-   */
-  #takeNews(world: World): WorldNews {
-    const players: PlayerState[] = world.listPlayers();
-    return {
-      players,
-      monsters: world.listMonsters(),
-      items: world.describeItems(),
-      events: world.takeEvents(),
-      news: players.flatMap(({ id }: PlayerState): PlayerNews[] => {
-        const view: PrivateView | null = world.describePrivateView(id);
-        return view === null
-          ? []
-          : [
-              {
-                id,
-                view,
-                speeches: world.takeSpeeches(id),
-                sayings: world.takeSayings(id),
-              },
-            ];
-      }),
-    };
-  }
-
-  /**
-   * Builds the messages every player is to be sent from what it is to be
-   * told.
-   *
-   * @param {readonly WorldNews[]} worlds - What the players of each world
-   *   are to be told.
-   * @returns {Map<number, ServerMessage[]>} The messages, by the identifier
-   *   of the player.
-   */
-  #buildMessages(
-    worlds: readonly WorldNews[],
-  ): Map<number, ServerMessage[]> {
     const composed = new Map<number, ServerMessage[]>();
-    for (const { players, monsters, items, events, news } of worlds) {
-      const eventsMessage: EventsMessage | null =
-        events.length === 0 ? null : createEventsMessage(events);
-      for (const { id, view, speeches, sayings } of news) {
-        const messages: ServerMessage[] = [
-          createSnapshotMessage({
-            step: this.#stepCount,
-            players,
-            monsters,
-            world: items,
-            view,
-          }),
-          ...speeches.map(({ villager, line }: Speech) =>
-            createSpeechMessage(villager, line),
-          ),
-          ...sayings.map(tellSaying),
-        ];
-        if (eventsMessage !== null) {
-          messages.push(eventsMessage);
-        }
-        composed.set(id, messages);
-      }
+    for (const world of this.#listWorlds()) {
+      world.recordSnapshot();
+      this.#composeWorldMessages(world.map, world.takeNews(), composed);
     }
     return composed;
+  }
+
+  /**
+   * Composes the messages the players of a world are to be sent from what
+   * they are to be told.
+   *
+   * @param {MapId} map - The map of the world.
+   * @param {WorldNews} news - What the players of the world are to be told.
+   * @param {Map<number, ServerMessage[]>} composed - The messages composed
+   *   so far, by the identifier of the player, to which those of the
+   *   players of the world are added.
+   */
+  #composeWorldMessages(
+    map: MapId,
+    { players, monsters, items, events, news }: WorldNews,
+    composed: Map<number, ServerMessage[]>,
+  ): void {
+    const eventsMessage: EventsMessage | null =
+      events.length === 0 ? null : createEventsMessage(events);
+    for (const { id, view, speeches, sayings } of news) {
+      const notice: MapMessage | null = this.#toldMaps.tell(id, map);
+      const messages: ServerMessage[] = [
+        ...(notice === null ? [] : [notice]),
+        createSnapshotMessage({
+          step: this.#stepCount,
+          players,
+          monsters,
+          world: items,
+          view,
+        }),
+        ...speeches.map(({ villager, line }: Speech) =>
+          createSpeechMessage(villager, line),
+        ),
+        ...sayings.map(tellSaying),
+      ];
+      if (eventsMessage !== null) {
+        messages.push(eventsMessage);
+      }
+      composed.set(id, messages);
+    }
   }
 }

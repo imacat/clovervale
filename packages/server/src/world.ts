@@ -90,6 +90,32 @@ export interface Departure {
   readonly arrival: Pose | null;
 }
 
+/** What a player alone is to be told now, taken from its world. */
+export interface PlayerNews {
+  /** The identifier of the player. */
+  readonly id: number;
+  /** What the player alone is told of itself. */
+  readonly view: PrivateView;
+  /** What the villagers have said to it in passing, in order. */
+  readonly speeches: readonly Speech[];
+  /** What the players have said within its hearing, in order. */
+  readonly sayings: readonly Saying[];
+}
+
+/** What the players of a world are to be told now, taken from it. */
+export interface WorldNews {
+  /** The players to be seen in the world. */
+  readonly players: readonly PlayerState[];
+  /** The monsters to be seen in the world. */
+  readonly monsters: readonly MonsterState[];
+  /** What there is to pick in the world. */
+  readonly items: WorldItems;
+  /** The events that have happened in the world, in order. */
+  readonly events: readonly GameEvent[];
+  /** What each player alone is to be told, in the order they came in. */
+  readonly news: readonly PlayerNews[];
+}
+
 /** The map a world is of, the step it starts at, and its monsters. */
 export interface WorldOptions {
   /** The map of the world, the village by default. */
@@ -529,13 +555,33 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
-   * Takes the events that have happened since they were last taken.
+   * Takes what the players of the world are to be told now, each thing that
+   * is to be told once taken only once.
    *
-   * @returns {GameEvent[]} The events, in the order they happened, each
-   *   taken only once.
+   * @returns {WorldNews} Every player in the world and every monster that
+   *   is to be seen, as {@link World.listPlayers} and
+   *   {@link World.listMonsters} tell, what there is to pick, as
+   *   {@link World.describeItems} tells, the events that have happened
+   *   since the news was last taken, in the order they happened, and for
+   *   each player, in the order they came in, what it alone is told of
+   *   itself, as {@link World.describePrivateView} tells, what the
+   *   villagers have said to it in passing, or within its hearing, and what
+   *   was said within its hearing, since the news was last taken, each in
+   *   the order it was said.
    */
-  takeEvents(): GameEvent[] {
-    return this.#referee.takeEvents();
+  takeNews(): WorldNews {
+    return {
+      players: this.listPlayers(),
+      monsters: this.listMonsters(),
+      items: this.describeItems(),
+      events: this.#referee.takeEvents(),
+      news: this.#roster.list().map((player: Player): PlayerNews => ({
+        id: player.id,
+        view: this.#describeView(player),
+        speeches: player.takeSpeeches(),
+        sayings: player.takeSayings(),
+      })),
+    };
   }
 
   /**
@@ -563,9 +609,17 @@ export class World extends EventTarget implements QuestWorld {
    */
   describePrivateView(id: number): PrivateView | null {
     const player: Player | undefined = this.#roster.find(id);
-    if (player === undefined) {
-      return null;
-    }
+    return player === undefined ? null : this.#describeView(player);
+  }
+
+  /**
+   * Describes what only a player of the world itself is to be told of
+   * itself, as it is now, as {@link World.describePrivateView} tells.
+   *
+   * @param {Player} player - The player.
+   * @returns {PrivateView} What it is to be told.
+   */
+  #describeView(player: Player): PrivateView {
     return {
       own: player.mover.progress,
       slash: player.lastSlash,
@@ -589,19 +643,6 @@ export class World extends EventTarget implements QuestWorld {
    */
   noteEndingSeen(id: number): void {
     this.#roster.find(id)?.seeEnding();
-  }
-
-  /**
-   * Takes what the villagers have said to a player in passing, or within
-   * its hearing, since it was last taken, which only the player itself is
-   * to be told.
-   *
-   * @param {number} id - The identifier of the player.
-   * @returns {Speech[]} What they said, in the order they said it, each
-   *   taken only once, which is nothing if the player is not in the world.
-   */
-  takeSpeeches(id: number): Speech[] {
-    return this.#roster.find(id)?.takeSpeeches() ?? [];
   }
 
   /**
@@ -641,18 +682,6 @@ export class World extends EventTarget implements QuestWorld {
     if (isPhraseCode(code)) {
       this.#roster.tellNearby(id, { kind: 'phrase', player: id, phrase: code });
     }
-  }
-
-  /**
-   * Takes what was said within the hearing of a player since it was last
-   * taken, which only the players who heard it are to be told.
-   *
-   * @param {number} id - The identifier of the player.
-   * @returns {Saying[]} What was said, in the order it was said, each
-   *   taken only once, which is nothing if the player is not in the world.
-   */
-  takeSayings(id: number): Saying[] {
-    return this.#roster.find(id)?.takeSayings() ?? [];
   }
 
   /**

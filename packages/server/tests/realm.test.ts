@@ -46,6 +46,7 @@ import {
   WALK_SPEED,
   WELL_STAND,
   createInteractMessage,
+  createMapMessage,
   createMoveMessage,
   createPhraseMessage,
   createSayMessage,
@@ -785,7 +786,7 @@ describe('a player who dies in the cave', () => {
       }
     }
     expect(fallen).toMatchObject({ action: 'Die', health: 0 });
-    const hits: GameEvent[] = cave?.takeEvents() ?? [];
+    const hits: readonly GameEvent[] = cave?.takeNews().events ?? [];
     expect(hits.length).toBeGreaterThan(0);
     for (const hit of hits) {
       expect(hit).toMatchObject({
@@ -1172,7 +1173,8 @@ describe('what the realm has sent to each player', () => {
     goDown(realm, id);
     const messages: readonly ServerMessage[] =
       realm.composeMessages().get(id) ?? [];
-    expect(messages[0]?.type).toBe('snapshot');
+    expect(messages[0]).toEqual(createMapMessage('cave'));
+    expect(messages[1]?.type).toBe('snapshot');
     const [snapshot] = listSnapshots(messages);
     expect(
       snapshot?.monsters.map(({ id: dogId, kind, x, z }: MonsterState) => ({
@@ -1221,10 +1223,23 @@ describe('what the realm has sent to each player', () => {
     const messages: readonly ServerMessage[] =
       realm.composeMessages().get(id) ?? [];
     expect(realm.findWorld(id)?.map).toBe('village');
+    expect(messages[0]).toEqual(createMapMessage('village'));
     const [snapshot] = listSnapshots(messages);
     expect(
       snapshot?.players.map((player: PlayerState) => player.id).sort(),
     ).toEqual([id, other].sort());
+  });
+
+  it('tells a player back in its cave of the cave again', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = addDigger(realm);
+    goDown(realm, id);
+    realm.composeMessages();
+    realm.parkPlayer(id);
+    realm.resumePlayer(id);
+    const messages: readonly ServerMessage[] =
+      realm.composeMessages().get(id) ?? [];
+    expect(messages[0]).toEqual(createMapMessage('cave'));
   });
 
   it('tells nothing to a player who has left', () => {

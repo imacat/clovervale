@@ -108,6 +108,7 @@ import { RESIDENT_FACTORIES } from '../src/resident-factories.ts';
 import { LAG_COMPENSATION_LIMIT } from '../src/slash-history.ts';
 import { MapEntryEvent, StoryEvent } from '../src/story.ts';
 import { World } from '../src/world.ts';
+import type { PlayerNews, WorldNews } from '../src/world.ts';
 
 /** The numbers of the wild dog of the village. */
 const VILLAGE_DOG: MonsterKind = MONSTER_KINDS['village-dog'];
@@ -159,6 +160,36 @@ function stepTimes(world: World, count: number): void {
   for (let step = 0; step < count; step++) {
     world.step();
   }
+}
+
+/**
+ * Finds what the villagers have said to a player in passing, or within its
+ * hearing, in the news of its world.
+ *
+ * @param {WorldNews} news - The news, as {@link World.takeNews} takes it.
+ * @param {number} id - The identifier of the player.
+ * @returns {readonly Speech[]} What they said, which is nothing if the
+ *   player is not in the world.
+ */
+function findSpeeches(news: WorldNews, id: number): readonly Speech[] {
+  return (
+    news.news.find((player: PlayerNews) => player.id === id)?.speeches ?? []
+  );
+}
+
+/**
+ * Finds what was said within the hearing of a player in the news of its
+ * world.
+ *
+ * @param {WorldNews} news - The news, as {@link World.takeNews} takes it.
+ * @param {number} id - The identifier of the player.
+ * @returns {readonly Saying[]} What was said, which is nothing if the
+ *   player is not in the world.
+ */
+function findSayings(news: WorldNews, id: number): readonly Saying[] {
+  return (
+    news.news.find((player: PlayerNews) => player.id === id)?.sayings ?? []
+  );
 }
 
 /** The number of the last input a test has given a world. */
@@ -344,7 +375,7 @@ function killPlayer(world: World, id: number): PlayerState {
     world.step();
     const player: PlayerState = findPlayer(world, id);
     if (player.health === 0) {
-      world.takeEvents();
+      world.takeNews();
       return player;
     }
   }
@@ -400,7 +431,7 @@ function hurtPlayer(world: World, id: number, health: number): PlayerState {
   }
   walkPlayer(world, id, BY_FOUNTAIN);
   turnPlayer(world, id, PLAZA_CENTER);
-  world.takeEvents();
+  world.takeNews();
   return findPlayer(world, id);
 }
 
@@ -760,7 +791,7 @@ describe('a player who interacts by the fountain', () => {
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id).health).toBe(hurt.health + FOUNTAIN_HEALING);
-    expect(world.takeEvents()).toEqual([
+    expect(world.takeNews().events).toEqual([
       expect.objectContaining({
         type: 'heal',
         target: { kind: 'player', id },
@@ -768,7 +799,7 @@ describe('a player who interacts by the fountain', () => {
       }),
     ]);
     stepTimes(world, DRINK_STEPS);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('gets no more health back than it lacks', () => {
@@ -781,8 +812,8 @@ describe('a player who interacts by the fountain', () => {
     interactPlayer(world, id);
     stepTimes(world, DRINK_STEPS + 1);
     const healed: number = world
-      .takeEvents()
-      .reduce(
+      .takeNews()
+      .events.reduce(
         (total: number, event: GameEvent) =>
           total + (event.type === 'heal' ? event.amount : 0),
         0,
@@ -796,14 +827,14 @@ describe('a player who interacts by the fountain', () => {
     const { id }: PlayerState = world.addPlayer([]);
     walkPlayer(world, id, BY_FOUNTAIN);
     turnPlayer(world, id, PLAZA_CENTER);
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id)).toMatchObject({
       action: 'Drink',
       health: PLAYER_HEALTH,
     });
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('is not judged as a slash, whatever time it names', () => {
@@ -859,13 +890,13 @@ describe('a player who interacts by Nancy', () => {
     const { id }: PlayerState = world.addPlayer([]);
     walkPlayer(world, id, BY_NANCY);
     turnPlayer(world, id, NANCY);
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id, world.time - 200);
     world.step();
     expect(findPlayer(world, id).action).toBe('Talk');
     expect(world.describePrivateView(id)?.slash).toBeNull();
     stepTimes(world, TALK_STEPS);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
   });
 
@@ -1032,10 +1063,10 @@ describe('a slash', () => {
     const { id }: PlayerState = world.addPlayer([]);
     meetMonster(world, id);
     turnPlayer(world, id, findMonster(world));
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id);
     world.step();
-    const events: GameEvent[] = world.takeEvents();
+    const events: readonly GameEvent[] = world.takeNews().events;
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'hit',
@@ -1069,7 +1100,7 @@ describe('a slash', () => {
     interactPlayer(world, id);
     stepTimes(world, 2);
     expect(findMonster(world).health).toBe(VILLAGE_DOG.health);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('does not hurt another player', () => {
@@ -1083,7 +1114,7 @@ describe('a slash', () => {
     interactPlayer(world, first.id);
     stepTimes(world, 2);
     expect(findPlayer(world, second.id).health).toBe(PLAYER_HEALTH);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('can kill the monster, which is then gone for a while', () => {
@@ -1108,8 +1139,8 @@ describe('a slash', () => {
       interactPlayer(world, id);
       stepTimes(world, SLASH_DURATION * SIMULATION_RATE + 1);
       hits = world
-        .takeEvents()
-        .filter((event: GameEvent) => event.target.kind === 'monster')
+        .takeNews()
+        .events.filter((event: GameEvent) => event.target.kind === 'monster')
         .reduce((count: number) => count + 1, hits);
     }
     expect(hits).toBe(VILLAGE_DOG.health / SLASH_DAMAGE);
@@ -1124,10 +1155,10 @@ describe('a slash that names the time its peer showed', () => {
   it('hits the monster that was within reach then', () => {
     const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
     const { id, viewTime } = runGetaway(world);
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id, viewTime);
     world.step();
-    expect(world.takeEvents()).toContainEqual(
+    expect(world.takeNews().events).toContainEqual(
       expect.objectContaining({
         attacker: { kind: 'player', id },
         target: { kind: 'monster', id: VILLAGE_DOG_ID },
@@ -1143,10 +1174,10 @@ describe('a slash that names the time its peer showed', () => {
   it('misses that monster when it names no time', () => {
     const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
     const { id } = runGetaway(world);
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id);
     world.step();
-    expect(world.takeEvents()).not.toContainEqual(
+    expect(world.takeNews().events).not.toContainEqual(
       expect.objectContaining({ attacker: { kind: 'player', id } }),
     );
     expect(world.describePrivateView(id)?.slash).toEqual({
@@ -1210,12 +1241,12 @@ describe('the attack of the monster', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
     meetMonster(world, id);
-    world.takeEvents();
+    world.takeNews();
     const { health }: PlayerState = findPlayer(world, id);
     const hits: GameEvent[] = [];
     for (let step = 0; step < 30 * SIMULATION_RATE; step++) {
       world.step();
-      hits.push(...world.takeEvents());
+      hits.push(...world.takeNews().events);
       if (findPlayer(world, id).health === 0) {
         break;
       }
@@ -1278,8 +1309,8 @@ describe('a dead player', () => {
     expect(findPlayer(world, id)).toEqual(fallen);
     expect(
       world
-        .takeEvents()
-        .filter(
+        .takeNews()
+        .events.filter(
           (event: GameEvent) =>
             event.type === 'hit' && event.attacker.kind === 'player',
         ),
@@ -1295,7 +1326,7 @@ describe('a dead player', () => {
       world.step();
       modes.add(findMonster(world).mode);
     }
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
     expect(findMonster(world).mode).not.toBe('chase');
     expect(modes.has('return')).toBe(true);
   });
@@ -1330,8 +1361,8 @@ describe('the events of the world', () => {
     const events: GameEvent[] = [];
     for (let step = 1; step <= 10 * SIMULATION_RATE; step++) {
       world.step();
-      const taken: GameEvent[] = world.takeEvents();
-      expect(world.takeEvents()).toEqual([]);
+      const taken: readonly GameEvent[] = world.takeNews().events;
+      expect(world.takeNews().events).toEqual([]);
       events.push(...taken);
     }
     expect(events.length).toBeGreaterThan(1);
@@ -1671,11 +1702,12 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     stepToGrab(world, TOBY_PATCHES[1]);
     const near: number = admitBystander(world, 1, 1.5);
     const edge: number = admitBystander(world, 2, SAY_RANGE - 0.1);
-    expect(world.takeSpeeches(near)).toEqual([]);
+    expect(findSpeeches(world.takeNews(), near)).toEqual([]);
     world.step();
-    expect(world.takeSpeeches(near)).toEqual(FOUND);
-    expect(world.takeSpeeches(edge)).toEqual(FOUND);
-    expect(world.takeSpeeches(near)).toEqual([]);
+    const news: WorldNews = world.takeNews();
+    expect(findSpeeches(news, near)).toEqual(FOUND);
+    expect(findSpeeches(news, edge)).toEqual(FOUND);
+    expect(findSpeeches(world.takeNews(), near)).toEqual([]);
   });
 
   it('is not heard by a player out of range', () => {
@@ -1684,8 +1716,9 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     const near: number = admitBystander(world, 1, 1.5);
     const far: number = admitBystander(world, 2, SAY_RANGE + 0.1);
     world.step();
-    expect(world.takeSpeeches(far)).toEqual([]);
-    expect(world.takeSpeeches(near)).toEqual(FOUND);
+    const news: WorldNews = world.takeNews();
+    expect(findSpeeches(news, far)).toEqual([]);
+    expect(findSpeeches(news, near)).toEqual(FOUND);
   });
 
   it('is not heard by a player who comes within range afterward', () => {
@@ -1694,7 +1727,7 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     world.step();
     const late: number = admitBystander(world, 1, 1.5);
     stepTimes(world, TOBY_ACTIVITY_STEPS.Pick - TOBY_GRAB_STEPS);
-    expect(world.takeSpeeches(late)).toEqual([]);
+    expect(findSpeeches(world.takeNews(), late)).toEqual([]);
   });
 
   it('is not heard at a grab that finds nothing', () => {
@@ -1706,7 +1739,7 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     const near: number = admitBystander(world, 1, 1.5);
     world.step();
     expect(findTobyGrab(world.stepCount).step).toBe(again);
-    expect(world.takeSpeeches(near)).toEqual([]);
+    expect(findSpeeches(world.takeNews(), near)).toEqual([]);
   });
 });
 
@@ -1776,14 +1809,14 @@ function talkToToby(world: RecordingWorld, id: number): string[] {
     }
     world.step();
   }
-  world.takeSpeeches(id);
+  world.takeNews();
   interactPlayer(world, id);
   world.step();
   expect(findPlayer(world, id).action).toBe('Talk');
   stepTimes(world, TALK_STEPS);
-  return world
-    .takeSpeeches(id)
-    .map(({ villager, line }) => `${villager}:${line}`);
+  return findSpeeches(world.takeNews(), id).map(
+    ({ villager, line }) => `${villager}:${line}`,
+  );
 }
 
 describe('a player who talks to Toby', () => {
@@ -2068,9 +2101,9 @@ describe('a player who talks to Basil the apothecary', () => {
     world.step();
     expect(findPlayer(world, id).action).toBe('Talk');
     stepTimes(world, TALK_STEPS);
-    return world
-      .takeSpeeches(id)
-      .map(({ villager, line }) => `${villager}:${line}`);
+    return findSpeeches(world.takeNews(), id).map(
+      ({ villager, line }) => `${villager}:${line}`,
+    );
   }
 
   /**
@@ -2458,7 +2491,7 @@ describe('a player who uses a healing potion', () => {
       'clover',
       'sword',
     ]);
-    expect(world.takeEvents()).toEqual([
+    expect(world.takeNews().events).toEqual([
       expect.objectContaining({
         type: 'heal',
         target: { kind: 'player', id },
@@ -2476,7 +2509,7 @@ describe('a player who uses a healing potion', () => {
     world.step();
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
-    expect(world.takeEvents()).toEqual([
+    expect(world.takeNews().events).toEqual([
       expect.objectContaining({ type: 'heal', amount: 20 }),
     ]);
   });
@@ -2490,7 +2523,7 @@ describe('a player who uses a healing potion', () => {
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'healing-potion',
     ]);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('keeps the potion while it lies dead', () => {
@@ -2503,7 +2536,7 @@ describe('a player who uses a healing potion', () => {
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'healing-potion',
     ]);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('uses nothing from an empty slot, one out of range, or one that cannot be used', () => {
@@ -2516,7 +2549,7 @@ describe('a player who uses a healing potion', () => {
     }
     expect(findPlayer(world, id).health).toBe(30);
     expect(world.describePrivateView(id)?.inventory).toEqual(carried);
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('gets health back in the cave too', () => {
@@ -3071,11 +3104,11 @@ describe('a world of the cave', () => {
   it('has a dog bite as hard and as often as a cave dog does', () => {
     const [world, id] = enterCave([], true);
     awaitDog(world, id, 1);
-    world.takeEvents();
+    world.takeNews();
     const steps: number[] = [];
     for (let step = 0; step < 5 * SIMULATION_RATE; step++) {
       world.step();
-      for (const event of world.takeEvents()) {
+      for (const event of world.takeNews().events) {
         expect(event).toMatchObject({
           type: 'hit',
           attacker: { kind: 'monster', id: 1 },
@@ -3145,13 +3178,13 @@ describe('a world of the cave', () => {
     }
     steerPlayer(world, id, { x: 0, z: 0 });
     awaitDog(world, id, 2);
-    world.takeEvents();
+    world.takeNews();
     interactPlayer(world, id);
     world.step();
     expect(
       world
-        .takeEvents()
-        .filter((event: GameEvent) => event.target.kind === 'monster'),
+        .takeNews()
+        .events.filter((event: GameEvent) => event.target.kind === 'monster'),
     ).toEqual([
       expect.objectContaining({
         type: 'hit',
@@ -3229,7 +3262,7 @@ describe('a world of the cave', () => {
       z: before.z,
     });
     expect(world.describePrivateView(id)?.slash).toBeNull();
-    expect(world.takeEvents()).toEqual([]);
+    expect(world.takeNews().events).toEqual([]);
   });
 
   it('has a player slash at a dog in front of it, rather than talk', () => {
@@ -3295,7 +3328,7 @@ describe('a world of the cave', () => {
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
     ]);
-    expect(world.takeSpeeches(id)).toEqual([]);
+    expect(findSpeeches(world.takeNews(), id)).toEqual([]);
   });
 
   it('goes on with Edwin after the reply it chose, once back', () => {
@@ -3396,10 +3429,10 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     talkTo(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.takeSpeeches(id)).toEqual([
+    expect(findSpeeches(world.takeNews(), id)).toEqual([
       { villager: 'edwin', line: 'dialogue.edwin.reminder' },
     ]);
-    expect(world.takeSpeeches(id)).toEqual([]);
+    expect(findSpeeches(world.takeNews(), id)).toEqual([]);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
     ]);
@@ -3759,11 +3792,11 @@ describe('Martha in the village', () => {
     const id: number = startFight(world);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(findMartha(world).mode).toBe('chase');
-    world.takeEvents();
+    world.takeNews();
     stepTimes(world, 3 * SIMULATION_RATE);
     const hits: GameEvent[] = world
-      .takeEvents()
-      .filter((event: GameEvent) => event.type === 'hit');
+      .takeNews()
+      .events.filter((event: GameEvent) => event.type === 'hit');
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]).toMatchObject({
       attacker: { kind: 'monster', id: findMartha(world).id },
@@ -3802,15 +3835,15 @@ describe('Martha in the village', () => {
     startFight(world);
     const { id: other }: PlayerState = world.addPlayer([]);
     walkPlayer(world, other, findMartha(world));
-    world.takeEvents();
+    world.takeNews();
     for (let tries = 0; tries < 3; tries++) {
       turnPlayer(world, other, findMartha(world));
       interactPlayer(world, other);
       stepTimes(world, SLASH_STEPS + 1);
     }
     const struck: GameEvent[] = world
-      .takeEvents()
-      .filter((event: GameEvent) => event.target.kind === 'monster');
+      .takeNews()
+      .events.filter((event: GameEvent) => event.target.kind === 'monster');
     expect(struck).toEqual([]);
     expect(findMartha(world).health).toBe(MARTHA.health);
   });
@@ -4098,15 +4131,15 @@ describe('Martha in the village', () => {
       walkPlayer(world, id, BY_MARTHA);
       turnPlayer(world, id, PORCH);
     }
-    world.takeSpeeches(id);
+    world.takeNews();
     expect(findMartha(world).mode).toBe('idle');
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id).action).toBe('Talk');
     stepTimes(world, TALK_STEPS);
-    return world
-      .takeSpeeches(id)
-      .map(({ villager, line }) => `${villager}:${line}`);
+    return findSpeeches(world.takeNews(), id).map(
+      ({ villager, line }) => `${villager}:${line}`,
+    );
   }
 
   it('gives her ointment to a player on the quest of Toby, hurt', () => {
@@ -4475,9 +4508,10 @@ describe('a player who says a line', () => {
     const said: Saying[] = [
       { kind: 'say', player: speaker, text: 'Hello there!' },
     ];
-    expect(world.takeSayings(speaker)).toEqual(said);
-    expect(world.takeSayings(near)).toEqual(said);
-    expect(world.takeSayings(edge)).toEqual(said);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, speaker)).toEqual(said);
+    expect(findSayings(news, near)).toEqual(said);
+    expect(findSayings(news, edge)).toEqual(said);
   });
 
   it('is not heard by a player out of range', () => {
@@ -4485,8 +4519,9 @@ describe('a player who says a line', () => {
     const speaker: number = admitListener(world, 1, 0);
     const far: number = admitListener(world, 2, SAY_RANGE + 0.1);
     world.say(speaker, 'Hello there!');
-    expect(world.takeSayings(far)).toEqual([]);
-    expect(world.takeSayings(speaker)).toHaveLength(1);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, far)).toEqual([]);
+    expect(findSayings(news, speaker)).toHaveLength(1);
   });
 
   it('is heard from where it stands as it speaks', () => {
@@ -4496,7 +4531,7 @@ describe('a player who says a line', () => {
     steerPlayer(world, speaker, { x: 1, z: 0 });
     stepTimes(world, Math.ceil(2.5 / STEP_DISTANCE));
     world.say(speaker, 'Coming!');
-    expect(world.takeSayings(listener)).toEqual([
+    expect(findSayings(world.takeNews(), listener)).toEqual([
       { kind: 'say', player: speaker, text: 'Coming!' },
     ]);
   });
@@ -4505,15 +4540,15 @@ describe('a player who says a line', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.say(speaker, 'Hello there!');
-    expect(world.takeSayings(speaker)).toHaveLength(1);
-    expect(world.takeSayings(speaker)).toEqual([]);
+    expect(findSayings(world.takeNews(), speaker)).toHaveLength(1);
+    expect(findSayings(world.takeNews(), speaker)).toEqual([]);
   });
 
   it('says its line as plain text, trimmed, with its line breaks', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.say(speaker, '  <b>one</b>\r\n\ntwo\u0007three  \n');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'say', player: speaker, text: '<b>one</b>\ntwo three' },
     ]);
   });
@@ -4522,7 +4557,7 @@ describe('a player who says a line', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.say(speaker, 'a\n'.repeat(60));
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'say', player: speaker, text: `a\na\na\n${'a '.repeat(46)}a` },
     ]);
   });
@@ -4531,7 +4566,7 @@ describe('a player who says a line', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.say(speaker, '葉'.repeat(SAY_LENGTH_LIMIT * 3));
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'say', player: speaker, text: '葉'.repeat(SAY_LENGTH_LIMIT) },
     ]);
   });
@@ -4540,10 +4575,10 @@ describe('a player who says a line', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.say(speaker, ' \n ');
-    expect(world.takeSayings(speaker)).toEqual([]);
+    expect(findSayings(world.takeNews(), speaker)).toEqual([]);
     // An empty line does not keep the next one from being said.
     world.say(speaker, 'Now then.');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'say', player: speaker, text: 'Now then.' },
     ]);
   });
@@ -4561,8 +4596,9 @@ describe('a player who says a line', () => {
       { kind: 'say', player: speaker, text: 'One.' },
       { kind: 'say', player: speaker, text: 'Three.' },
     ];
-    expect(world.takeSayings(listener)).toEqual(said);
-    expect(world.takeSayings(speaker)).toEqual(said);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, listener)).toEqual(said);
+    expect(findSayings(news, speaker)).toEqual(said);
   });
 
   it('does not keep another player from saying a line at once', () => {
@@ -4571,7 +4607,7 @@ describe('a player who says a line', () => {
     const other: number = admitListener(world, 2, 1.5);
     world.say(speaker, 'One.');
     world.say(other, 'Two.');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'say', player: speaker, text: 'One.' },
       { kind: 'say', player: other, text: 'Two.' },
     ]);
@@ -4581,8 +4617,9 @@ describe('a player who says a line', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const listener: number = admitListener(world, 1, 0);
     world.say(99, 'Hello there!');
-    expect(world.takeSayings(listener)).toEqual([]);
-    expect(world.takeSayings(99)).toEqual([]);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, listener)).toEqual([]);
+    expect(findSayings(news, 99)).toEqual([]);
   });
 });
 
@@ -4596,10 +4633,11 @@ describe('a player who says a phrase', () => {
     const said: Saying[] = [
       { kind: 'phrase', player: speaker, phrase: 'askInn' },
     ];
-    expect(world.takeSayings(speaker)).toEqual(said);
-    expect(world.takeSayings(near)).toEqual(said);
-    expect(world.takeSayings(edge)).toEqual(said);
-    expect(world.takeSayings(near)).toEqual([]);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, speaker)).toEqual(said);
+    expect(findSayings(news, near)).toEqual(said);
+    expect(findSayings(news, edge)).toEqual(said);
+    expect(findSayings(world.takeNews(), near)).toEqual([]);
   });
 
   it('is not heard by a player out of range', () => {
@@ -4607,8 +4645,9 @@ describe('a player who says a phrase', () => {
     const speaker: number = admitListener(world, 1, 0);
     const far: number = admitListener(world, 2, SAY_RANGE + 0.1);
     world.sayPhrase(speaker, 'askInn');
-    expect(world.takeSayings(far)).toEqual([]);
-    expect(world.takeSayings(speaker)).toHaveLength(1);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, far)).toEqual([]);
+    expect(findSayings(news, speaker)).toHaveLength(1);
   });
 
   it.each([
@@ -4620,11 +4659,12 @@ describe('a player who says a phrase', () => {
     const speaker: number = admitListener(world, 1, 0);
     const listener: number = admitListener(world, 2, 1.5);
     world.sayPhrase(speaker, code);
-    expect(world.takeSayings(speaker)).toEqual([]);
-    expect(world.takeSayings(listener)).toEqual([]);
+    const news: WorldNews = world.takeNews();
+    expect(findSayings(news, speaker)).toEqual([]);
+    expect(findSayings(news, listener)).toEqual([]);
     // What is not said does not keep the next phrase from being said.
     world.sayPhrase(speaker, 'askInn');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'phrase', player: speaker, phrase: 'askInn' },
     ]);
   });
@@ -4637,7 +4677,7 @@ describe('a player who says a phrase', () => {
     world.sayPhrase(speaker, 'askEmma');
     world.step();
     world.sayPhrase(speaker, 'askBasil');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'phrase', player: speaker, phrase: 'askInn' },
       { kind: 'phrase', player: speaker, phrase: 'askBasil' },
     ]);
@@ -4655,7 +4695,7 @@ describe('a player who says a phrase', () => {
     world.sayPhrase(speaker, 'askEmma');
     world.step();
     world.sayPhrase(speaker, 'askEmma');
-    expect(world.takeSayings(speaker)).toEqual([
+    expect(findSayings(world.takeNews(), speaker)).toEqual([
       { kind: 'phrase', player: speaker, phrase: 'askInn' },
       { kind: 'say', player: speaker, text: 'Anyone?' },
       { kind: 'phrase', player: speaker, phrase: 'askEmma' },
@@ -4666,7 +4706,7 @@ describe('a player who says a phrase', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const listener: number = admitListener(world, 1, 0);
     world.sayPhrase(99, 'askInn');
-    expect(world.takeSayings(listener)).toEqual([]);
+    expect(findSayings(world.takeNews(), listener)).toEqual([]);
   });
 });
 
@@ -4723,9 +4763,9 @@ describe('a player who talks to the gate guard', () => {
     world.step();
     expect(findPlayer(world, id).action).toBe('Talk');
     stepTimes(world, TALK_STEPS);
-    return world
-      .takeSpeeches(id)
-      .map(({ villager, line }) => `${villager}:${line}`);
+    return findSpeeches(world.takeNews(), id).map(
+      ({ villager, line }) => `${villager}:${line}`,
+    );
   }
 
   /**
@@ -4792,9 +4832,9 @@ describe('a player who talks to the gate guard', () => {
   function talkInPassing(world: World, id: number): string[] {
     interactPlayer(world, id);
     stepTimes(world, TALK_STEPS + 1);
-    return world
-      .takeSpeeches(id)
-      .map(({ villager, line }) => `${villager}:${line}`);
+    return findSpeeches(world.takeNews(), id).map(
+      ({ villager, line }) => `${villager}:${line}`,
+    );
   }
 
   /**
