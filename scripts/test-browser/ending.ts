@@ -28,22 +28,20 @@ import {
   GATE_OUTSIDE_STAND,
   PALISADE_GATE_HALF_DEPTH,
   PLAYER_RADIUS,
+  VILLAGE_BOUNDARY,
   findCorridorMouth,
   findPlacement,
 } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
-import { VILLAGE_BOUNDARY } from '../../packages/shared/src/village-layout.ts';
-import type {
-  DialogueShown,
-} from '../../packages/client/src/overlays/dialogue-view.ts';
 import {
   ROLL_DURATION,
   ROLL_PAUSE,
   ROLL_SPEED,
-} from '../../packages/client/src/overlays/ending-sheet.ts';
+} from '@clovervale/client/debug-contract';
 import type {
+  DialogueShown,
   FigureView,
-} from '../../packages/client/src/figures/player-figures.ts';
+} from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import {

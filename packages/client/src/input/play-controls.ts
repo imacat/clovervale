@@ -32,6 +32,7 @@ import type {
   VillagerId,
 } from '@clovervale/shared';
 
+import type { ChatView, DebugHook } from '../debug/debug-contract.ts';
 import { BagController } from '../overlays/bag-controller.ts';
 import { ChatController } from '../overlays/chat-controller.ts';
 import type { NoticeReason } from '../overlays/connection-notice.ts';
@@ -65,6 +66,15 @@ import type { TouchView } from './touch-view.ts';
  * with a gamepad, as {@link InputMode} tells.
  */
 const PAD_CLASS = 'is-pad';
+
+/**
+ * The descriptions of the debug hook that tell of the box of the chat and
+ * the dialogue box.
+ */
+export type ControlDescriptions = Pick<
+  DebugHook,
+  'describeChat' | 'describeDialogue'
+>;
 
 /** What the controls of play act on outside themselves. */
 export interface PlayHooks {
@@ -341,13 +351,16 @@ export class PlayControls {
   }
 
   /**
-   * Describes the dialogue box as it is shown, for looking at.
+   * Makes the descriptions of the debug hook that tell of the box of the
+   * chat and the dialogue box, as they are shown.
    *
-   * @returns {DialogueShown | null} What it shows, or `null` while it is
-   *   closed.
+   * @returns {ControlDescriptions} The descriptions.
    */
-  describeDialogue(): DialogueShown | null {
-    return this.#dialogue.describe();
+  createDebugDescriptions(): ControlDescriptions {
+    return {
+      describeChat: (): ChatView => ({ isOpen: this.isChatOpen }),
+      describeDialogue: (): DialogueShown | null => this.#dialogue.describe(),
+    };
   }
 
   /**

@@ -26,22 +26,51 @@
 
 import type { Object3D } from 'three';
 
-import type { MapId, SnapshotMessage } from '@clovervale/shared';
+import type {
+  HealEvent,
+  HitEvent,
+  MapId,
+  MonsterState,
+  PlayerState,
+  SnapshotMessage,
+} from '@clovervale/shared';
 
 import { isOnScreen } from '../camera/on-screen.ts';
 import type { Viewport } from '../camera/viewport.ts';
+import type { DebugHook } from '../debug/debug-contract.ts';
 import { EventDisplay } from '../figures/event-display.ts';
 import { FigureRegistry } from '../figures/figure-registry.ts';
+import type { FigureDescriptions } from '../figures/figure-registry.ts';
 import type { FigureFrame, FigureSet } from '../figures/figure-set.ts';
 import { findFigureTop } from '../figures/head-top.ts';
 import type { MonsterSource } from '../figures/monster-figures.ts';
 import type { FigureSource } from '../figures/player-figures.ts';
 import { SnapshotTimeline } from '../netcode/snapshot-timeline.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
-import type { SpeechBubble } from '../speech/speech-bubble.ts';
+import type {
+  SaidView,
+  SpeechBubble,
+  SpeechView,
+} from '../speech/speech-bubble.ts';
 import type { MapFade } from './map-fade.ts';
 import type { MapScene } from './map-scene.ts';
 import { MapSwitch } from './map-switch.ts';
+
+/**
+ * The descriptions of the debug hook that tell of what stands wherever the
+ * player of the page is.
+ */
+export type StageDescriptions = FigureDescriptions &
+  Pick<
+    DebugHook,
+    | 'describeMap'
+    | 'listLatestPlayers'
+    | 'listLatestMonsters'
+    | 'listShownHits'
+    | 'listShownHeals'
+    | 'describeSpeech'
+    | 'listSaid'
+  >;
 
 /** What the stage is set up with. */
 export interface StageParts {
@@ -224,6 +253,28 @@ export class MapStage {
     this.events.update(seconds);
     this.speech.update(seconds);
     this.figures.update(seconds, frame);
+  }
+
+  /**
+   * Makes the descriptions of the debug hook that tell of what stands
+   * wherever the player of the page is: the map, the figures, the latest
+   * snapshot, the hits and the heals, and the bubbles of what is said.
+   *
+   * @returns {StageDescriptions} The descriptions.
+   */
+  createDebugDescriptions(): StageDescriptions {
+    return {
+      ...this.figures.createDebugDescriptions(),
+      describeMap: (): MapId => this.map,
+      listLatestPlayers: (): readonly PlayerState[] =>
+        this.timeline.latest ?? [],
+      listLatestMonsters: (): readonly MonsterState[] =>
+        this.timeline.latestMonsters ?? [],
+      listShownHits: (): HitEvent[] => this.events.listShownHits(),
+      listShownHeals: (): HealEvent[] => this.events.listShownHeals(),
+      describeSpeech: (): SpeechView | null => this.speech.describe(),
+      listSaid: (): SaidView[] => this.speech.describeSaid(),
+    };
   }
 
   /**

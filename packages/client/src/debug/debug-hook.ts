@@ -23,13 +23,19 @@
  *   snapshot it shows that from, from the console of the browser.
  */
 
+import type { GroundVector } from '@clovervale/shared';
+
 import type { Viewport } from '../camera/viewport.ts';
-import type { MarthaFigure } from '../figures/martha-figure.ts';
-import type { TobyFigure } from '../figures/toby-figure.ts';
+import type {
+  MarthaFigure,
+  PitchforkView,
+} from '../figures/martha-figure.ts';
+import type { TobyFigure, TobyView } from '../figures/toby-figure.ts';
 import type { PlayControls } from '../input/play-controls.ts';
 import type { MapStage } from '../maps/map-stage.ts';
 import type { CaveScene } from '../scenery/cave-scene.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
+import type { DebugHook, TimeOfDayView } from './debug-contract.ts';
 
 /** What the page lays out for looking at. */
 export interface DebugParts {
@@ -57,41 +63,30 @@ export interface DebugParts {
 
 /**
  * Lays out on `window.clovervale` what the page shows, and the latest
- * snapshot it shows that from, for looking at from the console of the
- * browser.
+ * snapshot it shows that from, as {@link DebugHook} tells, for looking at
+ * from the console of the browser.
  *
  * @param {DebugParts} parts - What the page lays out.
  */
 export function exposeDebugHook(parts: DebugParts): void {
   const { viewport, stage, cave, controls, toby, martha, dayClock } = parts;
-  Object.defineProperty(window, 'clovervale', {
-    value: {
-      describeCamera: () => viewport.getFocus(),
-      describeHeading: () => viewport.getHeading(),
-      describeCameraDistance: () => {
-        const { x, z } = viewport.getFocus();
-        const { position } = viewport.getCamera();
-        return Math.hypot(position.x - x, position.y, position.z - z);
-      },
-      describeMap: () => stage.map,
-      describeFigures: () => stage.figures.describePlayers(),
-      describeMonsters: () => stage.figures.describeMonsters(),
-      describeItems: () => stage.figures.describeItems(),
-      describeContainers: () => cave.describeContainers(),
-      listLatestPlayers: () => stage.timeline.latest ?? [],
-      listLatestMonsters: () => stage.timeline.latestMonsters ?? [],
-      listShownHits: () => stage.events.listShownHits(),
-      listShownHeals: () => stage.events.listShownHeals(),
-      describeSpeech: () => stage.speech.describe(),
-      listSaid: () => stage.speech.describeSaid(),
-      describeChat: () => ({ isOpen: controls.isChatOpen }),
-      describeDialogue: () => controls.describeDialogue(),
-      describeToby: () => toby.describe(),
-      describePitchfork: () => martha.describe(),
-      describeTimeOfDay: () => ({
-        world: dayClock.read(performance.now()),
-        shown: parts.readShownTime(),
-      }),
+  const hook: DebugHook = {
+    describeCamera: (): GroundVector => viewport.getFocus(),
+    describeHeading: (): number => viewport.getHeading(),
+    describeCameraDistance: (): number => {
+      const { x, z } = viewport.getFocus();
+      const { position } = viewport.getCamera();
+      return Math.hypot(position.x - x, position.y, position.z - z);
     },
-  });
+    ...stage.createDebugDescriptions(),
+    describeContainers: (): boolean[] => cave.describeContainers(),
+    ...controls.createDebugDescriptions(),
+    describeToby: (): TobyView | null => toby.describe(),
+    describePitchfork: (): PitchforkView => martha.describe(),
+    describeTimeOfDay: (): TimeOfDayView => ({
+      world: dayClock.read(performance.now()),
+      shown: parts.readShownTime(),
+    }),
+  };
+  Object.defineProperty(window, 'clovervale', { value: hook });
 }

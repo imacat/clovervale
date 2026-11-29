@@ -25,9 +25,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { STEP_MILLISECONDS, findPlacement } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
-import type {
-  DialogueShown,
-} from '../../packages/client/src/overlays/dialogue-view.ts';
+import type { DialogueShown } from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import { zoomCamera } from './camera.ts';

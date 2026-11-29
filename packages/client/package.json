@@ -5,6 +5,9 @@
   "description": "Clovervale browser client.",
   "license": "Apache-2.0",
   "type": "module",
+  "exports": {
+    "./debug-contract": "./src/debug/debug-contract.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "vite build",

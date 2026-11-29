@@ -28,9 +28,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 
-import {
-  CLIENT_CONFIG_FILE,
-} from '../../packages/client/src/page/client-config.ts';
+import { CLIENT_CONFIG_FILE } from '@clovervale/client/debug-contract';
 import { clientDir } from './constants.ts';
 import { cleanups } from './processes.ts';
 

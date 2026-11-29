@@ -33,13 +33,9 @@ import type {
 } from '@clovervale/shared';
 import type {
   DialogueShown,
-} from '../../packages/client/src/overlays/dialogue-view.ts';
-import type {
   FigureView,
-} from '../../packages/client/src/figures/player-figures.ts';
-import type {
   TobyView,
-} from '../../packages/client/src/figures/toby-figure.ts';
+} from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import { turnCamera } from './camera.ts';

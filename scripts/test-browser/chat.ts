@@ -22,9 +22,7 @@
  */
 
 import type { PlayerState } from '@clovervale/shared';
-import type {
-  SaidView,
-} from '../../packages/client/src/speech/speech-bubble.ts';
+import type { SaidView } from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import {

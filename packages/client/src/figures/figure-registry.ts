@@ -27,6 +27,7 @@ import type { Object3D } from 'three';
 
 import type { MapId } from '@clovervale/shared';
 
+import type { DebugHook } from '../debug/debug-contract.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
 import type { FigureFrame, FigureSet } from './figure-set.ts';
 import { ItemFigures } from './item-figures.ts';
@@ -35,6 +36,12 @@ import { MonsterFigures } from './monster-figures.ts';
 import type { MonsterSource, MonsterView } from './monster-figures.ts';
 import { PlayerFigures } from './player-figures.ts';
 import type { FigureSource, FigureView } from './player-figures.ts';
+
+/** The descriptions of the debug hook that tell of the figures shown. */
+export type FigureDescriptions = Pick<
+  DebugHook,
+  'describeFigures' | 'describeMonsters' | 'describeItems'
+>;
 
 /**
  * Every set of figures shown, the items, the players and the monsters
@@ -129,30 +136,17 @@ export class FigureRegistry {
   }
 
   /**
-   * Describes the figures of the players as they are shown, for looking at.
+   * Makes the descriptions of the debug hook that tell of the figures of
+   * the players, the monsters and the items, as they are shown.
    *
-   * @returns {FigureView[]} How each is shown.
+   * @returns {FigureDescriptions} The descriptions.
    */
-  describePlayers(): FigureView[] {
-    return this.#players.describeFigures();
-  }
-
-  /**
-   * Describes the figures of the monsters as they are shown, for looking
-   * at.
-   *
-   * @returns {MonsterView[]} How each is shown.
-   */
-  describeMonsters(): MonsterView[] {
-    return this.#monsters.describeMonsters();
-  }
-
-  /**
-   * Describes the items as they are shown, for looking at.
-   *
-   * @returns {ItemsView} What is shown of the items.
-   */
-  describeItems(): ItemsView {
-    return this.#items.describe();
+  createDebugDescriptions(): FigureDescriptions {
+    return {
+      describeFigures: (): FigureView[] => this.#players.describeFigures(),
+      describeMonsters: (): MonsterView[] =>
+        this.#monsters.describeMonsters(),
+      describeItems: (): ItemsView => this.#items.describe(),
+    };
   }
 }

@@ -26,9 +26,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import type {
-  FigureView,
-} from '../../packages/client/src/figures/player-figures.ts';
+import type { FigureView } from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import {
