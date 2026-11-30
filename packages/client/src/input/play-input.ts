@@ -22,6 +22,7 @@
  *   page plays with give to the sheets and the boxes over play, and to play.
  */
 
+import { STEP_MILLISECONDS } from '@clovervale/shared';
 import type { GroundVector, PlayerInput } from '@clovervale/shared';
 
 import type { OverlayStack } from '../overlays/overlay-stack.ts';
@@ -100,6 +101,8 @@ export class PlayInput implements CommandTarget {
   readonly #hooks: PlayInputHooks;
   /** The direction the server was last told the player wants to move in. */
   #sentDirection: GroundVector = { x: 0, z: 0 };
+  /** When the server was last told a move, in milliseconds. */
+  #sentAt: number = Number.NEGATIVE_INFINITY;
 
   /**
    * Takes the devices to play with.
@@ -152,7 +155,9 @@ export class PlayInput implements CommandTarget {
 
   /**
    * Tells the server which way the first device that walks the player walks
-   * it, if that has changed since the server was last told.
+   * it, if that has changed since the server was last told.  A way to walk
+   * is told at most once a simulation step; one that comes sooner is told
+   * at a later call, once a step has passed.  A stop is told at once.
    */
   sendMove(): void {
     const heading: number = this.#hooks.readHeading();
@@ -166,8 +171,19 @@ export class PlayInput implements CommandTarget {
     const isSame: boolean =
       direction.x === this.#sentDirection.x &&
       direction.z === this.#sentDirection.z;
-    if (!isSame && this.#hooks.sendInput({ type: 'move', direction })) {
+    if (isSame) {
+      return;
+    }
+    const now: number = performance.now();
+    const isStop: boolean = direction.x === 0 && direction.z === 0;
+    // The camera turns the way to walk at every frame, faster than the
+    // server takes moves.
+    if (!isStop && now - this.#sentAt < STEP_MILLISECONDS) {
+      return;
+    }
+    if (this.#hooks.sendInput({ type: 'move', direction })) {
       this.#sentDirection = direction;
+      this.#sentAt = now;
     }
   }
 

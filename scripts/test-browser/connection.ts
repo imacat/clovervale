@@ -20,7 +20,9 @@
 /**
  * @module scripts/test-browser/connection Checks a page that cannot connect to
  *   its server, that its server turns away, that loses its server and
- *   connects again, or that loses its connection and has its player back.
+ *   connects again, or that loses its connection and has its player back,
+ *   and a page that stays connected as its player walks under the trailing
+ *   camera.
  */
 
 import { connect, createServer } from 'node:net';
@@ -39,6 +41,7 @@ import {
   HELP_KEYS,
   NIGHT_CLOCK,
   PAGE_TIMEOUT,
+  POLL_INTERVAL,
   VIEW_SETTLE_DURATION,
   WALK_DISTANCE,
 } from './constants.ts';
@@ -50,6 +53,7 @@ import {
   loadClient,
   readPageState,
   sendKey,
+  sendKeys,
   setControl,
   tapKey,
   waitFor,
@@ -710,5 +714,89 @@ export async function checkDroppedConnection(
       `${describePlayerLook(seen)}, where it showed ` +
       `${describePlayerLook(before)} before its connection dropped.`,
   );
+  await session.send('browsingContext.close', { context });
+}
+
+/**
+ * How long a player walks diagonally under the trailing camera in the
+ * check, in milliseconds, which is well past the time a page that tells its
+ * server of a move at every frame takes to use up what the server allows.
+ */
+const TRAILING_WALK_DURATION = 15_000;
+
+/**
+ * How far the trailing camera is to turn at least as the player walks
+ * diagonally under it, in degrees, for the check to tell anything.
+ */
+const TRAILING_TURN = 90;
+
+/**
+ * Checks that a page whose player walks diagonally under the trailing
+ * camera, which turns as it follows the player, stays connected and shows
+ * no notice of the connection the whole time.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {ClientServer} clientServer - The server of the client.
+ * @returns {Promise<void>} A promise settled once the page has passed.
+ * @throws {Error} If the page loses its connection, or its camera does not
+ *   turn.
+ */
+export async function checkTrailingWalk(
+  session: BidiSession,
+  clientServer: ClientServer,
+): Promise<void> {
+  const port: number = await startGameServer([]);
+  const url: string = clientServer.addSite(
+    'trailing',
+    `ws://127.0.0.1:${String(port)}`,
+  );
+  const created = (await session.send('browsingContext.create', {
+    type: 'window',
+  })) as { context: string };
+  const { context } = created;
+  const name = 'a page whose player walks under the trailing camera';
+  await loadClient(session, context, url, name);
+  await setControl(session, context, 'Trailing camera', true);
+  const readHeading = async (): Promise<number> =>
+    Number(
+      await evaluateInPage(
+        session,
+        context,
+        'String(window.clovervale.describeHeading())',
+      ),
+    );
+  let heading: number = await readHeading();
+  let turned = 0;
+  await sendKeys(session, context, 'keyDown', ['w', 'd']);
+  try {
+    const start: number = Date.now();
+    while (Date.now() < start + TRAILING_WALK_DURATION) {
+      await sleep(POLL_INTERVAL);
+      const look: ConnectionLook = await readConnectionLook(session, context);
+      const seconds: string = ((Date.now() - start) / 1000).toFixed(1);
+      if (
+        !(look.state.panel.Server ?? '').startsWith('connected') ||
+        look.notice.isShown
+      ) {
+        throw new Error(
+          `With W and D held down for ${seconds} seconds under the ` +
+            `trailing camera, ${name} shows ${describeConnectionLook(look)}.`,
+        );
+      }
+      const next: number = await readHeading();
+      // The turn since the last look, above -180 and up to 180 degrees.
+      const turn: number = (((next - heading) % 360) + 360) % 360;
+      turned += Math.abs(turn > 180 ? turn - 360 : turn);
+      heading = next;
+    }
+  } finally {
+    await sendKeys(session, context, 'keyUp', ['w', 'd']);
+  }
+  if (turned < TRAILING_TURN) {
+    throw new Error(
+      `With W and D held down under the trailing camera, ${name} turns ` +
+        `its camera by ${turned.toFixed(1)} degrees in all.`,
+    );
+  }
   await session.send('browsingContext.close', { context });
 }

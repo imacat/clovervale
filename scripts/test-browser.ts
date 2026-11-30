@@ -35,6 +35,7 @@ import {
   checkDroppedConnection,
   checkFullServer,
   checkLostServer,
+  checkTrailingWalk,
   checkUnusableServer,
 } from './test-browser/connection.ts';
 import {
@@ -128,7 +129,9 @@ import { checkTouch } from './test-browser/touch.ts';
  * page whose server stops tells the connection is lost, and plays on once
  * a server starts again on the same address, and that a page whose
  * connection drops while its server runs on has its player back once it
- * connects again, where it stood, with the same bag.  The server
+ * connects again, where it stood, with the same bag, and that a page whose
+ * player walks diagonally under the trailing camera stays connected.  The
+ * server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
  * black, while the other goes on showing noon.  On another server, whose
@@ -240,6 +243,7 @@ async function checkClient(): Promise<void> {
     await checkFullServer(session, clientServer);
     await checkLostServer(session, clientServer);
     await checkDroppedConnection(session, clientServer);
+    await checkTrailingWalk(session, clientServer);
 
     const dayPort: number = await startGameServer([
       '--day-length',
@@ -305,8 +309,9 @@ try {
       'day on their own, agree on the time of day, tell they are ' +
       'disconnected from a server they cannot connect to, tell the ' +
       'village is full on a server that turns them away, connect ' +
-      'again to a server that comes back, and have their players back ' +
-      'once their connections drop.',
+      'again to a server that comes back, have their players back ' +
+      'once their connections drop, and stay connected while walking ' +
+      'under the trailing camera.',
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);
