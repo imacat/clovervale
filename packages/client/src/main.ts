@@ -277,7 +277,7 @@ viewport.show(controls.cameraHolds, (seconds: number) => {
 
 /** Draws the bubbles above the villagers at the size for the view. */
 const fitSpeechToView = (): void => {
-  stage.speech.fitView(
+  speech.fitView(
     window.innerWidth,
     window.innerHeight,
     viewport.getCamera().fov,
@@ -308,7 +308,7 @@ async function showModels(): Promise<void> {
   for (const scene of Object.values(scenes)) {
     scene.populate(models.models);
   }
-  stage.figures.useItemModels(models.models);
+  stage.useItemModels(models.models);
   story.useModels({ village: village.scene, cave: cave.scene });
   readouts.showModels(models.models.length, problems);
 }

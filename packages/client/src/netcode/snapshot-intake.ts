@@ -24,21 +24,39 @@
 
 import type { ItemKindId, MapId, SnapshotMessage } from '@clovervale/shared';
 
-import type { MapStage } from '../maps/map-stage.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import type { OwnPlayer } from './own-player.ts';
 import type { PlayerRecord } from './player-record.ts';
 
+/** What a snapshot has of what stands wherever the player of the page is. */
+export interface SnapshotStage {
+  /** The map the player of the page is in, as the page shows it. */
+  readonly map: MapId;
+  /**
+   * Takes a snapshot from the server in, to show the players from.
+   *
+   * @param {SnapshotMessage} message - The snapshot.
+   * @param {number} now - The time of the page the snapshot came at, in
+   *   milliseconds.
+   * @returns {MapId | null} The map the player has gone into, if this is
+   *   the first snapshot there, or `null` otherwise.
+   */
+  receiveSnapshot(message: SnapshotMessage, now: number): MapId | null;
+}
+
 /** What a snapshot is taken into. */
 export interface SnapshotParts {
   /** What the server has told of the player of the page. */
-  readonly record: PlayerRecord;
+  readonly record: Pick<
+    PlayerRecord,
+    'playerId' | 'inventory' | 'silver' | 'noteSnapshot'
+  >;
   /** The player of the page as the page draws it. */
-  readonly ownPlayer: OwnPlayer;
+  readonly ownPlayer: Pick<OwnPlayer, 'noteSnapshot'>;
   /** What stands wherever the player of the page is. */
-  readonly stage: MapStage;
+  readonly stage: SnapshotStage;
   /** The time of day of the world, as the page reckons it. */
-  readonly dayClock: DayClock;
+  readonly dayClock: Pick<DayClock, 'observe'>;
 }
 
 /** What the player of the page has gained since the snapshot before. */
@@ -51,7 +69,7 @@ export interface SnapshotGains {
 
 /**
  * Takes a snapshot from the server in, if the page has a player: the stage
- * takes it, as {@link MapStage.receiveSnapshot} tells, and it sets the
+ * takes it, as {@link SnapshotStage.receiveSnapshot} tells, and it sets the
  * clock of the day, the prediction, and what the server has told of the
  * player.
  *

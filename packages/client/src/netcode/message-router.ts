@@ -30,6 +30,7 @@ import {
 } from '@clovervale/shared';
 import type {
   DialogueView,
+  GameEvent,
   MapId,
   ServerMessage,
   SnapshotMessage,
@@ -41,12 +42,12 @@ import type { PanelReadouts } from '../debug/panel-readouts.ts';
 import type { StoryFigures } from '../figures/story-figures.ts';
 import type { PlayControls } from '../input/play-controls.ts';
 import type { MapScene } from '../maps/map-scene.ts';
-import type { MapStage } from '../maps/map-stage.ts';
 import type { NoticeReason } from '../overlays/connection-notice.ts';
 import type { ItemNotices } from '../overlays/item-notices.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import type { ClientSettings } from '../settings.ts';
 import { isHeardMessage, readSaying } from '../speech/chat-channels.ts';
+import type { PlayerSaying } from '../speech/chat-channels.ts';
 import type { Translator } from '../words/translator.ts';
 import type { OwnPlayer } from './own-player.ts';
 import type { PlayerRecord } from './player-record.ts';
@@ -54,38 +55,100 @@ import type { Reconnection } from './reconnection.ts';
 import type { ResumeTokenKeeper } from './resume-token.ts';
 import type { ServerLink } from './server-link.ts';
 import { applySnapshot } from './snapshot-intake.ts';
-import type { SnapshotGains, SnapshotParts } from './snapshot-intake.ts';
+import type {
+  SnapshotGains,
+  SnapshotParts,
+  SnapshotStage,
+} from './snapshot-intake.ts';
+
+/**
+ * What the messages from the server change of what stands wherever the
+ * player of the page is.
+ */
+export interface RouterStage extends SnapshotStage {
+  /**
+   * Takes note of the map the server tells the player of the page is in
+   * from now on, which is shown once its first snapshot comes.
+   *
+   * @param {MapId} map - The map.
+   */
+  noteComingMap(map: MapId): void;
+  /**
+   * Shows what a player says in a bubble above its head, if the player is
+   * shown and on the screen.
+   *
+   * @param {PlayerSaying} saying - What the player says.
+   */
+  showSaid(saying: PlayerSaying): void;
+  /**
+   * Takes the hits and the heals the server tells of, to show each once
+   * its moment comes.
+   *
+   * @param {readonly GameEvent[]} events - The events.
+   */
+  receiveEvents(events: readonly GameEvent[]): void;
+  /**
+   * Forgets everything shown of the map the player of the page is in, and
+   * shows the village as a page does before it connects.
+   */
+  returnToVillage(): void;
+  /**
+   * Takes in which villagers have told the player of the page who they are,
+   * for the bubbles to come to call them by the names they then go by.
+   *
+   * @param {readonly VillagerId[]} known - The villagers.
+   */
+  noticeAcquaintances(known: readonly VillagerId[]): void;
+  /**
+   * Takes the bubble of a villager away at once, if there is one, and
+   * leaves those of the players.
+   */
+  hushVillagers(): void;
+}
 
 /** What the messages from the server are taken into. */
 export interface RouterParts {
   /** The translator of the text of the page. */
-  readonly translator: Translator;
+  readonly translator: Pick<Translator, 'translate'>;
   /** The settings the client runs by. */
-  readonly settings: ClientSettings;
+  readonly settings: Pick<ClientSettings, 'camera'>;
   /** What the settings panel reads out of the play of the page. */
-  readonly readouts: PanelReadouts;
+  readonly readouts: Pick<
+    PanelReadouts,
+    'showServer' | 'showWelcome' | 'showSnapshot'
+  >;
   /** What the server has told the page of its player and of the world. */
-  readonly record: PlayerRecord;
+  readonly record: SnapshotParts['record'] &
+    Pick<PlayerRecord, 'welcome' | 'forget'>;
   /** The player of the page as the page draws it. */
-  readonly ownPlayer: OwnPlayer;
+  readonly ownPlayer: SnapshotParts['ownPlayer'] &
+    Pick<OwnPlayer, 'prediction' | 'forget'>;
   /** The connection to the game server. */
-  readonly link: ServerLink;
+  readonly link: Pick<ServerLink, 'forget'>;
   /** What stands wherever the player of the page is. */
-  readonly stage: MapStage;
+  readonly stage: RouterStage;
   /** The villagers as the story has them shown. */
-  readonly story: StoryFigures;
+  readonly story: Pick<StoryFigures, 'showSpeech' | 'forget'>;
   /** The controls of play, and the sheets and the boxes over play. */
-  readonly controls: PlayControls;
+  readonly controls: Pick<
+    PlayControls,
+    | 'closeChat'
+    | 'forgetEnding'
+    | 'showBag'
+    | 'showDialogue'
+    | 'showNotice'
+  >;
   /** The notices of the items and the silver coins the player gets. */
   readonly itemNotices: ItemNotices;
   /** The time of day of the world, as the page reckons it. */
-  readonly dayClock: DayClock;
+  readonly dayClock: SnapshotParts['dayClock'] &
+    Pick<DayClock, 'start' | 'reset'>;
   /** The scene of each map, keyed by the map. */
-  readonly scenes: Readonly<Record<MapId, MapScene>>;
+  readonly scenes: Readonly<Record<MapId, Pick<MapScene, 'showLooted'>>>;
   /** The connection to the game server, as it comes and goes. */
-  readonly reconnection: Reconnection;
+  readonly reconnection: Pick<Reconnection, 'noticeWelcome'>;
   /** What keeps the token the page has its player back with. */
-  readonly resumeTokens: ResumeTokenKeeper;
+  readonly resumeTokens: Pick<ResumeTokenKeeper, 'save'>;
 }
 
 /**
@@ -165,7 +228,7 @@ export class MessageRouter {
     }
     if (message.type === 'events') {
       if (record.playerId !== null) {
-        stage.events.receive(message.events);
+        stage.receiveEvents(message.events);
       }
       return;
     }
@@ -291,9 +354,9 @@ export class MessageRouter {
     known: readonly VillagerId[],
   ): void {
     const { stage, controls } = this.#parts;
-    stage.speech.noticeAcquaintances(known);
+    stage.noticeAcquaintances(known);
     if (controls.showDialogue(dialogue, known)) {
-      stage.speech.hushVillagers();
+      stage.hushVillagers();
     }
   }
 }

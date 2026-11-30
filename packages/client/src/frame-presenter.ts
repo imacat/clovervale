@@ -28,6 +28,7 @@ import { NOON, STEP_MILLISECONDS, areMonstersPaused } from '@clovervale/shared';
 import type {
   GroundVector,
   MapId,
+  MonsterState,
   PlayerMotion,
   PlayerState,
 } from '@clovervale/shared';
@@ -40,7 +41,6 @@ import type { WorldNews } from './figures/toby-finds.ts';
 import type { PlayControls } from './input/play-controls.ts';
 import type { SpaceAction } from './input/space-action.ts';
 import type { MapScene } from './maps/map-scene.ts';
-import type { MapStage } from './maps/map-stage.ts';
 import type { DrawnPusherStep } from './netcode/drawn-pusher-step.ts';
 import type { OwnPlayer } from './netcode/own-player.ts';
 import type { PlayerRecord } from './netcode/player-record.ts';
@@ -72,6 +72,44 @@ export interface FrameInput {
   findSpaceAction(motion: PlayerMotion, step: number): SpaceAction;
 }
 
+/** What a frame shows of what stands wherever the player of the page is. */
+export interface FrameStage {
+  /** The map the player of the page is in, as the page shows it. */
+  readonly map: MapId;
+  /** The players in the latest snapshot, or `null` before the first one. */
+  readonly latestPlayers: readonly PlayerState[] | null;
+  /** The monsters in the latest snapshot, or `null` before the first one. */
+  readonly latestMonsters: readonly MonsterState[] | null;
+  /**
+   * Tells the players and the monsters as they were a while ago on the
+   * clock of the server, or exactly as the latest snapshot tells them.
+   *
+   * @param {number} now - The time of the page, in milliseconds, which is
+   *   no earlier than at the last reading.
+   * @param {number | null} delay - How long ago, in milliseconds, or `null`
+   *   for exactly as the latest snapshot tells them.
+   * @returns {PlayersView} The players and the monsters, or nobody before
+   *   the first snapshot.
+   */
+  readView(now: number, delay: number | null): PlayersView;
+  /**
+   * Shows every set of figures, the bubbles of what the players say and
+   * the hits and the heals as things are at a frame.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   */
+  show(frame: FigureFrame): void;
+  /**
+   * Moves the numbers, the bubbles and every set of figures on.
+   *
+   * @param {number} seconds - The time since the last frame, in seconds.
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   */
+  update(seconds: number, frame: FigureFrame): void;
+  /** Shows the bubbles of what is said in the language of the page now. */
+  relabel(): void;
+}
+
 /** What the frames of the page are shown with. */
 export interface PresenterParts {
   /** The translator of the text of the page. */
@@ -79,25 +117,43 @@ export interface PresenterParts {
   /** The settings the client runs by. */
   readonly settings: ClientSettings;
   /** What the settings panel reads out of the play of the page. */
-  readonly readouts: PanelReadouts;
+  readonly readouts: Pick<
+    PanelReadouts,
+    'showFrame' | 'relabel' | 'showSpaceKey' | 'showTimeOfDay'
+  >;
   /** What the server has told the page of its player and of the world. */
-  readonly record: PlayerRecord;
+  readonly record: Pick<
+    PlayerRecord,
+    | 'playerId'
+    | 'isEndingReached'
+    | 'isEndingSeen'
+    | 'worldNews'
+    | 'acquaintances'
+  >;
   /** The player of the page as the page draws it. */
-  readonly ownPlayer: OwnPlayer;
+  readonly ownPlayer: Pick<
+    OwnPlayer,
+    'prediction' | 'pusherStep' | 'readDrawn'
+  >;
   /** What stands wherever the player of the page is. */
-  readonly stage: MapStage;
+  readonly stage: FrameStage;
   /** Each map, as it is shown whoever is connected. */
-  readonly scenes: Readonly<Record<MapId, MapScene>>;
+  readonly scenes: Readonly<
+    Record<MapId, Pick<MapScene, 'centerShadows' | 'update' | 'showTimeOfDay'>>
+  >;
   /** The controls of play, and the sheets and the boxes over play. */
-  readonly controls: PlayControls;
+  readonly controls: Pick<
+    PlayControls,
+    'update' | 'showEnding' | 'isInDialogue' | 'prompt' | 'isTouch' | 'isPad'
+  >;
   /** The music of the village. */
-  readonly music: BackgroundMusic;
+  readonly music: Pick<BackgroundMusic, 'update'>;
   /** The time of day of the world, as the page reckons it. */
-  readonly dayClock: DayClock;
+  readonly dayClock: Pick<DayClock, 'read'>;
   /** The outlines of the obstacles of every map. */
-  readonly outlines: readonly Object3D[];
+  readonly outlines: readonly Pick<Object3D, 'visible'>[];
   /** The view the page shows. */
-  readonly viewport: Viewport;
+  readonly viewport: Pick<Viewport, 'getFocus' | 'follow'>;
   /** What a frame has the input of the player of the page do. */
   readonly input: FrameInput;
 }
@@ -165,7 +221,7 @@ export class FramePresenter {
     const now: number = performance.now();
     const frame: FigureFrame = this.#readFrame(now);
     stage.show(frame);
-    readouts.showFrame(frame, stage.timeline.latest, ownPlayer.prediction);
+    readouts.showFrame(frame, stage.latestPlayers, ownPlayer.prediction);
     this.#showPrompt(frame, now);
     this.#followCamera(frame);
     const focus: GroundVector = viewport.getFocus();
@@ -193,8 +249,8 @@ export class FramePresenter {
     const { translator, readouts, stage } = this.#parts;
     document.documentElement.lang = translator.language;
     document.title = translator.translate('title');
-    readouts.relabel(stage.timeline.latest, stage.timeline.latestMonsters);
-    stage.speech.relabel();
+    readouts.relabel(stage.latestPlayers, stage.latestMonsters);
+    stage.relabel();
   }
 
   /**
@@ -220,11 +276,9 @@ export class FramePresenter {
     const ownId: number | null = record.playerId;
     const prediction: PlayerPrediction | null = ownPlayer.prediction;
     const { isEnabled, delay } = settings.interpolation;
-    let view: PlayersView = isEnabled
-      ? stage.timeline.readPast(now, delay)
-      : stage.timeline.readLatest();
+    let view: PlayersView = stage.readView(now, isEnabled ? delay : null);
     const isOwn = (player: PlayerState): boolean => player.id === ownId;
-    const latest: PlayerState | undefined = stage.timeline.latest?.find(isOwn);
+    const latest: PlayerState | undefined = stage.latestPlayers?.find(isOwn);
     prediction?.advance(now);
     const pusherStep: DrawnPusherStep | null = ownPlayer.pusherStep;
     let shownStep: number | null = null;
@@ -257,7 +311,7 @@ export class FramePresenter {
       map: stage.map,
       ownId,
       view,
-      latestMonsters: stage.timeline.latestMonsters,
+      latestMonsters: stage.latestMonsters,
       shownStep,
       items:
         news === null ? null : findShownItems(news, shownStep ?? news.step),

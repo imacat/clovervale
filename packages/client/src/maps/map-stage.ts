@@ -27,12 +27,14 @@
 import type { Object3D } from 'three';
 
 import type {
+  GameEvent,
   HealEvent,
   HitEvent,
   MapId,
   MonsterState,
   PlayerState,
   SnapshotMessage,
+  VillagerId,
 } from '@clovervale/shared';
 
 import { isOnScreen } from '../camera/on-screen.ts';
@@ -45,7 +47,12 @@ import type { FigureFrame, FigureSet } from '../figures/figure-set.ts';
 import { findFigureTop } from '../figures/head-top.ts';
 import type { MonsterSource } from '../figures/monster-figures.ts';
 import type { FigureSource } from '../figures/player-figures.ts';
+import type { FrameStage } from '../frame-presenter.ts';
+import type { LoadedModel } from '../models/model-loader.ts';
+import type { SenderStage } from '../netcode/input-sender.ts';
+import type { RouterStage } from '../netcode/message-router.ts';
 import { SnapshotTimeline } from '../netcode/snapshot-timeline.ts';
+import type { PlayersView } from '../netcode/snapshot-timeline.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
 import type {
   SaidView,
@@ -109,15 +116,15 @@ export interface StageParts {
  * every set of figures, the hits and the heals, and the bubbles of what the
  * villagers and the players say.
  */
-export class MapStage {
+export class MapStage implements FrameStage, RouterStage, SenderStage {
   /** The latest snapshots from the server, to show the players from. */
-  readonly timeline = new SnapshotTimeline();
+  readonly #timeline = new SnapshotTimeline();
   /** Every set of figures shown. */
-  readonly figures: FigureRegistry;
+  readonly #figures: FigureRegistry;
   /** The hits and the heals the server tells of. */
-  readonly events: EventDisplay;
+  readonly #events: EventDisplay;
   /** The bubbles of what the villagers and the players say. */
-  readonly speech: SpeechBubble;
+  readonly #speech: SpeechBubble;
   /** Which map the page shows, and the change from map to map. */
   readonly #switch: MapSwitch;
   /** Gives the view the page shows, once it is shown. */
@@ -132,14 +139,14 @@ export class MapStage {
     const { root, readViewport } = parts;
     this.#switch = new MapSwitch(parts.scenes, root, parts.fade, readViewport);
     this.#readViewport = readViewport;
-    this.figures = new FigureRegistry(
+    this.#figures = new FigureRegistry(
       root,
       parts.createPlayer,
       parts.createMonster,
       parts.others,
     );
-    this.events = new EventDisplay(root);
-    this.speech = parts.speech;
+    this.#events = new EventDisplay(root);
+    this.#speech = parts.speech;
   }
 
   /**
@@ -149,6 +156,106 @@ export class MapStage {
    */
   get map(): MapId {
     return this.#switch.map;
+  }
+
+  /**
+   * The players in the latest snapshot, or `null` before the first one.
+   *
+   * @returns {(readonly PlayerState[]) | null} The players.
+   */
+  get latestPlayers(): readonly PlayerState[] | null {
+    return this.#timeline.latest;
+  }
+
+  /**
+   * The monsters in the latest snapshot, or `null` before the first one.
+   *
+   * @returns {(readonly MonsterState[]) | null} The monsters.
+   */
+  get latestMonsters(): readonly MonsterState[] | null {
+    return this.#timeline.latestMonsters;
+  }
+
+  /**
+   * Tells the players and the monsters as they were a while ago on the
+   * clock of the server, as {@link SnapshotTimeline.readPast} tells, or
+   * exactly as the latest snapshot tells them, as
+   * {@link SnapshotTimeline.readLatest} tells.
+   *
+   * @param {number} now - The time of the page, in milliseconds, which is
+   *   no earlier than at the last reading.
+   * @param {number | null} delay - How long ago, in milliseconds, or `null`
+   *   for exactly as the latest snapshot tells them.
+   * @returns {PlayersView} The players and the monsters, or nobody before
+   *   the first snapshot.
+   */
+  readView(now: number, delay: number | null): PlayersView {
+    return delay === null
+      ? this.#timeline.readLatest()
+      : this.#timeline.readPast(now, delay);
+  }
+
+  /**
+   * Tells the time on the clock of the server at which the players and the
+   * monsters were as the page shows them at a time, as
+   * {@link SnapshotTimeline.findViewTime} tells.
+   *
+   * @param {number} now - The time of the page, in milliseconds, which is
+   *   no earlier than at the last reading.
+   * @param {number | null} delay - How long ago the page shows them, in
+   *   milliseconds, as {@link readView} does, or `null` if it shows them
+   *   exactly as the latest snapshot tells them.
+   * @returns {number | null} The time, in milliseconds, or `null` before
+   *   the first snapshot.
+   */
+  findViewTime(now: number, delay: number | null): number | null {
+    return this.#timeline.findViewTime(now, delay);
+  }
+
+  /**
+   * Takes the hits and the heals the server tells of, to show each once
+   * its moment comes, as {@link EventDisplay.receive} tells.
+   *
+   * @param {readonly GameEvent[]} events - The events.
+   */
+  receiveEvents(events: readonly GameEvent[]): void {
+    this.#events.receive(events);
+  }
+
+  /**
+   * Takes in which villagers have told the player of the page who they are,
+   * for the bubbles to come to call them by the names they then go by.
+   *
+   * @param {readonly VillagerId[]} known - The villagers.
+   */
+  noticeAcquaintances(known: readonly VillagerId[]): void {
+    this.#speech.noticeAcquaintances(known);
+  }
+
+  /**
+   * Takes the bubble of a villager away at once, if there is one, and
+   * leaves those of the players.
+   */
+  hushVillagers(): void {
+    this.#speech.hushVillagers();
+  }
+
+  /**
+   * Shows the bubbles of what is said in the language of the page now, as
+   * {@link SpeechBubble.relabel} tells.
+   */
+  relabel(): void {
+    this.#speech.relabel();
+  }
+
+  /**
+   * Shows the items there are to pick with the models of the items, as far
+   * as they have been loaded.
+   *
+   * @param {readonly LoadedModel[]} models - The models loaded.
+   */
+  useItemModels(models: readonly LoadedModel[]): void {
+    this.#figures.useItemModels(models);
   }
 
   /**
@@ -182,12 +289,12 @@ export class MapStage {
   receiveSnapshot(message: SnapshotMessage, now: number): MapId | null {
     const map: MapId | null = this.#switch.takeComingMap();
     if (map !== null) {
-      this.timeline.clear();
-      this.events.clear();
-      this.speech.clear();
-      this.figures.clear(this.map);
+      this.#timeline.clear();
+      this.#events.clear();
+      this.#speech.clear();
+      this.#figures.clear(this.map);
     }
-    this.timeline.addSnapshot(message, now);
+    this.#timeline.addSnapshot(message, now);
     if (map !== null) {
       this.#switch.enter(map, message.own);
     }
@@ -205,11 +312,11 @@ export class MapStage {
   returnToVillage(): void {
     this.#switch.takeComingMap();
     // The figures are cleared while the map left is still the one shown.
-    this.figures.clear(this.map);
+    this.#figures.clear(this.map);
     this.#switch.returnHome();
-    this.timeline.clear();
-    this.events.clear();
-    this.speech.clear();
+    this.#timeline.clear();
+    this.#events.clear();
+    this.#speech.clear();
   }
 
   /**
@@ -223,9 +330,9 @@ export class MapStage {
    * @param {FigureFrame} frame - How things are shown at the frame.
    */
   show(frame: FigureFrame): void {
-    this.figures.show(frame);
+    this.#figures.show(frame);
     this.#followSaid();
-    this.events.show(frame.view, frame.ownId);
+    this.#events.show(frame.view, frame.ownId);
   }
 
   /**
@@ -236,9 +343,9 @@ export class MapStage {
    * @param {PlayerSaying} saying - What the player says.
    */
   showSaid(saying: PlayerSaying): void {
-    const figure: Object3D | null = this.figures.findPlayer(saying.player);
+    const figure: Object3D | null = this.#figures.findPlayer(saying.player);
     if (figure !== null && this.#isOnScreen(figure)) {
-      this.speech.sayAs(saying, findFigureTop(figure));
+      this.#speech.sayAs(saying, findFigureTop(figure));
     }
   }
 
@@ -250,9 +357,9 @@ export class MapStage {
    * @param {FigureFrame} frame - How things are shown at the frame.
    */
   update(seconds: number, frame: FigureFrame): void {
-    this.events.update(seconds);
-    this.speech.update(seconds);
-    this.figures.update(seconds, frame);
+    this.#events.update(seconds);
+    this.#speech.update(seconds);
+    this.#figures.update(seconds, frame);
   }
 
   /**
@@ -264,16 +371,16 @@ export class MapStage {
    */
   createDebugDescriptions(): StageDescriptions {
     return {
-      ...this.figures.createDebugDescriptions(),
+      ...this.#figures.createDebugDescriptions(),
       describeMap: (): MapId => this.map,
       listLatestPlayers: (): readonly PlayerState[] =>
-        this.timeline.latest ?? [],
+        this.#timeline.latest ?? [],
       listLatestMonsters: (): readonly MonsterState[] =>
-        this.timeline.latestMonsters ?? [],
-      listShownHits: (): HitEvent[] => this.events.listShownHits(),
-      listShownHeals: (): HealEvent[] => this.events.listShownHeals(),
-      describeSpeech: (): SpeechView | null => this.speech.describe(),
-      listSaid: (): SaidView[] => this.speech.describeSaid(),
+        this.#timeline.latestMonsters ?? [],
+      listShownHits: (): HitEvent[] => this.#events.listShownHits(),
+      listShownHeals: (): HealEvent[] => this.#events.listShownHeals(),
+      describeSpeech: (): SpeechView | null => this.#speech.describe(),
+      listSaid: (): SaidView[] => this.#speech.describeSaid(),
     };
   }
 
@@ -293,12 +400,12 @@ export class MapStage {
    * taken away once its player is shown no more.
    */
   #followSaid(): void {
-    for (const player of this.speech.listSpeakers()) {
-      const figure: Object3D | null = this.figures.findPlayer(player);
+    for (const player of this.#speech.listSpeakers()) {
+      const figure: Object3D | null = this.#figures.findPlayer(player);
       if (figure === null) {
-        this.speech.hushPlayer(player);
+        this.#speech.hushPlayer(player);
       } else {
-        this.speech.followPlayer(
+        this.#speech.followPlayer(
           player,
           this.#isOnScreen(figure) ? findFigureTop(figure) : null,
         );

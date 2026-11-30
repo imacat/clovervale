@@ -26,6 +26,8 @@
 import { createInteractMessage } from '@clovervale/shared';
 import type {
   ClientMessage,
+  MapId,
+  MonsterState,
   PlayerInput,
   PlayerMotion,
   StampedInput,
@@ -36,25 +38,51 @@ import type { PlayHooks } from '../input/play-controls.ts';
 import { chooseSpaceInput } from '../input/player-input.ts';
 import { findSpaceAction } from '../input/space-action.ts';
 import type { SpaceAction } from '../input/space-action.ts';
-import type { MapStage } from '../maps/map-stage.ts';
 import type { ClientSettings } from '../settings.ts';
 import type { OwnPlayer } from './own-player.ts';
 import type { PlayerRecord } from './player-record.ts';
 import type { PlayerPrediction } from './prediction.ts';
 import type { ServerLink } from './server-link.ts';
 
+/**
+ * What the inputs of the player of the page read of what stands wherever
+ * the player is.
+ */
+export interface SenderStage {
+  /** The map the player of the page is in, as the page shows it. */
+  readonly map: MapId;
+  /** The monsters in the latest snapshot, or `null` before the first one. */
+  readonly latestMonsters: readonly MonsterState[] | null;
+  /**
+   * Tells the time on the clock of the server at which the players and the
+   * monsters were as the page shows them at a time.
+   *
+   * @param {number} now - The time of the page, in milliseconds, which is
+   *   no earlier than at the last reading.
+   * @param {number | null} delay - How long ago the page shows them, in
+   *   milliseconds, or `null` if it shows them exactly as the latest
+   *   snapshot tells them.
+   * @returns {number | null} The time, in milliseconds, or `null` before
+   *   the first snapshot.
+   */
+  findViewTime(now: number, delay: number | null): number | null;
+}
+
 /** What the inputs of the player of the page are sent with. */
 export interface SenderParts {
   /** The settings the client runs by. */
-  readonly settings: ClientSettings;
+  readonly settings: Pick<ClientSettings, 'compensation' | 'interpolation'>;
   /** What the server has told the page of its player and of the world. */
-  readonly record: PlayerRecord;
+  readonly record: Pick<
+    PlayerRecord,
+    'playerId' | 'inventory' | 'findWorldItems'
+  >;
   /** The player of the page as the page draws it. */
-  readonly ownPlayer: OwnPlayer;
+  readonly ownPlayer: Pick<OwnPlayer, 'prediction'>;
   /** The connection to the game server. */
-  readonly link: ServerLink;
+  readonly link: Pick<ServerLink, 'isOpen' | 'send' | 'say' | 'sendDueSay'>;
   /** What stands wherever the player of the page is. */
-  readonly stage: MapStage;
+  readonly stage: SenderStage;
 }
 
 /** What the controls of play have the player of the page send. */
@@ -105,7 +133,7 @@ export class InputSender implements FrameInput, SentHooks {
     let message: ClientMessage = stamped;
     if (stamped.type === 'interact' && settings.compensation.isEnabled) {
       const { isEnabled, delay } = settings.interpolation;
-      const viewTime: number | null = stage.timeline.findViewTime(
+      const viewTime: number | null = stage.findViewTime(
         prediction.inputStepTime,
         isEnabled ? delay : null,
       );
@@ -171,7 +199,7 @@ export class InputSender implements FrameInput, SentHooks {
       world: record.findWorldItems(step),
       inventory: record.inventory ?? [],
       map: stage.map,
-      monsters: stage.timeline.latestMonsters ?? [],
+      monsters: stage.latestMonsters ?? [],
     });
   }
 }
