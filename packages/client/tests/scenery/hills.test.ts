@@ -36,6 +36,7 @@ import type { BufferAttribute, Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
+  MOUNTAIN_LAKE_NEAR_SHORE,
   MOUNTAIN_ROAD_HALF_WIDTH,
   NOON,
   PALISADE_GATE_POSE,
@@ -47,7 +48,9 @@ import type { Boundary, GroundVector } from '@clovervale/shared';
 
 import { EARTH_PATHS } from '../../src/scenery/bare-earth.ts';
 import { createHills, tintHills } from '../../src/scenery/hills.ts';
+import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
 import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
+import type { Range } from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 
 /** The boundary the players cannot leave. */
@@ -112,9 +115,20 @@ const HIGHEST_SKYLINE = 14;
 const ROAD_STEP = 1;
 /**
  * How far beyond the palisade gate the slopes are looked for on either
- * side of the mountain road, in meters.
+ * side of the mountain road, in meters: short of where they fall toward
+ * the mountain lake.
  */
-const PAST_GATE = 30;
+const PAST_GATE = 4;
+/**
+ * How far out to either side of the mountain road the hills are looked for
+ * over the mountain lake, in meters: past their back slope.
+ */
+const LAKE_REACH = 45;
+/**
+ * How far before and beyond the near shore of the mountain lake at the
+ * mountain road the hills are looked for over the lake, in meters.
+ */
+const SHORE_SPAN: Range = [-10, 10];
 /**
  * How far out beyond the foot of the slopes on either side of the mountain
  * road they are looked for near their crest, in meters.
@@ -201,7 +215,8 @@ function listTreeFeet(trees: InstancedMesh): Vector3[] {
 
 /**
  * Finds how far the mountain road reaches, from where it leaves the
- * valley out to the end of the bare earth along it, far beyond its gate.
+ * valley out to the end of the bare earth along it, at the near shore of
+ * the mountain lake beyond its gate.
  *
  * @returns {[number, number]} Where the road leaves the valley, the nearer
  *   of its corners there, and where its bare earth ends, along Z, in
@@ -456,6 +471,30 @@ describe('the hills around the valley', () => {
           .toBeGreaterThan(LEAST_HEIGHT / 2);
       }
     }
+  });
+
+  it('stay under the water of the lake beside the road', () => {
+    const down = new Vector3(0, -1, 0);
+    const [before, beyond] = SHORE_SPAN;
+    let looked = 0;
+    for (let x: number = -LAKE_REACH; x <= LAKE_REACH; x += ROAD_STEP) {
+      for (
+        let z: number = MOUNTAIN_LAKE_NEAR_SHORE + before;
+        z <= MOUNTAIN_LAKE_NEAR_SHORE + beyond;
+        z += ROAD_STEP
+      ) {
+        const ground: GroundVector = { x: BOUNDARY.x + x, z };
+        if (!MOUNTAIN_LAKE.isInside(ground)) {
+          continue;
+        }
+        looked++;
+        const above = new Vector3(ground.x, 100, ground.z);
+        const [hit] = new Raycaster(above, down).intersectObject(slopes);
+        expect(hit?.point.y ?? -Infinity, `${String(x)}, ${String(z)}`)
+          .toBeLessThanOrEqual(0);
+      }
+    }
+    expect(looked).toBeGreaterThan(0);
   });
 
   it('keep low on the sky seen from the middle of the valley', () => {

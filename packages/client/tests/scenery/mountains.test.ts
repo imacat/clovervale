@@ -63,10 +63,11 @@ const CAMERA_HEADROOM = 0.3;
 /** The number of directions the ground is measured in. */
 const GROUND_DIRECTIONS = 120;
 /**
- * How far from the way out through the gate the hills stand at their full
- * height, at least, in degrees.
+ * How far from the way out through the gate the land rises from the back
+ * of the hills to the nearest ridge, at least, in degrees: beyond the
+ * mountain lake and its bank, which lie between them toward the gate.
  */
-const CLOSED_BEYOND = 40;
+const CLOSED_BEYOND = 65;
 /**
  * The longest stretch of flat ground left between the hills and the
  * nearest ridge, in meters.

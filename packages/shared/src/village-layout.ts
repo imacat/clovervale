@@ -343,9 +343,9 @@ export const MOUNTAIN_ROAD_HALF_WIDTH = 3;
 
 /**
  * Where the palisade gate stands across the mountain road, and which way it
- * faces: across the road, square, a short stretch before the dead end of
- * the road where the players walk, facing the village, with room in front
- * of it on that side for the gate guard to stand.
+ * faces: across the road, square, a short stretch before the mountain lake
+ * that ends the road where the players walk, facing the village, with room
+ * in front of it on that side for the gate guard to stand.
  */
 export const PALISADE_GATE_POSE: Pose = makePose([
   BOUNDARY_MIDDLE.x,
@@ -394,9 +394,19 @@ const OUTSIDE_GATE: Spot = [0, -1.25, -180];
 
 /**
  * How far the mountain road runs on beyond the palisade gate where the
- * players walk, from the back of the gate to the dead end, in meters.
+ * players walk, from the back of the gate to the near shore of the
+ * mountain lake that crosses it, in meters.
  */
-const ROAD_BEYOND_GATE = 12;
+const ROAD_BEYOND_GATE = 24;
+
+/**
+ * Where the near shore of the mountain lake lies along the Z axis where it
+ * crosses the mountain road beyond the palisade gate, in meters: the
+ * players, who have no ferry to take them across, walk no farther along
+ * the road than the water's edge there.
+ */
+export const MOUNTAIN_LAKE_NEAR_SHORE: number =
+  PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH + ROAD_BEYOND_GATE;
 
 /**
  * Where Nancy the villager stands, by the fountain, and which way she
@@ -902,10 +912,10 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
  * a half in and out around 34 m from the middle, with the mountain road
  * leading out of it through the gap the hills leave in front of the village
  * gate, between the slopes on either side, up to the palisade gate across
- * it, which stops the players, and on beyond the gate to a dead end
- * {@link ROAD_BEYOND_GATE} meters past it, short of the pass, the only way
- * onto which is to be let through by the gate guard.  The hills rise from
- * it.
+ * it, which stops the players, and on beyond the gate to the near shore
+ * of the mountain lake {@link ROAD_BEYOND_GATE} meters past it, short of the
+ * pass, the only way onto which is to be let through by the gate guard.
+ * The hills rise from it.
  */
 export const VILLAGE_BOUNDARY: Boundary = {
   ...BOUNDARY_MIDDLE,
@@ -918,11 +928,7 @@ export const VILLAGE_BOUNDARY: Boundary = {
   ],
   corridor: {
     halfWidth: MOUNTAIN_ROAD_HALF_WIDTH,
-    length:
-      PALISADE_GATE_POSE.z +
-      PALISADE_GATE_HALF_DEPTH +
-      ROAD_BEYOND_GATE -
-      BOUNDARY_MIDDLE.z,
+    length: MOUNTAIN_LAKE_NEAR_SHORE - BOUNDARY_MIDDLE.z,
   },
 };
 

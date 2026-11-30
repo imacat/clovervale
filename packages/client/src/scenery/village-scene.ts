@@ -33,7 +33,7 @@ import {
   MeshStandardMaterial,
   Scene,
 } from 'three';
-import type { Color, Object3D } from 'three';
+import type { Color, InstancedMesh, Object3D } from 'three';
 
 import { MODEL_FILES } from '@clovervale/models';
 import { VILLAGERS } from '@clovervale/shared';
@@ -55,10 +55,16 @@ import type { EarthPatch, EarthPath, EarthStrip } from './bare-earth.ts';
 import { createCloverCover } from './clover-cover.ts';
 import { Daylight } from './daylight.ts';
 import type { DaylightLook } from './daylight.ts';
+import { createFarShoreTrees } from './far-shore-trees.ts';
 import { ForgeGlow } from './forge-glow.ts';
 import { createFortress, tintFortress } from './fortress.ts';
 import { FountainGlow } from './fountain-glow.ts';
-import { createHills, tintHills } from './hills.ts';
+import { createHills, tintHills, tintPineTrees } from './hills.ts';
+import {
+  MOUNTAIN_LAKE,
+  createMountainLake,
+  tintMountainLake,
+} from './mountain-lake.ts';
 import { createMountains, tintMountains } from './mountains.ts';
 import { castFarShadows } from './shadow-layers.ts';
 import { layoutVillage } from './village-layout.ts';
@@ -235,9 +241,12 @@ function createStrip(strip: EarthStrip, height: number): Mesh {
 /**
  * Creates the village without its models: the ground, the low hills with
  * pine trees just outside it, open only for the mountain road out through
- * its gate, which they line on either side, the mountains far beyond them,
- * the border fortress that guards the pass far off along that road, and
- * the sky, the fog and the light, as at noon until told the time.
+ * its gate, which they line on either side, the mountain lake with its
+ * ferry crossing that ends that road beyond the palisade gate, the
+ * mountains beyond them, which come down to its far shore, with pine trees
+ * beyond it, the border fortress that guards the pass far off along that
+ * road, and the sky, the fog and the light, as at noon until told the
+ * time.  The water of the lake darkens at night with the hills around it.
  *
  * @returns {VillageScene} The village.
  */
@@ -267,10 +276,12 @@ export function createVillageScene(): VillageScene {
       ),
     );
   });
-  const mountains: Object3D = createMountains();
+  const mountains: Object3D = createMountains(MOUNTAIN_LAKE);
   const hills: Object3D = createHills();
+  const lake: Object3D = createMountainLake();
+  const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
   const fortress: Object3D = createFortress();
-  scene.add(mountains, hills, fortress);
+  scene.add(mountains, hills, lake, shoreTrees, fortress);
   const daylight = new Daylight(scene, fog, [
     {
       tint: (sky: Color, share: number): void => {
@@ -285,6 +296,8 @@ export function createVillageScene(): VillageScene {
     {
       tint: (sky: Color, share: number): void => {
         tintHills(hills, sky, share);
+        tintPineTrees(shoreTrees, sky, share);
+        tintMountainLake(lake, sky, share);
       },
     },
   ]);

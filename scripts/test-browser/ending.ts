@@ -227,9 +227,9 @@ const BEFORE_GUARD: GroundVector = { x: GUARD_SPOT.x, z: GUARD_SPOT.z - 1 };
 const GATE_SPOT: GroundVector = findPlacement('palisade-gate');
 /**
  * Where a player walks on the road beyond the palisade gate to look up it
- * toward the pass: near its dead end.
+ * toward the pass: partway along it toward the shore of the mountain lake.
  */
-const NEAR_DEAD_END: GroundVector = { x: GATE_SPOT.x, z: GATE_SPOT.z + 8 };
+const PAST_GATE_SPOT: GroundVector = { x: GATE_SPOT.x, z: GATE_SPOT.z + 8 };
 /**
  * How near a player any page draws must come to the middle of the palisade
  * gate along the road to be drawn in it, in meters: nearer than a player
@@ -1189,12 +1189,13 @@ export async function checkEnding(
 /**
  * Checks that once the ending of a page has been shown and closed, its
  * player still stands on the road beyond the palisade gate, where the gate
- * guard let it through, walks up the road to near its dead end, and is let
- * back in by the guard through the gate; that talked to again from the
+ * guard let it through, walks partway up the road toward the shore of the
+ * mountain lake, and is let back in by the guard through the gate; that
+ * talked to again from the
  * valley, she only bids it farewell in passing and lets it through, and
  * lets it back in once more; and that the page shows the ending no more,
  * as {@link crossGate} tells.  The view up
- * the road from near its dead end, toward the pass, is saved if the
+ * the road from there, toward the lake and the pass, is saved if the
  * environment names a directory for the views.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -1225,7 +1226,7 @@ async function checkGateAfterEnding(
     session,
     context,
     id,
-    NEAR_DEAD_END,
+    PAST_GATE_SPOT,
     'up the road beyond the palisade gate',
   );
   await turnCameraTo(session, context, id, 0);

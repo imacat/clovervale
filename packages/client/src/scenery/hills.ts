@@ -40,6 +40,7 @@ import type { BufferGeometry, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import {
+  MOUNTAIN_LAKE_NEAR_SHORE,
   VILLAGE_TERRAIN,
   findCorridorMouth,
   measureBoundaryReach,
@@ -50,13 +51,15 @@ import type {
   GroundVector,
 } from '@clovervale/shared';
 
+import { MOUNTAIN_LAKE } from './mountain-lake.ts';
 import {
   createRandom,
   createRing,
   measureTurn,
+  measureWavyLength,
   pickInRange,
 } from './mountains.ts';
-import type { Range, RidgePoint } from './mountains.ts';
+import type { GroundWave, Range, RidgePoint } from './mountains.ts';
 
 /**
  * A row of points of the hills: how far out it lies, as a share of the way
@@ -129,8 +132,8 @@ const SLOPE_RUN = 27;
 /** How far the crest around the valley wanders in and out, in meters. */
 const CREST_WANDER = 3;
 /**
- * How deep the hills sink into the ground at their outer foot, and where
- * they are gone far out along the mountain road, in meters.
+ * How deep the hills sink into the ground at their outer foot, and at the
+ * shore of the mountain lake, in meters.
  */
 const FOOT_DEPTH = 1.5;
 /**
@@ -176,16 +179,44 @@ const ROAD_SLOPE_RUN = 22;
 const ROAD_STEP = 4;
 /**
  * How far out along the mountain road from the middle of the boundary the
- * hills beside it start to sink into the ground, in meters: well beyond the
- * dead end past the palisade gate where the players walk, so that the road
- * seems to run on between them.
+ * knolls beside it stand, at most, in meters.
  */
-const ROAD_HILLS_FADE = 115;
+const ROAD_KNOLL_REACH = 115;
 /**
  * How far out along the mountain road from the middle of the boundary the
- * hills beside it are gone into the ground, in meters.
+ * columns of the hills beside it, and the pine trees tried on them, are
+ * spread out to, in meters, though the hills end short of that.
  */
-const ROAD_HILLS_END = 155;
+const ROAD_COLUMN_REACH = 155;
+/**
+ * How far out along the mountain road from the middle of the boundary the
+ * hills beside it end, in meters: a little past the near shore of the
+ * mountain lake, beyond which they would lie in the lake.
+ */
+const ROAD_HILLS_END: number = MOUNTAIN_LAKE_NEAR_SHORE - BOUNDARY.z + 5;
+/**
+ * How far back from the shore of the mountain lake the hills start falling
+ * into it, about, in meters.
+ */
+const SHORE_FALL = 13;
+/** How that distance wanders along the shore. */
+const SHORE_FALL_WAVES: readonly GroundWave[] = [
+  [4, 0.13, 0, 1],
+  [2.5, 0.31, 0.05, 0],
+];
+/**
+ * How far short of the shore of the mountain lake, back along the mountain
+ * road, the points of the hills that would lie in the lake, or beyond it as
+ * seen from the middle of the valley, or nearer the shore than that, are
+ * moved, in meters: the width of the bank, so that the hills end on the
+ * land, falling into the ground along the shore.
+ */
+const SHORE_MARGIN = 1.2;
+/**
+ * How far apart the shore of the mountain lake is looked for back along the
+ * mountain road, in meters.
+ */
+const SHORE_SEARCH_STEP = 0.1;
 /** The number of knolls on either side of the mountain road. */
 const ROAD_KNOLL_COUNT = 3;
 /**
@@ -199,9 +230,9 @@ const TREE_TRIES = 420;
 /** The number of pine trees tried on the slopes beside the mountain road. */
 const ROAD_TREE_TRIES = 180;
 /** How tall a pine tree is, in meters. */
-const TREE_HEIGHT: Range = [4, 7];
+export const TREE_HEIGHT: Range = [4, 7];
 /** How much wider or narrower a pine tree is, as a share of its width. */
-const TREE_GIRTH: Range = [0.85, 1.15];
+export const TREE_GIRTH: Range = [0.85, 1.15];
 /** How bright a pine tree is, as a share of the color of the trees. */
 const TREE_SHADE: Range = [0.8, 1.1];
 /**
@@ -336,8 +367,8 @@ function findRingPoints(random: () => number, turns: Range): HillPoint[][] {
 
 /**
  * Finds the points of every row of the hills on one side of the mountain
- * road, a point a column, from the mouth of the road out along it, sinking
- * into the ground far beyond its end.
+ * road, a point a column, from the mouth of the road out along it, ending
+ * a little past the near shore of the mountain lake.
  *
  * @param {() => number} random - The source of numbers that seem random.
  * @param {number} side - The side of the road: 1 toward +X, or -1 toward
@@ -359,7 +390,7 @@ function findRoadPoints(
     { length: ROAD_KNOLL_COUNT },
     (_, index: number): RoadKnoll => [
       pickInRange(
-        [mouth.z, ROAD_HILLS_FADE],
+        [mouth.z, ROAD_KNOLL_REACH],
         (index + random() * 0.8) / ROAD_KNOLL_COUNT,
       ),
       pickInRange(KNOLL, random()),
@@ -367,12 +398,12 @@ function findRoadPoints(
     ],
   );
   const rows: HillPoint[][] = ROWS.map(() => []);
-  const last: number = Math.ceil((ROAD_HILLS_END - mouth.z) / ROAD_STEP);
+  const last: number = Math.ceil((ROAD_COLUMN_REACH - mouth.z) / ROAD_STEP);
   for (let column = 0; column <= last; column++) {
     const wander: number = (random() * 2 - 1) * COLUMN_WANDER;
     const shift: number = column === 0 || column === last ? 0 : wander;
     const along: number = pickInRange(
-      [mouth.z, ROAD_HILLS_END],
+      [mouth.z, ROAD_COLUMN_REACH],
       (column + shift) / last,
     );
     const swell: number =
@@ -384,18 +415,22 @@ function findRoadPoints(
       const fall: number = (along - knollAlong) / spread;
       height = Math.max(height, knollHeight * (1 - fall * fall));
     }
-    const standing: number =
-      1 - MathUtils.smoothstep(along, ROAD_HILLS_FADE, ROAD_HILLS_END);
     ROWS.forEach(([out, rise]: HillRow, index: number) => {
-      const up: number = rise === null ? -FOOT_DEPTH : height * rise;
       rows[index]?.push([
         side * (ROAD.halfWidth + ROAD_SLOPE_RUN * out),
         along,
-        MathUtils.lerp(-FOOT_DEPTH, up, standing),
+        rise === null ? -FOOT_DEPTH : height * rise,
       ]);
     });
   }
-  return rows;
+  // The columns past the end of the hills are left off, an even number of
+  // them, so that the facets of the rest lean as they would with them all.
+  const [feet = []] = rows;
+  const kept: number = feet.filter(
+    ([, along]: HillPoint) => along <= ROAD_HILLS_END,
+  ).length;
+  const keep: number = kept + ((last + 1 - kept) % 2);
+  return rows.map((row: HillPoint[]) => row.slice(0, keep));
 }
 
 /**
@@ -443,9 +478,57 @@ function joinAtCorner(
 }
 
 /**
+ * Tells whether a point on the ground lies in the mountain lake, or beyond
+ * it as seen from the middle of the valley.
+ *
+ * @param {GroundVector} point - The point, in the world.
+ * @returns {boolean} Whether it lies in or beyond the lake.
+ */
+function isDrowned(point: GroundVector): boolean {
+  const [near = Infinity] =
+    MOUNTAIN_LAKE.measureReach(Math.atan2(point.x, point.z)) ?? [];
+  return MOUNTAIN_LAKE.isInside(point) || Math.hypot(point.x, point.z) > near;
+}
+
+/**
+ * Shapes a point of the hills to the mountain lake: moved back along the
+ * mountain road to a little short of the shore where it would lie in the
+ * lake, beyond it, or nearer the shore than that, and falling smoothly into
+ * the ground toward the shore, from a distance that wanders along it.
+ *
+ * @param {HillPoint} point - The point, from the middle of the boundary.
+ * @returns {HillPoint} The point, where and as high as it stands with the
+ *   lake.
+ */
+function shapeToLake([x, z, height]: HillPoint): HillPoint {
+  const across: number = BOUNDARY.x + x;
+  let along: number = BOUNDARY.z + z;
+  if (isDrowned({ x: across, z: along + SHORE_MARGIN })) {
+    let shore: number = along + SHORE_MARGIN;
+    while (shore > BOUNDARY.z && isDrowned({ x: across, z: shore })) {
+      shore -= SHORE_SEARCH_STEP;
+    }
+    along = Math.min(along, shore - SHORE_MARGIN);
+  }
+  const ground: GroundVector = { x: across, z: along };
+  const fall: number = measureWavyLength(SHORE_FALL, SHORE_FALL_WAVES, ground);
+  const distance: number = MOUNTAIN_LAKE.measureShoreDistance(ground);
+  return [
+    x,
+    ground.z - BOUNDARY.z,
+    MathUtils.lerp(
+      -FOOT_DEPTH,
+      height,
+      MathUtils.smoothstep(distance, 0, fall),
+    ),
+  ];
+}
+
+/**
  * Finds the points of every row of the hills, a point a column, from far
  * out along the mountain road on its side toward +X, in along that side,
- * around the valley, and out along the other side.
+ * around the valley, and out along the other side, lowered toward the
+ * mountain lake.
  *
  * @param {() => number} random - The source of numbers that seem random.
  * @returns {RidgePoint[][]} The rows, inner foot first, around the middle
@@ -469,13 +552,15 @@ function findHillPoints(random: () => number): RidgePoint[][] {
     row.reverse();
     joinAtCorner(row, leftRow, -1, across);
     row.reverse();
-    return [...rightRow.toReversed(), ...row, ...leftRow].map(
-      ([x, z, height]: HillPoint): RidgePoint => [
-        measureDirection({ x, z }),
-        Math.hypot(x, z),
-        height,
-      ],
-    );
+    return [...rightRow.toReversed(), ...row, ...leftRow]
+      .map(shapeToLake)
+      .map(
+        ([x, z, height]: HillPoint): RidgePoint => [
+          measureDirection({ x, z }),
+          Math.hypot(x, z),
+          height,
+        ],
+      );
   });
 }
 
@@ -552,7 +637,7 @@ function placeTrees(slopes: Mesh, random: () => number): Matrix4[] {
   }
   for (let index = 0; index < ROAD_TREE_TRIES; index++) {
     const side: number = random() < 0.5 ? -1 : 1;
-    const along: number = pickInRange([mouth, ROAD_HILLS_END], random());
+    const along: number = pickInRange([mouth, ROAD_COLUMN_REACH], random());
     const out: number = pickInRange(TREE_REACH, random()) * ROAD_SLOPE_RUN;
     tryTree(side * (ROAD.halfWidth + out), along);
   }
@@ -567,7 +652,22 @@ function placeTrees(slopes: Mesh, random: () => number): Matrix4[] {
  * @returns {InstancedMesh} The trees.
  */
 function createTrees(slopes: Mesh, random: () => number): InstancedMesh {
-  const places: Matrix4[] = placeTrees(slopes, random);
+  return createPineTrees(placeTrees(slopes, random), random);
+}
+
+/**
+ * Creates pine trees as the hills have them, drawn all at once, each a
+ * little brighter or darker than the next.
+ *
+ * @param {readonly Matrix4[]} places - How each tree stands, from one
+ *   meter tall on the origin.
+ * @param {() => number} random - The source of numbers that seem random.
+ * @returns {InstancedMesh} The trees.
+ */
+export function createPineTrees(
+  places: readonly Matrix4[],
+  random: () => number,
+): InstancedMesh {
   const material = new MeshStandardMaterial({
     color: TREE_LOOK.color,
     roughness: 1,
@@ -591,9 +691,9 @@ function createTrees(slopes: Mesh, random: () => number): InstancedMesh {
  * leave, so that the players stop at their foot: low, rolling hills of 8
  * to 15 meters, with pine trees on the slopes that face the village and
  * the road, closing in the valley but for the mouth of the road in front
- * of the village gate, and rising on either side of the road out to well
- * beyond its end, where they sink into the ground and leave the road to
- * run on toward the pass.  They are the same every time.
+ * of the village gate, and rising on either side of the road out past the
+ * palisade gate, where they fall smoothly into the mountain lake that ends
+ * the road, and end under its water.  They are the same every time.
  *
  * @returns {Group} The hills, named `hills`, standing around the middle of
  *   the boundary, with their slopes as the first child and their trees as
@@ -630,8 +730,40 @@ export function tintHills(hills: Object3D, sky: Color, share: number): void {
     if (look === undefined || !(child instanceof Mesh)) {
       return;
     }
-    const material = child.material as MeshStandardMaterial;
-    material.color.set(look.color).multiplyScalar(1 - share);
-    material.emissive.copy(sky).multiplyScalar(look.skyShade * share);
+    tintPart(child.material as MeshStandardMaterial, look, sky, share);
   });
+}
+
+/**
+ * Has pine trees, as {@link createPineTrees} creates them, take on the
+ * color of the sky instead of their own, as far as told, as the trees on
+ * the hills do.
+ *
+ * @param {Mesh} trees - The trees.
+ * @param {Color} sky - The color of the sky.
+ * @param {number} share - How far they take on the color of the sky, from
+ *   0 for their own color to 1 for the color of the sky alone.
+ */
+export function tintPineTrees(trees: Mesh, sky: Color, share: number): void {
+  tintPart(trees.material as MeshStandardMaterial, TREE_LOOK, sky, share);
+}
+
+/**
+ * Has a part of the hills take on the color of the sky instead of its own,
+ * as far as told.
+ *
+ * @param {MeshStandardMaterial} material - The material of the part.
+ * @param {HillLook} look - How the part looks.
+ * @param {Color} sky - The color of the sky.
+ * @param {number} share - How far it takes on the color of the sky, from 0
+ *   for its own color to 1 for the color of the sky alone.
+ */
+function tintPart(
+  material: MeshStandardMaterial,
+  look: HillLook,
+  sky: Color,
+  share: number,
+): void {
+  material.color.set(look.color).multiplyScalar(1 - share);
+  material.emissive.copy(sky).multiplyScalar(look.skyShade * share);
 }

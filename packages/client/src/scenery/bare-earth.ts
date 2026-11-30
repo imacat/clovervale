@@ -23,8 +23,10 @@
  *   and the monster's ground.
  */
 
+import { MOUNTAIN_LAKE_NEAR_SHORE } from '@clovervale/shared';
 import type { GroundVector, Shape } from '@clovervale/shared';
 
+import { FAR_LANDING } from './mountain-lake.ts';
 import { createRandom } from './mountains.ts';
 
 /**
@@ -78,16 +80,38 @@ export const EARTH_PATCHES: readonly EarthPatch[] = [
 ];
 
 /**
- * The path from the plaza out through the village gate, and on along the
- * mountain road, through the palisade gate at its end and far beyond, on
- * toward the pass, as the road runs on where nobody walks.
+ * How far back from the water's edge the mountain road ends, at either
+ * landing of the ferry across the mountain lake, in meters: its rounded
+ * end stops on the grass a couple of meters short of the bank, which runs
+ * on unbroken along the shore in front of it.
+ */
+const ROAD_SHORE_SETBACK = 5.5;
+
+/**
+ * The paths of the mountain road: from the plaza out through the village
+ * gate, and on along the road, through the palisade gate, to a little
+ * short of the near shore of the mountain lake, then on from a little
+ * beyond the far landing of the ferry across the lake over the lakeside
+ * meadow, winding up the floor of the gorge to where it enters the pass,
+ * as the road runs on where nobody walks.
  */
 export const EARTH_PATHS: readonly EarthPath[] = [
   {
     width: 4.6,
     points: [
       { x: 0, z: -1 },
-      { x: 0, z: 160 },
+      { x: 0, z: MOUNTAIN_LAKE_NEAR_SHORE - ROAD_SHORE_SETBACK },
+    ],
+  },
+  {
+    width: 4.6,
+    points: [
+      { x: FAR_LANDING.x, z: FAR_LANDING.z + ROAD_SHORE_SETBACK },
+      { x: 10, z: 126 },
+      { x: 7, z: 137 },
+      { x: 3, z: 150 },
+      { x: 0, z: 165 },
+      { x: 0, z: 172 },
     ],
   },
 ];

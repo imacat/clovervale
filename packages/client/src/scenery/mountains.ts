@@ -31,8 +31,65 @@ import {
 } from 'three';
 import type { Color, Object3D } from 'three';
 
+import type { GroundVector } from '@clovervale/shared';
+
 /** The least and the most of something. */
 export type Range = readonly [least: number, most: number];
+
+/** A point a smooth curve runs through, as two numbers. */
+export type CurvePoint = readonly [first: number, second: number];
+
+/**
+ * A point the foot of a ridge runs through: its direction around the
+ * middle of the valley, as the turn around the Y axis from +Z toward +X, in
+ * degrees, and its distance out from the middle, in meters.
+ */
+export type FootPoint = readonly [degrees: number, distance: number];
+
+/**
+ * A wave that a length wanders by over the ground: how far, how fast it
+ * runs along X and along Z, in radians a meter, and where it starts, in
+ * radians.
+ */
+export type GroundWave = readonly [
+  size: number,
+  alongX: number,
+  alongZ: number,
+  phase: number,
+];
+
+/**
+ * A lake that lies in front of a ridge, which the foot of the ridge comes
+ * down to and its lower slope sinks under.
+ */
+export interface RidgeLake {
+  /**
+   * Tells whether a point on the ground lies in the lake.
+   *
+   * @param {GroundVector} point - The point.
+   * @returns {boolean} Whether it lies in the lake.
+   */
+  readonly isInside: (point: GroundVector) => boolean;
+  /**
+   * Measures how far a point on the ground is from the shore of the lake.
+   *
+   * @param {GroundVector} point - The point.
+   * @returns {number} The distance to the nearest point of the shore, in
+   *   meters.
+   */
+  readonly measureShoreDistance: (point: GroundVector) => number;
+  /**
+   * Measures how far out from the middle of the valley the lake lies in a
+   * direction.
+   *
+   * @param {number} turn - The direction, around the Y axis from +Z toward
+   *   +X, in radians.
+   * @returns {Range | null} The distances to its nearest and its farthest
+   *   shore in that direction, in meters, or `null` where it lies nowhere
+   *   in that direction.
+   */
+  readonly measureReach: (turn: number) => Range | null;
+}
 
 /** A ridge of mountains that rings the valley. */
 interface Ridge {
@@ -70,6 +127,18 @@ interface Ridge {
    * gate, as a share of its height.
    */
   readonly passDepth: number;
+  /**
+   * The points its foot runs through toward the village gate, where it
+   * stands nearer the middle of the valley or farther from it than
+   * elsewhere, in rising directions, or `null` if its foot keeps to its
+   * distance all round.
+   */
+  readonly footLine: readonly FootPoint[] | null;
+  /**
+   * Whether its foot comes down to the far shore of a lake that lies in
+   * front of it, its lower slope sinking under the water.
+   */
+  readonly meetsLake: boolean;
 }
 
 /**
@@ -120,6 +189,45 @@ export const LOWLAND_OPENING = 0.26;
 export const LOWLAND_OPENING_SPREAD = 0.34;
 
 /**
+ * The points the foot of the nearest ridge runs through toward the village
+ * gate, where it comes in to the lake beyond the palisade gate, from its
+ * west end round to its east end: in to the far shore at the west spur,
+ * out again behind the lakeside meadow, and parting for a gorge to the
+ * pass, about 22 meters wide 160 meters out, flaring to about 45 meters
+ * 140 meters out, then in along the far shore of the east arm of the lake.
+ */
+const NEAREST_FOOT_LINE: readonly FootPoint[] = [
+  [-80, 172],
+  [-65, 165],
+  [-52, 150],
+  [-44, 141],
+  [-36, 140],
+  [-28, 146],
+  [-20, 144],
+  [-14, 136],
+  [-10, 128],
+  [-7, 136],
+  [-4.5, 152],
+  [-2, 166],
+  [0, 172],
+  [2, 166],
+  [4.5, 158],
+  [7, 148],
+  [10, 140],
+  [15, 143],
+  [20, 146],
+  [26, 140],
+  [31, 133],
+  [37, 140],
+  [43, 146],
+  [50, 150],
+  [57, 156],
+  [64, 162],
+  [72, 168],
+  [80, 172],
+];
+
+/**
  * The ridges, nearest first: each farther one paler and more blue-gray,
  * and higher, so that it shows above the nearer ones, and closer to the
  * sky in brightness when it takes on the color of the sky.  Each sinks
@@ -127,7 +235,9 @@ export const LOWLAND_OPENING_SPREAD = 0.34;
  * the farther ones show above them there.  The nearest one reaches in
  * with a gentle lower slope from under the back of the hills, low enough
  * that the camera stays above it, and gone toward the gate, where the
- * mountain road runs between the hills toward the pass.
+ * mountain road runs between the hills toward the pass.  Its foot comes
+ * nearer toward the gate, down to the far shore of the lake beyond the
+ * palisade gate, but for a gorge to the pass.
  */
 const RIDGES: readonly Ridge[] = [
   {
@@ -149,6 +259,8 @@ const RIDGES: readonly Ridge[] = [
     seed: 0x5eed01,
     skyShade: 0.62,
     passDepth: 0.6,
+    footLine: NEAREST_FOOT_LINE,
+    meetsLake: true,
   },
   {
     color: '#87a2ae',
@@ -162,6 +274,8 @@ const RIDGES: readonly Ridge[] = [
     seed: 0x5eed02,
     skyShade: 0.74,
     passDepth: 0.5,
+    footLine: null,
+    meetsLake: false,
   },
   {
     color: '#a8bdcb',
@@ -175,6 +289,8 @@ const RIDGES: readonly Ridge[] = [
     seed: 0x5eed03,
     skyShade: 0.86,
     passDepth: 0.4,
+    footLine: null,
+    meetsLake: false,
   },
 ];
 
@@ -193,6 +309,43 @@ const PEAK_SPREAD: Range = [0.1, 0.24];
  * reaches, in radians.
  */
 const PASS_SPREAD = 0.5;
+/**
+ * The number of points a smooth curve through the points the foot of a
+ * ridge runs through has from each of them to the next.
+ */
+const FOOT_LINE_SAMPLES = 10;
+/**
+ * How far beyond its foot the shoulder of a ridge comes along with its
+ * foot where the foot stands nearer or farther than elsewhere, less the
+ * farther out, in meters: short of its crest, which stays.
+ */
+const SHOULDER_PULL_SPREAD = 80;
+/**
+ * How far behind the far shore of a lake in front of a ridge its foot
+ * stands, at least, in meters.
+ */
+const LAKE_FOOT_GAP = 2;
+/**
+ * The number of rows the lower slope of a ridge has from each of its rows
+ * to the next, and from its last row out to its foot, so that it can sink
+ * smoothly under a lake in front of it.
+ */
+const APRON_SPLITS = 6;
+/**
+ * How far in front of the foot of a ridge its lower slope ends, at least,
+ * in meters.
+ */
+const APRON_FOOT_GAP = 2;
+/**
+ * How far from the shore of a lake in front of a ridge its lower slope
+ * sinks smoothly under the water, about, in meters.
+ */
+const APRON_SHORE_FALL = 12;
+/** How that distance wanders along the shore. */
+const APRON_SHORE_WAVES: readonly GroundWave[] = [
+  [5, 0.11, 0.07, 0],
+  [3, 0.29, 0, -1],
+];
 
 /**
  * Creates a source of numbers that seem random, the same every time for the
@@ -271,15 +424,249 @@ export function measureLowlandOpening(turn: number): number {
 }
 
 /**
+ * Finds a number on a Catmull-Rom curve between two of the points it runs
+ * through, from the numbers of the points on either side of them.
+ *
+ * @param {readonly number[]} numbers - The numbers of the point before,
+ *   the two points, and the point after.
+ * @param {number} share - How far from the first of the two points to the
+ *   second, from 0 to 1.
+ * @returns {number} The number on the curve.
+ */
+function blendCurve(numbers: readonly number[], share: number): number {
+  const [a = 0, b = 0, c = 0, d = 0] = numbers;
+  return (
+    0.5 *
+    (2 * b +
+      (c - a) * share +
+      (2 * a - 5 * b + 4 * c - d) * share ** 2 +
+      (3 * b - a - 3 * c + d) * share ** 3)
+  );
+}
+
+/**
+ * Traces a smooth Catmull-Rom curve through points.
+ *
+ * @param {readonly CurvePoint[]} points - The points it runs through.
+ * @param {boolean} isClosed - Whether it runs on from the last point back
+ *   to the first.
+ * @param {number} samples - The number of points it has from each point
+ *   it runs through to the next.
+ * @returns {CurvePoint[]} The points of the curve, from the first point it
+ *   runs through, on to the last for a curve left open.
+ */
+export function traceCurve(
+  points: readonly CurvePoint[],
+  isClosed: boolean,
+  samples: number,
+): CurvePoint[] {
+  const count: number = points.length;
+  const pick = (index: number): CurvePoint =>
+    (isClosed
+      ? points[(index + count) % count]
+      : points[Math.min(Math.max(index, 0), count - 1)]) ?? [0, 0];
+  const spans: number = isClosed ? count : count - 1;
+  const curve: CurvePoint[] = [];
+  for (let span = 0; span < spans; span++) {
+    const near: CurvePoint[] = [-1, 0, 1, 2].map((offset: number) =>
+      pick(span + offset),
+    );
+    for (let sample = 0; sample < samples; sample++) {
+      const share: number = sample / samples;
+      curve.push([
+        blendCurve(near.map(([first]: CurvePoint) => first), share),
+        blendCurve(near.map(([, second]: CurvePoint) => second), share),
+      ]);
+    }
+  }
+  const last: CurvePoint | undefined = points.at(-1);
+  if (!isClosed && last !== undefined) {
+    curve.push(last);
+  }
+  return curve;
+}
+
+/**
+ * Measures a length that wanders by waves over the ground.
+ *
+ * @param {number} length - The length without the waves, in meters.
+ * @param {readonly GroundWave[]} waves - The waves.
+ * @param {GroundVector} point - Where on the ground.
+ * @returns {number} The length there, in meters.
+ */
+export function measureWavyLength(
+  length: number,
+  waves: readonly GroundWave[],
+  point: GroundVector,
+): number {
+  return waves.reduce(
+    (total: number, [size, alongX, alongZ, phase]: GroundWave) =>
+      total + size * Math.sin(alongX * point.x + alongZ * point.z + phase),
+    length,
+  );
+}
+
+/**
+ * Measures how far out from the middle of the valley the foot of a ridge
+ * stands in a direction, before it wanders.
+ *
+ * @param {Ridge} ridge - The ridge.
+ * @param {CurvePoint[] | null} line - The smooth curve its foot
+ *   runs along toward the village gate, as {@link FootPoint}s, or `null` if
+ *   it keeps to its distance all round.
+ * @param {number} turn - The direction, around the Y axis from +Z toward
+ *   +X, in radians.
+ * @returns {number} The distance, in meters.
+ */
+function measureFoot(
+  ridge: Ridge,
+  line: readonly CurvePoint[] | null,
+  turn: number,
+): number {
+  const degrees: number = MathUtils.radToDeg(
+    Math.atan2(Math.sin(turn), Math.cos(turn)),
+  );
+  const [first] = line ?? [];
+  const last: CurvePoint | undefined = line?.at(-1);
+  if (
+    line === null ||
+    first === undefined ||
+    last === undefined ||
+    degrees <= first[0] ||
+    degrees >= last[0]
+  ) {
+    return ridge.foot;
+  }
+  const after: number = line.findIndex(
+    ([direction]: CurvePoint) => direction >= degrees,
+  );
+  const [toward = degrees, to = ridge.foot] = line[after] ?? [];
+  const [from = toward, at = to] = line[after - 1] ?? [];
+  const span: number = toward - from;
+  return span > 0 ? MathUtils.lerp(at, to, (degrees - from) / span) : to;
+}
+
+/**
+ * Counts the rows of the lower slope of a ridge.
+ *
+ * @param {Apron} apron - The lower slope.
+ * @returns {number} The number of its rows, as
+ *   {@link listApronReaches} lists them.
+ */
+function countApronRows(apron: Apron): number {
+  return 1 + APRON_SPLITS * apron.rows.length;
+}
+
+/**
+ * Lists how far out from the middle of the valley the rows of the lower
+ * slope of a ridge lie in a column: its first row, then evenly spaced rows
+ * up to each next row, then on toward its foot, all short of its foot.
+ *
+ * @param {Apron} apron - The lower slope.
+ * @param {number} foot - How far out the foot of the ridge stands in the
+ *   column, in meters.
+ * @returns {number[]} The distances, in meters, from the nearest, as many
+ *   as {@link countApronRows} counts.
+ */
+function listApronReaches(apron: Apron, foot: number): number[] {
+  const end: number = foot - APRON_FOOT_GAP;
+  const marks: number[] = [
+    ...apron.rows.map(([distance]: ApronRow) => Math.min(distance, end)),
+    end,
+  ];
+  const [first = end] = marks;
+  const reaches: number[] = [first];
+  marks.slice(1).forEach((to: number, index: number) => {
+    const from: number = marks[index] ?? to;
+    for (let split = 1; split <= APRON_SPLITS; split++) {
+      reaches.push(pickInRange([from, to], split / APRON_SPLITS));
+    }
+  });
+  return reaches;
+}
+
+/**
+ * Measures how high a curve of distances and heights is at a distance,
+ * straight between its points, and level beyond its ends.
+ *
+ * @param {readonly CurvePoint[]} levels - The points of the curve, as
+ *   distances and heights, in meters, the distances rising.
+ * @param {number} distance - The distance, in meters.
+ * @returns {number} The height there, in meters.
+ */
+function measureLevel(
+  levels: readonly CurvePoint[],
+  distance: number,
+): number {
+  const after: number = levels.findIndex(([at]: CurvePoint) => at >= distance);
+  const [to = distance, high = 0] =
+    levels[after === -1 ? levels.length - 1 : after] ?? [];
+  const [from = to, low = high] = levels[after - 1] ?? [];
+  if (after <= 0 || to <= from) {
+    return high;
+  }
+  return MathUtils.lerp(low, high, (distance - from) / (to - from));
+}
+
+/**
+ * Sinks a point of the lower slope of a ridge under a lake in front of it:
+ * down to its foot depth where it lies in the lake, and smoothly down to
+ * that near the shore, from a distance that wanders along the shore.
+ *
+ * @param {RidgeLake} lake - The lake.
+ * @param {number} turn - The direction of the point, around the Y axis
+ *   from +Z toward +X, in radians.
+ * @param {number} distance - How far out from the middle of the valley the
+ *   point is, in meters.
+ * @param {number} height - How high the point is without the lake, in
+ *   meters.
+ * @returns {number} How high it is with the lake, in meters.
+ */
+function sinkUnderLake(
+  lake: RidgeLake,
+  turn: number,
+  distance: number,
+  height: number,
+): number {
+  const point: GroundVector = {
+    x: Math.sin(turn) * distance,
+    z: Math.cos(turn) * distance,
+  };
+  if (lake.isInside(point)) {
+    return -FOOT_DEPTH;
+  }
+  const fall: number = measureWavyLength(
+    APRON_SHORE_FALL,
+    APRON_SHORE_WAVES,
+    point,
+  );
+  return MathUtils.lerp(
+    -FOOT_DEPTH,
+    height,
+    MathUtils.smoothstep(lake.measureShoreDistance(point), 0, fall),
+  );
+}
+
+/**
  * Finds the points of the lower slope, the foot, the shoulder and the
  * crest of a ridge in each column around it.
  *
  * @param {Ridge} ridge - The ridge.
+ * @param {RidgeLake | null} lake - The lake in front of it, if any, which
+ *   its foot comes down to if it meets a lake.
  * @returns {RidgePoint[][]} The rows of its lower slope, if any, then its
  *   foot, its shoulder and its crest, each with a point a column.
  */
-function findRidgePoints(ridge: Ridge): RidgePoint[][] {
+function findRidgePoints(
+  ridge: Ridge,
+  lake: RidgeLake | null,
+): RidgePoint[][] {
   const random: () => number = createRandom(ridge.seed);
+  const water: RidgeLake | null = ridge.meetsLake ? lake : null;
+  const line: CurvePoint[] | null =
+    ridge.footLine === null
+      ? null
+      : traceCurve(ridge.footLine, false, FOOT_LINE_SAMPLES);
   const waves: number[] = [random(), random()].map(
     (share: number) => share * 2 * Math.PI,
   );
@@ -291,7 +678,10 @@ function findRidgePoints(ridge: Ridge): RidgePoint[][] {
       pickInRange(PEAK_SPREAD, random()),
     ],
   );
-  const aprons: RidgePoint[][] = (ridge.apron?.rows ?? []).map(() => []);
+  const aprons: RidgePoint[][] = Array.from(
+    { length: ridge.apron === null ? 0 : countApronRows(ridge.apron) },
+    () => [],
+  );
   const feet: RidgePoint[] = [];
   const shoulders: RidgePoint[] = [];
   const crests: RidgePoint[] = [];
@@ -310,25 +700,58 @@ function findRidgePoints(ridge: Ridge): RidgePoint[][] {
     }
     height *= 1 + (random() - 0.5) * ROUGHNESS;
     height *= 1 - ridge.passDepth * measureGateOpening(turn, 0, PASS_SPREAD);
-    const foot: number = ridge.foot + (random() * 2 - 1) * WANDER;
+    const wander: number = (random() * 2 - 1) * WANDER;
     const crest: number = ridge.crest + (random() * 2 - 1) * WANDER;
-    const shoulder: number = pickInRange([foot, crest], 0.45 + random() * 0.2);
-    shoulders.push([turn, shoulder, height * (0.4 + random() * 0.25)]);
+    const shoulder: number = pickInRange(
+      [ridge.foot + wander, crest],
+      0.45 + random() * 0.2,
+    );
+    // The foot keeps behind the far shore of the lake, and the shoulder
+    // comes along with it, less the farther out.
+    const [, shore = -Infinity] = water?.measureReach(turn) ?? [];
+    const foot: number = Math.max(
+      measureFoot(ridge, line, turn) + wander,
+      shore + LAKE_FOOT_GAP,
+    );
+    const pull: number =
+      (ridge.foot + wander - foot) *
+      (1 - MathUtils.smoothstep(shoulder, foot, foot + SHOULDER_PULL_SPREAD));
+    shoulders.push([
+      turn,
+      shoulder - pull,
+      height * (0.4 + random() * 0.25),
+    ]);
     crests.push([turn, crest, height]);
     if (ridge.apron === null) {
       feet.push([turn, foot, -FOOT_DEPTH]);
       continue;
     }
     const standing: number = 1 - measureLowlandOpening(turn);
-    ridge.apron.rows.forEach(([distance, rise]: ApronRow, row: number) => {
-      aprons[row]?.push([
-        turn,
-        distance,
-        MathUtils.lerp(-FOOT_DEPTH, rise, standing),
-      ]);
-    });
     const rise: number = pickInRange(ridge.apron.rise, swell);
-    feet.push([turn, foot, MathUtils.lerp(-FOOT_DEPTH, rise, standing)]);
+    // How the lower slope rises out to where the foot would stand without
+    // the lake and the foot line, as a curve of distances and heights.
+    const levels: CurvePoint[] = [
+      ...ridge.apron.rows.map(
+        ([distance, up]: ApronRow): CurvePoint => [
+          distance,
+          MathUtils.lerp(-FOOT_DEPTH, up, standing),
+        ],
+      ),
+      [ridge.foot + wander, MathUtils.lerp(-FOOT_DEPTH, rise, standing)],
+    ];
+    listApronReaches(ridge.apron, foot).forEach(
+      (distance: number, row: number) => {
+        const level: number = measureLevel(levels, distance);
+        aprons[row]?.push([
+          turn,
+          distance,
+          water === null
+            ? level
+            : sinkUnderLake(water, turn, distance, level),
+        ]);
+      },
+    );
+    feet.push([turn, foot, levels.at(-1)?.[1] ?? -FOOT_DEPTH]);
   }
   return [...aprons, feet, shoulders, crests];
 }
@@ -420,10 +843,12 @@ export function createRing(
  * the middle.
  *
  * @param {Ridge} ridge - The ridge.
+ * @param {RidgeLake | null} lake - The lake in front of it, if any, which
+ *   its foot comes down to if it meets a lake.
  * @returns {Mesh} The ridge.
  */
-function createRidge(ridge: Ridge): Mesh {
-  return createRing(findRidgePoints(ridge), ridge.color);
+function createRidge(ridge: Ridge, lake: RidgeLake | null): Mesh {
+  return createRing(findRidgePoints(ridge, lake), ridge.color);
 }
 
 /**
@@ -434,17 +859,22 @@ function createRidge(ridge: Ridge): Mesh {
  * gate.  The nearest one rises gently from under the back of the hills, so
  * that the land climbs on from the hills to the mountains, always below
  * where the camera can go, and is gone toward the gate, where the mountain
- * road runs between the hills toward the pass.
+ * road runs between the hills toward the pass.  Its foot comes nearer
+ * toward the gate, but for a gorge to the pass, and where a lake lies in
+ * front of it, it stands no nearer than just behind the far shore, its
+ * lower slope sinking smoothly under the water near the shore.
  * They are the same every time.
  *
+ * @param {RidgeLake | null} [lake] - The lake in front of the nearest
+ *   ridge, if any, as by default none.
  * @returns {Group} The mountains, named `mountains`, with a ridge a child,
  *   nearest first.
  */
-export function createMountains(): Group {
+export function createMountains(lake: RidgeLake | null = null): Group {
   const mountains = new Group();
   mountains.name = 'mountains';
   for (const ridge of RIDGES) {
-    mountains.add(createRidge(ridge));
+    mountains.add(createRidge(ridge, lake));
   }
   return mountains;
 }
