@@ -135,7 +135,10 @@ export type QuestOpening =
       readonly map: MapId;
     };
 
-/** A quest there is, which tells what opens it for a player. */
+/**
+ * A quest there is, which tells what opens it for a player, and rebuilds it
+ * as it is told on the wire.
+ */
 export interface QuestType {
   /** What opens the quest. */
   readonly opening: QuestOpening;
@@ -146,6 +149,15 @@ export interface QuestType {
    * @returns {Quest} The quest opened.
    */
   new (): Quest;
+
+  /**
+   * Rebuilds the quest as it is told on the wire.
+   *
+   * @param {unknown} value - The decoded quest.
+   * @returns {Quest} The quest.
+   * @throws {Error} If the value is not this quest at one of its stages.
+   */
+  fromJSON(value: unknown): Quest;
 }
 
 /** A quest as it is told on the wire. */
@@ -259,13 +271,95 @@ function parseStage<T>(value: unknown, id: QuestId, stages: readonly T[]): T {
 }
 
 /**
+ * A quest that goes through its stages to its last, `done`, moving on only
+ * as an event it waits for happens.
+ *
+ * @template S - The type of the stages of the quest.
+ */
+abstract class StagedQuest<S extends QuestStage> implements Quest {
+  /** The quest. */
+  abstract readonly id: QuestId;
+  /** The events the quest waits for at its stage. */
+  abstract readonly awaits: readonly StoryCue[];
+  /** What the quest asks of a villager for the player. */
+  abstract readonly request: StoryRequest | null;
+  #stage: S;
+
+  /**
+   * Takes the quest up at a stage.
+   *
+   * @param {S} stage - The stage.
+   */
+  protected constructor(stage: S) {
+    this.#stage = stage;
+  }
+
+  /**
+   * The stage the player has gotten to.
+   *
+   * @returns {S} The stage.
+   */
+  get stage(): S {
+    return this.#stage;
+  }
+
+  /**
+   * Whether the player has done the quest.
+   *
+   * @returns {boolean} Whether it has.
+   */
+  get isDone(): boolean {
+    return this.#stage === 'done';
+  }
+
+  /**
+   * Moves the quest on, if the event is one it waits for.
+   *
+   * @param {StoryCue} cue - The event, and the villager who tells of it.
+   * @returns {boolean} Whether the quest moved on.
+   */
+  advance(cue: StoryCue): boolean {
+    if (!this.awaits.some((awaited: StoryCue) => isSameCue(awaited, cue))) {
+      return false;
+    }
+    this.moveOn(cue);
+    return true;
+  }
+
+  /**
+   * Tells the quest as it is to be told on the wire.
+   *
+   * @returns {QuestJSON} The quest and its stage.
+   */
+  toJSON(): QuestJSON {
+    return { id: this.id, stage: this.#stage };
+  }
+
+  /**
+   * Moves the quest on as an event it waits for happens.
+   *
+   * @param {StoryCue} cue - The event, one the quest waits for.
+   */
+  protected abstract moveOn(cue: StoryCue): void;
+
+  /**
+   * Moves the quest to a stage.
+   *
+   * @param {S} stage - The stage.
+   */
+  protected moveTo(stage: S): void {
+    this.#stage = stage;
+  }
+}
+
+/**
  * The quest of Toby, hurt, which a player opens as Toby tells it of his
  * fall: it waits for Martha to give the player her ointment, or for Toby to
  * have an ointment from the player, which it may have found elsewhere;
  * once given hers, it waits for Toby to have it; and once Toby has had one,
  * it is done.
  */
-export class TobyQuest implements Quest {
+export class TobyQuest extends StagedQuest<TobyStage> {
   /** What opens the quest: Toby telling the player of his fall. */
   static readonly opening: QuestOpening = {
     type: 'cue',
@@ -273,13 +367,12 @@ export class TobyQuest implements Quest {
   };
 
   /** The quest. */
-  readonly id = 'toby-hurt';
+  override readonly id = 'toby-hurt';
   /**
    * What the quest asks of a villager as the player arrives somewhere in
    * particular: nothing.
    */
-  readonly request: StoryRequest | null = null;
-  #stage: TobyStage;
+  override readonly request: StoryRequest | null = null;
 
   /**
    * Opens the quest, or takes it up again at a stage.
@@ -287,7 +380,7 @@ export class TobyQuest implements Quest {
    * @param {TobyStage} [stage] - The stage, the first by default.
    */
   constructor(stage: TobyStage = 'started') {
-    this.#stage = stage;
+    super(stage);
   }
 
   /**
@@ -302,31 +395,14 @@ export class TobyQuest implements Quest {
   }
 
   /**
-   * The stage the player has gotten to.
-   *
-   * @returns {TobyStage} The stage.
-   */
-  get stage(): TobyStage {
-    return this.#stage;
-  }
-
-  /**
-   * Whether the player has put an ointment on Toby.
-   *
-   * @returns {boolean} Whether it has.
-   */
-  get isDone(): boolean {
-    return this.#stage === 'done';
-  }
-
-  /**
    * The events the quest waits for: Martha giving her ointment, or Toby
    * having one, and once she has given hers, Toby having it.
    *
    * @returns {readonly StoryCue[]} The events, none once it is done.
    */
-  get awaits(): readonly StoryCue[] {
-    switch (this.#stage) {
+  override get awaits(): readonly StoryCue[] {
+    const stage: TobyStage = this.stage;
+    switch (stage) {
       case 'started':
         return [OINTMENT_GIVEN, OINTMENT_RECEIVED];
       case 'supplied':
@@ -334,32 +410,18 @@ export class TobyQuest implements Quest {
       case 'done':
         return [];
       default:
-        return assertNever(this.#stage);
+        return assertNever(stage);
     }
   }
 
   /**
-   * Moves the quest on, if the event is one it waits for: Toby having an
+   * Moves the quest on as an event it waits for happens: Toby having an
    * ointment ends it, and Martha giving hers has the player supplied.
    *
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
-   * @returns {boolean} Whether the quest moved on.
+   * @param {StoryCue} cue - The event, one the quest waits for.
    */
-  advance(cue: StoryCue): boolean {
-    if (!this.awaits.some((awaited: StoryCue) => isSameCue(awaited, cue))) {
-      return false;
-    }
-    this.#stage = isSameCue(cue, OINTMENT_RECEIVED) ? 'done' : 'supplied';
-    return true;
-  }
-
-  /**
-   * Tells the quest as it is to be told on the wire.
-   *
-   * @returns {QuestJSON} The quest and its stage.
-   */
-  toJSON(): QuestJSON {
-    return { id: this.id, stage: this.#stage };
+  protected override moveOn(cue: StoryCue): void {
+    this.moveTo(isSameCue(cue, OINTMENT_RECEIVED) ? 'done' : 'supplied');
   }
 }
 
@@ -374,13 +436,12 @@ export class TobyQuest implements Quest {
  * prisoner, or, once it has the message, as holding it; and once she has,
  * whenever it comes into her map, however it comes, as confronted.
  */
-export class ClovervaleQuest implements Quest {
+export class ClovervaleQuest extends StagedQuest<ClovervaleStage> {
   /** What opens the quest: the player coming into the cave. */
   static readonly opening: QuestOpening = { type: 'entry', map: 'cave' };
 
   /** The quest. */
-  readonly id = 'clovervale';
-  #stage: ClovervaleStage;
+  override readonly id = 'clovervale';
   #isConfronted: boolean;
 
   /**
@@ -391,7 +452,7 @@ export class ClovervaleQuest implements Quest {
    *   player, `false` by default.
    */
   constructor(stage: ClovervaleStage = 'entered', isConfronted = false) {
-    this.#stage = stage;
+    super(stage);
     this.#isConfronted = isConfronted;
   }
 
@@ -411,25 +472,6 @@ export class ClovervaleQuest implements Quest {
   }
 
   /**
-   * The stage the player has gotten to.
-   *
-   * @returns {ClovervaleStage} The stage.
-   */
-  get stage(): ClovervaleStage {
-    return this.#stage;
-  }
-
-  /**
-   * Whether the player has both the message of Edwin and the token of
-   * Martha.
-   *
-   * @returns {boolean} Whether it has.
-   */
-  get isDone(): boolean {
-    return this.#stage === 'done';
-  }
-
-  /**
    * Whether Martha has confronted the player.
    *
    * @returns {boolean} Whether she has.
@@ -445,11 +487,12 @@ export class ClovervaleQuest implements Quest {
    *
    * @returns {readonly StoryCue[]} The events, none once it is done.
    */
-  get awaits(): readonly StoryCue[] {
+  override get awaits(): readonly StoryCue[] {
     const confronting: StoryCue[] = this.#isConfronted
       ? []
       : [PLAYER_CONFRONTED];
-    switch (this.#stage) {
+    const stage: ClovervaleStage = this.stage;
+    switch (stage) {
       case 'entered':
         return [MESSAGE_GIVEN, ...confronting, MARTHA_BEATEN];
       case 'message':
@@ -459,7 +502,7 @@ export class ClovervaleQuest implements Quest {
       case 'done':
         return [];
       default:
-        return assertNever(this.#stage);
+        return assertNever(stage);
     }
   }
 
@@ -472,8 +515,8 @@ export class ClovervaleQuest implements Quest {
    * @returns {StoryRequest | null} The request, or `null` once the player
    *   has beaten her.
    */
-  get request(): StoryRequest | null {
-    if (this.#stage === 'token' || this.#stage === 'done') {
+  override get request(): StoryRequest | null {
+    if (this.stage === 'token' || this.stage === 'done') {
       return null;
     }
     if (this.#isConfronted) {
@@ -481,32 +524,9 @@ export class ClovervaleQuest implements Quest {
     }
     return {
       villager: 'martha',
-      need: this.#stage === 'entered' ? 'prisoner-found' : 'message-held',
+      need: this.stage === 'entered' ? 'prisoner-found' : 'message-held',
       occasion: 'arrival',
     };
-  }
-
-  /**
-   * Moves the quest on, if the event is one it waits for: Martha
-   * confronting the player has it recorded that she has, and any other
-   * event moves it to the goal it reaches, or to done once it has reached
-   * both.
-   *
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
-   * @returns {boolean} Whether the quest moved on.
-   */
-  advance(cue: StoryCue): boolean {
-    if (!this.awaits.some((awaited: StoryCue) => isSameCue(awaited, cue))) {
-      return false;
-    }
-    if (isSameCue(cue, PLAYER_CONFRONTED)) {
-      this.#isConfronted = true;
-    } else if (this.#stage === 'entered') {
-      this.#stage = isSameCue(cue, MESSAGE_GIVEN) ? 'message' : 'token';
-    } else {
-      this.#stage = 'done';
-    }
-    return true;
   }
 
   /**
@@ -515,12 +535,30 @@ export class ClovervaleQuest implements Quest {
    * @returns {ClovervaleQuestJSON} The quest, its stage, and whether Martha
    *   has confronted the player.
    */
-  toJSON(): ClovervaleQuestJSON {
+  override toJSON(): ClovervaleQuestJSON {
     return {
       id: this.id,
-      stage: this.#stage,
+      stage: this.stage,
       isConfronted: this.#isConfronted,
     };
+  }
+
+  /**
+   * Moves the quest on as an event it waits for happens: Martha
+   * confronting the player has it recorded that she has, and any other
+   * event moves it to the goal it reaches, or to done once it has reached
+   * both.
+   *
+   * @param {StoryCue} cue - The event, one the quest waits for.
+   */
+  protected override moveOn(cue: StoryCue): void {
+    if (isSameCue(cue, PLAYER_CONFRONTED)) {
+      this.#isConfronted = true;
+    } else if (this.stage === 'entered') {
+      this.moveTo(isSameCue(cue, MESSAGE_GIVEN) ? 'message' : 'token');
+    } else {
+      this.moveTo('done');
+    }
   }
 }
 
@@ -528,12 +566,6 @@ export class ClovervaleQuest implements Quest {
 export const QUEST_TYPES: Readonly<Record<QuestId, QuestType>> = {
   'toby-hurt': TobyQuest,
   clovervale: ClovervaleQuest,
-};
-
-/** How each quest is rebuilt as it is told on the wire. */
-const QUEST_PARSERS: Readonly<Record<QuestId, (value: unknown) => Quest>> = {
-  'toby-hurt': (value: unknown): Quest => TobyQuest.fromJSON(value),
-  clovervale: (value: unknown): Quest => ClovervaleQuest.fromJSON(value),
 };
 
 /**
@@ -545,7 +577,7 @@ const QUEST_PARSERS: Readonly<Record<QuestId, (value: unknown) => Quest>> = {
  */
 export function parseQuest(value: unknown): Quest {
   const id: QuestId = parseMember(parseRecord(value).id, QUEST_IDS);
-  return QUEST_PARSERS[id](value);
+  return QUEST_TYPES[id].fromJSON(value);
 }
 
 /**

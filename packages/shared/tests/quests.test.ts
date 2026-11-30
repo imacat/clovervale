@@ -26,11 +26,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ClovervaleQuest,
+  QUEST_IDS,
+  QUEST_TYPES,
   TobyQuest,
   parseQuest,
   parseQuests,
 } from '../src/quests.ts';
-import type { Quest, StoryCue } from '../src/quests.ts';
+import type { Quest, QuestId, StoryCue } from '../src/quests.ts';
 
 /** That Martha has given the player her ointment. */
 const OINTMENT_GIVEN: StoryCue = { villager: 'martha', event: 'ointment-given' };
@@ -185,16 +187,21 @@ describe('a quest on the wire', () => {
     expect(() => parseQuests(told)).toThrow();
   });
 
-  it('rejects each quest class rebuilding another quest', () => {
-    expect(() =>
-      TobyQuest.fromJSON({ id: 'clovervale', stage: 'done' }),
-    ).toThrow();
-    expect(() =>
-      ClovervaleQuest.fromJSON({
-        id: 'toby-hurt',
-        stage: 'done',
-        isConfronted: true,
-      }),
-    ).toThrow();
+  it('has each quest there is rebuild itself, and no other quest', () => {
+    const told: Readonly<Record<QuestId, unknown>> = {
+      'toby-hurt': { id: 'toby-hurt', stage: 'done' },
+      clovervale: { id: 'clovervale', stage: 'done', isConfronted: true },
+    };
+    for (const id of QUEST_IDS) {
+      for (const other of QUEST_IDS) {
+        const rebuild = (): Quest => QUEST_TYPES[id].fromJSON(told[other]);
+        if (other === id) {
+          expect(rebuild()).toBeInstanceOf(QUEST_TYPES[id]);
+          expect(rebuild().toJSON()).toEqual(told[id]);
+        } else {
+          expect(rebuild).toThrow();
+        }
+      }
+    }
   });
 });
