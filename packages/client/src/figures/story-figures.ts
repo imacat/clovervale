@@ -37,8 +37,10 @@ import { isMessageId } from '../words/translator.ts';
 import type { Translator } from '../words/translator.ts';
 import { describeVillager } from '../words/villager-words.ts';
 import type { FigureFrame, FigureSet } from './figure-set.ts';
-import { StandingFigure } from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
+
+/** The figure of every villager of the game, by its identifier. */
+export type VillagerFigures = Readonly<Record<VillagerId, VillagerFigure>>;
 
 /**
  * The villagers as the story has them shown, each by its figure, as
@@ -63,23 +65,19 @@ export class StoryFigures implements FigureSet {
    * @param {FigureContext} context - What the figures are shown with.
    * @param {Translator} translator - The translator of what the villagers
    *   say.
-   * @param {readonly VillagerFigure[]} figures - The figures of the
-   *   villagers who have something of their own to show; every other
-   *   villager is shown as a {@link StandingFigure}.
+   * @param {VillagerFigures} figures - The figure of each villager.
    */
   constructor(
     context: FigureContext,
     translator: Translator,
-    figures: readonly VillagerFigure[],
+    figures: VillagerFigures,
   ) {
     this.#context = context;
     this.#translator = translator;
     this.#figures = new Map(
       VILLAGERS.map((villager: Villager): [VillagerId, VillagerFigure] => [
         villager.id,
-        figures.find(
-          (figure: VillagerFigure) => figure.villager.id === villager.id,
-        ) ?? new StandingFigure(villager, context),
+        figures[villager.id],
       ]),
     );
   }

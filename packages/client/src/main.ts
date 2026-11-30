@@ -29,11 +29,13 @@ import {
   WORLD_MAPS,
   createEndingSeenMessage,
   findSpawnPoint,
+  getVillager,
 } from '@clovervale/shared';
 import type {
   MapId,
   MonsterKindId,
   PlayerInput,
+  VillagerId,
   WorldMap,
 } from '@clovervale/shared';
 
@@ -50,7 +52,9 @@ import {
 } from './figures/figure-copies.ts';
 import { MarthaFigure } from './figures/martha-figure.ts';
 import { StoryFigures } from './figures/story-figures.ts';
+import type { VillagerFigures } from './figures/story-figures.ts';
 import { TobyFigure } from './figures/toby-figure.ts';
+import { StandingFigure } from './figures/villager-figure.ts';
 import type { FigureContext } from './figures/villager-figure.ts';
 import { FramePresenter } from './frame-presenter.ts';
 import { PlayControls } from './input/play-controls.ts';
@@ -195,12 +199,26 @@ const figureContext: FigureContext = {
 const toby = new TobyFigure(figureContext);
 /** Martha, as the page shows her, with her pitchfork. */
 const martha = new MarthaFigure(figureContext);
-/** The villagers as the story has them shown. */
-const story = new StoryFigures(figureContext, translator, [
-  toby,
+/**
+ * Makes the figure of a villager who has nothing to show of its own.
+ *
+ * @param {VillagerId} id - The villager.
+ * @returns {StandingFigure} Its figure.
+ */
+const createStandingFigure = (id: VillagerId): StandingFigure =>
+  new StandingFigure(getVillager(id), figureContext);
+/** The figure of every villager. */
+const villagerFigures: VillagerFigures = {
+  nancy: createStandingFigure('nancy'),
+  emma: createStandingFigure('emma'),
   martha,
-  new EdwinFigure(figureContext),
-]);
+  toby,
+  basil: createStandingFigure('basil'),
+  guard: createStandingFigure('guard'),
+  edwin: new EdwinFigure(figureContext),
+};
+/** The villagers as the story has them shown. */
+const story = new StoryFigures(figureContext, translator, villagerFigures);
 /** What stands wherever the player of the page is, and the map it is in. */
 const stage = new MapStage({
   scenes,

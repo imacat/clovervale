@@ -26,7 +26,7 @@ import { Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { VILLAGERS, getVillager } from '@clovervale/shared';
-import type { MapId, Villager } from '@clovervale/shared';
+import type { MapId, Villager, VillagerId } from '@clovervale/shared';
 
 import type { Viewport } from '../../src/camera/viewport.ts';
 import { StoryFigures } from '../../src/figures/story-figures.ts';
@@ -124,14 +124,22 @@ describe('StoryFigures', () => {
       village: new Scene(),
       cave: new Scene(),
     };
-    const figures: SceneTakingFigure[] = VILLAGERS.map(
-      (villager: Villager) => new SceneTakingFigure(villager),
-    );
+    const take = (id: VillagerId): SceneTakingFigure =>
+      new SceneTakingFigure(getVillager(id));
+    const figures: Record<VillagerId, SceneTakingFigure> = {
+      nancy: take('nancy'),
+      emma: take('emma'),
+      martha: take('martha'),
+      toby: take('toby'),
+      basil: take('basil'),
+      guard: take('guard'),
+      edwin: take('edwin'),
+    };
     const story = new StoryFigures(CONTEXT, new Translator(), figures);
     story.useModels(scenes);
     expect(getVillager('edwin').map).toBe('cave');
-    for (const figure of figures) {
-      expect(figure.scene).toBe(scenes[figure.villager.map]);
+    for (const villager of VILLAGERS) {
+      expect(figures[villager.id].scene).toBe(scenes[villager.map]);
     }
   });
 });
