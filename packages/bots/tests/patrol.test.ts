@@ -376,7 +376,7 @@ describe('planDrinkingWalk', () => {
       expect(measureDistance(motion, DRINKING_SPOT)).toBeLessThanOrEqual(
         STEP_DISTANCE / 2 + 1e-9,
       );
-      expect(findInteraction(motion, 0)).toBe('Drink');
+      expect(findInteraction(motion, 0, 'village')).toBe('Drink');
     }
   });
 

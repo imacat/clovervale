@@ -120,9 +120,9 @@ const CONTEXT: FigureContext = {
 
 describe('StoryFigures', () => {
   it('gives each figure the scene of the map of its villager', () => {
-    const scenes: Record<MapId, Scene> = {
-      village: new Scene(),
-      cave: new Scene(),
+    const maps: Record<MapId, { readonly scene: Scene }> = {
+      village: { scene: new Scene() },
+      cave: { scene: new Scene() },
     };
     const take = (id: VillagerId): SceneTakingFigure =>
       new SceneTakingFigure(getVillager(id));
@@ -136,10 +136,10 @@ describe('StoryFigures', () => {
       edwin: take('edwin'),
     };
     const story = new StoryFigures(CONTEXT, new Translator(), figures);
-    story.useModels(scenes);
+    story.useModels(maps);
     expect(getVillager('edwin').map).toBe('cave');
     for (const villager of VILLAGERS) {
-      expect(figures[villager.id].scene).toBe(scenes[villager.map]);
+      expect(figures[villager.id].scene).toBe(maps[villager.map].scene);
     }
   });
 });

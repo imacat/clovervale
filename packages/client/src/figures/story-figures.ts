@@ -87,11 +87,12 @@ export class StoryFigures implements FigureSet {
    * loaded, in the map of its villager, as {@link VillagerFigure.useModels}
    * tells.
    *
-   * @param {Readonly<Record<MapId, Scene>>} scenes - The scene of each map.
+   * @param {Readonly<Record<MapId, { readonly scene: Scene }>>} maps - Each
+   *   map, with its scene.
    */
-  useModels(scenes: Readonly<Record<MapId, Scene>>): void {
+  useModels(maps: Readonly<Record<MapId, { readonly scene: Scene }>>): void {
     for (const figure of this.#figures.values()) {
-      figure.useModels(scenes[figure.villager.map]);
+      figure.useModels(maps[figure.villager.map].scene);
     }
   }
 

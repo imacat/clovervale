@@ -26,6 +26,7 @@ import { setMaxListeners } from 'node:events';
 
 import {
   FOUNTAIN_HEALING,
+  HOME_MAP,
   SPAWN_YAW,
   VILLAGERS,
   WORLD_MAPS,
@@ -229,7 +230,7 @@ export class World extends EventTarget implements QuestWorld {
   constructor(
     drawRandom: () => number,
     residents: ResidentFactories,
-    { map = 'village', step = 0, monsters }: WorldOptions = {},
+    { map = HOME_MAP, step = 0, monsters }: WorldOptions = {},
   ) {
     super();
     // Each player of the world listens to it.

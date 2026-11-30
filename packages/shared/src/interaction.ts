@@ -275,7 +275,7 @@ export function findInteractable(
  *
  * @param {Pose} pose - Where the player stands, and which way it faces.
  * @param {number} step - The number of the step.
- * @param {MapId} [map] - The map the player is in, the village by default.
+ * @param {MapId} map - The map the player is in.
  * @param {readonly MonsterState[]} [monsters] - The monsters in the map,
  *   none by default.
  * @returns {Interaction} A drink, if the fountain is what the player uses
@@ -284,7 +284,7 @@ export function findInteractable(
 export function findInteraction(
   pose: Pose,
   step: number,
-  map: MapId = 'village',
+  map: MapId,
   monsters: readonly MonsterState[] = [],
 ): Interaction {
   const found: Interactable | null = findInteractable(

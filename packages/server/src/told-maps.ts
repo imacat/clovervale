@@ -22,7 +22,7 @@
  *   in.
  */
 
-import { createMapMessage } from '@clovervale/shared';
+import { HOME_MAP, createMapMessage } from '@clovervale/shared';
 import type { MapId, MapMessage } from '@clovervale/shared';
 
 /**
@@ -42,7 +42,7 @@ export class ToldMaps {
    *   it has been told of the map already.
    */
   tell(id: number, map: MapId): MapMessage | null {
-    if ((this.#maps.get(id) ?? 'village') === map) {
+    if ((this.#maps.get(id) ?? HOME_MAP) === map) {
       return null;
     }
     this.#maps.set(id, map);

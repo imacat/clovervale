@@ -187,97 +187,109 @@ function listPosesFacingEmma(): Pose[] {
 describe('findInteraction', () => {
   it('drinks by the rim of the fountain, facing it', () => {
     const z: number = PLAZA_CENTER.z + FOUNTAIN_RIM_RADIUS + PLAYER_RADIUS;
-    expect(findInteraction({ x: PLAZA_CENTER.x, z, yaw: 180 }, 0)).toBe(
-      'Drink',
-    );
+    expect(
+      findInteraction({ x: PLAZA_CENTER.x, z, yaw: 180 }, 0, 'village'),
+    ).toBe('Drink');
   });
 
   it('drinks as far from the rim as the fountain reaches', () => {
     const x: number = PLAZA_CENTER.x + REACH - 1e-9;
-    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw: -90 }, 0)).toBe(
-      'Drink',
-    );
+    expect(
+      findInteraction({ x, z: PLAZA_CENTER.z, yaw: -90 }, 0, 'village'),
+    ).toBe('Drink');
   });
 
   it('slashes beyond the reach of the fountain, facing it', () => {
     const x: number = PLAZA_CENTER.x + REACH + 0.01;
-    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw: -90 }, 0)).toBe(
-      'Slash',
-    );
+    expect(
+      findInteraction({ x, z: PLAZA_CENTER.z, yaw: -90 }, 0, 'village'),
+    ).toBe('Slash');
   });
 
   it('drinks facing to one side of the fountain within the angle', () => {
     const x: number = PLAZA_CENTER.x + REACH - 0.1;
     const yaw: number = -90 + INTERACTION_HALF_ANGLE - 1;
-    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw }, 0)).toBe('Drink');
+    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw }, 0, 'village')).toBe(
+      'Drink',
+    );
   });
 
   it('slashes by the fountain, facing too far to one side of it', () => {
     const x: number = PLAZA_CENTER.x + REACH - 0.1;
     const yaw: number = -90 - INTERACTION_HALF_ANGLE - 1;
-    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw }, 0)).toBe('Slash');
+    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw }, 0, 'village')).toBe(
+      'Slash',
+    );
   });
 
   it('slashes by the fountain, facing away from it', () => {
     const x: number = PLAZA_CENTER.x + REACH - 0.1;
-    expect(findInteraction({ x, z: PLAZA_CENTER.z, yaw: 90 }, 0)).toBe('Slash');
+    expect(
+      findInteraction({ x, z: PLAZA_CENTER.z, yaw: 90 }, 0, 'village'),
+    ).toBe('Slash');
   });
 
   it('slashes away from anything to interact with', () => {
-    expect(findInteraction({ x: 11, z: 9, yaw: 0 }, 0)).toBe('Slash');
+    expect(findInteraction({ x: 11, z: 9, yaw: 0 }, 0, 'village')).toBe(
+      'Slash',
+    );
   });
 });
 
 describe('findInteraction by Nancy', () => {
   it('talks to her as far from her as she can be talked to', () => {
-    expect(findInteraction(standByNancy(TALK_REACH - 1e-9, 180), 0)).toBe(
-      'Talk',
-    );
+    expect(
+      findInteraction(standByNancy(TALK_REACH - 1e-9, 180), 0, 'village'),
+    ).toBe('Talk');
   });
 
   it('talks to her facing to one side of her within the angle', () => {
     const yaw: number = 180 + INTERACTION_HALF_ANGLE - 1;
-    expect(findInteraction(standByNancy(TALK_REACH - 0.1, yaw), 0)).toBe(
-      'Talk',
-    );
+    expect(
+      findInteraction(standByNancy(TALK_REACH - 0.1, yaw), 0, 'village'),
+    ).toBe('Talk');
   });
 
   it('slashes beyond her reach, facing her', () => {
-    expect(findInteraction(standByNancy(TALK_REACH + 0.01, 180), 0)).toBe(
-      'Slash',
-    );
+    expect(
+      findInteraction(standByNancy(TALK_REACH + 0.01, 180), 0, 'village'),
+    ).toBe('Slash');
   });
 
   it('slashes by her, facing away from her', () => {
-    expect(findInteraction(standByNancy(TALK_REACH - 0.1, 0), 0)).toBe('Slash');
+    expect(
+      findInteraction(standByNancy(TALK_REACH - 0.1, 0), 0, 'village'),
+    ).toBe('Slash');
   });
 });
 
 describe('findInteraction by Emma the smith', () => {
   it('talks to her close by, facing her', () => {
     for (const pose of listPosesFacingEmma()) {
-      expect(findInteraction(pose, 0)).toBe('Talk');
+      expect(findInteraction(pose, 0, 'village')).toBe('Talk');
       expect(findVillager(pose, 0, 'village', [])).toBe(getVillager('emma'));
     }
   });
 
   it('slashes close by her, facing away from her', () => {
     for (const pose of listPosesFacingEmma()) {
-      expect(findInteraction({ ...pose, yaw: pose.yaw + 180 }, 0)).toBe(
-        'Slash',
-      );
+      expect(
+        findInteraction({ ...pose, yaw: pose.yaw + 180 }, 0, 'village'),
+      ).toBe('Slash');
     }
   });
 });
 
 describe('findInteraction by Martha the village chief', () => {
   it('talks to her from in front of her on the porch, facing her', () => {
-    expect(findInteraction(standBeforeMartha(), 0)).toBe('Talk');
+    expect(findInteraction(standBeforeMartha(), 0, 'village')).toBe('Talk');
   });
 
   it('slashes in front of her, facing away from her', () => {
     const pose: Pose = standBeforeMartha();
-    expect(findInteraction({ ...pose, yaw: MARTHA.yaw }, 0)).toBe('Slash');
+    expect(findInteraction({ ...pose, yaw: MARTHA.yaw }, 0, 'village')).toBe(
+      'Slash',
+    );
   });
 });
 
@@ -408,7 +420,7 @@ describe('findVillager by Toby', () => {
     const toby: Pose = findTobyPose(RUNNING);
     const facing: Pose = { x: toby.x, z: toby.z + TALK_REACH - 0.1, yaw: 180 };
     expect(findVillager(facing, RUNNING, 'village', [])).toBe(getVillager('toby'));
-    expect(findInteraction(facing, RUNNING)).toBe('Talk');
+    expect(findInteraction(facing, RUNNING, 'village')).toBe('Talk');
   });
 
   it('finds nobody where he was, once he has run on', () => {
@@ -417,7 +429,9 @@ describe('findVillager by Toby', () => {
     expect(
       findVillager(facing, RUNNING + SIMULATION_RATE, 'village', []),
     ).toBeNull();
-    expect(findInteraction(facing, RUNNING + SIMULATION_RATE)).toBe('Slash');
+    expect(
+      findInteraction(facing, RUNNING + SIMULATION_RATE, 'village'),
+    ).toBe('Slash');
   });
 });
 
@@ -475,7 +489,7 @@ describe('findPickTarget', () => {
     expect(
       findPickTarget(pose, 0, { clovers: [], items: [] }, 'village', []),
     ).toBeNull();
-    expect(findInteraction(pose, 0)).toBe('Slash');
+    expect(findInteraction(pose, 0, 'village')).toBe('Slash');
   });
 
   it('picks nothing out of reach, or facing away', () => {
@@ -625,7 +639,7 @@ describe('findPassage at the burrow of the wild dog', () => {
       z: BURROW.z - SLASH_REACH + 0.1,
     });
     expect(findPassage(IN_BURROW, 0, 'village', [dog])).toBeNull();
-    expect(findInteraction(IN_BURROW, 0)).toBe('Slash');
+    expect(findInteraction(IN_BURROW, 0, 'village')).toBe('Slash');
   });
 
   it('goes down by the dead dog in front of it', () => {

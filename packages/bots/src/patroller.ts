@@ -23,6 +23,7 @@
  */
 
 import {
+  HOME_MAP,
   INPUT_WAIT_LIMIT,
   PLAYER_HEALTH,
   STEP_MILLISECONDS,
@@ -247,7 +248,7 @@ export class Patroller {
     this.#findPath =
       patrol.findPath ??
       ((from: GroundVector, to: GroundVector): GroundVector[] | null =>
-        findMapPath('village', from, to));
+        findMapPath(HOME_MAP, from, to));
     this.#thirstyHealth = patrol.thirstyHealth ?? THIRSTY_HEALTH;
   }
 
@@ -351,7 +352,7 @@ export class Patroller {
       };
     }
     if (state.kind === 'seekingWater') {
-      if (findInteraction(own.motion, step) === 'Drink') {
+      if (findInteraction(own.motion, step, HOME_MAP) === 'Drink') {
         this.#state = { ...state, kind: 'drinking' };
         this.#drink();
         return true;

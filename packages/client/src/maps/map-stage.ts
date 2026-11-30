@@ -306,10 +306,10 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
    * {@link EventDisplay.clear} tells, every bubble of what a villager or a
    * player was saying, and every set of figures, as
    * {@link FigureRegistry.clear} tells, as the page disconnects.  A page
-   * cut off in the cave shows the village from the plaza, facing the
+   * cut off in another map shows the home map from the plaza, facing the
    * fountain, as a page does before it connects.
    */
-  returnToVillage(): void {
+  returnHome(): void {
     this.#switch.takeComingMap();
     // The figures are cleared while the map left is still the one shown.
     this.#figures.clear(this.map);

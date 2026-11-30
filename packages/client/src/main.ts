@@ -327,7 +327,7 @@ async function showModels(): Promise<void> {
     scene.populate(models.models);
   }
   stage.useItemModels(models.models);
-  story.useModels({ village: village.scene, cave: cave.scene });
+  story.useModels(scenes);
   readouts.showModels(models.models.length, problems);
 }
 

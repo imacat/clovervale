@@ -89,9 +89,9 @@ export interface RouterStage extends SnapshotStage {
   receiveEvents(events: readonly GameEvent[]): void;
   /**
    * Forgets everything shown of the map the player of the page is in, and
-   * shows the village as a page does before it connects.
+   * shows the home map as a page does before it connects.
    */
-  returnToVillage(): void;
+  returnHome(): void;
   /**
    * Takes in which villagers have told the player of the page who they are,
    * for the bubbles to come to call them by the names they then go by.
@@ -281,7 +281,7 @@ export class MessageRouter {
     } = this.#parts;
     link.forget();
     record.forget();
-    stage.returnToVillage();
+    stage.returnHome();
     story.forget();
     ownPlayer.forget();
     controls.closeChat();
