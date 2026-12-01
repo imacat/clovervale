@@ -33,6 +33,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { GroundVector } from '@clovervale/shared';
 
 import type { CameraHold, CameraTurn } from '../input/camera-keys.ts';
+import { CloseUp, findCloseUpOrbit } from './close-up.ts';
+import type { Orbit } from './close-up.ts';
 import { TrailingCamera } from './trailing-camera.ts';
 import type { TrailingCameraSettings } from './trailing-camera.ts';
 
@@ -65,6 +67,18 @@ export interface Viewport {
    * @param {GroundVector} focus - Where what the camera looks at stands now.
    */
   readonly follow: (focus: GroundVector) => void;
+  /**
+   * Brings the camera close in front of what it looks at, or back to where
+   * it stood around it, as {@link CloseUp} tells, from the next frame on.
+   * While the camera comes close, stays close or goes back, the owner
+   * cannot turn or zoom it, and the trailing camera does not turn it.
+   *
+   * @param {number | null} yaw - The way what the camera looks at faces,
+   *   as the turn around the Y axis from +Z toward +X, in degrees, for the
+   *   camera to come close in front of it, or `null` for the camera to go
+   *   back.
+   */
+  readonly showCloseUp: (yaw: number | null) => void;
   /**
    * Moves the camera farther from what it looks at, or nearer, keeping its
    * angles, within the distances the wheel zooms within.
@@ -146,7 +160,10 @@ const FOCUS_HEIGHT = 1.2;
  * the same limits, and the wheel zooms.  While the trailing camera is
  * switched on, the camera also turns softly around behind the way what it
  * looks at goes forward, while the owner leaves it alone, neither
- * dragging it nor holding it otherwise.
+ * dragging it nor holding it otherwise.  While the camera is brought close
+ * in front of what it looks at, as {@link Viewport.showCloseUp} tells,
+ * none of these move it.  Moved into another scene, the camera is back at
+ * once where it stood before it came close.
  *
  * @param {Scene} scene - The scene to show at first.
  * @param {GroundVector} focus - Where what the camera looks at stands at
@@ -242,6 +259,56 @@ export function prepareViewport(
   };
 
   let shown: Scene = scene;
+  // The least angle the camera looks down at what it looks at in the scene
+  // shown, in degrees.
+  let shownLeastElevation: number = VILLAGE_LEAST_ELEVATION;
+  const closeUp = new CloseUp();
+  // The way what the camera looks at faces, for the camera to come close
+  // in front of it, or null for the camera to stand where the owner has it.
+  let closeUpYaw: number | null = null;
+  const readOrbit = (): Orbit => {
+    const ground: number = Math.hypot(
+      camera.position.x - controls.target.x,
+      camera.position.z - controls.target.z,
+    );
+    return {
+      distance: camera.position.distanceTo(controls.target),
+      heading: readHeading(),
+      elevation: MathUtils.radToDeg(
+        Math.atan2(camera.position.y - controls.target.y, ground),
+      ),
+    };
+  };
+  const placeCamera = ({ distance, heading, elevation }: Orbit): void => {
+    const tilt: number = MathUtils.degToRad(elevation);
+    const turn: number = MathUtils.degToRad(heading);
+    const reach: number = distance * Math.cos(tilt);
+    camera.position.set(
+      controls.target.x - reach * Math.sin(turn),
+      controls.target.y + distance * Math.sin(tilt),
+      controls.target.z - reach * Math.cos(turn),
+    );
+    camera.lookAt(controls.target);
+  };
+  const moveCamera = (
+    seconds: number,
+    holds: readonly CameraHold[],
+  ): void => {
+    const target: Orbit | null =
+      closeUpYaw === null
+        ? null
+        : findCloseUpOrbit(closeUpYaw, shownLeastElevation);
+    const orbit: Orbit | null = closeUp.steer(seconds, readOrbit(), target);
+    // The owner has the camera back once it has gone back.
+    controls.enabled = !closeUp.isActive;
+    if (orbit === null) {
+      steerCamera(seconds, holds);
+      controls.update();
+      return;
+    }
+    trailingCamera.stop();
+    placeCamera(orbit);
+  };
 
   return {
     show: (
@@ -256,8 +323,7 @@ export function prepareViewport(
         const seconds: number = Math.min((time - lastTime) / 1000, 0.1);
         lastTime = time;
         update(seconds);
-        steerCamera(seconds, holds);
-        controls.update();
+        moveCamera(seconds, holds);
         renderer.render(shown, camera);
       });
     },
@@ -272,6 +338,9 @@ export function prepareViewport(
       camera.position.z += next.z - controls.target.z;
       controls.target.x = next.x;
       controls.target.z = next.z;
+    },
+    showCloseUp: (yaw: number | null): void => {
+      closeUpYaw = yaw;
     },
     zoom: (factor: number): void => {
       if (factor === 1) {
@@ -292,6 +361,13 @@ export function prepareViewport(
       leastElevation: number,
     ): void => {
       shown = next;
+      shownLeastElevation = leastElevation;
+      // The camera goes into the scene as the owner had it.
+      const home: Orbit | null = closeUp.steer(Infinity, readOrbit(), null);
+      if (home !== null) {
+        placeCamera(home);
+      }
+      controls.enabled = true;
       controls.maxPolarAngle =
         Math.PI / 2 - MathUtils.degToRad(leastElevation);
       const distance: number = camera.position.distanceTo(controls.target);

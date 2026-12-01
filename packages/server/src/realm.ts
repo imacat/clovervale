@@ -261,6 +261,18 @@ export class Realm {
   }
 
   /**
+   * Has a player take on an appearance, as its peer asks, in the world it
+   * is in, as {@link World.changeAppearance} tells, which it keeps from one
+   * world into another.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {number} appearance - The number of the appearance, from 1.
+   */
+  changeAppearance(id: number, appearance: number): void {
+    this.findWorld(id)?.changeAppearance(id, appearance);
+  }
+
+  /**
    * Moves every world one step of the simulation forward, as
    * {@link World.step} tells, and then has every player who has left a
    * world arrive in the one it goes to.

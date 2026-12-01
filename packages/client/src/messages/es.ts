@@ -189,6 +189,16 @@ export const ES_MESSAGES: MessageTable = {
   'settings.quieter': 'Bajar el volumen',
   'settings.louder': 'Subir el volumen',
   'settings.restart': 'Empezar de nuevo',
+  'settings.look': 'Aspecto',
+  'look.count': 'Aspecto {number} / {count}',
+  'look.previous': 'Aspecto anterior',
+  'look.next': 'Aspecto siguiente',
+  'look.confirm': 'Confirmar',
+  'look.hint':
+    'Flechas izquierda y derecha para elegir, Enter para confirmar, ' +
+    'Esc para cancelar',
+  'look.padHint':
+    'Stick izquierdo para elegir, A para confirmar, B para cancelar',
   'settings.hint':
     'Flechas para elegir y ajustar, Enter para seleccionar, Esc para cerrar',
   'settings.padHint':

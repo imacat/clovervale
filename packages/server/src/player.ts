@@ -81,8 +81,11 @@ export interface PlayerSetup {
 export class Player {
   /** The identifier of the player. */
   readonly id: number;
-  /** The number of the appearance of the player, from 1. */
-  readonly appearance: number;
+  /**
+   * The number of the appearance of the player, from 1, which its peer may
+   * change.
+   */
+  appearance: number;
   /** The player as the inputs of its peer move it. */
   readonly mover: AuthoritativePlayer;
   /** The quests the player has opened, as the server keeps them going. */

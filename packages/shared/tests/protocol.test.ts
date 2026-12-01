@@ -24,6 +24,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  APPEARANCE_COUNT,
   ClovervaleQuest,
   INVENTORY_SIZE,
   NO_WORLD_ITEMS,
@@ -33,6 +34,7 @@ import {
   createEndingSeenMessage,
   createEventsMessage,
   createInteractMessage,
+  createLookMessage,
   createMapMessage,
   createMoveMessage,
   createPhraseMessage,
@@ -1319,6 +1321,24 @@ describe('the client message codec', () => {
     expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
       type: 'quit',
     });
+  });
+
+  it('decodes the look message it encodes, of every appearance', () => {
+    for (let appearance = 1; appearance <= APPEARANCE_COUNT; appearance++) {
+      const message = createLookMessage(appearance);
+      expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
+        type: 'look',
+        appearance,
+      });
+    }
+  });
+
+  it('rejects a look message of no appearance there is', () => {
+    for (const appearance of [0, APPEARANCE_COUNT + 1, 1.5, -1, '3', null]) {
+      const data = JSON.stringify({ type: 'look', appearance });
+      expect(() => decodeClientMessage(data)).toThrow();
+    }
+    expect(() => decodeClientMessage('{"type":"look"}')).toThrow();
   });
 
   it('rejects a message of an unknown type', () => {

@@ -219,6 +219,29 @@ describe('PlayerFigures', () => {
     expect(scene.children).toEqual([]);
   });
 
+  it('shows a player in the look it takes on, in place of the old', () => {
+    const scene = new Object3D();
+    const figures = new PlayerFigures(scene, createFigure);
+    const other: PlayerState = { ...PLAYER, id: 6, x: 4 };
+    figures.show(makePlayerFrame([PLAYER, other]));
+    figures.show(makePlayerFrame([{ ...PLAYER, appearance: 7 }, other]));
+    expect(
+      figures
+        .describeFigures()
+        .map((view: FigureView) => [view.id, view.appearance]),
+    ).toEqual([
+      [5, 7],
+      [6, 2],
+    ]);
+    expect(
+      scene.children.map((root: Object3D) => root.name).sort(),
+    ).toEqual(['appearance 2', 'appearance 7']);
+    const root: Object3D | null = figures.findFigure(PLAYER.id);
+    expect(root?.name).toBe('appearance 7');
+    expect(root?.position.toArray()).toEqual([1.5, 0, -3]);
+    expect(figures.describeFigures()[0]?.clip).toBe('Idle');
+  });
+
   it('finds the model of a player that is shown, and of no other', () => {
     const scene = new Object3D();
     const figures = new PlayerFigures(scene, createFigure);

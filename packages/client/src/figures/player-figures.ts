@@ -103,11 +103,12 @@ export class PlayerFigures implements FigureSet {
   /**
    * Shows the players of a frame, and no others.
    *
-   * Each player stands where its state tells, facing the way it tells, and
-   * plays the clip of the action it tells, which starts over whenever the
-   * action count of the player changes, with a health bar above it that
-   * shows its health.  A player without a model to show it with is left
-   * out.
+   * Each player stands where its state tells, facing the way it tells, in
+   * the model of the appearance it tells, which is changed for another as
+   * its appearance changes, and plays the clip of the action it tells,
+   * which starts over whenever the action count of the player changes, with
+   * a health bar above it that shows its health.  A player without a model
+   * to show it with is left out.
    *
    * @param {FigureFrame} frame - How things are shown at the frame, with the
    *   players as they are to be shown, whether a snapshot tells them so or
@@ -125,8 +126,7 @@ export class PlayerFigures implements FigureSet {
       }
     }
     for (const player of players) {
-      const shown: ShownPlayer | null =
-        this.#shown.get(player.id) ?? this.#addPlayer(player);
+      const shown: ShownPlayer | null = this.#showLook(player);
       if (shown === null) {
         continue;
       }
@@ -185,6 +185,31 @@ export class PlayerFigures implements FigureSet {
       clip: shown.actor.clipName,
       health: shown.bar.fraction,
     }));
+  }
+
+  /**
+   * Shows a player with the model of its appearance: the one it is shown
+   * with if it is of that appearance, or else a model of that appearance
+   * in place of any other, in its place among the players shown, playing
+   * the clip of its action.
+   *
+   * @param {PlayerState} player - The player.
+   * @returns {ShownPlayer | null} The player as shown, or `null` if there is
+   *   no model to show it with.
+   */
+  #showLook(player: PlayerState): ShownPlayer | null {
+    const shown: ShownPlayer | undefined = this.#shown.get(player.id);
+    if (shown?.appearance === player.appearance) {
+      return shown;
+    }
+    if (shown !== undefined) {
+      this.#parent.remove(shown.root);
+    }
+    const added: ShownPlayer | null = this.#addPlayer(player);
+    if (added === null) {
+      this.#shown.delete(player.id);
+    }
+    return added;
   }
 
   /**

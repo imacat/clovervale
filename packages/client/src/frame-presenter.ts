@@ -144,7 +144,14 @@ export interface PresenterParts {
   /** The controls of play, and the sheets and the boxes over play. */
   readonly controls: Pick<
     PlayControls,
-    'update' | 'showEnding' | 'isInDialogue' | 'prompt' | 'isTouch' | 'isPad'
+    | 'update'
+    | 'showEnding'
+    | 'isInDialogue'
+    | 'isLookOpen'
+    | 'dressPlayers'
+    | 'prompt'
+    | 'isTouch'
+    | 'isPad'
   >;
   /** The music of the village. */
   readonly music: Pick<BackgroundMusic, 'update'>;
@@ -153,7 +160,7 @@ export interface PresenterParts {
   /** The outlines of the obstacles of every map. */
   readonly outlines: readonly Pick<Object3D, 'visible'>[];
   /** The view the page shows. */
-  readonly viewport: Pick<Viewport, 'getFocus' | 'follow'>;
+  readonly viewport: Pick<Viewport, 'getFocus' | 'follow' | 'showCloseUp'>;
   /** What a frame has the input of the player of the page do. */
   readonly input: FrameInput;
 }
@@ -266,7 +273,9 @@ export class FramePresenter {
    * while the player of the page is shown as predicted, and that of the
    * others otherwise; the patches of clover are shown with their clovers as
    * they are at that step, as far as those Toby takes go.  The monsters
-   * stand still as the server holds them.
+   * stand still as the server holds them.  The player of the page is shown
+   * in the look being chosen for it, if any, as
+   * {@link PlayControls.dressPlayers} tells.
    *
    * @param {number} now - The time of the page, in milliseconds.
    * @returns {FigureFrame} How things are to be shown.
@@ -306,6 +315,10 @@ export class FramePresenter {
       );
       view = { ...view, players };
     }
+    view = {
+      ...view,
+      players: controls.dressPlayers(view.players, ownId, now),
+    };
     const news: WorldNews | null = record.worldNews;
     return {
       map: stage.map,
@@ -323,26 +336,35 @@ export class FramePresenter {
 
   /**
    * Has the camera follow the player the settings have it follow, the
-   * player of the page by default, as it is shown at a frame.
+   * player of the page by default, as it is shown at a frame; while the
+   * look of the player of the page is being chosen, the camera follows that
+   * player, close in front of it, as {@link Viewport.showCloseUp} tells,
+   * and goes back once it is not.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    */
   #followCamera(frame: FigureFrame): void {
-    const followedId: number | null =
-      this.#parts.settings.camera.followedId ?? frame.ownId;
+    const { settings, controls, viewport } = this.#parts;
+    const isLookOpen: boolean = controls.isLookOpen;
+    const followedId: number | null = isLookOpen
+      ? frame.ownId
+      : (settings.camera.followedId ?? frame.ownId);
     const followed: PlayerState | undefined = frame.view.players.find(
       (player: PlayerState) => player.id === followedId,
     );
     if (followed !== undefined) {
-      this.#parts.viewport.follow(followed);
+      viewport.follow(followed);
     }
+    viewport.showCloseUp(
+      isLookOpen && followed !== undefined ? followed.yaw : null,
+    );
   }
 
   /**
    * Shows what the space bar has the player of the page do at a frame, as
    * the player is predicted and would start an interaction at its next
-   * step, in the prompt, hidden while the player is in a dialogue, and in
-   * the panel.
+   * step, in the prompt, hidden while the player is in a dialogue or its
+   * look is being chosen, and in the panel.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    * @param {number} now - The time of the page, in milliseconds.
@@ -357,7 +379,7 @@ export class FramePresenter {
         : input.findSpaceAction(frame.ownMotion, nextStep);
     const { acquaintances } = record;
     controls.prompt.show(
-      controls.isInDialogue
+      controls.isInDialogue || controls.isLookOpen
         ? null
         : describePrompt(
             translator,

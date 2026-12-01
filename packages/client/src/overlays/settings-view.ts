@@ -67,6 +67,7 @@ export interface SettingsActions {
 const ITEM_NAMES: Readonly<Record<SettingsItem, PlainMessageId>> = {
   help: 'help.title',
   language: 'settings.language',
+  look: 'settings.look',
   music: 'settings.music',
   volume: 'settings.volume',
   restart: 'settings.restart',
@@ -124,13 +125,13 @@ export function drawGear(): SVGElement {
  * panel, and in the middle a small sheet of parchment with its title, a
  * cross that closes it at its top right, and its items one under another,
  * the item the cursor is on marked: the help sheet; the language, by its
- * own name; the music, with whether it is played; its volume, as a share
- * of the full, between buttons that turn it down and up; and starting
- * over.  At its foot, in smaller words, a line tells the keys or the
- * buttons of the gamepad that work it, but on a touch device.  No click,
- * tap or wheel on the page outside the panel reaches the game underneath
- * while the menu is open.  What the menu shows is worded again in each
- * language the page comes to speak.
+ * own name; the look of the player; the music, with whether it is
+ * played; its volume, as a share of the full, between buttons that turn
+ * it down and up; and starting over.  At its foot, in smaller words, a
+ * line tells the keys or the buttons of the gamepad that work it, but on
+ * a touch device.  No click, tap or wheel on the page outside the panel
+ * reaches the game underneath while the menu is open.  What the menu
+ * shows is worded again in each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the menu is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -262,6 +263,7 @@ export function createSettingsView(
       language:
         LANGUAGES.find((language: Language) => language.code === menu.language)
           ?.name ?? '',
+      look: '',
       music: translator.translate(isEnabled ? 'settings.on' : 'settings.off'),
       volume: translator.translate('settings.percent', {
         percent: String(Math.round(volume * 100)),

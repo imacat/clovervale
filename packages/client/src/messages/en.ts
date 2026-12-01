@@ -193,6 +193,14 @@ export const EN_MESSAGES = {
   'settings.quieter': 'Turn it down',
   'settings.louder': 'Turn it up',
   'settings.restart': 'Start over',
+  'settings.look': 'Look',
+  'look.count': 'Look {number} / {count}',
+  'look.previous': 'Previous look',
+  'look.next': 'Next look',
+  'look.confirm': 'Confirm',
+  'look.hint':
+    'Left and right arrows to choose, Enter to confirm, Esc to cancel',
+  'look.padHint': 'Left stick to choose, A to confirm, B to cancel',
   'settings.hint':
     'Arrow keys to choose and adjust, Enter to select, Esc to close',
   'settings.padHint':

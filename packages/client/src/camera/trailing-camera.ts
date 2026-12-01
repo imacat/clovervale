@@ -292,7 +292,7 @@ function findTurnScale(
  * @param {number} angle - The angle, in degrees.
  * @returns {number} The same angle, above -180 and up to 180 degrees.
  */
-function wrapAngle(angle: number): number {
+export function wrapAngle(angle: number): number {
   const wrapped: number = ((angle % 360) + 360) % 360;
   return wrapped > 180 ? wrapped - 360 : wrapped;
 }

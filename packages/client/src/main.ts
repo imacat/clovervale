@@ -28,6 +28,7 @@ import {
   HOME_MAP,
   WORLD_MAPS,
   createEndingSeenMessage,
+  createLookMessage,
   findSpawnPoint,
   getVillager,
 } from '@clovervale/shared';
@@ -35,6 +36,7 @@ import type {
   MapId,
   MonsterKindId,
   PlayerInput,
+  PlayerState,
   VillagerId,
   WorldMap,
 } from '@clovervale/shared';
@@ -179,6 +181,13 @@ const controls: PlayControls = new PlayControls(
     },
     music: settings.music,
     chooseLanguage: switchLanguage,
+    readLook: () =>
+      stage.latestPlayers?.find(
+        (player: PlayerState) => player.id === record.playerId,
+      )?.appearance ?? null,
+    chooseLook: (appearance: number) => {
+      link.send(createLookMessage(appearance));
+    },
     readHeading: viewport.getHeading,
     zoom: viewport.zoom,
   },

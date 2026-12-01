@@ -19,8 +19,9 @@
 
 /**
  * @module client/overlays/settings-menu The settings menu, which leads the
- *   person at the page to the help sheet and to starting the game over, and
- *   sets the language the page speaks and how the music is played.
+ *   person at the page to the help sheet, to choosing the look of its player
+ *   and to starting the game over, and sets the language the page speaks
+ *   and how the music is played.
  */
 
 import { isGameKey } from '../input/player-input.ts';
@@ -28,24 +29,26 @@ import type { MusicSettings } from '../page/background-music.ts';
 import type { LanguageCode } from '../words/language.ts';
 
 /**
- * An item of the menu: the help sheet, the language the page speaks,
- * whether the music is played, how loud it is played, and starting the
- * game over.
+ * An item of the menu: the help sheet, the language the page speaks, the
+ * look of the player of the page, whether the music is played, how loud it
+ * is played, and starting the game over.
  */
 export type SettingsItem =
   | 'help'
   | 'language'
+  | 'look'
   | 'music'
   | 'volume'
   | 'restart';
 
 /** An item of the menu that the menu closes for, to open what it leads to. */
-export type SettingsChoice = 'help' | 'restart';
+export type SettingsChoice = 'help' | 'look' | 'restart';
 
 /** The items of the menu, in the order it lists them. */
 export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   'help',
   'language',
+  'look',
   'music',
   'volume',
   'restart',
@@ -100,16 +103,16 @@ const TAKEN: SettingsResponse = { isHandled: true, choice: null };
  *
  * Esc opens it, at its first item.  While it is open, the up and down
  * arrows move its cursor, stopping at the first and the last item; Enter
- * chooses the item the cursor is on: the help sheet or starting over, for
- * which it closes, the language, which it turns to the next one, round to
- * the first, or the music, which it turns off or on; the left and right
- * arrows turn the language to the one before and after, round, the music
- * off and on, or the volume down and up a step, from silent to full; and
- * Esc closes it.  It takes every other key of the game too, so that
- * nothing else on the page does anything with it, and leaves every other
- * key to the browser.  A key held down and repeating neither opens it, nor
- * closes it, nor chooses, nor turns the language or the music, while it
- * still moves the cursor and turns the volume.
+ * chooses the item the cursor is on: the help sheet, the look or starting
+ * over, for which it closes, the language, which it turns to the next
+ * one, round to the first, or the music, which it turns off or on; the
+ * left and right arrows turn the language to the one before and after,
+ * round, the music off and on, or the volume down and up a step, from
+ * silent to full; and Esc closes it.  It takes every other key of the
+ * game too, so that nothing else on the page does anything with it, and
+ * leaves every other key to the browser.  A key held down and repeating
+ * neither opens it, nor closes it, nor chooses, nor turns the language or
+ * the music, while it still moves the cursor and turns the volume.
  */
 export class SettingsMenu {
   /**
@@ -269,9 +272,9 @@ export class SettingsMenu {
   }
 
   /**
-   * Chooses the item the cursor is on: the help sheet or starting over,
-   * for which the menu closes, the language, which it turns to the next
-   * one, or the music, which it turns off or on.
+   * Chooses the item the cursor is on: the help sheet, the look or
+   * starting over, for which the menu closes, the language, which it turns
+   * to the next one, or the music, which it turns off or on.
    *
    * @returns {SettingsChoice | null} The item, if the menu closed for it,
    *   or `null` if not.

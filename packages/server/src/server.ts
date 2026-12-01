@@ -181,6 +181,8 @@ const SOCKET_FILE_MODE = 0o660;
  * peer has its player say is heard as {@link Realm.receiveChat} tells, and
  * a peer that tells its player has closed the scroll of the ending has its
  * player have seen it, as {@link Realm.noteEndingSeen} tells.  A peer
+ * that asks for another appearance has its player take it on, for every
+ * peer to see, as {@link Realm.changeAppearance} tells.  A peer
  * that tells its player quits the game has its player leave at once,
  * its token with it, and is disconnected.
  * Every peer is sent what
@@ -308,6 +310,10 @@ export async function startServer(
       }
       if (message.type === 'ending-seen') {
         realm.noteEndingSeen(playerId);
+        return;
+      }
+      if (message.type === 'look') {
+        realm.changeAppearance(playerId, message.appearance);
         return;
       }
       if (message.type === 'quit') {

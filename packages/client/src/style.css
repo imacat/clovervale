@@ -1516,6 +1516,111 @@ canvas {
 }
 
 /*
+ * The picker of the look: a strip of the parchment of the welcome at the
+ * foot of the page, over the panel too, without a veil, so that the player
+ * stays in sight, with the look shown between its arrows, the buttons that
+ * confirm it and cancel under them, drawn as those of the question whether
+ * to start over, and the line of the keys at its foot.
+ */
+.look-bar {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 1002;
+  transform: translateX(-50%);
+  user-select: none;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  padding: 12px 20px 14px;
+  border: 1px solid #a8864e;
+  border-radius: 4px 10px 6px 12px;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #f6ebcd 0%,
+      #eedcaf 60%,
+      #ddc28a 100%
+    );
+  box-shadow:
+    inset 0 0 28px rgb(122 82 34 / 45%),
+    0 8px 24px rgb(0 0 0 / 45%);
+  color: #3e2a14;
+  text-align: center;
+}
+
+.look-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.look-name {
+  min-width: 8em;
+  font: bold 20px serif;
+}
+
+/* The arrows to the look before and after, beside it. */
+.look-previous,
+.look-next {
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid #7a5a30;
+  border-radius: 4px;
+  background: #f0dcab;
+  font: bold 22px/32px serif;
+  cursor: pointer;
+}
+
+.look-previous::before {
+  content: '‹';
+}
+
+.look-next::before {
+  content: '›';
+}
+
+.look-previous:hover,
+.look-next:hover {
+  background: #f6e6bf;
+}
+
+.look-choices {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.look-confirm,
+.look-cancel {
+  min-width: 96px;
+  padding: 6px 18px;
+  box-sizing: border-box;
+  border: 1px solid #7a5a30;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #e6cf98;
+  color: #3e2a14;
+  font: bold 16px serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.look-confirm:hover,
+.look-cancel:hover {
+  background: #f0dcab;
+}
+
+/* The line at the foot of the picker that tells the keys that work it. */
+.look-hint {
+  margin: 10px 0 0;
+  color: #6b5232;
+  font: 13px serif;
+}
+
+/*
  * The ending sheet: a scroll of parchment in the middle of the page, over
  * the panel too, between two wooden rollers, its parchment as tall as what
  * it tells while it is unrolled and none at all while it is rolled up, so
@@ -2022,6 +2127,20 @@ canvas {
 
 .is-touch .settings-item {
   min-height: 48px;
+}
+
+.is-touch .look-previous,
+.is-touch .look-next {
+  width: 48px;
+  height: 44px;
+  line-height: 40px;
+}
+
+.is-touch .look-confirm,
+.is-touch .look-cancel {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 10px 24px;
 }
 
 .is-touch .settings-quieter,

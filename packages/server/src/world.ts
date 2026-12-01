@@ -698,6 +698,22 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
+   * Has a player take on an appearance, as its peer asks, which every
+   * player of the world sees it with from then on, whether another player
+   * has it or not, if the player is in the world; otherwise nothing
+   * changes.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {number} appearance - The number of the appearance, from 1.
+   */
+  changeAppearance(id: number, appearance: number): void {
+    const player: Player | undefined = this.#roster.find(id);
+    if (player !== undefined) {
+      player.appearance = appearance;
+    }
+  }
+
+  /**
    * Has a player say a line to the players nearby, at once.
    *
    * The line is made of the text as {@link cleanSayText} tells, and is

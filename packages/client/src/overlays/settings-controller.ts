@@ -56,6 +56,13 @@ export interface SettingsHooks {
    */
   readonly openRestart: (comeBack: () => void) => void;
   /**
+   * Opens the bar that chooses the look of the player of the page.
+   *
+   * @param {() => void} comeBack - Opens the menu again, called once the
+   *   choice is cancelled.
+   */
+  readonly openLook: (comeBack: () => void) => void;
+  /**
    * Has the page speak a language, and remembers the choice, once the page
    * speaks it.
    *
@@ -160,9 +167,10 @@ export class SettingsController implements Overlay {
    * tells: Esc opens it, unless a sheet or a box before it is open, and
    * while it is open, it takes every key of the game.  An item chosen that
    * the menu closes for opens what it leads to: the help sheet, at the page
-   * that tells the controls of the device that gives the command, or the
-   * question whether to start over, either of which opens the menu again at
-   * the item once it is left; and a language the menu turns to is spoken.
+   * that tells the controls of the device that gives the command, the bar
+   * that chooses the look, or the question whether to start over, each of
+   * which opens the menu again at the item once it is left or cancelled;
+   * and a language the menu turns to is spoken.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
@@ -246,6 +254,10 @@ export class SettingsController implements Overlay {
     if (choice === 'help') {
       this.#hooks.openHelp(source, () => {
         this.#open('help');
+      });
+    } else if (choice === 'look') {
+      this.#hooks.openLook(() => {
+        this.#open('look');
       });
     } else if (choice === 'restart') {
       this.#hooks.openRestart(() => {

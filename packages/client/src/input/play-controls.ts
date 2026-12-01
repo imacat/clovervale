@@ -20,15 +20,16 @@
 /**
  * @module client/input/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
- *   chat, the settings menu, the help sheet, the question whether to start
- *   over, the ending sheet and the dialogue box they open and work over
- *   play, under the notice of the connection.
+ *   chat, the settings menu, the help sheet, the picker of the look, the
+ *   question whether to start over, the ending sheet and the dialogue box
+ *   they open and work over play, under the notice of the connection.
  */
 
 import type {
   DialogueView,
   ItemKindId,
   PlayerInput,
+  PlayerState,
   VillagerId,
 } from '@clovervale/shared';
 
@@ -46,6 +47,7 @@ import { HelpController } from '../overlays/help-controller.ts';
 import { createPrompt } from '../overlays/interaction-prompt.ts';
 import type { Prompt } from '../overlays/interaction-prompt.ts';
 import type { ItemRequest } from '../overlays/inventory-bag.ts';
+import { LookController } from '../overlays/look-controller.ts';
 import { OverlayStack } from '../overlays/overlay-stack.ts';
 import type { Overlay, OverlayHost } from '../overlays/overlay-stack.ts';
 import { RestartController } from '../overlays/restart-controller.ts';
@@ -140,6 +142,20 @@ export interface PlayHooks {
    */
   readonly chooseLanguage: (code: LanguageCode) => Promise<void>;
   /**
+   * Tells the look the player of the page has, as the server last told.
+   *
+   * @returns {number | null} The number of the appearance, or `null` while
+   *   the server has not told it.
+   */
+  readonly readLook: () => number | null;
+  /**
+   * Has the player of the page take on a look chosen in the settings menu,
+   * for every player to see.
+   *
+   * @param {number} appearance - The number of the appearance, from 1.
+   */
+  readonly chooseLook: (appearance: number) => void;
+  /**
    * Tells the way the camera looks.
    *
    * @returns {number} The heading, in degrees.
@@ -155,9 +171,9 @@ export interface PlayHooks {
 
 /**
  * The controls of play, and the sheets and the boxes over play: the bag,
- * the box of the chat, the settings menu, the help sheet, the question
- * whether to start over, the ending sheet, the dialogue box, and the prompt
- * of what the space bar does.
+ * the box of the chat, the settings menu, the help sheet, the picker of
+ * the look, the question whether to start over, the ending sheet, the
+ * dialogue box, and the prompt of what the space bar does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -178,6 +194,8 @@ export class PlayControls {
   readonly #help: HelpController;
   /** The question whether to start the game over, over play. */
   readonly #restart: RestartController;
+  /** The picker of the look of the player of the page, over play. */
+  readonly #look: LookController;
   /** The settings menu, over play. */
   readonly #settings: SettingsController;
   /** The ending sheet, over play. */
@@ -233,6 +251,15 @@ export class PlayControls {
     const { isTouch } = this.#touchView;
     const isPad = (): boolean => this.#inputMode.isPad;
     this.prompt = createPrompt(parent);
+    // Made before the buttons, which are hidden while it is open.
+    this.#look = new LookController(
+      parent,
+      translator,
+      host,
+      { readLook: hooks.readLook, chooseLook: hooks.chooseLook },
+      isTouch,
+      isPad,
+    );
     this.#bag = new BagController(
       parent,
       translator,
@@ -243,8 +270,9 @@ export class PlayControls {
       isTouch,
       isPad,
       // The icon of the bag is hidden while the box of the chat is open,
-      // as the buttons of the chat and the menu are while the bag is.
-      () => !this.#chat.isOpen(),
+      // as the buttons of the chat and the menu are while the bag is, and
+      // all of them while the look is chosen.
+      () => !this.#chat.isOpen() && !this.#look.isOpen(),
     );
     // The button of the chat goes under the open bag on a touch device, so
     // it is shown only while the bag is closed.
@@ -254,7 +282,7 @@ export class PlayControls {
       host,
       hooks.sayLine,
       hooks.hasPlayer,
-      () => !this.#bag.isOpen(),
+      () => !this.#bag.isOpen() && !this.#look.isOpen(),
     );
     this.#help = new HelpController(
       parent,
@@ -286,11 +314,15 @@ export class PlayControls {
         openRestart: (comeBack: () => void) => {
           this.#restart.open(comeBack);
         },
+        openLook: (comeBack: () => void) => {
+          this.#look.open(comeBack);
+        },
         chooseLanguage: hooks.chooseLanguage,
       },
       isTouch,
       isPad,
-      () => !this.#bag.isOpen() && !this.#chat.isOpen(),
+      () =>
+        !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
     );
     this.#ending = new EndingController(
       parent,
@@ -319,6 +351,7 @@ export class PlayControls {
         this.#ending,
         this.#help,
         this.#restart,
+        this.#look,
         this.#bag,
         this.#chat,
         this.#settings,
@@ -367,6 +400,35 @@ export class PlayControls {
    */
   get isChatOpen(): boolean {
     return this.#chat.isOpen();
+  }
+
+  /**
+   * Whether the look of the player of the page is being chosen.
+   *
+   * @returns {boolean} Whether it is.
+   */
+  get isLookOpen(): boolean {
+    return this.#look.isOpen();
+  }
+
+  /**
+   * Shows the player of the page among the players in the look being
+   * chosen, or in the look just chosen until the server tells it, as
+   * {@link LookController.dress} tells.
+   *
+   * @param {readonly PlayerState[]} players - The players, as they are to
+   *   be shown.
+   * @param {number | null} ownId - The identifier of the player of the
+   *   page, or `null` while the server has not told it.
+   * @param {number} now - The time of the page, in milliseconds.
+   * @returns {readonly PlayerState[]} The players as they are shown.
+   */
+  dressPlayers(
+    players: readonly PlayerState[],
+    ownId: number | null,
+    now: number,
+  ): readonly PlayerState[] {
+    return this.#look.dress(players, ownId, now);
   }
 
   /**
@@ -568,13 +630,14 @@ export class PlayControls {
   }
 
   /**
-   * Shows the bag, the settings menu, the help sheet and the dialogue box
-   * again, so that their hints tell of the device played with and whether
-   * the page is shown on a touch device.
+   * Shows the bag, the settings menu, the picker of the look, the help
+   * sheet and the dialogue box again, so that their hints tell of the
+   * device played with and whether the page is shown on a touch device.
    */
   #renderDeviceHints(): void {
     this.#bag.render();
     this.#settings.render();
+    this.#look.render();
     this.#help.render();
     this.#dialogue.render();
   }

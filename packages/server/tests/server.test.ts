@@ -39,6 +39,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket as NodeClient } from 'ws';
 
 import {
+  APPEARANCE_COUNT,
   CLOVER_PATCHES,
   DEFAULT_DAY_LENGTH,
   DEFAULT_DAY_ORIGIN,
@@ -52,6 +53,7 @@ import {
   WALK_SPEED,
   createEndingSeenMessage,
   createInteractMessage,
+  createLookMessage,
   createMoveMessage,
   createPhraseMessage,
   createQuitMessage,
@@ -788,6 +790,32 @@ describe('the game server', () => {
     );
     expect(findPlayer(snapshot, id).action).toBe('Walk');
     expect(peer.isClosed).toBe(false);
+  });
+
+  it('shows every peer the look a player takes on', async () => {
+    const [changer, changerId] = await connectPeer();
+    const [watcher] = await connectPeer();
+    const before: TimedSnapshot = await watcher.receiveSnapshotWhere(isPair);
+    const appearance: number =
+      (findPlayer(before, changerId).appearance % APPEARANCE_COUNT) + 1;
+    changer.send(createLookMessage(appearance));
+    const hasLook = (players: readonly PlayerState[]): boolean =>
+      players.some(
+        (player: PlayerState) =>
+          player.id === changerId && player.appearance === appearance,
+      );
+    await watcher.receiveSnapshotWhere(hasLook);
+    await changer.receiveSnapshotWhere(hasLook);
+    expect(changer.isClosed).toBe(false);
+  });
+
+  it('disconnects a peer that asks for a look there is not', async () => {
+    const [offender] = await connectPeer();
+    offender.send(
+      JSON.stringify({ type: 'look', appearance: APPEARANCE_COUNT + 1 }),
+    );
+    await offender.waitUntilClosed();
+    expect(offender.isClosed).toBe(true);
   });
 
   it('disconnects a peer that sends a malformed message', async () => {

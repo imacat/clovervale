@@ -54,7 +54,7 @@ import {
 } from './parse.ts';
 import { parseQuests } from './quests.ts';
 import type { Quest } from './quests.ts';
-import { parsePlayerState } from './player-motion.ts';
+import { APPEARANCE_COUNT, parsePlayerState } from './player-motion.ts';
 import type {
   DropInput,
   InteractInput,
@@ -71,7 +71,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 40;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -421,6 +421,20 @@ export interface QuitMessage {
   readonly type: 'quit';
 }
 
+/**
+ * What a peer sends as its player takes on another appearance, for every
+ * player in its world to see it with.  It is no input of the player, and
+ * is not numbered among them.
+ */
+export interface LookMessage {
+  /** The message discriminator. */
+  readonly type: 'look';
+  /**
+   * The number of the appearance, from 1 up to {@link APPEARANCE_COUNT}.
+   */
+  readonly appearance: number;
+}
+
 /** Any message a peer can send to the server. */
 export type ClientMessage =
   | MoveMessage
@@ -433,7 +447,8 @@ export type ClientMessage =
   | SayMessage
   | PhraseMessage
   | EndingSeenMessage
-  | QuitMessage;
+  | QuitMessage
+  | LookMessage;
 
 /**
  * Creates the welcome message for the current protocol version.
@@ -672,6 +687,17 @@ export function createQuitMessage(): QuitMessage {
 }
 
 /**
+ * Creates a look message.
+ *
+ * @param {number} appearance - The number of the appearance the player
+ *   takes on, from 1 up to {@link APPEARANCE_COUNT}.
+ * @returns {LookMessage} The look message.
+ */
+export function createLookMessage(appearance: number): LookMessage {
+  return { type: 'look', appearance };
+}
+
+/**
  * Creates a move message.
  *
  * @param {InputStamp} stamp - What places the input in time.
@@ -833,6 +859,9 @@ function parseClientMessage(value: Record<string, unknown>): ClientMessage {
   if (value.type === 'quit') {
     return { type: 'quit' };
   }
+  if (value.type === 'look') {
+    return { type: 'look', appearance: parseAppearance(value.appearance) };
+  }
   const sequence: number = parseCount(value.sequence);
   const after: number = parseCount(value.after);
   if (sequence === 0) {
@@ -873,6 +902,20 @@ function parseClientMessage(value: Record<string, unknown>): ClientMessage {
     default:
       return rejectValue();
   }
+}
+
+/**
+ * Parses the number of an appearance a player can take on.
+ *
+ * @param {unknown} value - The decoded number.
+ * @returns {number} The number, from 1 up to {@link APPEARANCE_COUNT}.
+ * @throws {MalformedValueError} If it is not the number of an appearance.
+ */
+function parseAppearance(value: unknown): number {
+  const appearance: number = parseInteger(value);
+  return appearance >= 1 && appearance <= APPEARANCE_COUNT
+    ? appearance
+    : rejectValue();
 }
 
 /**

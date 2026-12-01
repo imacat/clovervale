@@ -50,6 +50,8 @@ export const WALK_DISTANCE = 2;
 export const SAME_POSITION = 1e-9;
 /** The key value WebDriver gives the left arrow. */
 export const LEFT_ARROW = '\uE012';
+/** The key value WebDriver gives the down arrow. */
+export const DOWN_ARROW = '\uE015';
 /** The farthest a player standing still may seem to move, in meters. */
 export const STANDING_DRIFT = 0.01;
 

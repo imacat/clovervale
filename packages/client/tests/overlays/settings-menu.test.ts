@@ -99,10 +99,11 @@ function moveTo(menu: SettingsMenu, item: SettingsItem): void {
 }
 
 describe('the settings menu', () => {
-  it('lists the help, the language, the music and starting over', () => {
+  it('lists the help, the language, the look, the music and more', () => {
     expect(SETTINGS_ITEMS).toEqual([
       'help',
       'language',
+      'look',
       'music',
       'volume',
       'restart',
@@ -176,7 +177,7 @@ describe('the settings menu', () => {
   });
 
   it('opens at an item when told, as it comes back to it', () => {
-    for (const item of ['help', 'restart'] as const) {
+    for (const item of ['help', 'look', 'restart'] as const) {
       const menu: SettingsMenu = createMenu();
       menu.open(item);
       expect(menu.isOpen).toBe(true);
@@ -226,8 +227,8 @@ describe('the settings menu', () => {
     expect(menu.language).toBe('en');
   });
 
-  it('chooses the help sheet or starting over with Enter, and closes', () => {
-    for (const item of ['help', 'restart'] as const) {
+  it('chooses an item to close for with Enter, and closes', () => {
+    for (const item of ['help', 'look', 'restart'] as const) {
       for (const code of ['Enter', 'NumpadEnter']) {
         const menu: SettingsMenu = openMenu();
         moveTo(menu, item);
@@ -307,7 +308,7 @@ describe('the settings menu', () => {
   });
 
   it('changes nothing with the left and right arrows elsewhere', () => {
-    for (const item of ['help', 'restart'] as const) {
+    for (const item of ['help', 'look', 'restart'] as const) {
       const music: MusicSettings = { isEnabled: true, volume: 0.3 };
       const menu: SettingsMenu = openMenu(music);
       moveTo(menu, item);

@@ -588,6 +588,25 @@ describe('the players in the world', () => {
     stepTimes(world, SIMULATION_RATE);
     expect(findPlayer(world, player.id)).toEqual(player);
   });
+
+  it('take on any look asked for, even one another has', () => {
+    const world = new World(Math.random, RESIDENT_FACTORIES);
+    const first: PlayerState = world.addPlayer([]);
+    const second: PlayerState = world.addPlayer([]);
+    world.changeAppearance(first.id, second.appearance);
+    expect(findPlayer(world, first.id)).toEqual({
+      ...first,
+      appearance: second.appearance,
+    });
+    expect(findPlayer(world, second.id)).toEqual(second);
+  });
+
+  it('change no look of a player not in the world', () => {
+    const world = new World(Math.random, RESIDENT_FACTORIES);
+    const player: PlayerState = world.addPlayer([]);
+    world.changeAppearance(player.id + 1, 1);
+    expect(world.listPlayers()).toEqual([player]);
+  });
 });
 
 describe('a player who wants to move', () => {

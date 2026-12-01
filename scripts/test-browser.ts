@@ -63,6 +63,7 @@ import {
 import type { HelpLook } from './test-browser/help.ts';
 import { checkInventory } from './test-browser/inventory.ts';
 import { checkLanguage } from './test-browser/language.ts';
+import { checkLook } from './test-browser/look.ts';
 import { checkMartha } from './test-browser/martha.ts';
 import { checkMonster } from './test-browser/monster.ts';
 import {
@@ -101,6 +102,8 @@ import { checkTouch } from './test-browser/touch.ts';
  * draws its scene, shows the models it has and connects, that what the
  * player of one page does with the keyboard shows in the other page,
  * smoothly or snapshot by snapshot as the panel of that page is set, that
+ * a look chosen in the settings menu of one page shows in that page alone,
+ * close up, until it is confirmed, and then in the other page too, that
  * a page shows its own player ahead of a slow connection, or behind it, as
  * its panel is set, that an obstacle stops a player, in both pages
  * alike and without a correction behind a slow connection, that a slash
@@ -207,6 +210,7 @@ async function checkClient(): Promise<void> {
 
     await checkPanelFolded(session, first);
     await checkHelp(session, first, second, id);
+    await checkLook(session, first, second, id);
     await checkChat(session, first, id);
     await checkToby(session, first, second);
     await checkTobyFind(session, first, second);
@@ -290,7 +294,8 @@ try {
       'slashes judged on what they showed, stop them at obstacles, hurt ' +
       'the monster, show each hit once, heal at the fountain, show Toby ' +
       'alike, finding a clover, hear what Nancy says, speak the language ' +
-      'chosen, show the controls, say a line typed in a bubble, pick, ' +
+      'chosen, show the controls, choose a look close up, say a line ' +
+      'typed in a bubble, pick, ' +
       'carry and put down a clover, go down into a cave of their own, kill ' +
       'its two wild dogs, talk ' +
       'to the prisoner through his bars, and on after a reload, loot ' +
