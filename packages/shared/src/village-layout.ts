@@ -408,11 +408,27 @@ const ROAD_BEYOND_GATE = 24;
 /**
  * Where the near shore of the mountain lake lies along the Z axis where it
  * crosses the mountain road beyond the palisade gate, in meters: the
- * players, who have no ferry to take them across, walk no farther along
- * the road than the water's edge there.
+ * players, who have no ferry to take them across, stop a little short of
+ * the water's edge there, as {@link MOUNTAIN_ROAD_END} tells.
  */
 export const MOUNTAIN_LAKE_NEAR_SHORE: number =
   PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH + ROAD_BEYOND_GATE;
+
+/**
+ * How far back from the near shore of the mountain lake the edge of where
+ * the players walk lies, all along it, in meters: enough to keep them out
+ * of the water, the shallows along the shore included.
+ */
+const LAKE_SETBACK = 1.45;
+
+/**
+ * Where the mountain road beyond the palisade gate ends, along the Z axis,
+ * in meters: a little short of the near shore of the mountain lake, out of
+ * its water, with the ground the players walk on around it reaching on to
+ * the same little way back from the water all along the shore.
+ */
+export const MOUNTAIN_ROAD_END: number =
+  MOUNTAIN_LAKE_NEAR_SHORE - LAKE_SETBACK;
 
 /**
  * Where Nancy the villager stands, by the fountain, and which way she
@@ -1046,13 +1062,61 @@ const FLOOR_OUTLINE: readonly GroundVector[] = [
 ];
 
 /**
+ * The ground beyond the palisade gate that the players walk on: the corners
+ * of a polygon in the world, in order around it, from the back of the gate
+ * out along the mountain road, with all the flat ground on either side of
+ * it that joins it, out to where the hills start to rise from it, and to a
+ * little way back from the water of the mountain lake, as
+ * {@link LAKE_SETBACK} tells.  By the gate, where the hills rise right from
+ * the sides of the road, it is the road alone.
+ */
+const GROUND_BEYOND_GATE: readonly GroundVector[] = [
+  {
+    x: MOUNTAIN_ROAD_HALF_WIDTH,
+    z: PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH,
+  },
+  {
+    x: -MOUNTAIN_ROAD_HALF_WIDTH,
+    z: PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH,
+  },
+  { x: -3.02, z: 72.05 },
+  { x: -4, z: 77.76 },
+  { x: -11.6, z: 81.76 },
+  { x: -13.52, z: 83.85 },
+  { x: -13.4, z: 83.94 },
+  { x: -12, z: 84.24 },
+  { x: -10, z: 84.79 },
+  { x: -8.38, z: 85.45 },
+  { x: -7, z: 86.16 },
+  { x: -4.8, z: 87.43 },
+  { x: -2.8, z: 88.92 },
+  { x: -2.6, z: 88.95 },
+  { x: 2.6, z: 88.95 },
+  { x: 2.96, z: 88.85 },
+  { x: 3.27, z: 88.65 },
+  { x: 7.6, z: 84.45 },
+  { x: 8.8, z: 83.11 },
+  { x: 9.4, z: 82.65 },
+  { x: 10, z: 82.33 },
+  { x: 11.2, z: 81.95 },
+  { x: 12.79, z: 81.65 },
+  { x: 14, z: 81.52 },
+  { x: 14.04, z: 81.45 },
+  { x: 12.4, z: 80.84 },
+  { x: 11.6, z: 76.99 },
+  { x: 8.4, z: 76.73 },
+  { x: 3.22, z: 72.05 },
+];
+
+/**
  * The edge on the ground around the village that players cannot leave: the
  * floor of the valley between the main ridge to the east and the lower
  * spur to the west, which rise from it, out to the palisade gate across its
  * mouth, which stops the players, with the mountain road leading on beyond
- * the gate to the near shore of the mountain lake, as
- * {@link MOUNTAIN_LAKE_NEAR_SHORE} tells, short of the pass, the only way
- * onto which is to be let through by the gate guard.
+ * the gate, among the ground on either side of it, to a little short of
+ * the near shore of the mountain lake, as {@link MOUNTAIN_ROAD_END} tells,
+ * short of the pass, the only way onto which is to be let through by the
+ * gate guard.
  */
 export const VILLAGE_BOUNDARY: Boundary = {
   ...BOUNDARY_MIDDLE,
@@ -1067,8 +1131,9 @@ export const VILLAGE_BOUNDARY: Boundary = {
   outline: FLOOR_OUTLINE,
   corridor: {
     halfWidth: MOUNTAIN_ROAD_HALF_WIDTH,
-    length: MOUNTAIN_LAKE_NEAR_SHORE - BOUNDARY_MIDDLE.z,
+    length: MOUNTAIN_ROAD_END - BOUNDARY_MIDDLE.z,
   },
+  annex: GROUND_BEYOND_GATE,
 };
 
 /**

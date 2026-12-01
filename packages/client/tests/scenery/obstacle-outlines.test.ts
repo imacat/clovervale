@@ -22,11 +22,15 @@
  *   ground what stands in the way of the players.
  */
 
-import { BufferAttribute, LineLoop } from 'three';
+import { BufferAttribute, LineLoop, LineSegments } from 'three';
 import type { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { Terrain, measureBoundaryReach } from '@clovervale/shared';
+import {
+  PLAYER_RADIUS,
+  Terrain,
+  measureBoundaryReach,
+} from '@clovervale/shared';
 import type { Boundary, GroundVector } from '@clovervale/shared';
 
 import { createObstacleOutlines } from '../../src/scenery/obstacle-outlines.ts';
@@ -58,6 +62,38 @@ function listCorners(
     position.getY(index),
     position.getZ(index),
   ]);
+}
+
+/**
+ * Measures how far a point lies from a line segment.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {GroundVector} start - One end of the segment.
+ * @param {GroundVector} end - The other end of the segment.
+ * @returns {number} The distance, in meters.
+ */
+function measureFromPiece(
+  point: GroundVector,
+  start: GroundVector,
+  end: GroundVector,
+): number {
+  const ex: number = end.x - start.x;
+  const ez: number = end.z - start.z;
+  const square: number = ex * ex + ez * ez;
+  const share: number =
+    square === 0
+      ? 0
+      : Math.min(
+          Math.max(
+            ((point.x - start.x) * ex + (point.z - start.z) * ez) / square,
+            0,
+          ),
+          1,
+        );
+  return Math.hypot(
+    point.x - start.x - ex * share,
+    point.z - start.z - ez * share,
+  );
 }
 
 describe('createObstacleOutlines', () => {
@@ -171,6 +207,86 @@ describe('createObstacleOutlines', () => {
             Math.hypot(corner.x - x, corner.z - z) < 1e-4,
         ),
       ).toBe(true);
+    }
+  });
+
+  it('draws only the edge of all the ground walked on, beside the road', () => {
+    const annexed: Boundary = {
+      x: 0,
+      z: 0,
+      radius: 8,
+      outline: [
+        { x: 5, z: 5 },
+        { x: 5, z: -5 },
+        { x: -5, z: -5 },
+        { x: -5, z: 5 },
+      ],
+      corridor: { halfWidth: 1, length: 12 },
+      annex: [
+        { x: -3, z: 8 },
+        { x: 3, z: 8 },
+        { x: 3, z: 10 },
+        { x: -3, z: 10 },
+      ],
+    };
+    const terrain = new Terrain([], annexed);
+    const [edge] = createObstacleOutlines(terrain).children;
+    expect(edge).toBeInstanceOf(LineSegments);
+    const position = (edge as LineSegments).geometry.getAttribute(
+      'position',
+    ) as BufferAttribute;
+    const pieces: [GroundVector, GroundVector][] = Array.from(
+      { length: position.count / 2 },
+      (_, index: number): [GroundVector, GroundVector] => [
+        { x: position.getX(2 * index), z: position.getZ(2 * index) },
+        { x: position.getX(2 * index + 1), z: position.getZ(2 * index + 1) },
+      ],
+    );
+    const isWalkable = (point: GroundVector): boolean =>
+      terrain.isClear(point, -PLAYER_RADIUS);
+    // Every piece has the ground walked on to one side of it only.
+    for (const [start, end] of pieces) {
+      const length: number = Math.hypot(end.x - start.x, end.z - start.z);
+      const middle: GroundVector = {
+        x: (start.x + end.x) / 2,
+        z: (start.z + end.z) / 2,
+      };
+      const side: GroundVector = {
+        x: (-(end.z - start.z) / length) * 0.01,
+        z: ((end.x - start.x) / length) * 0.01,
+      };
+      expect(
+        isWalkable({ x: middle.x + side.x, z: middle.z + side.z }) !==
+          isWalkable({ x: middle.x - side.x, z: middle.z - side.z }),
+        JSON.stringify(middle),
+      ).toBe(true);
+    }
+    const isDrawn = (point: GroundVector): boolean =>
+      pieces.some(
+        ([start, end]: [GroundVector, GroundVector]) =>
+          measureFromPiece(point, start, end) < 1e-6,
+      );
+    // Around the ground beside the road, and the road on beyond it.
+    for (const point of [
+      { x: 0, z: 12 },
+      { x: 1, z: 11 },
+      { x: 3, z: 9 },
+      { x: 2, z: 10 },
+      { x: 2, z: 8 },
+      { x: -1, z: 6 },
+      { x: 4, z: 5 },
+    ]) {
+      expect(isDrawn(point), JSON.stringify(point)).toBe(true);
+    }
+    // Not across where the road runs through that ground.
+    for (const point of [
+      { x: 1, z: 9 },
+      { x: -1, z: 9 },
+      { x: 0, z: 8 },
+      { x: 0, z: 10 },
+      { x: 0, z: 5 },
+    ]) {
+      expect(isDrawn(point), JSON.stringify(point)).toBe(false);
     }
   });
 });

@@ -96,6 +96,12 @@ export interface Boundary {
   readonly outline?: readonly GroundVector[];
   /** The road that leads out of the circle or the outline, if any. */
   readonly corridor?: BoundaryCorridor;
+  /**
+   * The ground beyond the circle or the outline that players walk on as
+   * well, if any: the corners of a polygon in the world, in order around
+   * it, of any shape.
+   */
+  readonly annex?: readonly GroundVector[];
 }
 
 /** A point, as the position of a player that can be changed in place. */
@@ -104,6 +110,49 @@ interface Spot {
   x: number;
   /** The position along the Z axis, in meters. */
   z: number;
+}
+
+/** The axis-aligned box around an outline, in the world. */
+interface OutlineBounds {
+  /** The least position along the X axis, in meters. */
+  readonly minX: number;
+  /** The greatest position along the X axis, in meters. */
+  readonly maxX: number;
+  /** The least position along the Z axis, in meters. */
+  readonly minZ: number;
+  /** The greatest position along the Z axis, in meters. */
+  readonly maxZ: number;
+}
+
+/** The boxes around the outlines already looked at, by outline. */
+const OUTLINE_BOUNDS = new WeakMap<readonly GroundVector[], OutlineBounds>();
+
+/**
+ * Measures the square of how far a point lies from the box around an
+ * outline, a cheap least distance from the outline for a point outside it.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {readonly GroundVector[]} outline - The corners of the outline.
+ * @returns {number} The square of the distance, in square meters, 0 within
+ *   the box.
+ */
+function measureFromBounds(
+  point: GroundVector,
+  outline: readonly GroundVector[],
+): number {
+  let bounds: OutlineBounds | undefined = OUTLINE_BOUNDS.get(outline);
+  if (bounds === undefined) {
+    bounds = {
+      minX: Math.min(...outline.map(({ x }: GroundVector) => x)),
+      maxX: Math.max(...outline.map(({ x }: GroundVector) => x)),
+      minZ: Math.min(...outline.map(({ z }: GroundVector) => z)),
+      maxZ: Math.max(...outline.map(({ z }: GroundVector) => z)),
+    };
+    OUTLINE_BOUNDS.set(outline, bounds);
+  }
+  const dx: number = Math.max(bounds.minX - point.x, 0, point.x - bounds.maxX);
+  const dz: number = Math.max(bounds.minZ - point.z, 0, point.z - bounds.maxZ);
+  return dx * dx + dz * dz;
 }
 
 /**
@@ -224,6 +273,34 @@ function isOnCorridor(
     offset.z >= 0 &&
     offset.z <= corridor.length - least
   );
+}
+
+/**
+ * Tells whether a point lies on the ground beyond the edge of a boundary
+ * that players walk on as well, with some room from its edge.
+ *
+ * @param {GroundVector} point - The point, in the world.
+ * @param {(readonly GroundVector[]) | undefined} annex - The outline of
+ *   the ground, if any.
+ * @param {number} least - The room the point must have from the edge of
+ *   the ground, in meters.
+ * @returns {boolean} Whether it does, false if there is no such ground.
+ */
+function isInAnnex(
+  point: GroundVector,
+  annex: readonly GroundVector[] | undefined,
+  least: number,
+): boolean {
+  if (annex === undefined) {
+    return false;
+  }
+  // Outside the box around the ground, the point lies outside it, at least
+  // as far from it as from the box.
+  const outside: number = measureFromBounds(point, annex);
+  if (outside > 0 && (least >= 0 || outside > least * least)) {
+    return false;
+  }
+  return measureOutlineDepth(point, annex) >= least;
 }
 
 /**
@@ -433,7 +510,10 @@ function isWithin(
     x: point.x - boundary.x,
     z: point.z - boundary.z,
   };
-  if (isOnCorridor(offset, boundary.corridor, least)) {
+  if (
+    isOnCorridor(offset, boundary.corridor, least) ||
+    isInAnnex(point, boundary.annex, least)
+  ) {
     return true;
   }
   const outline: readonly GroundVector[] | undefined = boundary.outline;
@@ -478,7 +558,7 @@ function findNearestOnSegment(
  *   order around it.
  * @returns {boolean} Whether it does.
  */
-function isInsideOutline(
+export function isInsideOutline(
   point: GroundVector,
   outline: readonly GroundVector[],
 ): boolean {
@@ -621,8 +701,8 @@ function isPathWithinOutline(
  *   the boundary, in meters.
  * @returns {boolean} Whether it keeps that room at both ends; between two
  *   points within an outline, all the way from it; and otherwise, within a
- *   boundary with an outline or a road, at every point along the walk a
- *   quarter of a meter or less from the next.
+ *   boundary with an outline, a road or ground beyond its edge, at every
+ *   point along the walk a quarter of a meter or less from the next.
  */
 function isPathWithin(
   from: GroundVector,
@@ -635,7 +715,11 @@ function isPathWithin(
   }
   const outline: readonly GroundVector[] | undefined = boundary.outline;
   // A walk between two points within a circle stays within it.
-  if (outline === undefined && boundary.corridor === undefined) {
+  if (
+    outline === undefined &&
+    boundary.corridor === undefined &&
+    boundary.annex === undefined
+  ) {
     return true;
   }
   if (
@@ -739,7 +823,9 @@ function pullIntoOutline(
  * toward the middle within the circle, or to the nearest point within the
  * outline, so that a player that walks into the outline at an angle slides
  * along it; or, where that is nearer, square back onto the road, so that a
- * player that walks into a side of the road slides along it.
+ * player that walks into a side of the road slides along it; or, where
+ * that is nearer still, to the nearest point within the ground beyond the
+ * edge, so that a player slides along its edge as well.
  *
  * @param {Spot} spot - Where the player is, which changes to where it is
  *   pulled back to.
@@ -751,7 +837,11 @@ function keepWithin(spot: Spot, boundary: Boundary): boolean {
   const dz: number = spot.z - boundary.z;
   const offset: GroundVector = { x: dx, z: dz };
   const corridor: BoundaryCorridor | undefined = boundary.corridor;
-  if (isOnCorridor(offset, corridor, PLAYER_RADIUS)) {
+  const annex: readonly GroundVector[] | undefined = boundary.annex;
+  if (
+    isOnCorridor(offset, corridor, PLAYER_RADIUS) ||
+    isInAnnex(spot, annex, PLAYER_RADIUS)
+  ) {
     return false;
   }
   const outline: readonly GroundVector[] | undefined = boundary.outline;
@@ -787,6 +877,18 @@ function keepWithin(spot: Spot, boundary: Boundary): boolean {
     if (toCorridor < toEdge) {
       x = across;
       z = along;
+    }
+  }
+  const toNearest: number = (x - dx) * (x - dx) + (z - dz) * (z - dz);
+  // The ground beyond the edge is no nearer than the box around it.
+  if (annex !== undefined && measureFromBounds(spot, annex) < toNearest) {
+    const pulled: GroundVector = pullIntoOutline(spot, annex);
+    const ax: number = pulled.x - boundary.x;
+    const az: number = pulled.z - boundary.z;
+    const toAnnex: number = (ax - dx) * (ax - dx) + (az - dz) * (az - dz);
+    if (toAnnex < toNearest) {
+      x = ax;
+      z = az;
     }
   }
   spot.x = boundary.x + x;

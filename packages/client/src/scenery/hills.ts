@@ -362,6 +362,27 @@ const SHORE_FALL_WAVES: readonly GroundWave[] = [
  */
 const SHORE_MARGIN = 1.2;
 /**
+ * From how far east along the X axis the main ridge runs down to the bank
+ * of the mountain lake, in meters: past the flat ground the players walk
+ * on beside the end of the mountain road, so that farther east the ridge
+ * meets the bank with no grass between.
+ */
+const EAST_BANK_FROM = 11;
+/**
+ * How far short of the shore of the mountain lake, back along the mountain
+ * road, the points of the main ridge from {@link EAST_BANK_FROM} on are
+ * moved, as {@link SHORE_MARGIN} tells for the rest, in meters: within the
+ * bank, so that the ridge rises from under it.
+ */
+const BANKED_SHORE_MARGIN = 0.3;
+/**
+ * How deep under the ground the points of the main ridge from
+ * {@link EAST_BANK_FROM} on sink, at most, by the mountain lake, in meters:
+ * a hair, so that the ridge rises right from the bank, and lies clear of
+ * the ground where it is flat.
+ */
+const BANKED_SINK = 0.02;
+/**
  * How far apart the shore of the mountain lake is looked for back along the
  * mountain road, in meters.
  */
@@ -932,7 +953,10 @@ function isDrowned(point: GroundVector): boolean {
  * Shapes a point of the hills to the mountain lake: moved back along the
  * mountain road to a little short of the shore where it would lie in the
  * lake, beyond it, or nearer the shore than that, and falling smoothly into
- * the ground toward the shore, from a distance that wanders along it.
+ * the ground toward the shore, from a distance that wanders along it; or,
+ * from {@link EAST_BANK_FROM} on, moved back to within the bank, and
+ * falling no deeper than a hair under the ground, so that the main ridge
+ * rises right from the bank there.
  *
  * @param {HillPoint} point - The point, from the middle of the boundary.
  * @returns {HillPoint} The point, where and as high as it stands with the
@@ -941,24 +965,27 @@ function isDrowned(point: GroundVector): boolean {
 function shapeToLake([x, z, height]: HillPoint): HillPoint {
   const across: number = BOUNDARY.x + x;
   let along: number = BOUNDARY.z + z;
-  if (isDrowned({ x: across, z: along + SHORE_MARGIN })) {
-    let shore: number = along + SHORE_MARGIN;
+  const isBanked: boolean = across >= EAST_BANK_FROM;
+  const margin: number = isBanked ? BANKED_SHORE_MARGIN : SHORE_MARGIN;
+  if (isDrowned({ x: across, z: along + margin })) {
+    let shore: number = along + margin;
     while (shore > BOUNDARY.z && isDrowned({ x: across, z: shore })) {
       shore -= SHORE_SEARCH_STEP;
     }
-    along = Math.min(along, shore - SHORE_MARGIN);
+    along = Math.min(along, shore - margin);
   }
   const ground: GroundVector = { x: across, z: along };
   const fall: number = measureWavyLength(SHORE_FALL, SHORE_FALL_WAVES, ground);
   const distance: number = MOUNTAIN_LAKE.measureShoreDistance(ground);
+  const shaped: number = MathUtils.lerp(
+    -FOOT_DEPTH,
+    height,
+    MathUtils.smoothstep(distance, 0, fall),
+  );
   return [
     x,
     ground.z - BOUNDARY.z,
-    MathUtils.lerp(
-      -FOOT_DEPTH,
-      height,
-      MathUtils.smoothstep(distance, 0, fall),
-    ),
+    isBanked ? Math.max(shaped, -BANKED_SINK) : shaped,
   ];
 }
 

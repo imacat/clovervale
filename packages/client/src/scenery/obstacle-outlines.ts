@@ -27,12 +27,14 @@ import {
   Group,
   LineBasicMaterial,
   LineLoop,
+  LineSegments,
   Vector3,
 } from 'three';
 
 import {
   createShapeGeometry,
   findCorridorMouth,
+  isInsideOutline,
   measureBoundaryReach,
 } from '@clovervale/shared';
 import type {
@@ -49,6 +51,20 @@ const OBSTACLE_COLOR = '#d6283c';
 const BOUNDARY_COLOR = '#1f4fd8';
 /** The height of the outlines above the ground, in meters. */
 const OUTLINE_HEIGHT = 0.02;
+/**
+ * How near a corner of one outline must lie to a side of another to count
+ * as lying on it, in meters.
+ */
+const ON_SIDE_TOLERANCE = 1e-6;
+/**
+ * How far to either side of a piece of a side of an outline the ground is
+ * looked at, to tell whether the piece bounds where the players walk, in
+ * meters.
+ */
+const SIDE_LOOK = 1e-4;
+
+/** A piece of the edge of a boundary, from one end to the other. */
+type EdgePiece = readonly [start: GroundVector, end: GroundVector];
 
 /**
  * Lists the corners of the outline of a boundary that has one, with the
@@ -159,6 +175,120 @@ function listBoundaryPoints(boundary: Boundary): GroundVector[] {
 }
 
 /**
+ * Lists where along a side of one outline another outline meets it: where
+ * a side of the other crosses it, and where a corner of the other lies on
+ * it.
+ *
+ * @param {GroundVector} start - Where the side starts.
+ * @param {GroundVector} end - Where the side ends.
+ * @param {readonly GroundVector[]} other - The corners of the other
+ *   outline, in order around it.
+ * @returns {number[]} How far along the side each meeting lies, as a share
+ *   of its length, strictly between its ends.
+ */
+function listMeetings(
+  start: GroundVector,
+  end: GroundVector,
+  other: readonly GroundVector[],
+): number[] {
+  const ex: number = end.x - start.x;
+  const ez: number = end.z - start.z;
+  const square: number = ex * ex + ez * ez;
+  if (square === 0) {
+    return [];
+  }
+  const shares: number[] = [];
+  other.forEach((from: GroundVector, index: number) => {
+    const to: GroundVector = other[(index + 1) % other.length] ?? from;
+    const wx: number = from.x - start.x;
+    const wz: number = from.z - start.z;
+    const onto: number = (wx * ex + wz * ez) / square;
+    if (
+      onto > 0 &&
+      onto < 1 &&
+      Math.hypot(ex * onto - wx, ez * onto - wz) < ON_SIDE_TOLERANCE
+    ) {
+      shares.push(onto);
+    }
+    const fx: number = to.x - from.x;
+    const fz: number = to.z - from.z;
+    const across: number = ex * fz - ez * fx;
+    if (across === 0) {
+      return;
+    }
+    const share: number = (wx * fz - wz * fx) / across;
+    const along: number = (wx * ez - wz * ex) / across;
+    if (share > 0 && share < 1 && along >= 0 && along <= 1) {
+      shares.push(share);
+    }
+  });
+  return shares;
+}
+
+/**
+ * Lists the pieces of the edge of the ground within any of some outlines:
+ * the pieces of their sides with that ground on one side only, so that
+ * where they overlap, the sides within the others are left out.
+ *
+ * @param {readonly (readonly GroundVector[])[]} outlines - The outlines,
+ *   each the corners of one, in order around it.
+ * @returns {EdgePiece[]} The pieces, in the world.
+ */
+function listUnionEdge(
+  outlines: readonly (readonly GroundVector[])[],
+): EdgePiece[] {
+  const isWithin = (point: GroundVector): boolean =>
+    outlines.some((outline: readonly GroundVector[]) =>
+      isInsideOutline(point, outline),
+    );
+  const pieces: EdgePiece[] = [];
+  outlines.forEach((outline: readonly GroundVector[], which: number) => {
+    outline.forEach((start: GroundVector, index: number) => {
+      const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+      const ex: number = end.x - start.x;
+      const ez: number = end.z - start.z;
+      const length: number = Math.hypot(ex, ez);
+      if (length === 0) {
+        return;
+      }
+      const shares: number[] = [
+        0,
+        ...outlines.flatMap(
+          (other: readonly GroundVector[], place: number): number[] =>
+            place === which ? [] : listMeetings(start, end, other),
+        ),
+        1,
+      ].sort((a: number, b: number) => a - b);
+      const findPoint = (share: number): GroundVector => ({
+        x: start.x + ex * share,
+        z: start.z + ez * share,
+      });
+      const sideX: number = (-ez / length) * SIDE_LOOK;
+      const sideZ: number = (ex / length) * SIDE_LOOK;
+      shares.slice(1).forEach((to: number, at: number) => {
+        const from: number = shares[at] ?? to;
+        if ((to - from) * length < ON_SIDE_TOLERANCE) {
+          return;
+        }
+        const middle: GroundVector = findPoint((from + to) / 2);
+        const left: boolean = isWithin({
+          x: middle.x + sideX,
+          z: middle.z + sideZ,
+        });
+        const right: boolean = isWithin({
+          x: middle.x - sideX,
+          z: middle.z - sideZ,
+        });
+        if (left !== right) {
+          pieces.push([findPoint(from), findPoint(to)]);
+        }
+      });
+    });
+  });
+  return pieces;
+}
+
+/**
  * Lists the corners of the outline of a shape.
  *
  * @param {Shape} shape - The shape.
@@ -190,9 +320,35 @@ function createOutline(
 }
 
 /**
+ * Creates lines on the ground, each a piece apart from the others.
+ *
+ * @param {readonly EdgePiece[]} pieces - The pieces of the lines.
+ * @param {LineBasicMaterial} material - The material of the lines.
+ * @returns {LineSegments} The lines.
+ */
+function createPieces(
+  pieces: readonly EdgePiece[],
+  material: LineBasicMaterial,
+): LineSegments {
+  const geometry = new BufferGeometry().setFromPoints(
+    pieces.flatMap(([start, end]: EdgePiece) => [
+      new Vector3(start.x, OUTLINE_HEIGHT, start.z),
+      new Vector3(end.x, OUTLINE_HEIGHT, end.z),
+    ]),
+  );
+  const lines = new LineSegments(geometry, material);
+  // Drawn last, the lines show through the models standing on them.
+  lines.renderOrder = 1;
+  return lines;
+}
+
+/**
  * Creates the outlines on the ground of the obstacles of a piece of ground,
  * each in one color, and of its boundary, in another, which show through
- * whatever stands on them.
+ * whatever stands on them.  The boundary is a closed line, or, for one
+ * with ground beyond its edge that players walk on as well, separate
+ * pieces along the edge of all the ground they walk on, with none across
+ * it where that ground overlaps its road.
  *
  * @param {Terrain} terrain - The ground.
  * @returns {Group} The outlines, the boundary last.
@@ -207,11 +363,18 @@ export function createObstacleOutlines(terrain: Terrain): Group {
     group.add(createOutline(listShapePoints(shape), obstacleMaterial));
   }
   const boundary: Boundary = terrain.boundary;
+  const boundaryMaterial = new LineBasicMaterial({
+    color: BOUNDARY_COLOR,
+    depthTest: false,
+  });
+  const points: GroundVector[] = listBoundaryPoints(boundary);
   group.add(
-    createOutline(
-      listBoundaryPoints(boundary),
-      new LineBasicMaterial({ color: BOUNDARY_COLOR, depthTest: false }),
-    ),
+    boundary.annex === undefined
+      ? createOutline(points, boundaryMaterial)
+      : createPieces(
+          listUnionEdge([points, boundary.annex]),
+          boundaryMaterial,
+        ),
   );
   return group;
 }

@@ -41,7 +41,9 @@ import {
   MOUNTAIN_ROAD_HALF_WIDTH,
   NOON,
   PALISADE_GATE_POSE,
+  PLAYER_RADIUS,
   PLAZA_CENTER,
+  Terrain,
   VILLAGE_TERRAIN,
   findCorridorMouth,
   measureBoundaryReach,
@@ -192,6 +194,49 @@ const LAKE_REACH = 45;
  * mountain road the hills are looked for over the lake, in meters.
  */
 const SHORE_SPAN: Range = [-10, 10];
+/**
+ * How far out to either side of the mountain road the ground beyond the
+ * palisade gate is looked at for where the players walk, in meters.
+ */
+const BEYOND_GATE_REACH = 15;
+/**
+ * How far apart the ground beyond the palisade gate is looked at, in
+ * meters.
+ */
+const BEYOND_GATE_STEP = 0.5;
+/**
+ * How high the slopes may stand under a player beyond the palisade gate,
+ * at most, in meters: no more than a hair above the flat ground.
+ */
+const FLAT_GROUND = 0.05;
+/**
+ * How wide the bare bank along the shore of the mountain lake is, in
+ * meters.
+ */
+const BANK_WIDTH = 1.2;
+/**
+ * Where along the X axis the main ridge is looked at for rising right from
+ * the bank of the mountain lake, east of the flat ground the players walk
+ * on beside the end of the mountain road, in meters.
+ */
+const EAST_BANK_SPAN: Range = [15, 28];
+/** How far apart along the shore the bank is looked at, in meters. */
+const BANK_STEP = 1;
+/**
+ * How far out from the edge of the ground walked on beyond the palisade
+ * gate the ground is looked at, in meters: just past it.
+ */
+const PAST_EDGE = 0.1;
+/**
+ * How near the water of the mountain lake the ground walked on beyond the
+ * palisade gate may stop, at most, in meters: a little way back from it.
+ */
+const WATER_SETBACK = 1.5;
+/**
+ * How far apart along the edge of the ground walked on beyond the palisade
+ * gate the ground just past it is looked at, in meters.
+ */
+const EDGE_STEP = 0.25;
 /** The least number of pine trees on the hills. */
 const LEAST_TREES = 100;
 /** How far a pine tree may sink into the slope, at most, in meters. */
@@ -611,6 +656,91 @@ describe('the hills around the valley', () => {
       }
     }
     expect(looked).toBeGreaterThan(0);
+  });
+
+  it('leave flat the ground walked on beyond the gate', () => {
+    const down = new Vector3(0, -1, 0);
+    let looked = 0;
+    for (
+      let x: number = -BEYOND_GATE_REACH;
+      x <= BEYOND_GATE_REACH;
+      x += BEYOND_GATE_STEP
+    ) {
+      for (
+        let z: number = PALISADE_GATE_POSE.z + BEYOND_GATE_STEP;
+        z <= MOUNTAIN_LAKE_NEAR_SHORE;
+        z += BEYOND_GATE_STEP
+      ) {
+        const ground: GroundVector = { x: BOUNDARY.x + x, z };
+        if (!VILLAGE_TERRAIN.isClear(ground)) {
+          continue;
+        }
+        looked++;
+        const above = new Vector3(ground.x, 100, ground.z);
+        const [hit] = new Raycaster(above, down).intersectObject(slopes);
+        expect(hit?.point.y ?? -Infinity, `${String(x)}, ${String(z)}`)
+          .toBeLessThanOrEqual(FLAT_GROUND);
+      }
+    }
+    expect(looked).toBeGreaterThan(0);
+  });
+
+  it('rise just past the walkable ground beyond the gate, or the lake', () => {
+    const down = new Vector3(0, -1, 0);
+    const annex: readonly GroundVector[] = BOUNDARY.annex ?? [];
+    expect(annex.length).toBeGreaterThan(2);
+    const bare = new Terrain([], BOUNDARY);
+    let area = 0;
+    annex.forEach((start: GroundVector, index: number) => {
+      const end: GroundVector = annex[(index + 1) % annex.length] ?? start;
+      area += start.x * end.z - end.x * start.z;
+    });
+    const turn: number = area > 0 ? 1 : -1;
+    annex.forEach((start: GroundVector, index: number) => {
+      const end: GroundVector = annex[(index + 1) % annex.length] ?? start;
+      const length: number = Math.hypot(end.x - start.x, end.z - start.z);
+      const out: GroundVector = {
+        x: ((end.z - start.z) / length) * turn,
+        z: (-(end.x - start.x) / length) * turn,
+      };
+      for (let along = EDGE_STEP; along < length; along += EDGE_STEP) {
+        const share: number = along / length;
+        const past: GroundVector = {
+          x: start.x + (end.x - start.x) * share + out.x * PAST_EDGE,
+          z: start.z + (end.z - start.z) * share + out.z * PAST_EDGE,
+        };
+        // Still on the ground walked on, by the road or the gate.
+        if (bare.isClear(past, -PLAYER_RADIUS)) {
+          continue;
+        }
+        const above = new Vector3(past.x, 100, past.z);
+        const [hit] = new Raycaster(above, down).intersectObject(slopes);
+        expect(
+          (hit?.point.y ?? -Infinity) > 0 ||
+            MOUNTAIN_LAKE.isInside(past) ||
+            MOUNTAIN_LAKE.measureShoreDistance(past) < WATER_SETBACK,
+          `${String(past.x)}, ${String(past.z)}`,
+        ).toBe(true);
+      }
+    });
+  });
+
+  it('rise right from the bank of the lake east of the road', () => {
+    const down = new Vector3(0, -1, 0);
+    const [from, to] = EAST_BANK_SPAN;
+    for (let x: number = from; x <= to; x += BANK_STEP) {
+      let z: number = PALISADE_GATE_POSE.z;
+      while (!MOUNTAIN_LAKE.isInside({ x, z })) {
+        z += 0.05;
+      }
+      while (MOUNTAIN_LAKE.measureShoreDistance({ x, z }) < BANK_WIDTH) {
+        z -= 0.05;
+      }
+      const above = new Vector3(x, 100, z);
+      const [hit] = new Raycaster(above, down).intersectObject(slopes);
+      expect(hit?.point.y ?? -Infinity, `${String(x)}, ${String(z)}`)
+        .toBeGreaterThan(0);
+    }
   });
 
   it('keep low on the sky seen from the middle of the valley', () => {

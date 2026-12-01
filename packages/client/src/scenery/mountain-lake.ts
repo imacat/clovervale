@@ -148,7 +148,8 @@ const SHORE_SAMPLES = 8;
 
 /**
  * Where the near landing of the ferry meets the shore: a little to one
- * side of the middle of the mountain road where it ends at the lake.
+ * side of the middle of the mountain road where it runs into the lake,
+ * just beyond where the players stop.
  */
 export const NEAR_LANDING: GroundVector = {
   x: -2,
@@ -192,8 +193,12 @@ const BANK_SKY_SHADE = 0.5;
 const WOOD_COLOR = '#8a6644';
 /** Half the width of a landing, in meters. */
 const LANDING_HALF_WIDTH = 1.6;
-/** How far a landing reaches back onto the land from the shore, in meters. */
-const LANDING_BACK = 1;
+/**
+ * How far a landing reaches back onto the land from the shore, in meters:
+ * at the near landing, past where the players stop at the end of the road,
+ * a little short of the water, so that they can step onto it.
+ */
+const LANDING_BACK = 2.5;
 /** How far a landing reaches out over the water from the shore, in meters. */
 const LANDING_OUT = 4;
 /** How high the top of the deck of a landing is, in meters. */

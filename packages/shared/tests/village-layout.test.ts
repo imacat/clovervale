@@ -35,6 +35,7 @@ import {
   GATE_INSIDE_STAND,
   GATE_OUTSIDE_STAND,
   MOUNTAIN_LAKE_NEAR_SHORE,
+  MOUNTAIN_ROAD_END,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
   PLAYER_RADIUS,
@@ -661,14 +662,36 @@ describe('the mountain road', () => {
     );
   });
 
-  it('runs on beyond its gate, stopping at the shore of the lake', () => {
+  it('runs on beyond its gate, stopping short of the lake', () => {
     expect(VILLAGE_TERRAIN.isClear(GATE_OUTSIDE_STAND)).toBe(true);
     let at: GroundVector = GATE_OUTSIDE_STAND;
     for (let step = 0; step < 500; step++) {
       at = VILLAGE_TERRAIN.resolveMove(at, { x: at.x, z: at.z + 0.1 });
     }
-    expect(at.z).toBeCloseTo(MOUNTAIN_LAKE_NEAR_SHORE - PLAYER_RADIUS, 6);
+    expect(at.z).toBeGreaterThanOrEqual(MOUNTAIN_ROAD_END - PLAYER_RADIUS);
+    expect(at.z).toBeLessThan(MOUNTAIN_LAKE_NEAR_SHORE - 1);
     expect(at.x).toBeCloseTo(gate.x, 9);
+  });
+
+  it('lets a player beyond its gate step off it onto either side', () => {
+    const along: number = gate.z + 14;
+    for (const aside of [-6, 8]) {
+      const target: GroundVector = { x: gate.x + aside, z: along };
+      let at: GroundVector = { x: gate.x, z: along };
+      for (let step = 0; step < 100; step++) {
+        const x: number = at.x + Math.sign(aside) * 0.1;
+        at = VILLAGE_TERRAIN.resolveMove(at, {
+          x: aside < 0 ? Math.max(x, target.x) : Math.min(x, target.x),
+          z: at.z,
+        });
+      }
+      expect(at.x, String(aside)).toBeCloseTo(target.x, 9);
+      expect(at.z, String(aside)).toBeCloseTo(along, 9);
+      expect(
+        VILLAGE_TERRAIN.isPathClear({ x: gate.x, z: along }, target),
+        String(aside),
+      ).toBe(true);
+    }
   });
 
   it('cannot cross the shore of the lake, all across the road', () => {
