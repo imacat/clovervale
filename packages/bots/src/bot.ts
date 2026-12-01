@@ -19,13 +19,15 @@
 
 /**
  * @module bots/bot A headless peer of the game server, whose player
- *   patrols the village, and says something there now and then.
+ *   patrols the village, says something there now and then, and starts
+ *   over every once in a while.
  */
 
 import { WebSocket } from 'ws';
 
 import {
   SERVER_FULL_CLOSE_CODE,
+  createQuitMessage,
   decodeServerMessage,
   encodeClientMessage,
   findOwnHealth,
@@ -38,40 +40,189 @@ import type { PatrolSettings } from './patroller.ts';
 
 /** A bot connected to a game server. */
 export interface RunningBot {
-  /** The identifier of the player of the bot. */
+  /**
+   * The identifier of the player of the bot, which is that of its new
+   * player each time it starts over.
+   */
   readonly playerId: number;
   /**
    * Settles once the bot has left the server: fulfilled if it was stopped,
-   * or rejected if the server disconnected it or misbehaved.
+   * or rejected if the server disconnected it or misbehaved, or it could
+   * not come back as it started over.
    */
   readonly finished: Promise<void>;
   /** Stops the bot, which leaves the server. */
   stop(): void;
 }
 
+/** When a bot starts over. */
+export interface RestartSettings {
+  /**
+   * The shortest time the bot plays a player before it starts over, in
+   * milliseconds.
+   */
+  readonly minDelay: number;
+  /**
+   * The longest time the bot plays a player before it starts over, in
+   * milliseconds.
+   */
+  readonly maxDelay: number;
+  /** Gives a random number from 0 up to but not including 1. */
+  readonly drawRandom: () => number;
+}
+
+/**
+ * When a bot starts over unless told otherwise: five to ten minutes after
+ * it enters the game, or after it last started over.
+ */
+export const DEFAULT_RESTART: RestartSettings = {
+  minDelay: 5 * 60_000,
+  maxDelay: 10 * 60_000,
+  drawRandom: Math.random,
+};
+
+/** A player of a bot, on a connection of its own to a game server. */
+interface BotPlayer {
+  /** The identifier of the player. */
+  readonly playerId: number;
+  /**
+   * Settles once the connection has closed: fulfilled if the bot closed
+   * it, or rejected if the server disconnected it or misbehaved.
+   */
+  readonly finished: Promise<void>;
+  /**
+   * Has the player quit the game for good, as a player who starts over
+   * does, and closes the connection.
+   *
+   * @returns {Promise<void>} The promise that settles once the connection
+   *   has closed, as {@link BotPlayer.finished}.
+   */
+  quit(): Promise<void>;
+  /** Closes the connection, which leaves the server. */
+  close(): void;
+}
+
 /**
  * Starts a bot that connects to a game server as a player, and patrols
  * forever, as a {@link Patroller} has it.
+ *
+ * The bot starts over at a random time between the shortest and the
+ * longest delay of its restart settings after it is welcomed, and again
+ * each time after it comes back, the way a player starts the game over:
+ * its player quits the game for good, and the bot comes back as a new
+ * player, with an appearance the server chooses anew.
  *
  * @param {string} url - The WebSocket URL of the server, or its Unix
  *   socket file as a ws+unix: URL, as in `ws+unix:/run/game.sock`.
  * @param {PatrolSettings} [patrol] - How the bot patrols, or between the
  *   points of interest of the village by default.
+ * @param {RestartSettings} [restart] - When the bot starts over, or as
+ *   {@link DEFAULT_RESTART} tells by default.
  * @returns {Promise<RunningBot>} The bot, once the server has welcomed it.
  * @throws {Error} If the bot cannot connect, the server is full, or the
  *   server leaves, speaks another protocol version or misbehaves before it
  *   welcomes the bot.
  */
-export function startBot(
+export async function startBot(
   url: string,
   patrol: PatrolSettings = DEFAULT_PATROL,
+  restart: RestartSettings = DEFAULT_RESTART,
 ): Promise<RunningBot> {
+  let player: BotPlayer = await joinGame(url, patrol);
+  let timer: NodeJS.Timeout | null = null;
+  let isStopping = false;
+  // The bot can be told to stop at any time, even while it starts over, so
+  // whether it is is read anew after each wait.
+  const isToldToStop = (): boolean => isStopping;
+  const finished: PromiseWithResolvers<void> = Promise.withResolvers();
+  // Whoever does not wait for the bot to finish need not hear of it.
+  finished.promise.catch(() => undefined);
+  const startOver = async (): Promise<void> => {
+    try {
+      await player.quit();
+      if (isToldToStop()) {
+        finished.resolve();
+        return;
+      }
+      const next: BotPlayer = await joinGame(url, patrol);
+      if (isToldToStop()) {
+        next.close();
+        await next.finished;
+        finished.resolve();
+        return;
+      }
+      follow(next);
+    } catch (error: unknown) {
+      // A bot told to stop has left, whether or not it got back in.
+      if (isToldToStop()) {
+        finished.resolve();
+      } else {
+        finished.reject(error);
+      }
+    }
+  };
+  const follow = (current: BotPlayer): void => {
+    player = current;
+    const { minDelay, maxDelay, drawRandom }: RestartSettings = restart;
+    timer = setTimeout(
+      () => {
+        timer = null;
+        void startOver();
+      },
+      minDelay + drawRandom() * (maxDelay - minDelay),
+    );
+    void current.finished.then(
+      () => {
+        if (isStopping) {
+          finished.resolve();
+        }
+      },
+      (error: unknown) => {
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        finished.reject(error);
+      },
+    );
+  };
+  follow(player);
+  return {
+    get playerId(): number {
+      return player.playerId;
+    },
+    finished: finished.promise,
+    stop: () => {
+      isStopping = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      player.close();
+    },
+  };
+}
+
+/**
+ * Connects to a game server as a new player, which patrols, as a
+ * {@link Patroller} has it, until the connection closes.
+ *
+ * @param {string} url - The WebSocket URL of the server, or its Unix
+ *   socket file as a ws+unix: URL.
+ * @param {PatrolSettings} patrol - How the player patrols.
+ * @returns {Promise<BotPlayer>} The player, once the server has welcomed
+ *   it.
+ * @throws {Error} If the bot cannot connect, the server is full, or the
+ *   server leaves, speaks another protocol version or misbehaves before it
+ *   welcomes the player.
+ */
+function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     let playerId: number | null = null;
     let isStopping = false;
     const finished: PromiseWithResolvers<void> = Promise.withResolvers();
-    // Whoever does not wait for the bot to finish need not hear of it.
+    // Whoever does not wait for the player to finish need not hear of it.
     finished.promise.catch(() => undefined);
     const fail = (error: Error): void => {
       reject(error);
@@ -130,7 +281,15 @@ export function startBot(
       resolve({
         playerId,
         finished: finished.promise,
-        stop: () => {
+        quit: () => {
+          isStopping = true;
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(encodeClientMessage(createQuitMessage()));
+          }
+          socket.close();
+          return finished.promise;
+        },
+        close: () => {
           isStopping = true;
           socket.close();
         },

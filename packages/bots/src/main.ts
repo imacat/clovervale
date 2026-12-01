@@ -37,7 +37,8 @@ import type { BotsOptions } from './options.ts';
  * As many bots as the `--count` option tells, or else the `BOT_COUNT`
  * setting, or else the default number, connect one after another to the
  * server of the `--server` option, or else of the `SERVER_URL` setting, or
- * else to the default server, and patrol the village.  A setting is an
+ * else to the default server, and patrol the village, each starting over
+ * now and then, as {@link startBot} tells.  A setting is an
  * environment variable, or else a line of the `.env` file in the working
  * directory, if there is one.  The bots leave on SIGTERM and SIGINT.  A
  * bot the server disconnects says so, and makes the program fail once
@@ -96,12 +97,7 @@ async function runBots(args: string[]): Promise<void> {
     return;
   }
   if (!stopping.isAsked) {
-    const ids: string = bots
-      .map((bot: RunningBot) => `#${String(bot.playerId)}`)
-      .join(', ');
-    console.log(
-      `Clovervale bots patrolling on ${serverUrl} as players ${ids}.`,
-    );
+    console.log(`Clovervale bots patrolling on ${serverUrl}.`);
   }
 }
 

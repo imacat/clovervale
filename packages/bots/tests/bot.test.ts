@@ -21,11 +21,14 @@
  * @module bots/tests/bot Tests for the bot.
  */
 
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WebSocketServer } from 'ws';
 
 import { DEFAULT_PEER_LIMITS, startServer } from '@clovervale/server';
 import type { RunningServer } from '@clovervale/server';
@@ -33,7 +36,10 @@ import {
   DEFAULT_DAY_LENGTH,
   DEFAULT_DAY_ORIGIN,
   PLAYER_HEALTH,
+  SERVER_FULL_CLOSE_CODE,
+  createWelcomeMessage,
   decodeServerMessage,
+  encodeServerMessage,
   findSpawnPoint,
 } from '@clovervale/shared';
 import type {
@@ -44,7 +50,7 @@ import type {
 } from '@clovervale/shared';
 
 import { startBot } from '../src/bot.ts';
-import type { RunningBot } from '../src/bot.ts';
+import type { RestartSettings, RunningBot } from '../src/bot.ts';
 import type { PatrolSettings } from '../src/patroller.ts';
 import { SPEAK_CHANCE, STEP_DISTANCE } from '../src/patrol.ts';
 
@@ -225,10 +231,14 @@ describe('startBot', () => {
    * Starts a bot that is stopped after the test.
    *
    * @param {PatrolSettings} [patrol] - How the bot patrols.
+   * @param {RestartSettings} [restart] - When the bot starts over.
    * @returns {Promise<RunningBot>} The bot.
    */
-  const startTestBot = async (patrol?: PatrolSettings): Promise<RunningBot> => {
-    const bot: RunningBot = await startBot(url, patrol);
+  const startTestBot = async (
+    patrol?: PatrolSettings,
+    restart?: RestartSettings,
+  ): Promise<RunningBot> => {
+    const bot: RunningBot = await startBot(url, patrol, restart);
     cleanups.push(() => {
       bot.stop();
     });
@@ -407,6 +417,38 @@ describe('startBot', () => {
     TEST_TIMEOUT,
   );
 
+  it(
+    'starts over as a new player after a random while, and again after',
+    async () => {
+      const watcher: Watcher = watchServer(url);
+      cleanups.push(watcher.close);
+      const draws: number[] = [0.25, 0.5];
+      const bot: RunningBot = await startTestBot(PATROL, {
+        minDelay: 400,
+        maxDelay: 1200,
+        drawRandom: () => draws.shift() ?? 0.99,
+      });
+      let since: number = performance.now();
+      for (const delay of [600, 800]) {
+        const previous: number = bot.playerId;
+        await waitUntil(() => bot.playerId !== previous);
+        const elapsed: number = performance.now() - since;
+        since = performance.now();
+        expect(elapsed).toBeGreaterThanOrEqual(delay - 100);
+        expect(elapsed).toBeLessThan(delay + 500);
+        await waitUntil(() => {
+          const players: readonly PlayerState[] | undefined =
+            watcher.snapshots.at(-1);
+          return (
+            findPlayer(players, bot.playerId) !== undefined &&
+            findPlayer(players, previous) === undefined
+          );
+        });
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
   it('leaves the village when stopped', async () => {
     const watcher: Watcher = watchServer(url);
     cleanups.push(watcher.close);
@@ -460,6 +502,72 @@ describe('startBot on a full server', () => {
     );
     bot.stop();
     await expect(bot.finished).resolves.toBeUndefined();
+  });
+
+  it('starts over, its old player gone before its new one comes', async () => {
+    const bot: RunningBot = await startBot(url, PATROL, {
+      minDelay: 300,
+      maxDelay: 300,
+      drawRandom: () => 0,
+    });
+    const first: number = bot.playerId;
+    await Promise.race([
+      waitUntil(() => bot.playerId !== first),
+      bot.finished,
+    ]);
+    expect(bot.playerId).not.toBe(first);
+    bot.stop();
+    await expect(bot.finished).resolves.toBeUndefined();
+  });
+});
+
+describe('startBot told to stop as it starts over', () => {
+  let sockets: WebSocketServer;
+  let url: string;
+
+  beforeEach(async () => {
+    sockets = new WebSocketServer({ port: 0 });
+    await once(sockets, 'listening');
+    const address: AddressInfo | string | null = sockets.address();
+    if (address === null || typeof address === 'string') {
+      throw new TypeError('The server is not listening on a port.');
+    }
+    url = `ws://localhost:${String(address.port)}`;
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolve) => {
+      sockets.close(() => {
+        resolve();
+      });
+    });
+  });
+
+  it('finishes normally when it cannot get back in', async () => {
+    const holder: { bot: RunningBot | null } = { bot: null };
+    let count = 0;
+    // The server welcomes the first player, and turns the bot away as it
+    // starts over, once it has been told to stop.
+    sockets.on('connection', (socket) => {
+      count++;
+      if (count === 1) {
+        const day = { origin: DEFAULT_DAY_ORIGIN, length: DEFAULT_DAY_LENGTH };
+        socket.send(
+          encodeServerMessage(createWelcomeMessage(1, day, 'A'.repeat(43))),
+        );
+        return;
+      }
+      holder.bot?.stop();
+      socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
+    });
+    const bot: RunningBot = await startBot(url, PATROL, {
+      minDelay: 200,
+      maxDelay: 200,
+      drawRandom: () => 0,
+    });
+    holder.bot = bot;
+    await expect(bot.finished).resolves.toBeUndefined();
+    expect(count).toBe(2);
   });
 });
 
