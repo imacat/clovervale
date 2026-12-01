@@ -499,28 +499,30 @@ describe('a player coming into the world', () => {
     expect(new Set([first.id, second.id, third.id]).size).toBe(3);
   });
 
-  it('gets the lowest appearance not in use', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const players: PlayerState[] = [1, 2, 3, 4].map(() => world.addPlayer([]));
-    expect(players.map((player: PlayerState) => player.appearance)).toEqual(
-      [1, 2, 3, 4],
-    );
-    world.removePlayer(players[1]?.id ?? 0);
-    expect(world.addPlayer([]).appearance).toBe(2);
-    expect(world.addPlayer([]).appearance).toBe(5);
+  it('gets an appearance not in use, picked at random', () => {
+    const elsewhere: number[] = Array.from(
+      { length: APPEARANCE_COUNT },
+      (_: unknown, index: number) => index + 1,
+    ).filter((appearance: number) => appearance !== 2 && appearance !== 5);
+    const pick = (random: number): number => {
+      const world = new World(Math.random, RESIDENT_FACTORIES, {
+        drawAppearance: () => random,
+      });
+      return world.addPlayer(elsewhere).appearance;
+    };
+    expect([0, 0.49, 0.5, 0.999].map(pick)).toEqual([2, 2, 5, 5]);
   });
 
   it('shares an appearance once all are in use', () => {
     const world = new World(Math.random, RESIDENT_FACTORIES);
-    const appearances: number[] = Array.from(
-      { length: APPEARANCE_COUNT * 2 + 1 },
-      () => world.addPlayer([]).appearance,
-    );
     const all: number[] = Array.from(
       { length: APPEARANCE_COUNT },
       (_: unknown, index: number) => index + 1,
     );
-    expect(appearances).toEqual([...all, ...all, 1]);
+    const addPlayers = (): number[] =>
+      all.map(() => world.addPlayer([]).appearance);
+    expect(addPlayers().sort((a: number, b: number) => a - b)).toEqual(all);
+    expect(addPlayers().sort((a: number, b: number) => a - b)).toEqual(all);
   });
 
   it('idles on the plaza in front of the fountain, facing it', () => {

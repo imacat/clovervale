@@ -140,6 +140,11 @@ export interface WorldOptions {
    * starts, which the world goes on counting from, 0 by default.
    */
   readonly step?: number;
+  /**
+   * Gives a random number from 0 up to but not including 1, for how new
+   * players look, `Math.random` by default.
+   */
+  readonly drawAppearance?: () => number;
 }
 
 /** A player as it has moved at a step, before anything else comes of it. */
@@ -225,12 +230,17 @@ export class World extends EventTarget implements QuestWorld {
    * @param {ResidentFactories} residents - How each villager is placed in
    *   the world.
    * @param {WorldOptions} [options] - The map of the world, the step it
-   *   starts at, and its monsters.
+   *   starts at, its monsters, and how new players look.
    */
   constructor(
     drawRandom: () => number,
     residents: ResidentFactories,
-    { map = HOME_MAP, step = 0, monsters }: WorldOptions = {},
+    {
+      map = HOME_MAP,
+      step = 0,
+      monsters,
+      drawAppearance = Math.random,
+    }: WorldOptions = {},
   ) {
     super();
     // Each player of the world listens to it.
@@ -238,7 +248,7 @@ export class World extends EventTarget implements QuestWorld {
     const getStep = (): number => this.#stepCount;
     this.#map = map;
     this.#stepCount = step;
-    this.#roster = new Roster(getStep);
+    this.#roster = new Roster(getStep, drawAppearance);
     this.#monsters = (monsters ?? MONSTER_SPAWNS[map]).map(
       (spawn: MonsterSpawn, index: number) =>
         new Monster(index + 1, map, spawn, drawRandom),
@@ -292,8 +302,8 @@ export class World extends EventTarget implements QuestWorld {
    * Lets a new player into the world.
    *
    * The player gets an identifier no player of the world has had before,
-   * the appearance the fewest players have, here and elsewhere (the
-   * lowest-numbered one if several tie), and a place on the plaza clear of
+   * the appearance the fewest players have, here and elsewhere (one of
+   * them at random if several tie), and a place on the plaza clear of
    * the obstacles and, while there is room, of everyone else, where it
    * idles facing the fountain, at full health, carrying nothing and with
    * no silver coins, in no dialogue, told by no villager who it is, and on

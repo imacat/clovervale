@@ -49,23 +49,28 @@ export class Roster {
   #lastId = 0;
   /** Gives the number of the current step of the world. */
   readonly #getStep: () => number;
+  /** Gives a random number from 0 up to but not including 1. */
+  readonly #drawRandom: () => number;
 
   /**
    * Starts without players.
    *
    * @param {() => number} getStep - Gives the number of the current step
    *   of the world.
+   * @param {() => number} drawRandom - Gives a random number from 0 up to
+   *   but not including 1, for how new players look.
    */
-  constructor(getStep: () => number) {
+  constructor(getStep: () => number, drawRandom: () => number) {
     this.#getStep = getStep;
+    this.#drawRandom = drawRandom;
   }
 
   /**
    * Lets a new player in.
    *
    * The player gets an identifier no player of the world has had before,
-   * the appearance the fewest players have, here and elsewhere (the
-   * lowest-numbered one if several tie), and a place at a spawn point, as
+   * the appearance the fewest players have, here and elsewhere (one of
+   * them at random if several tie), and a place at a spawn point, as
    * {@link Roster.chooseSpawnPoint} tells, where it idles facing the
    * fountain, at full health, carrying nothing and with no silver coins,
    * in no dialogue, told by no villager who it is, and on no quest.
@@ -227,6 +232,10 @@ export class Roster {
     for (const appearance of appearances) {
       uses[appearance - 1] = (uses[appearance - 1] ?? 0) + 1;
     }
-    return uses.indexOf(Math.min(...uses)) + 1;
+    const fewest: number = Math.min(...uses);
+    const choices: number[] = uses.flatMap((count: number, index: number) =>
+      count === fewest ? [index + 1] : [],
+    );
+    return choices[Math.floor(this.#drawRandom() * choices.length)] ?? 1;
   }
 }
