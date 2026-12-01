@@ -35,8 +35,8 @@ import {
 import type { BufferAttribute, Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { VILLAGE_TERRAIN } from '@clovervale/shared';
-import type { Boundary } from '@clovervale/shared';
+import { VILLAGE_TERRAIN, measureBoundaryReach } from '@clovervale/shared';
+import type { Boundary, GroundVector } from '@clovervale/shared';
 
 import {
   CAMERA_FAR,
@@ -49,11 +49,38 @@ import { createVillageScene } from '../../src/scenery/village-scene.ts';
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
 /**
+ * How far out along the valley, along Z, the floor reaches that the
+ * mountains are kept below the camera from, in meters: short of the last
+ * stretch of the valley before the palisade gate, which is left out, as the
+ * road beyond the gate is.
+ */
+const CAMERA_FLOOR_END = 40;
+/**
+ * The outline of the floor of the valley that the mountains are kept below
+ * the camera from, up to {@link CAMERA_FLOOR_END}.
+ */
+const CAMERA_FLOOR: GroundVector[] = clipFloor(
+  BOUNDARY.outline ?? [],
+  CAMERA_FLOOR_END,
+);
+/**
+ * How far from the middle of the boundary that floor reaches, at most, in
+ * meters.
+ */
+const CAMERA_FLOOR_REACH: number = Math.max(
+  ...CAMERA_FLOOR.map((point: GroundVector) =>
+    Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z),
+  ),
+);
+/**
  * How far from the ground what the camera looks at can be, at most, in
  * meters.
  */
 const FOCUS_SLACK = 2;
-/** The least room between the boundary and the mountains, in meters. */
+/**
+ * The least room between the floor of the valley that the mountains are
+ * kept below the camera from and the mountains, in meters.
+ */
 const CLEARANCE = 3;
 /**
  * The least room between the mountains and the lowest the camera can go
@@ -152,6 +179,74 @@ function measureReach(point: Vector3): number {
 }
 
 /**
+ * Cuts the outline of the floor of the valley off along a line square with
+ * the Z axis.
+ *
+ * @param {readonly GroundVector[]} outline - The corners of the outline,
+ *   in order around it.
+ * @param {number} end - Where the line crosses the Z axis, in meters.
+ * @returns {GroundVector[]} The corners of the outline up to the line, and
+ *   where it crosses the line, in order around it.
+ */
+function clipFloor(
+  outline: readonly GroundVector[],
+  end: number,
+): GroundVector[] {
+  return outline.flatMap((start: GroundVector, index: number) => {
+    const next: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    const kept: GroundVector[] = start.z <= end ? [start] : [];
+    if (start.z <= end !== next.z <= end) {
+      const share: number = (end - start.z) / (next.z - start.z);
+      kept.push({ x: start.x + (next.x - start.x) * share, z: end });
+    }
+    return kept;
+  });
+}
+
+/**
+ * Measures how far a point on the ground is from the floor of the valley
+ * that the mountains are kept below the camera from.
+ *
+ * @param {GroundVector} point - The point.
+ * @returns {number} The distance, in meters, 0 on the floor.
+ */
+function measureFromFloor(point: GroundVector): number {
+  let isInside = false;
+  let nearest = Infinity;
+  for (const [index, start] of CAMERA_FLOOR.entries()) {
+    const end: GroundVector =
+      CAMERA_FLOOR[(index + 1) % CAMERA_FLOOR.length] ?? start;
+    const dx: number = end.x - start.x;
+    const dz: number = end.z - start.z;
+    const length: number = dx * dx + dz * dz;
+    const along: number =
+      length === 0
+        ? 0
+        : Math.min(
+            Math.max(
+              ((point.x - start.x) * dx + (point.z - start.z) * dz) / length,
+              0,
+            ),
+            1,
+          );
+    nearest = Math.min(
+      nearest,
+      Math.hypot(
+        point.x - start.x - along * dx,
+        point.z - start.z - along * dz,
+      ),
+    );
+    if (
+      start.z > point.z !== end.z > point.z &&
+      point.x < start.x + (dx * (point.z - start.z)) / dz
+    ) {
+      isInside = !isInside;
+    }
+  }
+  return isInside ? 0 : nearest;
+}
+
+/**
  * Measures how far the corners of a ridge are from the middle of the
  * boundary along the ground, on average.
  *
@@ -176,7 +271,7 @@ function measureMeanReach(ridge: Mesh): number {
  */
 function measureFarthestView(point: Vector3): number {
   const focus: number = Math.hypot(
-    measureReach(point) + BOUNDARY.radius,
+    measureReach(point) + CAMERA_FLOOR_REACH,
     Math.abs(point.y) + FOCUS_SLACK,
   );
   return focus + CAMERA_MAX_DISTANCE;
@@ -284,9 +379,7 @@ describe('the mountains around the valley', () => {
     const ridges: Mesh[] = findRidges(scene);
     for (const ridge of ridges) {
       for (const corner of listCorners(ridge)) {
-        expect(measureReach(corner)).toBeGreaterThan(
-          BOUNDARY.radius + CLEARANCE,
-        );
+        expect(measureFromFloor(corner)).toBeGreaterThan(CLEARANCE);
       }
     }
   });
@@ -299,13 +392,19 @@ describe('the mountains around the valley', () => {
     for (let index = 0; index < GROUND_DIRECTIONS; index++) {
       const turn: number = (index * 2 * Math.PI) / GROUND_DIRECTIONS;
       for (
-        let reach: number = BOUNDARY.radius;
-        reach <= BOUNDARY.radius + CAMERA_MAX_DISTANCE;
+        let reach = 0;
+        reach <= CAMERA_FLOOR_REACH + CAMERA_MAX_DISTANCE;
         reach++
       ) {
-        const lowest: number = (reach - BOUNDARY.radius) * slope;
+        const distance: number = measureFromFloor({
+          x: BOUNDARY.x + Math.sin(turn) * reach,
+          z: BOUNDARY.z + Math.cos(turn) * reach,
+        });
+        if (distance > CAMERA_MAX_DISTANCE) {
+          continue;
+        }
         expect(measureLand(ridges, turn, reach)).toBeLessThan(
-          lowest - CAMERA_HEADROOM,
+          distance * slope - CAMERA_HEADROOM,
         );
       }
     }
@@ -327,10 +426,14 @@ describe('the mountains around the valley', () => {
         continue;
       }
       const turn: number = (degrees * Math.PI) / 180;
+      const edge: number = measureBoundaryReach(BOUNDARY, {
+        x: Math.sin(turn),
+        z: Math.cos(turn),
+      });
       let risen = false;
       let flat = 0;
       let longest = 0;
-      for (let reach: number = BOUNDARY.radius; reach <= SLOPE_REACH; reach++) {
+      for (let reach: number = edge; reach <= SLOPE_REACH; reach++) {
         if (measureLand([slopes, nearest], turn, reach) > 0) {
           risen = true;
           flat = 0;

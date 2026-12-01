@@ -436,11 +436,21 @@ describe('a player who walks into the scenery', () => {
       applyInput(start, steer(0, -1)),
       SIMULATION_RATE * 10,
     );
-    expect(walked.z).toBeCloseTo(
+    // Up against the head of the valley, where the edge slants, it slides
+    // along the edge instead of stopping square.
+    const offset: GroundVector = {
+      x: walked.x - VILLAGE_BOUNDARY.x,
+      z: walked.z - VILLAGE_BOUNDARY.z,
+    };
+    const reach: number = measureBoundaryReach(VILLAGE_BOUNDARY, offset);
+    expect(Math.hypot(offset.x, offset.z)).toBeLessThanOrEqual(
+      reach - PLAYER_RADIUS + 1e-9,
+    );
+    expect(Math.hypot(offset.x, offset.z)).toBeGreaterThan(reach - 1);
+    expect(walked.z).toBeLessThan(
       VILLAGE_BOUNDARY.z -
         measureBoundaryReach(VILLAGE_BOUNDARY, { x: 0, z: -1 }) +
-        PLAYER_RADIUS,
-      9,
+        1,
     );
   });
 });

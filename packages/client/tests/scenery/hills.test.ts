@@ -18,8 +18,9 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/scenery/hills Tests for the low hills that close in the
- *   valley just outside the village and line the mountain road out of it.
+ * @module client/tests/scenery/hills Tests for the low ridges that flank the
+ *   valley of the village and the hills that line the mountain road out of
+ *   it.
  */
 
 import {
@@ -40,6 +41,7 @@ import {
   MOUNTAIN_ROAD_HALF_WIDTH,
   NOON,
   PALISADE_GATE_POSE,
+  PLAZA_CENTER,
   VILLAGE_TERRAIN,
   findCorridorMouth,
   measureBoundaryReach,
@@ -71,17 +73,8 @@ const TOLERANCE = 1e-3;
  */
 const FOOT_STEP = 1;
 /**
- * How far in and out the inner foot of the hills wanders, at least, from
- * its nearest to its farthest, in meters.
- */
-const LEAST_FOOT_WANDER = 1.5;
-/** The least height of the hills away from the opening, in meters. */
-const LEAST_HEIGHT = 8;
-/** The greatest height of the hills, in meters. */
-const GREATEST_HEIGHT = 15;
-/**
- * How far from the way out through the gate the hills stand at their full
- * height, at least, in degrees.
+ * How far from the way out through the gate the hills close in the
+ * valley, at least, in degrees.
  */
 const CLOSED_BEYOND = 40;
 /**
@@ -89,25 +82,95 @@ const CLOSED_BEYOND = 40;
  * lowest, at most, in degrees.
  */
 const OPEN_WITHIN = 10;
-/**
- * How far apart the hills are measured for their top along a direction,
- * in meters: close enough not to miss their crest.
- */
-const TOP_STEP = 0.25;
-/**
- * How far below their crest the top of the hills may be measured, as the
- * crest may lie between two of the points measured, in meters.
- */
-const TOP_TOLERANCE = 0.01;
 /** The number of directions the hills are measured in. */
 const DIRECTIONS = 180;
 /** How high above the ground the eye looks from, in meters. */
 const EYE_HEIGHT = 1.7;
 /**
- * The highest the hills rise above the horizon from the middle of the
- * valley, in degrees.
+ * The highest the hills and the pine trees on them rise above the horizon
+ * from the middle of the valley, in degrees: below the far mountains.
  */
-const HIGHEST_SKYLINE = 14;
+const HIGHEST_SKYLINE = 12;
+/**
+ * How long the stretches of the valley are, along Z, that the crests are
+ * measured over, in meters.
+ */
+const STRETCH = 10;
+/**
+ * How high the ridges rise along the valley, from the lowest to the
+ * highest of their stretches, in meters.
+ */
+const RIDGE_HEIGHTS: Range = [6, 10];
+/**
+ * How far along the valley, along Z, the main ridge is measured, from
+ * behind the head of the valley to near the palisade gate, in meters.
+ */
+const MAIN_RIDGE_SPAN: Range = [-80, 50];
+/**
+ * How far along the valley, along Z, the spur is measured, from behind the
+ * head of the valley to near the palisade gate, in meters.
+ */
+const SPUR_SPAN: Range = [-76, 54];
+/**
+ * How far along the valley, along Z, the main ridge is followed on to the
+ * mountains, in meters.
+ */
+const CLIMB_SPAN: Range = [-240, 40];
+/**
+ * How long the stretches are, along Z, that the main ridge is followed
+ * over on to the mountains, in meters.
+ */
+const CLIMB_STRETCH = 20;
+/**
+ * How high the main ridge rises at its far end, at least, in meters: into
+ * the crest of the nearest ridge of mountains.
+ */
+const CLIMB_END = 30;
+/**
+ * How much higher the main ridge rises over a stretch than over the one
+ * before it, at most, in meters: no wall.
+ */
+const STEEPEST_CLIMB = 5;
+/**
+ * How far past the palisade gate, along Z, the ridges are looked for
+ * running on beside the mountain road, in meters.
+ */
+const PAST_GATE_REACH = 15;
+/**
+ * How high the ridges rise beside the mountain road just past the palisade
+ * gate, at least, in meters.
+ */
+const LEAST_PAST_GATE = 6;
+/** How much the heights may be off, in meters, to allow for rounding. */
+const HEIGHT_TOLERANCE = 0.05;
+/**
+ * Where the eye looks out from at the far mountains over the ridges: the
+ * plaza, and the way down the middle of the valley, near its head and on
+ * either side of the village.
+ */
+const MOUNTAIN_EYES: readonly GroundVector[] = [
+  PLAZA_CENTER,
+  { x: 0, z: -28 },
+  { x: 0, z: 10 },
+  { x: 0, z: 25 },
+];
+/**
+ * How far around from the way out through the gate the far mountains are
+ * looked for over the ridges, at most, in degrees: short of the main ridge
+ * behind the head of the valley, which climbs on to them.
+ */
+const MOUNTAINS_WITHIN = 165;
+/** How far apart the far mountains are looked for, in degrees. */
+const MOUNTAIN_STEP = 3;
+/**
+ * How far above the ridges the far mountains show, at least, in degrees.
+ */
+const LEAST_MOUNTAIN_SHOW = 0.5;
+/**
+ * How far above the ridges and the pine trees on them the far mountains
+ * show, at least, in degrees.
+ */
+const LEAST_MOUNTAIN_SHOW_OVER_TREES = 0.25;
 /**
  * How far apart the hills are looked for along and across the mountain
  * road, in meters.
@@ -129,11 +192,6 @@ const LAKE_REACH = 45;
  * mountain road the hills are looked for over the lake, in meters.
  */
 const SHORE_SPAN: Range = [-10, 10];
-/**
- * How far out beyond the foot of the slopes on either side of the mountain
- * road they are looked for near their crest, in meters.
- */
-const ROAD_CREST_REACH = 20;
 /** The least number of pine trees on the hills. */
 const LEAST_TREES = 100;
 /** How far a pine tree may sink into the slope, at most, in meters. */
@@ -215,8 +273,8 @@ function listTreeFeet(trees: InstancedMesh): Vector3[] {
 
 /**
  * Finds how far the mountain road reaches, from where it leaves the
- * valley out to the end of the bare earth along it, at the near shore of
- * the mountain lake beyond its gate.
+ * valley, at the palisade gate across its mouth, out to the end of the
+ * bare earth along it, at the near shore of the mountain lake beyond.
  *
  * @returns {[number, number]} Where the road leaves the valley, the nearer
  *   of its corners there, and where its bare earth ends, along Z, in
@@ -305,14 +363,20 @@ function listDirections(): number[] {
 
 /**
  * Measures how high what stands around the valley rises in a direction,
- * seen from the middle of the boundary.
+ * seen from a point on the ground, by default the middle of the boundary.
  *
  * @param {readonly Object3D[]} objects - What stands around the valley.
  * @param {number} degrees - The direction along the ground, in degrees.
+ * @param {GroundVector} [from] - Where the eye looks out from, on the
+ *   ground.
  * @returns {number} The angle of its top above the horizon, in degrees.
  */
-function measureSkyline(objects: readonly Object3D[], degrees: number): number {
-  const eye = new Vector3(BOUNDARY.x, EYE_HEIGHT, BOUNDARY.z);
+function measureSkyline(
+  objects: readonly Object3D[],
+  degrees: number,
+  from: GroundVector = BOUNDARY,
+): number {
+  const eye = new Vector3(from.x, EYE_HEIGHT, from.z);
   let low = -5;
   let high = 40;
   for (let step = 0; step < 14; step++) {
@@ -328,31 +392,56 @@ function measureSkyline(objects: readonly Object3D[], degrees: number): number {
 }
 
 /**
- * Measures how high the slopes rise in a direction from the middle of the
- * boundary, at their highest along it.
+ * Measures how high the crest of the slopes rises over each stretch of the
+ * valley along a span of it: the highest of their corners there.
  *
- * @param {Mesh} slopes - The slopes.
- * @param {number} degrees - The direction along the ground, in degrees.
- * @returns {number} The height of their top, in meters, or -Infinity where
- *   they are nowhere along it.
+ * @param {readonly Vector3[]} corners - The corners of the slopes.
+ * @param {Range} span - Where the span starts and ends along Z, in meters.
+ * @param {(corner: Vector3) => boolean} isMeasured - Whether a corner is
+ *   one of those measured.
+ * @param {number} [stretch] - How long each stretch is, along Z, by
+ *   default {@link STRETCH}, in meters.
+ * @returns {number[]} The heights of the crest over each stretch, from the
+ *   start of the span, in meters.
  */
-function measureTop(slopes: Mesh, degrees: number): number {
-  const along: Vector3 = findDirection(degrees, 0);
-  const down = new Vector3(0, -1, 0);
-  let top = -Infinity;
-  for (
-    let reach = BOUNDARY.radius;
-    reach < BOUNDARY.radius + 60;
-    reach += TOP_STEP
-  ) {
-    const above = new Vector3(BOUNDARY.x, 100, BOUNDARY.z).addScaledVector(
-      along,
-      reach,
+function measureCrest(
+  corners: readonly Vector3[],
+  [start, end]: Range,
+  isMeasured: (corner: Vector3) => boolean,
+  stretch: number = STRETCH,
+): number[] {
+  const count: number = Math.round((end - start) / stretch);
+  return Array.from({ length: count }, (_, index: number) => {
+    const from: number = start + index * stretch;
+    return Math.max(
+      ...corners
+        .filter(
+          (corner: Vector3) =>
+            corner.z >= from && corner.z < from + stretch && isMeasured(corner),
+        )
+        .map((corner: Vector3) => corner.y),
     );
-    const [hit] = new Raycaster(above, down).intersectObject(slopes);
-    top = Math.max(top, hit?.point.y ?? -Infinity);
-  }
-  return top;
+  });
+}
+
+/**
+ * Tells whether a corner lies on the east side of the valley, toward +X.
+ *
+ * @param {Vector3} corner - The corner.
+ * @returns {boolean} Whether it does, clear of the middle of the valley.
+ */
+function isEast(corner: Vector3): boolean {
+  return corner.x > BOUNDARY.x + 0.5;
+}
+
+/**
+ * Tells whether a corner lies on the west side of the valley, toward -X.
+ *
+ * @param {Vector3} corner - The corner.
+ * @returns {boolean} Whether it does, or on the middle of the valley.
+ */
+function isWest(corner: Vector3): boolean {
+  return corner.x < BOUNDARY.x + 0.5;
 }
 
 describe('the hills around the valley', () => {
@@ -372,17 +461,18 @@ describe('the hills around the valley', () => {
     }
   });
 
-  it('have their inner foot wander in and out with the boundary', () => {
-    const feet: number[] = listCorners(slopes)
-      .filter(
-        (point: Vector3) =>
-          Math.abs(measureReach(point) - measureEdge(point)) < TOLERANCE,
-      )
-      .map(measureReach);
-    expect(feet.length).toBeGreaterThan(0);
-    expect(Math.max(...feet) - Math.min(...feet)).toBeGreaterThan(
-      LEAST_FOOT_WANDER,
-    );
+  it('rise from the edge of the floor of the valley all along it', () => {
+    const corners: Vector3[] = listCorners(slopes);
+    for (const point of BOUNDARY.outline ?? []) {
+      expect(
+        corners.some(
+          (corner: Vector3) =>
+            Math.hypot(corner.x - point.x, corner.z - point.z) < TOLERANCE &&
+            Math.abs(corner.y) < TOLERANCE,
+        ),
+        JSON.stringify(point),
+      ).toBe(true);
+    }
   });
 
   it('rise right where the players stop, but toward the gate', () => {
@@ -402,17 +492,51 @@ describe('the hills around the valley', () => {
     }
   });
 
-  it('rise 8 to 15 meters', () => {
-    for (const degrees of listDirections()) {
-      if (measureFromGate(degrees) < CLOSED_BEYOND) {
-        continue;
+  it('rise 6 to 10 meters along the valley on either side', () => {
+    const corners: Vector3[] = listCorners(slopes);
+    const [least, most] = RIDGE_HEIGHTS;
+    for (const [span, isSide] of [
+      [MAIN_RIDGE_SPAN, isEast],
+      [SPUR_SPAN, isWest],
+    ] as const) {
+      for (const height of measureCrest(corners, span, isSide)) {
+        expect(height).toBeGreaterThanOrEqual(least - HEIGHT_TOLERANCE);
+        expect(height).toBeLessThanOrEqual(most + HEIGHT_TOLERANCE);
       }
-      const top: number = measureTop(slopes, degrees);
-      expect(top, String(degrees)).toBeGreaterThanOrEqual(
-        LEAST_HEIGHT - TOP_TOLERANCE,
-      );
-      expect(top, String(degrees)).toBeLessThanOrEqual(GREATEST_HEIGHT);
     }
+  });
+
+  it('run on unbroken past the palisade gate on either side', () => {
+    const corners: Vector3[] = listCorners(slopes);
+    const gate: number = PALISADE_GATE_POSE.z;
+    for (const isSide of [isEast, isWest]) {
+      for (const span of [
+        [gate - PAST_GATE_REACH, gate],
+        [gate, gate + PAST_GATE_REACH],
+      ] as const) {
+        const [top = -Infinity] = measureCrest(
+          corners,
+          span,
+          isSide,
+          PAST_GATE_REACH,
+        );
+        expect(top).toBeGreaterThanOrEqual(LEAST_PAST_GATE);
+      }
+    }
+  });
+
+  it('have the main ridge climb on to the mountains, with no wall', () => {
+    const crest: number[] = measureCrest(
+      listCorners(slopes),
+      CLIMB_SPAN,
+      () => true,
+      CLIMB_STRETCH,
+    ).toReversed();
+    crest.slice(1).forEach((height: number, index: number) => {
+      expect(height - (crest[index] ?? height), String(index))
+        .toBeLessThanOrEqual(STEEPEST_CLIMB);
+    });
+    expect(crest.at(-1)).toBeGreaterThanOrEqual(CLIMB_END);
   });
 
   it('close in the valley, but for the mouth of the mountain road', () => {
@@ -446,9 +570,10 @@ describe('the hills around the valley', () => {
     }
   });
 
-  it('rise right from either side of the road, out past its gate', () => {
+  it('rise right from either side of the road, from its gate out', () => {
     const down = new Vector3(0, -1, 0);
     const [mouth] = findRoadSpan();
+    expect(mouth).toBeCloseTo(PALISADE_GATE_POSE.z, 9);
     const beyond: number = PALISADE_GATE_POSE.z + PAST_GATE;
     for (let z: number = mouth + 2 * FOOT_STEP; z <= beyond; z += ROAD_STEP) {
       for (const side of [-1, 1]) {
@@ -460,15 +585,6 @@ describe('the hills around the valley', () => {
         ).intersectObject(slopes);
         expect(foot?.point.y, `${String(side)}, ${String(z)}`)
           .toBeGreaterThan(0);
-        if (z < mouth + ROAD_CREST_REACH) {
-          continue;
-        }
-        const [crest] = new Raycaster(
-          new Vector3(x + side * ROAD_CREST_REACH, 100, z),
-          down,
-        ).intersectObject(slopes);
-        expect(crest?.point.y, `${String(side)}, ${String(z)}`)
-          .toBeGreaterThan(LEAST_HEIGHT / 2);
       }
     }
   });
@@ -517,6 +633,27 @@ describe('the hills around the valley', () => {
     );
   });
 
+  it('show the far mountains above them from the plaza and the floor', () => {
+    const mountains: Object3D | undefined = scene.getObjectByName('mountains');
+    if (mountains === undefined) {
+      throw new Error('The scene has no mountains.');
+    }
+    for (const eye of MOUNTAIN_EYES) {
+      for (
+        let degrees: number = -MOUNTAINS_WITHIN;
+        degrees <= MOUNTAINS_WITHIN;
+        degrees += MOUNTAIN_STEP
+      ) {
+        const far: number = measureSkyline([mountains], degrees, eye);
+        const where = `${JSON.stringify(eye)}, ${String(degrees)}`;
+        expect(far - measureSkyline([slopes], degrees, eye), where)
+          .toBeGreaterThan(LEAST_MOUNTAIN_SHOW);
+        expect(far - measureSkyline([hills], degrees, eye), where)
+          .toBeGreaterThan(LEAST_MOUNTAIN_SHOW_OVER_TREES);
+      }
+    }
+  });
+
   it('have pine trees standing on their slopes', () => {
     const feet: Vector3[] = listTreeFeet(trees);
     expect(feet.length).toBeGreaterThanOrEqual(LEAST_TREES);
@@ -545,7 +682,7 @@ describe('tintHills', () => {
    *   themselves.
    */
   function tint(sky: Color, share: number): [Color[], Color[], Color[]] {
-    const hills: Object3D = createHills();
+    const hills: Object3D = createHills(createMountains(MOUNTAIN_LAKE));
     hills.updateMatrixWorld(true);
     const materials: MeshStandardMaterial[] = splitHills(hills).map(
       (part: Mesh) => part.material as MeshStandardMaterial,

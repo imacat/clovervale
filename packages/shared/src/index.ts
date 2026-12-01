@@ -248,13 +248,7 @@ export {
   placeShape,
   turnVector,
 } from './terrain.ts';
-export type {
-  Boundary,
-  BoundaryCorridor,
-  BoundaryWave,
-  Pose,
-  Shape,
-} from './terrain.ts';
+export type { Boundary, BoundaryCorridor, Pose, Shape } from './terrain.ts';
 export {
   TOBY_ACTIVITIES,
   TOBY_ACTIVITY_STEPS,
@@ -288,6 +282,7 @@ export {
   PALISADE_GATE_HALF_DEPTH,
   PALISADE_GATE_POSE,
   SPAWN_STONES_POSE,
+  VALLEY_MOUTH_HALF_WIDTH,
   VILLAGE_BOUNDARY,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,

@@ -51,6 +51,68 @@ const BOUNDARY_COLOR = '#1f4fd8';
 const OUTLINE_HEIGHT = 0.02;
 
 /**
+ * Lists the corners of the outline of a boundary that has one, with the
+ * corners of its road, if it has one, where the road leads out through the
+ * front of the outline.
+ *
+ * @param {Boundary} boundary - The boundary.
+ * @param {readonly GroundVector[]} outline - The outline of the boundary.
+ * @returns {GroundVector[]} The corners, all on its edge, in order around
+ *   it.
+ */
+function listOutlinePoints(
+  boundary: Boundary,
+  outline: readonly GroundVector[],
+): GroundVector[] {
+  const corridor: BoundaryCorridor | undefined = boundary.corridor;
+  if (corridor === undefined) {
+    return [...outline];
+  }
+  // The front of the outline: the side it crosses the middle of the road
+  // at, farthest out along the road.
+  let front = -1;
+  let frontZ = -Infinity;
+  outline.forEach((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    const from: number = start.x - boundary.x;
+    const to: number = end.x - boundary.x;
+    if (from === to || (from > 0 && to > 0) || (from < 0 && to < 0)) {
+      return;
+    }
+    const z: number = start.z + ((end.z - start.z) * from) / (from - to);
+    if (z > frontZ) {
+      front = index;
+      frontZ = z;
+    }
+  });
+  const start: GroundVector | undefined = outline[front];
+  const end: GroundVector | undefined =
+    outline[(front + 1) % outline.length];
+  if (start === undefined || end === undefined) {
+    return [...outline];
+  }
+  const right: GroundVector = findCorridorMouth(boundary, 1);
+  const left: GroundVector = findCorridorMouth(boundary, -1);
+  const road: GroundVector[] = [
+    left,
+    { x: -corridor.halfWidth, z: corridor.length },
+    { x: corridor.halfWidth, z: corridor.length },
+    right,
+  ].map((point: GroundVector) => ({
+    x: boundary.x + point.x,
+    z: boundary.z + point.z,
+  }));
+  if (end.x < start.x) {
+    road.reverse();
+  }
+  return [
+    ...outline.slice(0, front + 1),
+    ...road,
+    ...outline.slice(front + 1),
+  ];
+}
+
+/**
  * Lists the corners of the outline of a boundary, the corners of its road
  * among them, if it has one.
  *
@@ -59,6 +121,9 @@ const OUTLINE_HEIGHT = 0.02;
  *   it.
  */
 function listBoundaryPoints(boundary: Boundary): GroundVector[] {
+  if (boundary.outline !== undefined) {
+    return listOutlinePoints(boundary, boundary.outline);
+  }
   let offsets: GroundVector[] = createShapeGeometry({
     shape: 'circle',
     x: 0,

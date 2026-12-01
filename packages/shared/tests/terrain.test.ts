@@ -36,15 +36,27 @@ import {
 /** A boundary far enough out not to matter. */
 const WIDE: Boundary = { x: 0, z: 0, radius: 1000 };
 
-/** A boundary whose edge wanders in and out. */
-const WAVY: Boundary = {
-  x: 1,
-  z: -2,
-  radius: 6,
-  waves: [
-    { order: 3, cos: 0.4, sin: -0.3 },
-    { order: 7, cos: -0.1, sin: 0.2 },
+/**
+ * A boundary along an outline round its middle, with a notch in its edge
+ * toward +X, a straight side toward -X, and a road two meters wide that
+ * leads out of it through the straight front of the outline toward +Z, to
+ * 13 meters from its middle.
+ */
+const OUTLINED: Boundary = {
+  x: 0,
+  z: 1,
+  radius: 7.3,
+  outline: [
+    { x: 2, z: 8 },
+    { x: 3, z: 3 },
+    { x: 6, z: 0 },
+    { x: 4, z: -4 },
+    { x: 0, z: -6 },
+    { x: -5, z: -3 },
+    { x: -5, z: 5 },
+    { x: -2, z: 8 },
   ],
+  corridor: { halfWidth: 1, length: 13 },
 };
 
 /**
@@ -97,6 +109,36 @@ function walk(
   return position;
 }
 
+/**
+ * Measures how far a point is from the nearest point of the outline of
+ * {@link OUTLINED}.
+ *
+ * @param {GroundVector} point - The point.
+ * @returns {number} The distance, in meters.
+ */
+function measureFromOutline(point: GroundVector): number {
+  const corners: readonly GroundVector[] = OUTLINED.outline ?? [];
+  return Math.min(
+    ...corners.map((start: GroundVector, index: number) => {
+      const end: GroundVector = corners[(index + 1) % corners.length] ?? start;
+      const dx: number = end.x - start.x;
+      const dz: number = end.z - start.z;
+      const along: number = Math.min(
+        Math.max(
+          ((point.x - start.x) * dx + (point.z - start.z) * dz) /
+            (dx * dx + dz * dz),
+          0,
+        ),
+        1,
+      );
+      return Math.hypot(
+        point.x - start.x - along * dx,
+        point.z - start.z - along * dz,
+      );
+    }),
+  );
+}
+
 describe('findTurn', () => {
   it('is exact for every multiple of 90 degrees', () => {
     const turns: [number, number, number][] = [
@@ -142,27 +184,29 @@ describe('placeShape', () => {
 });
 
 describe('measureBoundaryReach', () => {
-  it('finds the radius of a boundary without waves in any direction', () => {
+  it('finds the radius of a round boundary in any direction', () => {
     const round: Boundary = { x: 3, z: 4, radius: 7 };
     expect(measureBoundaryReach(round, { x: 1, z: 2 })).toBe(7);
   });
 
-  it('swells the edge in and out with its waves', () => {
-    for (let degrees = 0; degrees < 360; degrees += 15) {
-      const turn: number = (degrees * Math.PI) / 180;
-      const expected: number =
-        6 +
-        0.4 * Math.cos(3 * turn) -
-        0.3 * Math.sin(3 * turn) -
-        0.1 * Math.cos(7 * turn) +
-        0.2 * Math.sin(7 * turn);
+  it('reaches out to the outline of a boundary that has one', () => {
+    const reaches: [GroundVector, number][] = [
+      [{ x: 6, z: -1 }, Math.sqrt(37)],
+      [{ x: 0, z: -1 }, 7],
+      [{ x: -2, z: 0 }, 5],
+      [{ x: 3, z: 2 }, Math.sqrt(13)],
+      [{ x: 1.5, z: 6 }, Math.hypot(1.75, 7)],
+    ];
+    for (const [direction, reach] of reaches) {
       expect(
-        measureBoundaryReach(WAVY, {
-          x: 2 * Math.sin(turn),
-          z: 2 * Math.cos(turn),
-        }),
-      ).toBeCloseTo(expected, 12);
+        measureBoundaryReach(OUTLINED, direction),
+        JSON.stringify(direction),
+      ).toBeCloseTo(reach, 12);
     }
+    expect(measureBoundaryReach(OUTLINED, { x: 0, z: 1 })).toBeCloseTo(
+      13,
+      12,
+    );
   });
 
   it('reaches out to the side or the end of a road beyond the circle', () => {
@@ -189,8 +233,16 @@ describe('findCorridorMouth', () => {
     }
   });
 
+  it('finds where the front of an outline meets each side of the road', () => {
+    for (const side of [-1, 1]) {
+      const mouth: GroundVector = findCorridorMouth(OUTLINED, side);
+      expect(mouth.x).toBe(side);
+      expect(mouth.z).toBeCloseTo(7, 12);
+    }
+  });
+
   it('fails for a boundary without a road', () => {
-    expect(() => findCorridorMouth(WAVY, 1)).toThrow();
+    expect(() => findCorridorMouth({ x: 0, z: 0, radius: 5 }, 1)).toThrow();
   });
 });
 
@@ -267,20 +319,39 @@ describe('Terrain.resolveMove', () => {
     expect(end.z).toBe(0);
   });
 
-  it('stops a player at the wandering edge of a boundary with waves', () => {
-    const terrain = new Terrain([], WAVY);
+  it('stops a player at the outline of a boundary that has one', () => {
+    const terrain = new Terrain([], OUTLINED);
     for (const direction of [
       { x: 1, z: 0 },
-      { x: 0, z: 1 },
+      { x: 0.8, z: 0.6 },
+      { x: 0.6, z: -0.8 },
+      { x: 0, z: -1 },
       { x: -0.6, z: -0.8 },
+      { x: -1, z: 0 },
+      { x: -0.6, z: 0.8 },
     ]) {
-      const end: GroundVector = walk(terrain, WAVY, direction, 200);
-      const offset: GroundVector = { x: end.x - WAVY.x, z: end.z - WAVY.z };
-      expect(Math.hypot(offset.x, offset.z)).toBeCloseTo(
-        measureBoundaryReach(WAVY, direction) - PLAYER_RADIUS,
-        9,
+      const end: GroundVector = walk(terrain, OUTLINED, direction, 200);
+      expect(terrain.isClear(end), JSON.stringify(direction)).toBe(true);
+      expect(
+        measureFromOutline(end),
+        JSON.stringify(direction),
+      ).toBeGreaterThanOrEqual(PLAYER_RADIUS - 1e-9);
+      expect(measureFromOutline(end), JSON.stringify(direction)).toBeLessThan(
+        1,
       );
     }
+  });
+
+  it('slides a player along the outline it walks into at an angle', () => {
+    const terrain = new Terrain([], OUTLINED);
+    const end: GroundVector = walk(
+      terrain,
+      { x: -3, z: 0 },
+      { x: -0.6, z: 0.8 },
+      30,
+    );
+    expect(end.x).toBeCloseTo(-5 + PLAYER_RADIUS, 9);
+    expect(end.z).toBeCloseTo(2.4, 9);
   });
 
   it('slides a player along a side of a road out of the boundary', () => {
@@ -362,18 +433,24 @@ describe('Terrain.isPathClear', () => {
     );
   });
 
-  it('sees a walk between two points within a boundary leave it', () => {
-    // The edge dips in toward +X and -X, and swells out toward +Z and -Z.
-    const pinched: Boundary = {
-      x: 0,
-      z: 0,
-      radius: 10,
-      waves: [{ order: 2, cos: 3, sin: 0 }],
-    };
-    const terrain = new Terrain([], pinched);
+  it('sees a walk between two points within an outline leave it', () => {
+    const terrain = new Terrain([], OUTLINED);
     const ends: [GroundVector, GroundVector, boolean][] = [
-      [{ x: -5, z: 9 }, { x: 5, z: 9 }, true],
-      [{ x: 6.9, z: 3 }, { x: 6.9, z: -3 }, false],
+      [{ x: -3, z: 0 }, { x: 1.5, z: 6.5 }, true],
+      [{ x: 1.5, z: 6.5 }, { x: 4.5, z: 0.5 }, false],
+    ];
+    for (const [from, to, isClear] of ends) {
+      expect(terrain.isClear(from)).toBe(true);
+      expect(terrain.isClear(to)).toBe(true);
+      expect(terrain.isPathClear(from, to)).toBe(isClear);
+    }
+  });
+
+  it('sees a walk from an outline onto its road leave the boundary', () => {
+    const terrain = new Terrain([], OUTLINED);
+    const ends: [GroundVector, GroundVector, boolean][] = [
+      [{ x: 0, z: 5 }, { x: 0.5, z: 13 }, true],
+      [{ x: 1.8, z: 7 }, { x: 0.5, z: 12 }, false],
     ];
     for (const [from, to, isClear] of ends) {
       expect(terrain.isClear(from)).toBe(true);

@@ -209,7 +209,8 @@ const ROLL_WATCH_DURATION = 3000;
 const LEAST_ROLL = 30;
 /**
  * How far along the mountain road it leaves the valley, in meters: the
- * farther of the corners where the hills meet the sides of the road.
+ * farther of the corners where the edge of the valley meets the sides of
+ * the road, at the palisade gate across its mouth.
  */
 const MOUTH_Z: number =
   VILLAGE_BOUNDARY.z +
@@ -217,8 +218,17 @@ const MOUTH_Z: number =
     findCorridorMouth(VILLAGE_BOUNDARY, 1).z,
     findCorridorMouth(VILLAGE_BOUNDARY, -1).z,
   );
-/** A point on the mountain road a little way inside the valley. */
-const INSIDE_MOUTH: GroundVector = { x: VILLAGE_BOUNDARY.x, z: MOUTH_Z - 3 };
+/**
+ * How far back down the mountain road from the mouth of the valley a
+ * player walking to or from the gate guard passes on the way, in meters:
+ * partway down the valley, so that each walk is short enough.
+ */
+const MOUTH_SETBACK = 40;
+/** A point on the mountain road partway down the valley from its mouth. */
+const INSIDE_MOUTH: GroundVector = {
+  x: VILLAGE_BOUNDARY.x,
+  z: MOUTH_Z - MOUTH_SETBACK,
+};
 /** Where the gate guard stands, before the palisade gate. */
 const GUARD_SPOT: GroundVector = findPlacement('guard');
 /** Where a player stands before the gate guard to talk to her. */
@@ -345,7 +355,7 @@ async function walkToGuard(
     context,
     id,
     INSIDE_MOUTH,
-    'to the mouth of the mountain road',
+    'onto the mountain road',
   );
   await walkInVillage(
     session,

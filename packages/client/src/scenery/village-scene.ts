@@ -277,7 +277,7 @@ export function createVillageScene(): VillageScene {
     );
   });
   const mountains: Object3D = createMountains(MOUNTAIN_LAKE);
-  const hills: Object3D = createHills();
+  const hills: Object3D = createHills(mountains);
   const lake: Object3D = createMountainLake();
   const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
   const fortress: Object3D = createFortress();

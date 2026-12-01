@@ -28,7 +28,7 @@
 
 import type { GroundVector } from './movement.ts';
 import { createShapeGeometry, measureFromSegment } from './shapes.ts';
-import type { Pose, Shape, ShapeGeometry, Turn } from './shapes.ts';
+import type { Pose, Shape, ShapeGeometry } from './shapes.ts';
 
 export { findTurn, placePoint, turnVector } from './shapes.ts';
 export type { BoxShape, CircleShape, Pose, Shape, Turn } from './shapes.ts';
@@ -48,7 +48,7 @@ const PUSH_PASSES = 4;
 
 /**
  * How far apart a walk is looked at for whether it stays within a boundary
- * with waves, in meters.
+ * where it runs onto its road, in meters.
  */
 const BOUNDARY_PATH_STEP = 0.25;
 
@@ -59,28 +59,9 @@ const BOUNDARY_PATH_STEP = 0.25;
 const MOUTH_HALVINGS = 60;
 
 /**
- * A wave in the edge of a boundary, which swells it in and out a whole
- * number of times around its middle.
- */
-export interface BoundaryWave {
-  /** How many times the wave goes in and out around the middle. */
-  readonly order: number;
-  /**
-   * How far the wave swells the edge out toward +Z, along the cosine of
-   * its order times the turn from +Z toward +X, in meters.
-   */
-  readonly cos: number;
-  /**
-   * How far the wave swells the edge out along the sine of its order
-   * times the turn from +Z toward +X, in meters.
-   */
-  readonly sin: number;
-}
-
-/**
  * A straight road that leads out of a boundary toward +Z, square with the
  * Z axis, from the middle of the boundary to its end, where players walk on
- * beyond the edge of the circle.
+ * beyond its edge.
  */
 export interface BoundaryCorridor {
   /** Half the width of the road, in meters. */
@@ -94,8 +75,8 @@ export interface BoundaryCorridor {
 
 /**
  * The edge on the ground around a middle that players cannot leave: a
- * circle, or a circle that wanders in and out with its waves, with or
- * without a straight road that leads out of it toward +Z.
+ * circle, or an outline round the middle, with or without a straight road
+ * that leads out of it toward +Z.
  */
 export interface Boundary {
   /** The middle along the X axis, in meters. */
@@ -103,13 +84,17 @@ export interface Boundary {
   /** The middle along the Z axis, in meters. */
   readonly z: number;
   /**
-   * The radius of the circle, in meters: how far out the edge lies on
-   * average.
+   * The radius of the circle, in meters: the edge, for a boundary without
+   * an outline, or how far out from the middle its outline lies at most.
    */
   readonly radius: number;
-  /** The waves of the edge, none for a circle. */
-  readonly waves?: readonly BoundaryWave[];
-  /** The road that leads out of the circle, if any. */
+  /**
+   * The outline of the edge, if it is not the circle: the corners of a
+   * polygon in the world, in order around it, every point of which is seen
+   * from the middle along a straight line that stays within it.
+   */
+  readonly outline?: readonly GroundVector[];
+  /** The road that leads out of the circle or the outline, if any. */
   readonly corridor?: BoundaryCorridor;
 }
 
@@ -123,66 +108,66 @@ interface Spot {
 
 /**
  * Measures how far out from its middle the edge of a boundary lies in a
- * direction, alike to the last bit in every JavaScript engine: the edge of
- * its circle, or, where its road leads on beyond that, the side or the end
- * of its road.
+ * direction, alike to the last bit in every JavaScript engine: its circle
+ * or its outline, or, where its road leads on beyond that, the side or the
+ * end of its road.
  *
  * @param {Boundary} boundary - The boundary.
  * @param {GroundVector} direction - The direction, of any length but zero.
  * @returns {number} The distance from the middle to the edge, in meters,
- *   the radius of the boundary in any direction if it has neither waves
- *   nor a road, or for a direction of zero length.
+ *   the radius of the boundary in any direction if it has neither an
+ *   outline nor a road, or for a direction of zero length.
  */
 export function measureBoundaryReach(
   boundary: Boundary,
   direction: GroundVector,
 ): number {
   return Math.max(
-    measureCircleReach(boundary, direction),
+    measureEdgeReach(boundary, direction),
     measureCorridorReach(boundary, direction),
   );
 }
 
 /**
- * Measures how far out from its middle the edge of the circle of a boundary
- * lies in a direction, alike to the last bit in every JavaScript engine,
- * leaving out its road.
+ * Measures how far out from its middle the circle or the outline of a
+ * boundary lies in a direction, alike to the last bit in every JavaScript
+ * engine, leaving out its road.
  *
  * @param {Boundary} boundary - The boundary.
  * @param {GroundVector} direction - The direction, of any length but zero.
- * @returns {number} The distance from the middle to the edge of the circle,
- *   in meters, the radius of the boundary in any direction if it has no
- *   waves, or for a direction of zero length.
+ * @returns {number} The distance from the middle to the circle or the
+ *   outline, in meters, the radius of the boundary in any direction if it
+ *   has no outline, or for a direction of zero length.
  */
-function measureCircleReach(
+function measureEdgeReach(
   boundary: Boundary,
   direction: GroundVector,
 ): number {
-  const waves: readonly BoundaryWave[] = boundary.waves ?? [];
+  const outline: readonly GroundVector[] | undefined = boundary.outline;
   const length: number = Math.sqrt(
     direction.x * direction.x + direction.z * direction.z,
   );
-  if (waves.length === 0 || length === 0) {
+  if (outline === undefined || length === 0) {
     return boundary.radius;
   }
-  const once: Turn = { cos: direction.z / length, sin: direction.x / length };
-  const most: number = Math.max(
-    ...waves.map((wave: BoundaryWave) => wave.order),
-  );
-  const turns: Turn[] = [{ cos: 1, sin: 0 }];
-  for (let order = 1; order <= most; order++) {
-    const last: Turn = turns[order - 1] ?? once;
-    turns.push({
-      cos: last.cos * once.cos - last.sin * once.sin,
-      sin: last.sin * once.cos + last.cos * once.sin,
-    });
-  }
-  let reach: number = boundary.radius;
-  for (const wave of waves) {
-    const turn: Turn = turns[wave.order] ?? once;
-    reach += wave.cos * turn.cos + wave.sin * turn.sin;
-  }
-  return reach;
+  let farthest = 0;
+  outline.forEach((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    const ex: number = end.x - start.x;
+    const ez: number = end.z - start.z;
+    const wx: number = start.x - boundary.x;
+    const wz: number = start.z - boundary.z;
+    const across: number = direction.x * ez - direction.z * ex;
+    if (across === 0) {
+      return;
+    }
+    const out: number = (wx * ez - wz * ex) / across;
+    const along: number = (wx * direction.z - wz * direction.x) / across;
+    if (out > 0 && along >= 0 && along <= 1) {
+      farthest = Math.max(farthest, out);
+    }
+  });
+  return farthest * length;
 }
 
 /**
@@ -242,8 +227,9 @@ function isOnCorridor(
 }
 
 /**
- * Finds the corner where the edge of the circle of a boundary meets a side
- * of its road, at the mouth of the road.
+ * Finds the corner where the circle or the outline of a boundary meets a
+ * side of its road, at the mouth of the road: for an outline, the
+ * farthest out along the road that it crosses that side.
  *
  * @param {Boundary} boundary - The boundary, with a road.
  * @param {number} side - The side of the road: 1 for the side toward +X,
@@ -260,6 +246,25 @@ export function findCorridorMouth(
   if (corridor === undefined) {
     throw new Error('The boundary has no road.');
   }
+  const outline: readonly GroundVector[] | undefined = boundary.outline;
+  if (outline !== undefined) {
+    const across: number = side * corridor.halfWidth;
+    let mouth = -Infinity;
+    outline.forEach((start: GroundVector, index: number) => {
+      const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+      const from: number = start.x - boundary.x - across;
+      const to: number = end.x - boundary.x - across;
+      if (from === to || (from > 0 && to > 0) || (from < 0 && to < 0)) {
+        return;
+      }
+      const share: number = from / (from - to);
+      mouth = Math.max(
+        mouth,
+        start.z + (end.z - start.z) * share - boundary.z,
+      );
+    });
+    return { x: across, z: mouth };
+  }
   const findDirection = (turn: number): GroundVector => ({
     x: side * Math.sin(turn),
     z: Math.cos(turn),
@@ -269,14 +274,14 @@ export function findCorridorMouth(
   for (let step = 0; step < MOUTH_HALVINGS; step++) {
     const middle: number = (near + far) / 2;
     const across: number =
-      measureCircleReach(boundary, findDirection(middle)) * Math.sin(middle);
+      measureEdgeReach(boundary, findDirection(middle)) * Math.sin(middle);
     if (across > corridor.halfWidth) {
       far = middle;
     } else {
       near = middle;
     }
   }
-  const reach: number = measureCircleReach(boundary, findDirection(far));
+  const reach: number = measureEdgeReach(boundary, findDirection(far));
   return { x: side * corridor.halfWidth, z: reach * Math.cos(far) };
 }
 
@@ -428,13 +433,181 @@ function isWithin(
     x: point.x - boundary.x,
     z: point.z - boundary.z,
   };
+  if (isOnCorridor(offset, boundary.corridor, least)) {
+    return true;
+  }
+  const outline: readonly GroundVector[] | undefined = boundary.outline;
+  if (outline !== undefined) {
+    return measureOutlineDepth(point, outline) >= least;
+  }
   const distance: number = Math.sqrt(
     offset.x * offset.x + offset.z * offset.z,
   );
+  return distance <= boundary.radius - least;
+}
+
+/**
+ * Finds the nearest point of a line segment to a point.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {GroundVector} start - One end of the segment.
+ * @param {GroundVector} end - The other end of the segment.
+ * @returns {GroundVector} The nearest point of the segment.
+ */
+function findNearestOnSegment(
+  point: GroundVector,
+  start: GroundVector,
+  end: GroundVector,
+): GroundVector {
+  const dx: number = end.x - start.x;
+  const dz: number = end.z - start.z;
+  const length: number = dx * dx + dz * dz;
+  let along = 0;
+  if (length > 0) {
+    along = ((point.x - start.x) * dx + (point.z - start.z) * dz) / length;
+    along = Math.min(Math.max(along, 0), 1);
+  }
+  return { x: start.x + along * dx, z: start.z + along * dz };
+}
+
+/**
+ * Tells whether a point lies inside an outline.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {readonly GroundVector[]} outline - The corners of the outline, in
+ *   order around it.
+ * @returns {boolean} Whether it does.
+ */
+function isInsideOutline(
+  point: GroundVector,
+  outline: readonly GroundVector[],
+): boolean {
+  let isInside = false;
+  outline.forEach((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    if (
+      start.z > point.z !== end.z > point.z &&
+      point.x <
+        start.x +
+          ((end.x - start.x) * (point.z - start.z)) / (end.z - start.z)
+    ) {
+      isInside = !isInside;
+    }
+  });
+  return isInside;
+}
+
+/**
+ * Finds the nearest point of an outline to a point.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {readonly GroundVector[]} outline - The corners of the outline, in
+ *   order around it.
+ * @returns {[GroundVector, number, number]} The nearest point, the square
+ *   of its distance from the point, and the index of the corner its side
+ *   starts at.
+ */
+function findNearestOnOutline(
+  point: GroundVector,
+  outline: readonly GroundVector[],
+): [GroundVector, number, number] {
+  let nearest: GroundVector = point;
+  let least = Infinity;
+  let side = 0;
+  outline.forEach((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    const on: GroundVector = findNearestOnSegment(point, start, end);
+    const dx: number = point.x - on.x;
+    const dz: number = point.z - on.z;
+    const square: number = dx * dx + dz * dz;
+    if (square < least) {
+      nearest = on;
+      least = square;
+      side = index;
+    }
+  });
+  return [nearest, least, side];
+}
+
+/**
+ * Measures how far inside an outline a point lies.
+ *
+ * @param {GroundVector} point - The point.
+ * @param {readonly GroundVector[]} outline - The corners of the outline, in
+ *   order around it.
+ * @returns {number} The distance from the point to the nearest point of the
+ *   outline, in meters, negative outside it.
+ */
+function measureOutlineDepth(
+  point: GroundVector,
+  outline: readonly GroundVector[],
+): number {
+  const [, square] = findNearestOnOutline(point, outline);
+  const distance: number = Math.sqrt(square);
+  return isInsideOutline(point, outline) ? distance : -distance;
+}
+
+/**
+ * Tells whether two line segments cross each other.
+ *
+ * @param {GroundVector} a - One end of the first segment.
+ * @param {GroundVector} b - The other end of the first segment.
+ * @param {GroundVector} c - One end of the second segment.
+ * @param {GroundVector} d - The other end of the second segment.
+ * @returns {boolean} Whether each runs from one side of the other to the
+ *   other side.
+ */
+function isCrossing(
+  a: GroundVector,
+  b: GroundVector,
+  c: GroundVector,
+  d: GroundVector,
+): boolean {
+  const turn = (
+    from: GroundVector,
+    to: GroundVector,
+    point: GroundVector,
+  ): number =>
+    (to.x - from.x) * (point.z - from.z) -
+    (to.z - from.z) * (point.x - from.x);
   return (
-    distance <= measureCircleReach(boundary, offset) - least ||
-    isOnCorridor(offset, boundary.corridor, least)
+    turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0
   );
+}
+
+/**
+ * Tells whether a walk in a straight line between two points within an
+ * outline keeps some room from it all the way.
+ *
+ * @param {GroundVector} from - Where the walk starts.
+ * @param {GroundVector} to - Where the walk ends.
+ * @param {readonly GroundVector[]} outline - The corners of the outline, in
+ *   order around it.
+ * @param {number} least - The room the walk must keep from the outline, in
+ *   meters.
+ * @returns {boolean} Whether it crosses no side of the outline, and keeps
+ *   that room from every side.
+ */
+function isPathWithinOutline(
+  from: GroundVector,
+  to: GroundVector,
+  outline: readonly GroundVector[],
+  least: number,
+): boolean {
+  return outline.every((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    if (isCrossing(from, to, start, end)) {
+      return false;
+    }
+    return (
+      Math.min(
+        measureFromSegment(from.x, from.z, start, end),
+        measureFromSegment(to.x, to.z, start, end),
+        measureFromSegment(start.x, start.z, from, to),
+        measureFromSegment(end.x, end.z, from, to),
+      ) >= least
+    );
+  });
 }
 
 /**
@@ -446,8 +619,9 @@ function isWithin(
  * @param {Boundary} boundary - The boundary.
  * @param {number} least - The room the center of the player must have from
  *   the boundary, in meters.
- * @returns {boolean} Whether it keeps that room at both ends, and, within
- *   a boundary with waves or a road, at every point along the walk a
+ * @returns {boolean} Whether it keeps that room at both ends; between two
+ *   points within an outline, all the way from it; and otherwise, within a
+ *   boundary with an outline or a road, at every point along the walk a
  *   quarter of a meter or less from the next.
  */
 function isPathWithin(
@@ -459,12 +633,17 @@ function isPathWithin(
   if (!isWithin(from, boundary, least) || !isWithin(to, boundary, least)) {
     return false;
   }
+  const outline: readonly GroundVector[] | undefined = boundary.outline;
   // A walk between two points within a circle stays within it.
-  if (
-    (boundary.waves ?? []).length === 0 &&
-    boundary.corridor === undefined
-  ) {
+  if (outline === undefined && boundary.corridor === undefined) {
     return true;
+  }
+  if (
+    outline !== undefined &&
+    measureOutlineDepth(from, outline) >= least &&
+    measureOutlineDepth(to, outline) >= least
+  ) {
+    return isPathWithinOutline(from, to, outline, least);
   }
   const dx: number = to.x - from.x;
   const dz: number = to.z - from.z;
@@ -510,10 +689,57 @@ function pushOut(spot: Spot, obstacle: ShapeGeometry): boolean {
 }
 
 /**
+ * Finds where a player is pulled back within an outline, as near as it can
+ * stand to where it is: from the nearest point of the outline, the room of
+ * a player in.
+ *
+ * @param {GroundVector} point - Where the player is.
+ * @param {readonly GroundVector[]} outline - The corners of the outline, in
+ *   order around it.
+ * @returns {GroundVector} Where the player is pulled back to.
+ */
+function pullIntoOutline(
+  point: GroundVector,
+  outline: readonly GroundVector[],
+): GroundVector {
+  const [nearest, square, side] = findNearestOnOutline(point, outline);
+  const distance: number = Math.sqrt(square);
+  let inX: number = nearest.x - point.x;
+  let inZ: number = nearest.z - point.z;
+  if (distance > 0 && isInsideOutline(point, outline)) {
+    inX = -inX;
+    inZ = -inZ;
+  }
+  let length: number = distance;
+  if (distance === 0) {
+    // On the outline, in square from its side.
+    const start: GroundVector = outline[side] ?? point;
+    const end: GroundVector = outline[(side + 1) % outline.length] ?? start;
+    let area = 0;
+    outline.forEach((from: GroundVector, index: number) => {
+      const to: GroundVector = outline[(index + 1) % outline.length] ?? from;
+      area += from.x * to.z - to.x * from.z;
+    });
+    const turn: number = area > 0 ? 1 : -1;
+    inX = -(end.z - start.z) * turn;
+    inZ = (end.x - start.x) * turn;
+    length = Math.sqrt(inX * inX + inZ * inZ);
+  }
+  if (length === 0) {
+    return { x: point.x, z: point.z };
+  }
+  return {
+    x: nearest.x + (inX / length) * PLAYER_RADIUS,
+    z: nearest.z + (inZ / length) * PLAYER_RADIUS,
+  };
+}
+
+/**
  * Pulls a player back within the boundary, if it has stepped out: back
- * toward the middle within the circle, or, where that is nearer, square
- * back onto the road, so that a player that walks into a side of the road
- * slides along it.
+ * toward the middle within the circle, or to the nearest point within the
+ * outline, so that a player that walks into the outline at an angle slides
+ * along it; or, where that is nearer, square back onto the road, so that a
+ * player that walks into a side of the road slides along it.
  *
  * @param {Spot} spot - Where the player is, which changes to where it is
  *   pulled back to.
@@ -524,15 +750,30 @@ function keepWithin(spot: Spot, boundary: Boundary): boolean {
   const dx: number = spot.x - boundary.x;
   const dz: number = spot.z - boundary.z;
   const offset: GroundVector = { x: dx, z: dz };
-  const most: number = measureCircleReach(boundary, offset) - PLAYER_RADIUS;
-  const square: number = dx * dx + dz * dz;
   const corridor: BoundaryCorridor | undefined = boundary.corridor;
-  if (square <= most * most || isOnCorridor(offset, corridor, PLAYER_RADIUS)) {
+  if (isOnCorridor(offset, corridor, PLAYER_RADIUS)) {
     return false;
   }
-  const distance: number = Math.sqrt(square);
-  let x: number = (dx / distance) * most;
-  let z: number = (dz / distance) * most;
+  const outline: readonly GroundVector[] | undefined = boundary.outline;
+  let x: number;
+  let z: number;
+  if (outline === undefined) {
+    const most: number = boundary.radius - PLAYER_RADIUS;
+    const square: number = dx * dx + dz * dz;
+    if (square <= most * most) {
+      return false;
+    }
+    const distance: number = Math.sqrt(square);
+    x = (dx / distance) * most;
+    z = (dz / distance) * most;
+  } else {
+    if (measureOutlineDepth(spot, outline) >= PLAYER_RADIUS) {
+      return false;
+    }
+    const pulled: GroundVector = pullIntoOutline(spot, outline);
+    x = pulled.x - boundary.x;
+    z = pulled.z - boundary.z;
+  }
   if (corridor !== undefined) {
     const side: number = corridor.halfWidth - PLAYER_RADIUS;
     const across: number = Math.min(Math.max(dx, -side), side);
@@ -540,10 +781,10 @@ function keepWithin(spot: Spot, boundary: Boundary): boolean {
       Math.max(dz, 0),
       corridor.length - PLAYER_RADIUS,
     );
-    const toCircle: number = (x - dx) * (x - dx) + (z - dz) * (z - dz);
+    const toEdge: number = (x - dx) * (x - dx) + (z - dz) * (z - dz);
     const toCorridor: number =
       (across - dx) * (across - dx) + (along - dz) * (along - dz);
-    if (toCorridor < toCircle) {
+    if (toCorridor < toEdge) {
       x = across;
       z = along;
     }

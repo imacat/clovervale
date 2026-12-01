@@ -247,7 +247,7 @@ const RIDGES: readonly Ridge[] = [
       rows: [
         [50, -2],
         [70, 0],
-        [128, 2],
+        [136, 2],
       ],
       rise: [5, 9],
     },

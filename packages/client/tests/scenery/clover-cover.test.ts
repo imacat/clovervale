@@ -32,7 +32,6 @@ import {
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
   findTurn,
-  measureBoundaryReach,
   turnVector,
 } from '@clovervale/shared';
 import type {
@@ -60,6 +59,9 @@ import { createVillageScene } from '../../src/scenery/village-scene.ts';
 
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
+
+/** The outline of the floor of the valley, which the boundary follows. */
+const OUTLINE: readonly GroundVector[] = BOUNDARY.outline ?? [];
 
 /** The number of equal sectors around the village to look for it in. */
 const SECTORS = 12;
@@ -155,9 +157,10 @@ describe('the clover cover', () => {
         x: spot.x - BOUNDARY.x,
         z: spot.z - BOUNDARY.z,
       };
-      const depth: number =
-        measureBoundaryReach(BOUNDARY, offset) -
-        Math.hypot(offset.x, offset.z);
+      const depth: number = measureFromLine(spot, [
+        ...OUTLINE,
+        ...OUTLINE.slice(0, 1),
+      ]);
       expect(depth).toBeGreaterThan(measureReach(spot));
       expect(depth).toBeLessThanOrEqual(COVER_BAND);
       const turn: number = Math.atan2(offset.x, offset.z) + 2 * Math.PI;

@@ -43,6 +43,7 @@ import {
   TOBY_ENDS,
   TOBY_RADIUS,
   Terrain,
+  VALLEY_MOUTH_HALF_WIDTH,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
   findFootprints,
@@ -64,11 +65,8 @@ import type {
   Shape,
 } from '../src/index.ts';
 import { NavigationGraph } from '../src/navigation.ts';
-import {
-  findTurn,
-  measureBoundaryReach,
-  turnVector,
-} from '../src/terrain.ts';
+import { measureFromSegment } from '../src/shapes.ts';
+import { findTurn, turnVector } from '../src/terrain.ts';
 import { VILLAGE_BOUNDARY } from '../src/village-layout.ts';
 import type { CircleShape } from '../src/terrain.ts';
 
@@ -369,6 +367,15 @@ describe('VILLAGE_TERRAIN', () => {
       for (const shape of findFootprints(placement)) {
         const reach: number = shape.shape === 'circle' ? shape.radius : 0;
         for (const point of listPointsWithin(shape)) {
+          // The palisade gate stands across the mouth of the valley, the
+          // back of it on into the feet of the slopes on either side of
+          // the road beyond it, as its stakes do.
+          if (
+            placement.model === 'palisade-gate' &&
+            point.z > placement.z - 1e-6
+          ) {
+            continue;
+          }
           expect(measureFromEdge(point), placement.model).toBeGreaterThan(
             reach,
           );
@@ -569,7 +576,7 @@ describe('the mountain road', () => {
   });
 
   it('ends at the palisade gate, which stops players all across it', () => {
-    const side: number = MOUNTAIN_ROAD_HALF_WIDTH - PLAYER_RADIUS;
+    const side: number = VALLEY_MOUTH_HALF_WIDTH - PLAYER_RADIUS;
     // Facing the village, the gate stands within the end of the road, and
     // leaves no room to stand beside it.
     expect(gate.yaw).toBe(180);
@@ -1356,20 +1363,43 @@ function listPointsWithin(shape: Shape): GroundVector[] {
 
 /**
  * Measures how far a point lies within the edge of the boundary of the
- * village, along the way out from its middle.
+ * village: from the nearest point of the outline of the floor of the
+ * valley, or of the sides and the end of the mountain road beyond it,
+ * whichever it lies farther within.
  *
  * @param {GroundVector} point - The point.
  * @returns {number} The distance, in meters, negative outside the edge.
  */
 function measureFromEdge(point: GroundVector): number {
+  const outline: readonly GroundVector[] = VILLAGE_BOUNDARY.outline ?? [];
+  let isInside = false;
+  let nearest = Infinity;
+  for (const [index, start] of outline.entries()) {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    nearest = Math.min(
+      nearest,
+      measureFromSegment(point.x, point.z, start, end),
+    );
+    if (
+      start.z > point.z !== end.z > point.z &&
+      point.x <
+        start.x + ((end.x - start.x) * (point.z - start.z)) / (end.z - start.z)
+    ) {
+      isInside = !isInside;
+    }
+  }
   const offset: GroundVector = {
     x: point.x - VILLAGE_BOUNDARY.x,
     z: point.z - VILLAGE_BOUNDARY.z,
   };
-  return (
-    measureBoundaryReach(VILLAGE_BOUNDARY, offset) -
-    Math.hypot(offset.x, offset.z)
-  );
+  const road: number =
+    VILLAGE_BOUNDARY.corridor === undefined || offset.z < 0
+      ? -Infinity
+      : Math.min(
+          VILLAGE_BOUNDARY.corridor.halfWidth - Math.abs(offset.x),
+          VILLAGE_BOUNDARY.corridor.length - offset.z,
+        );
+  return Math.max(isInside ? nearest : -nearest, road);
 }
 
 describe('the farm fields', () => {

@@ -36,7 +36,7 @@ import type { BufferAttribute, Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { NOON, PLAZA_CENTER, VILLAGE_TERRAIN } from '@clovervale/shared';
-import type { Boundary } from '@clovervale/shared';
+import type { Boundary, GroundVector } from '@clovervale/shared';
 
 import { CAMERA_FAR, CAMERA_MAX_DISTANCE } from '../../src/camera/viewport.ts';
 import { createFortress, tintFortress } from '../../src/scenery/fortress.ts';
@@ -63,8 +63,24 @@ const OPEN_WITHIN = 10;
  * degrees.
  */
 const PASS_WITHIN = 10;
+/**
+ * How far from the way out through the gate the hills are measured, in
+ * degrees: all on the side of the gate, and not the main ridge that climbs
+ * on to the mountains from behind the head of the valley.
+ */
+const HILLS_WITHIN = 90;
 /** How far from the ground what the camera looks at can be, in meters. */
 const FOCUS_SLACK = 2;
+/**
+ * How far out along the valley, along Z, the floor reaches that the
+ * camera is kept above the mountains from, in meters.
+ */
+const CAMERA_FLOOR_END = 40;
+/**
+ * How far from the middle of the boundary the floor of the valley reaches
+ * up to {@link CAMERA_FLOOR_END}, at most, in meters.
+ */
+const CAMERA_FLOOR_REACH: number = measureFloorReach(CAMERA_FLOOR_END);
 /** The most fog any part of the fortress may be drawn in, from 0 to 1. */
 const MOST_FOG = 0.9;
 /** The most triangles the fortress may have. */
@@ -188,6 +204,33 @@ function listCorners(mesh: Mesh): Vector3[] {
  */
 function measureReach(point: Vector3): number {
   return Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z);
+}
+
+/**
+ * Measures how far from the middle of the boundary the floor of the valley
+ * reaches, up to a line square with the Z axis.
+ *
+ * @param {number} end - Where the line crosses the Z axis, in meters.
+ * @returns {number} The farthest distance from the middle of the boundary
+ *   of the outline of the floor up to the line, and of where it crosses
+ *   the line, in meters.
+ */
+function measureFloorReach(end: number): number {
+  const outline: readonly GroundVector[] = BOUNDARY.outline ?? [];
+  const reaches: number[] = outline.flatMap(
+    (start: GroundVector, index: number) => {
+      const next: GroundVector = outline[(index + 1) % outline.length] ?? start;
+      const points: GroundVector[] = start.z <= end ? [start] : [];
+      if (start.z <= end !== next.z <= end) {
+        const share: number = (end - start.z) / (next.z - start.z);
+        points.push({ x: start.x + (next.x - start.x) * share, z: end });
+      }
+      return points.map((point: GroundVector) =>
+        Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z),
+      );
+    },
+  );
+  return Math.max(...reaches);
 }
 
 /**
@@ -344,7 +387,12 @@ describe('the border fortress', () => {
     expect(measureReach(middle)).toBeGreaterThan(measureRidgeReach(nearest));
     expect(measureReach(middle)).toBeLessThan(measureRidgeReach(next));
     const farthestHill: number = Math.max(
-      ...listMeshes(hills).flatMap(listCorners).map(measureReach),
+      ...listMeshes(hills)
+        .flatMap(listCorners)
+        .filter(
+          (corner: Vector3) => measureFromGate(center, corner) < HILLS_WITHIN,
+        )
+        .map(measureReach),
     );
     for (const corner of corners) {
       expect(measureReach(corner)).toBeGreaterThan(farthestHill);
@@ -428,7 +476,7 @@ describe('the border fortress', () => {
     for (const corner of corners) {
       const farthest: number =
         Math.hypot(
-          measureReach(corner) + BOUNDARY.radius,
+          measureReach(corner) + CAMERA_FLOOR_REACH,
           Math.abs(corner.y) + FOCUS_SLACK,
         ) + CAMERA_MAX_DISTANCE;
       expect(farthest).toBeLessThan(CAMERA_FAR);

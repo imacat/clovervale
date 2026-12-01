@@ -335,11 +335,17 @@ export const SPAWN_STONES_POSE: Pose = makePose([11.4, 9, -30]);
 const BOUNDARY_MIDDLE: GroundVector = { x: 0, z: -5 };
 
 /**
- * Half the width of the mountain road, which leads out through the gap in
- * the hills in front of the village gate, toward the pass and the border
+ * Half the width of the mountain road, which leads out of the valley
+ * through the palisade gate at its mouth, toward the pass and the border
  * fortress, in meters.
  */
 export const MOUNTAIN_ROAD_HALF_WIDTH = 3;
+
+/**
+ * Half the width of the floor of the valley at its mouth, where the
+ * palisade and its gate stand across it, in meters.
+ */
+export const VALLEY_MOUTH_HALF_WIDTH = 4.5;
 
 /**
  * Where the palisade gate stands across the mountain road, and which way it
@@ -360,9 +366,9 @@ export const PALISADE_GATE_POSE: Pose = makePose([
 export const PALISADE_GATE_HALF_DEPTH = 0.25;
 
 /**
- * How far in from each side of the mountain road the ground the palisade
- * gate takes up ends, in meters: enough to keep it within the boundary,
- * and too little for anyone to slip past it.
+ * How far in from each side of the mouth of the valley the ground the
+ * palisade gate takes up ends, in meters: enough to keep its front within
+ * the boundary, and too little for anyone to slip past it.
  */
 const PALISADE_GATE_SIDE_GAP = 0.05;
 
@@ -843,13 +849,13 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
     const { x, z } = turnVector({ x: 0, z: 1.75 }, findTurn(index * 72 + 36));
     return makeCircle(x, z, 0.35);
   }),
-  // The palisade and its gate, across the whole width of the mountain road,
-  // and not the stakes that run on into the slopes on either side, beyond
-  // the boundary.
+  // The palisade and its gate, across the whole width of the mouth of the
+  // valley, and not the stakes that run on into the slopes on either side,
+  // beyond the boundary.
   'palisade-gate': [
     makeBox(
-      -MOUNTAIN_ROAD_HALF_WIDTH + PALISADE_GATE_SIDE_GAP,
-      MOUNTAIN_ROAD_HALF_WIDTH - PALISADE_GATE_SIDE_GAP,
+      -VALLEY_MOUTH_HALF_WIDTH + PALISADE_GATE_SIDE_GAP,
+      VALLEY_MOUTH_HALF_WIDTH - PALISADE_GATE_SIDE_GAP,
       -PALISADE_GATE_HALF_DEPTH,
       PALISADE_GATE_HALF_DEPTH,
     ),
@@ -907,25 +913,158 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
 };
 
 /**
+ * The points the east side of the floor of the valley runs through, toward
+ * +X, from the east end of the palisade gate back to the point of its
+ * head: lean, close in beside the village, at most 30 meters from the
+ * middle of the road, and hollow along its tail.
+ */
+const FLOOR_EAST: readonly GroundVector[] = [
+  { x: VALLEY_MOUTH_HALF_WIDTH, z: PALISADE_GATE_POSE.z },
+  { x: 6.5, z: 56 },
+  { x: 8, z: 46 },
+  { x: 11, z: 36 },
+  { x: 15.5, z: 26 },
+  { x: 21, z: 16 },
+  { x: 25.5, z: 6 },
+  { x: 26.8, z: 0 },
+  { x: 25.8, z: -6 },
+  { x: 26.3, z: -13 },
+  { x: 29.5, z: -21 },
+  { x: 25.5, z: -28.5 },
+  { x: 18, z: -33.5 },
+  { x: 11, z: -38.3 },
+  { x: 6, z: -42.3 },
+  { x: 2.5, z: -46.5 },
+];
+
+/**
+ * The points the west side of the floor of the valley runs through, toward
+ * -X, from the point of its head down to the west end of the palisade
+ * gate: fuller, at its widest about 34 meters from the middle of the road.
+ */
+const FLOOR_WEST: readonly GroundVector[] = [
+  { x: 2.5, z: -46.5 },
+  { x: -1, z: -42 },
+  { x: -6.5, z: -38 },
+  { x: -14, z: -35 },
+  { x: -21, z: -32.5 },
+  { x: -25, z: -27.5 },
+  { x: -28.2, z: -19.5 },
+  { x: -32.4, z: -11 },
+  { x: -34.2, z: -4 },
+  { x: -33.2, z: 4.5 },
+  { x: -26.8, z: 13 },
+  { x: -21.8, z: 22 },
+  { x: -17.5, z: 32 },
+  { x: -14, z: 41 },
+  { x: -10.5, z: 50 },
+  { x: -7.5, z: 58 },
+  { x: -VALLEY_MOUTH_HALF_WIDTH, z: PALISADE_GATE_POSE.z },
+];
+
+/**
+ * The number of points each side of the floor of the valley has from each
+ * point it runs through to the next.
+ */
+const FLOOR_SAMPLES = 8;
+
+/**
+ * Finds a number on a Catmull-Rom curve between two of the points it runs
+ * through, from the numbers of the points on either side of them, alike to
+ * the last bit in every JavaScript engine.
+ *
+ * @param {number} a - The number of the point before the two.
+ * @param {number} b - The number of the first of the two points.
+ * @param {number} c - The number of the second of the two points.
+ * @param {number} d - The number of the point after the two.
+ * @param {number} share - How far from the first of the two points to the
+ *   second, from 0 to 1.
+ * @returns {number} The number on the curve.
+ */
+function blendCurve(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  share: number,
+): number {
+  const square: number = share * share;
+  return (
+    0.5 *
+    (2 * b +
+      (c - a) * share +
+      (2 * a - 5 * b + 4 * c - d) * square +
+      (3 * b - a - 3 * c + d) * square * share)
+  );
+}
+
+/**
+ * Traces a side of the floor of the valley: a smooth Catmull-Rom curve
+ * through its points, from the first on to the last, alike to the last bit
+ * in every JavaScript engine, and no nearer the mountain lake than the
+ * palisade gate.
+ *
+ * @param {readonly GroundVector[]} points - The points it runs through.
+ * @returns {GroundVector[]} The points of the curve, from the first point
+ *   it runs through on to the last.
+ */
+function traceFloorSide(points: readonly GroundVector[]): GroundVector[] {
+  const last: number = points.length - 1;
+  const pick = (index: number): GroundVector =>
+    points[Math.min(Math.max(index, 0), last)] ?? BOUNDARY_MIDDLE;
+  const curve: GroundVector[] = [];
+  for (let span = 0; span < last; span++) {
+    const a: GroundVector = pick(span - 1);
+    const b: GroundVector = pick(span);
+    const c: GroundVector = pick(span + 1);
+    const d: GroundVector = pick(span + 2);
+    for (let sample = 0; sample < FLOOR_SAMPLES; sample++) {
+      const share: number = sample / FLOOR_SAMPLES;
+      curve.push({
+        x: blendCurve(a.x, b.x, c.x, d.x, share),
+        z: blendCurve(a.z, b.z, c.z, d.z, share),
+      });
+    }
+  }
+  curve.push(pick(last));
+  return curve.map(({ x, z }: GroundVector) => ({
+    x,
+    z: Math.min(z, PALISADE_GATE_POSE.z),
+  }));
+}
+
+/**
+ * The outline of the floor of the valley: a phoenix eye, pointed at both
+ * ends, widest by the village, with a short head that closes to a point
+ * behind it between the ridges, and a long tail that narrows down the
+ * valley to its mouth, where the straight line of the palisade gate closes
+ * it.
+ */
+const FLOOR_OUTLINE: readonly GroundVector[] = [
+  ...traceFloorSide(FLOOR_EAST),
+  ...traceFloorSide(FLOOR_WEST).slice(1),
+];
+
+/**
  * The edge on the ground around the village that players cannot leave: the
- * inner foot of the low hills that ring the village, wandering a meter and
- * a half in and out around 34 m from the middle, with the mountain road
- * leading out of it through the gap the hills leave in front of the village
- * gate, between the slopes on either side, up to the palisade gate across
- * it, which stops the players, and on beyond the gate to the near shore
- * of the mountain lake {@link ROAD_BEYOND_GATE} meters past it, short of the
- * pass, the only way onto which is to be let through by the gate guard.
- * The hills rise from it.
+ * floor of the valley between the main ridge to the east and the lower
+ * spur to the west, which rise from it, out to the palisade gate across its
+ * mouth, which stops the players, with the mountain road leading on beyond
+ * the gate to the near shore of the mountain lake {@link ROAD_BEYOND_GATE}
+ * meters past it, short of the pass, the only way onto which is to be let
+ * through by the gate guard.
  */
 export const VILLAGE_BOUNDARY: Boundary = {
   ...BOUNDARY_MIDDLE,
-  radius: 34,
-  waves: [
-    { order: 3, cos: 0.3, sin: -0.4 },
-    { order: 5, cos: -0.24, sin: 0.32 },
-    { order: 8, cos: 0.21, sin: 0.28 },
-    { order: 13, cos: -0.15, sin: -0.2 },
-  ],
+  radius: Math.max(
+    ...FLOOR_OUTLINE.map(({ x, z }: GroundVector) =>
+      Math.sqrt(
+        (x - BOUNDARY_MIDDLE.x) * (x - BOUNDARY_MIDDLE.x) +
+          (z - BOUNDARY_MIDDLE.z) * (z - BOUNDARY_MIDDLE.z),
+      ),
+    ),
+  ),
+  outline: FLOOR_OUTLINE,
   corridor: {
     halfWidth: MOUNTAIN_ROAD_HALF_WIDTH,
     length: MOUNTAIN_LAKE_NEAR_SHORE - BOUNDARY_MIDDLE.z,

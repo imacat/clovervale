@@ -100,21 +100,41 @@ describe('createObstacleOutlines', () => {
     }
   });
 
-  it('draws a boundary with waves along its wandering edge', () => {
-    const wavy: Boundary = {
+  it('draws a boundary along its outline, and around its road', () => {
+    const outlined: Boundary = {
       x: 1,
       z: -2,
-      radius: 10,
-      waves: [{ order: 4, cos: 0.5, sin: -0.3 }],
+      radius: 9,
+      outline: [
+        { x: 3, z: 6 },
+        { x: 7, z: -1 },
+        { x: 1, z: -9 },
+        { x: -5, z: -2 },
+        { x: -1, z: 6 },
+      ],
+      corridor: { halfWidth: 1, length: 15 },
     };
-    const [edge] = createObstacleOutlines(new Terrain([], wavy)).children;
-    for (const [cx, , cz] of listCorners(edge)) {
-      const offset: GroundVector = { x: cx - wavy.x, z: cz - wavy.z };
-      expect(Math.hypot(offset.x, offset.z)).toBeCloseTo(
-        measureBoundaryReach(wavy, offset),
-        4,
-      );
-    }
+    const [edge] = createObstacleOutlines(new Terrain([], outlined)).children;
+    const corners: [number, number][] = listCorners(edge).map(
+      ([x, , z]: [number, number, number]): [number, number] => [x, z],
+    );
+    const expected: [number, number][] = [
+      [3, 6],
+      [7, -1],
+      [1, -9],
+      [-5, -2],
+      [-1, 6],
+      [0, 6],
+      [0, 13],
+      [2, 13],
+      [2, 6],
+    ];
+    expect(corners).toHaveLength(expected.length);
+    corners.forEach(([x, z]: [number, number], index: number) => {
+      const [ex = Number.NaN, ez = Number.NaN] = expected[index] ?? [];
+      expect(x).toBeCloseTo(ex, 9);
+      expect(z).toBeCloseTo(ez, 9);
+    });
   });
 
   it('draws a boundary with a road around the corners of the road', () => {
