@@ -418,21 +418,28 @@ describe('zooming with the shoulder buttons', () => {
 describe('the keys the buttons act as', () => {
   it('acts as the keys of play while nothing is open', () => {
     expect(findPadKey('a', 'play')).toBe('Space');
-    expect(findPadKey('b', 'play')).toBe('Escape');
     expect(findPadKey('y', 'play')).toBe('KeyI');
-    expect(findPadKey('start', 'play')).toBe('KeyH');
-    expect(findPadKey('back', 'play')).toBe('KeyR');
-    for (const button of ['lb', 'rb', 'up', 'down', 'left', 'right'] as const) {
+    expect(findPadKey('start', 'play')).toBe('Escape');
+    for (const button of [
+      'b',
+      'back',
+      'lb',
+      'rb',
+      'up',
+      'down',
+      'left',
+      'right',
+    ] as const) {
       expect(findPadKey(button, 'play')).toBeNull();
     }
   });
 
-  it('chooses and confirms in the bag and in dialogues', () => {
+  it('chooses and confirms in the bag, dialogues and the settings', () => {
     expect(findPadKey('a', 'choice')).toBe('Enter');
     expect(findPadKey('b', 'choice')).toBe('Escape');
+    expect(findPadKey('start', 'choice')).toBe('Escape');
     expect(findPadKey('y', 'choice')).toBe('KeyI');
-    expect(findPadKey('start', 'choice')).toBe('KeyH');
-    expect(findPadKey('back', 'choice')).toBe('KeyR');
+    expect(findPadKey('back', 'choice')).toBeNull();
     expect(findPadKey('up', 'choice')).toBe('ArrowUp');
     expect(findPadKey('down', 'choice')).toBe('ArrowDown');
     expect(findPadKey('left', 'choice')).toBe('ArrowLeft');
@@ -445,9 +452,9 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('lb', 'help')).toBe('ArrowLeft');
     expect(findPadKey('rb', 'help')).toBe('ArrowRight');
     expect(findPadKey('b', 'help')).toBe('Escape');
-    expect(findPadKey('start', 'help')).toBe('KeyH');
+    expect(findPadKey('start', 'help')).toBe('Escape');
     expect(findPadKey('a', 'help')).toBe('Enter');
-    for (const button of ['up', 'down', 'left', 'right'] as const) {
+    for (const button of ['back', 'up', 'down', 'left', 'right'] as const) {
       expect(findPadKey(button, 'help')).toBeNull();
     }
   });

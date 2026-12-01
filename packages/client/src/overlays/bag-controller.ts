@@ -58,6 +58,8 @@ export class BagController implements Overlay {
    *   touch device.
    * @param {() => boolean} isPad - Tells whether the page is played with a
    *   gamepad.
+   * @param {() => boolean} isOffered - Tells whether the icon of the bag is
+   *   shown.
    */
   constructor(
     parent: HTMLElement,
@@ -66,6 +68,7 @@ export class BagController implements Overlay {
     carryOut: (request: ItemRequest) => void,
     isTouch: () => boolean,
     isPad: () => boolean,
+    isOffered: () => boolean,
   ) {
     this.#host = host;
     this.#carryOut = carryOut;
@@ -79,6 +82,7 @@ export class BagController implements Overlay {
       },
       isTouch,
       isPad,
+      isOffered,
     );
   }
 
@@ -129,6 +133,11 @@ export class BagController implements Overlay {
   /** Shows the bag as it is now. */
   render(): void {
     this.#view.render();
+  }
+
+  /** Shows or hides the icon of the bag as it is offered now. */
+  renderIcon(): void {
+    this.#view.renderIcon();
   }
 
   /**

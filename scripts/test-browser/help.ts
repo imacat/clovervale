@@ -35,7 +35,6 @@ import {
   HELP_PAGE_COUNT,
   HELP_WORDS,
   KEYBOARD_CONTROL_COUNT,
-  LANGUAGE_CONTROL,
   LEFT_ARROW,
   STANDING_DRIFT,
   VIEW_SETTLE_DURATION,
@@ -43,7 +42,6 @@ import {
   WELCOME_TITLE,
   YAW_TOLERANCE,
   ZH_TW_HELP_WORDS,
-  ZH_TW_LANGUAGE_CONTROL,
   ZH_TW_NAME,
 } from './constants.ts';
 import { chooseLanguage } from './language.ts';
@@ -75,8 +73,21 @@ export interface HelpLook {
   readonly page: number;
   /** The name of the page shown. */
   readonly subtitle: string;
-  /** The key shown on the button of the sheet, or `null` if none is. */
+  /**
+   * The key shown on the button of the settings menu, which leads to the
+   * sheet, or `null` if none is.
+   */
   readonly buttonKey: string | null;
+  /** Whether the settings menu is open. */
+  readonly isMenuOpen: boolean;
+  /** Whether the question whether to start over is open. */
+  readonly isRestartOpen: boolean;
+  /** Whether the box of the chat is open. */
+  readonly isChatOpen: boolean;
+  /** Whether the icon of the bag is shown. */
+  readonly isBagIconShown: boolean;
+  /** Whether the button of the settings menu is shown. */
+  readonly isSettingsButtonShown: boolean;
   /** Whether the bag is open. */
   readonly isBagOpen: boolean;
   /** The number of pages the sheet shows a dot for. */
@@ -94,7 +105,10 @@ const BROWSER_KEYS: readonly string[] = ['F5', 'F11', 'F12', 'Tab'];
 /** The expression that tells how a page shows its help sheet, as JSON. */
 export const HELP_EXPRESSION = `(() => {
   const sheet = document.querySelector('.help-sheet');
-  const button = document.querySelector('.help-button');
+  const button = document.querySelector('.settings-button');
+  const menu = document.querySelector('.settings-menu');
+  const restart = document.querySelector('.restart-confirm');
+  const bagIcon = document.querySelector('.bag-icon');
   const bag = document.querySelector('.bag-window');
   const welcome = document.querySelector('.help-welcome');
   return JSON.stringify({
@@ -113,7 +127,12 @@ export const HELP_EXPRESSION = `(() => {
       dot.classList.contains('is-current'),
     ),
     subtitle: document.querySelector('.help-subtitle')?.textContent ?? '',
-    buttonKey: button?.querySelector('.help-key')?.textContent ?? null,
+    buttonKey: button?.querySelector('.settings-key')?.textContent ?? null,
+    isMenuOpen: menu !== null && !menu.hidden,
+    isRestartOpen: restart !== null && !restart.hidden,
+    isChatOpen: window.clovervale.describeChat().isOpen,
+    isBagIconShown: bagIcon !== null && bagIcon.closest('[hidden]') === null,
+    isSettingsButtonShown: button !== null && !button.hidden,
     isBagOpen: bag !== null && !bag.hidden,
     dotCount: [...document.querySelectorAll('.help-dot')]
       .filter((dot) => !dot.hidden).length,
@@ -157,9 +176,14 @@ export function describeHelpLook(look: HelpLook): string {
     `the help sheet ${look.isOpen ? 'open' : 'closed'}, titled ` +
     `"${look.title}" at page ${String(look.page)} "${look.subtitle}" ` +
     `with "${look.ok}" at its foot and ` +
-    `${String(look.labels.length)} controls, its button keyed ` +
-    `"${String(look.buttonKey)}", ${String(look.dotCount)} pages, the ` +
-    `credits ${JSON.stringify(look.creditsLines)}, and the bag ` +
+    `${String(look.labels.length)} controls, ${String(look.dotCount)} ` +
+    `pages, the credits ${JSON.stringify(look.creditsLines)}, the ` +
+    `settings menu ${look.isMenuOpen ? 'open' : 'closed'} with its ` +
+    `button keyed "${String(look.buttonKey)}", the question whether to ` +
+    `start over ${look.isRestartOpen ? 'open' : 'closed'}, the box of the ` +
+    `chat ${look.isChatOpen ? 'open' : 'closed'}, the icon of the bag ` +
+    `${look.isBagIconShown ? 'shown' : 'hidden'}, the settings button ` +
+    `${look.isSettingsButtonShown ? 'shown' : 'hidden'}, and the bag ` +
     (look.isBagOpen ? 'open' : 'closed')
   );
 }
@@ -210,14 +234,21 @@ export async function checkBrowserKeys(
  * first, which a key, even one the game does not use, moves on from, and
  * the second page, on a later visit, shows neither; that while it is open,
  * a walking key held down does not walk the player, an arrow key does not
- * turn the camera, I does not open
- * the bag, and the keys of the browser are left to it; that it follows the
- * language chosen in the panel; that Esc, Enter, the H key, its cross and
- * the button at its foot close it, and the H key and its button open it;
- * that before the ending it has no page of the credits to turn to; and
- * that the H key opens it over the open bag, which closes, while the bag,
- * open, holds the player too, and leaves the keys of the browser to it as
- * well.  The sheet is left closed.
+ * turn the camera, I does not open the bag, and the keys of the browser
+ * are left to it; that it follows the language the page comes to speak;
+ * that before the ending it has no page of the credits to turn to; that
+ * Esc closes it, H and R opening nothing then; that the icon of the bag
+ * and the settings button are hidden while the box of the chat is open,
+ * and shown again once Esc closes the box alone; that Esc with nothing
+ * open opens the settings menu, which holds the player and leaves the
+ * keys of the browser to it too, and whose help sheet, chosen with Enter
+ * or clicked, Enter, Esc, its cross and the button at its foot leave for
+ * the menu again; that starting over, clicked in the menu, opens the
+ * question, which Esc or its button that answers no leaves for the menu
+ * again; that the bag, open, holds the player too, and leaves the keys of
+ * the browser to it as well; and that Esc closes the open bag alone, and
+ * opens the settings menu only once nothing is open, which its cross
+ * closes.  Everything is left closed.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the first page.
@@ -287,7 +318,7 @@ export async function checkHelp(
     first.labels.length !== KEYBOARD_CONTROL_COUNT ||
     first.page !== 0 ||
     first.subtitle !== HELP_WORDS.keyboard ||
-    first.buttonKey !== 'H' ||
+    first.buttonKey !== 'Esc' ||
     first.dotCount !== HELP_PAGE_COUNT
   ) {
     throw new Error(
@@ -295,7 +326,7 @@ export async function checkHelp(
     );
   }
   const later: HelpLook = await readHelpLook(session, other);
-  if (later.isOpen || later.isWelcoming || later.buttonKey !== 'H') {
+  if (later.isOpen || later.isWelcoming || later.buttonKey !== 'Esc') {
     throw new Error(
       `On a later visit, the second page tells ${describeHelpLook(later)}.`,
     );
@@ -373,7 +404,7 @@ export async function checkHelp(
       `tells ${describeHelpLook(seen)}.`,
   );
 
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await waitFor(
     look,
     (seen: HelpLook) =>
@@ -387,7 +418,7 @@ export async function checkHelp(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'help-zh-tw.png');
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   await waitFor(
     look,
     (seen: HelpLook) => seen.title === HELP_WORDS.title,
@@ -397,26 +428,107 @@ export async function checkHelp(
       `${describeHelpLook(seen)}.`,
   );
 
+  // The sheet the first visit opened goes back to nothing as it closes.
   await press(HELP_KEYS.escape);
   await expectOpen(false, 'Esc pressed on the help sheet');
-  await sleep(VIEW_SETTLE_DURATION);
+  const expectNothingOpen = async (what: string): Promise<void> => {
+    await sleep(VIEW_SETTLE_DURATION);
+    const seen: HelpLook = await look();
+    if (seen.isOpen || seen.isMenuOpen || seen.isRestartOpen) {
+      throw new Error(
+        `With ${what}, the first page tells ${describeHelpLook(seen)}.`,
+      );
+    }
+  };
+  await expectNothingOpen('Esc pressed on the help sheet of the first visit');
   await saveView(session, context, 'help-button.png');
-  await press(HELP_KEYS.help);
-  await expectOpen(true, 'H pressed');
+  // H and R open nothing anymore.
+  for (const key of ['h', 'r']) {
+    await press(key);
+  }
+  await expectNothingOpen('H and R pressed');
+
+  const expectMenu = (what: string): Promise<HelpLook> =>
+    waitFor(
+      look,
+      (seen: HelpLook) =>
+        seen.isMenuOpen && !seen.isOpen && !seen.isRestartOpen,
+      ACTION_TIMEOUT,
+      (seen: HelpLook) =>
+        `With ${what}, the first page tells ${describeHelpLook(seen)}.`,
+    );
+  const expectHelp = (what: string): Promise<HelpLook> =>
+    waitFor(
+      look,
+      (seen: HelpLook) => seen.isOpen && !seen.isMenuOpen && seen.page === 0,
+      ACTION_TIMEOUT,
+      (seen: HelpLook) =>
+        `With ${what}, the first page tells ${describeHelpLook(seen)}.`,
+    );
+  // While the box of the chat is open, the icon of the bag and the settings
+  // button are hidden, and Esc closes the box alone, which shows them again.
   await press(HELP_KEYS.enter);
-  await expectOpen(false, 'Enter pressed on the help sheet');
-  await click('.help-button');
-  await expectOpen(true, 'its button clicked');
+  await waitFor(
+    look,
+    (seen: HelpLook) =>
+      seen.isChatOpen && !seen.isBagIconShown && !seen.isSettingsButtonShown,
+    ACTION_TIMEOUT,
+    (seen: HelpLook) =>
+      `With Enter pressed with nothing open, the first page tells ` +
+      `${describeHelpLook(seen)}.`,
+  );
+  await press(HELP_KEYS.escape);
+  await waitFor(
+    look,
+    (seen: HelpLook) =>
+      !seen.isChatOpen && seen.isBagIconShown && seen.isSettingsButtonShown,
+    ACTION_TIMEOUT,
+    (seen: HelpLook) =>
+      `With Esc pressed in the box of the chat, the first page tells ` +
+      `${describeHelpLook(seen)}.`,
+  );
+  await expectNothingOpen('Esc pressed in the box of the chat');
+
+  await press(HELP_KEYS.escape);
+  await expectMenu('Esc pressed with nothing open');
+  await checkHeld('the settings menu');
+  await checkBrowserKeys(session, context, 'the settings menu');
+  // Leaving the sheet opened from the menu, any way, goes back to the menu.
+  await press(HELP_KEYS.enter);
+  await expectHelp('Enter pressed on the first item of the settings menu');
+  await press(HELP_KEYS.enter);
+  await expectMenu('Enter pressed on the help sheet from the settings menu');
+  await press(HELP_KEYS.enter);
+  await expectHelp('Enter pressed on the help sheet in the settings menu');
+  await press(HELP_KEYS.escape);
+  await expectMenu('Esc pressed on the help sheet from the settings menu');
+  await click('.settings-item.is-help');
+  await expectHelp('the help sheet clicked in the settings menu');
   await click('.help-close');
-  await expectOpen(false, 'the cross of the help sheet clicked');
-  await press(HELP_KEYS.help);
-  await expectOpen(true, 'H pressed again');
-  await press(HELP_KEYS.help);
-  await expectOpen(false, 'H pressed on the help sheet');
-  await click('.help-button');
-  await expectOpen(true, 'its button clicked again');
+  await expectMenu('the cross of the help sheet clicked');
+  await click('.settings-item.is-help');
+  await expectHelp('the help sheet clicked in the settings menu again');
   await click('.help-ok');
-  await expectOpen(false, 'the button at the foot of the help sheet clicked');
+  await expectMenu('the button at the foot of the help sheet clicked');
+  // Answering no to starting over, any way, goes back to the menu.
+  const expectRestart = (what: string): Promise<HelpLook> =>
+    waitFor(
+      look,
+      (seen: HelpLook) => seen.isRestartOpen && !seen.isMenuOpen,
+      ACTION_TIMEOUT,
+      (seen: HelpLook) =>
+        `With ${what}, the first page tells ${describeHelpLook(seen)}.`,
+    );
+  await click('.settings-item.is-restart');
+  await expectRestart('starting over clicked in the settings menu');
+  await press(HELP_KEYS.escape);
+  await expectMenu('Esc pressed on the question whether to start over');
+  await click('.settings-item.is-restart');
+  await expectRestart('starting over clicked in the settings menu again');
+  await click('.restart-no');
+  await expectMenu('the question whether to start over answered no');
+  await press(HELP_KEYS.escape);
+  await expectNothingOpen('Esc pressed on the settings menu');
 
   await press('i');
   await waitFor(
@@ -428,15 +540,36 @@ export async function checkHelp(
   );
   await checkHeld('the bag');
   await checkBrowserKeys(session, context, 'the bag');
-  await press(HELP_KEYS.help);
+  const isMenuClosed = (seen: HelpLook): boolean => !seen.isMenuOpen;
+
+  // Esc closes the open bag alone, and opens the menu only once nothing is
+  // open.
+  await press(HELP_KEYS.escape);
+  await sleep(VIEW_SETTLE_DURATION);
+  const unbaggedByEsc: HelpLook = await look();
+  if (unbaggedByEsc.isBagOpen || unbaggedByEsc.isMenuOpen) {
+    throw new Error(
+      `With Esc pressed while the bag is open, the first page tells ` +
+        `${describeHelpLook(unbaggedByEsc)}.`,
+    );
+  }
+  await press(HELP_KEYS.escape);
   await waitFor(
     look,
-    (seen: HelpLook) => seen.isOpen && !seen.isBagOpen,
+    (seen: HelpLook) => seen.isMenuOpen,
     ACTION_TIMEOUT,
     (seen: HelpLook) =>
-      `With H pressed while the bag is open, the first page tells ` +
+      `With Esc pressed again once the bag closed, the first page tells ` +
       `${describeHelpLook(seen)}.`,
   );
-  await press(HELP_KEYS.escape);
-  await expectOpen(false, 'Esc pressed on the help sheet over the bag');
+  await saveView(session, context, 'settings-en.png');
+  await click('.settings-close');
+  await waitFor(
+    look,
+    isMenuClosed,
+    ACTION_TIMEOUT,
+    (seen: HelpLook) =>
+      `With the cross of the settings menu clicked, the first page tells ` +
+      `${describeHelpLook(seen)}.`,
+  );
 }

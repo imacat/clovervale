@@ -56,13 +56,15 @@ export class HelpController implements Overlay {
   readonly #view: HelpView;
   /** What the sheet opens among the others by. */
   readonly #host: OverlayHost;
-  /** Tells whether the page is shown on a touch device. */
-  readonly #isTouch: () => boolean;
+  /**
+   * What is called once the sheet, opened from somewhere to come back to,
+   * is left, or `null` if there is nowhere to come back to.
+   */
+  #comeBack: (() => void) | null = null;
 
   /**
-   * Shows the sheet on the page with its button, open on the first visit
-   * with the welcome to the game, which moves on to the page of touch on a
-   * touch device.
+   * Shows the sheet on the page, open on the first visit with the welcome
+   * to the game, which moves on to the page of touch on a touch device.
    *
    * @param {HTMLElement} parent - What it is shown in.
    * @param {Translator} translator - The translator of the page.
@@ -83,18 +85,15 @@ export class HelpController implements Overlay {
     storage: PageStorage | null,
   ) {
     this.#host = host;
-    this.#isTouch = isTouch;
     this.#view = createHelpView(
       parent,
       translator,
       this.#sheet,
       {
-        clickButton: () => {
-          this.#clickButton();
-        },
         close: () => {
           this.#sheet.close();
           this.#view.render();
+          this.#leave();
         },
         moveOn: () => {
           this.#sheet.moveOn();
@@ -122,38 +121,38 @@ export class HelpController implements Overlay {
   }
 
   /**
-   * Carries out a command for the sheet: the H key opens it over the bag,
-   * at the page that tells the controls of the device that gives the
-   * command, and while it is open, it takes every key of the game, and
-   * leaves every other key to the browser.  While it shows the welcome,
-   * any command moves on to its pages.
+   * Carries out a command for the sheet: while it is open, it takes every
+   * key of the game, and leaves every other key to the browser.  While it
+   * shows the welcome, any command moves on to its pages.  A sheet opened
+   * from somewhere to come back to goes back there once a key closes it.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
-   *   for a command other than H while the sheet is closed.
+   *   while the sheet is closed.
    */
-  pressKey({ code, isRepeat, source }: GameCommand): boolean | null {
-    if (code !== 'KeyH' && !this.#sheet.isOpen) {
-      return null;
-    }
-    if (isRepeat && code === 'KeyH') {
-      return true;
-    }
+  pressKey({ code, isRepeat }: GameCommand): boolean | null {
     if (!this.#sheet.isOpen) {
-      this.#open(HELP_PAGES[source]);
-      return true;
+      return null;
     }
     const wasWelcoming: boolean = this.#sheet.isWelcoming;
     const isTaken: boolean = this.#sheet.pressKey(code, isRepeat);
     if (isTaken || this.#sheet.isWelcoming !== wasWelcoming) {
       this.#view.render();
     }
+    // Read afresh, as the key may have closed the sheet.
+    if (!this.isOpen()) {
+      this.#leave();
+    }
     return isTaken;
   }
 
-  /** Closes the sheet, if it is open, without showing it closed. */
+  /**
+   * Closes the sheet, if it is open, without showing it closed, and without
+   * going back to where it was opened from.
+   */
   close(): void {
     this.#sheet.close();
+    this.#comeBack = null;
   }
 
   /** Shows the sheet as it is now. */
@@ -174,25 +173,31 @@ export class HelpController implements Overlay {
   }
 
   /**
-   * Opens the sheet, as a click on its button does, unless a sheet or a
-   * box before it is open, at the page of touch on a touch device.
+   * Opens the sheet, unless a sheet or a box before it is open, at the page
+   * that tells the controls of a kind of device, closing what is open after
+   * it and holding the controls of play.  Once the person at the page
+   * leaves the sheet, by a key, its cross or the button at its foot, it
+   * goes back to where it was opened from; closed otherwise, as by
+   * something that opens before it, it does not.
+   *
+   * @param {InputSource} source - The kind of device.
+   * @param {() => void} comeBack - Goes back to where the sheet was opened
+   *   from, called once the sheet is left.
    */
-  #clickButton(): void {
+  open(source: InputSource, comeBack: () => void): void {
     if (!this.#host.canOpen(this)) {
       return;
     }
-    this.#open(this.#isTouch() ? TOUCH_PAGE : KEYBOARD_PAGE);
-  }
-
-  /**
-   * Opens the sheet, closing what is open after it, and holds the controls
-   * of play.
-   *
-   * @param {number} page - The page to open it at.
-   */
-  #open(page: number): void {
-    this.#sheet.open(page);
+    this.#sheet.open(HELP_PAGES[source]);
     this.#host.holdPlayUnder(this);
     this.#view.render();
+    this.#comeBack = comeBack;
+  }
+
+  /** Goes back to where the sheet was opened from, if anywhere, once. */
+  #leave(): void {
+    const comeBack: (() => void) | null = this.#comeBack;
+    this.#comeBack = null;
+    comeBack?.();
   }
 }

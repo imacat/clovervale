@@ -35,12 +35,10 @@ import {
   HELP_PAGE_COUNT,
   HELP_WORDS,
   KEYBOARD_CONTROL_COUNT,
-  LANGUAGE_CONTROL,
   POLL_INTERVAL,
   STANDING_DRIFT,
   VIEW_SETTLE_DURATION,
   ZH_TW_HELP_WORDS,
-  ZH_TW_LANGUAGE_CONTROL,
   ZH_TW_NAME,
 } from './constants.ts';
 import { describeHelpLook, readHelpLook } from './help.ts';
@@ -49,7 +47,7 @@ import { chooseLanguage } from './language.ts';
 import { evaluateInPage, saveView, tapKey, waitFor } from './page.ts';
 
 /** How many controls the help sheet lists on the page of the gamepad. */
-const HELP_CONTROL_COUNT = 9;
+const HELP_CONTROL_COUNT = 8;
 /** The places of the buttons of a gamepad of the standard mapping. */
 const PAD_BUTTONS = {
   a: 0,
@@ -116,18 +114,20 @@ const FAKE_PAD_EXPRESSION = `(() => {
 
 /**
  * Checks the gamepad and the pages of the help sheet, with a fake gamepad
- * of the standard mapping in place of those of the browser: that the H key
- * opens the sheet at the page of the keyboard, which the right and left
- * arrows and the arrows on the sheet turn; that Start opens it at the page
- * of the gamepad, worded in English and in Traditional Chinese, LB and RB
- * turn its pages and B closes it, as A does; that RB turns on to the page
- * of the credits, the ending having been shown; that Y opens and
- * B closes the bag, in
- * which the left stick pushed sideways moves the cursor one slot; that the
- * left stick walks the player and the right stick turns the view; and
- * that the player, walking whichever way is open, stops once the pad is
- * gone.  The sheet and the bag are
- * left closed, and the pad gone.
+ * of the standard mapping in place of those of the browser: that Enter on
+ * the first item of the settings menu, which Esc opens, opens the sheet at
+ * the page of the keyboard, which the right and left arrows and the arrows
+ * on the sheet turn, and Esc leaves the sheet for the menu; that B does
+ * nothing while nothing is open, Start opens and closes the settings menu,
+ * and A on its first item opens the sheet at the page of the gamepad,
+ * worded in English and in Traditional Chinese, LB and RB turn its pages
+ * and B leaves it for the menu, as A does; that RB turns on to the page
+ * of the credits, the ending having been shown; that Y opens and B closes
+ * the bag, in which the left stick pushed sideways moves the cursor one
+ * slot; that the left stick walks the player and the right stick turns
+ * the view; and that the player, walking whichever way is open, stops once
+ * the pad is gone.  The sheet, the menu and the bag are left closed, and
+ * the pad gone.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
@@ -177,8 +177,10 @@ export async function checkGamepad(
       what,
     );
 
-  await press(HELP_KEYS.help);
-  await expectPage(0, 'H pressed');
+  // Esc opens the settings menu, at the help sheet, which Enter opens.
+  await press(HELP_KEYS.escape);
+  await press(HELP_KEYS.enter);
+  await expectPage(0, 'the help sheet chosen in the settings menu');
   await press(HELP_KEYS.right);
   await expectPage(1, 'the right arrow pressed on the help sheet');
   await press(HELP_KEYS.left);
@@ -188,21 +190,56 @@ export async function checkGamepad(
   await run(`document.querySelector('.help-previous')?.click()`);
   await expectPage(0, 'the arrow to the page before clicked');
   await press(HELP_KEYS.escape);
-  await expectLook((seen: HelpLook) => !seen.isOpen, 'Esc pressed');
+  await expectLook(
+    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
+    'Esc pressed on the help sheet',
+  );
+  await press(HELP_KEYS.escape);
+  await expectLook(
+    (seen: HelpLook) => !seen.isMenuOpen,
+    'Esc pressed on the settings menu',
+  );
 
   await evaluateInPage(session, context, FAKE_PAD_EXPRESSION);
+  // B has nothing to close while nothing is open.
+  await pressPad(PAD_BUTTONS.b);
+  await sleep(VIEW_SETTLE_DURATION);
+  const unmoved: HelpLook = await look();
+  if (unmoved.isMenuOpen || unmoved.isOpen || unmoved.isBagOpen) {
+    throw new Error(
+      `With B pressed with nothing open, the page tells ` +
+        `${describeHelpLook(unmoved)}.`,
+    );
+  }
   await pressPad(PAD_BUTTONS.start);
+  await expectLook(
+    (seen: HelpLook) => seen.isMenuOpen && !seen.isOpen,
+    'Start pressed on the gamepad',
+  );
+  await pressPad(PAD_BUTTONS.start);
+  await expectLook(
+    (seen: HelpLook) => !seen.isMenuOpen,
+    'Start pressed on the settings menu',
+  );
+  // Start opens the settings menu, and A on its first item the help sheet.
+  const openHelpByPad = async (what: string): Promise<void> => {
+    await pressPad(PAD_BUTTONS.start);
+    await expectLook((seen: HelpLook) => seen.isMenuOpen, what);
+    await pressPad(PAD_BUTTONS.a);
+  };
+  await openHelpByPad('Start pressed again');
   await expectLook(
     (seen: HelpLook) =>
       seen.isOpen &&
+      !seen.isMenuOpen &&
       seen.page === 1 &&
       seen.subtitle === HELP_WORDS.gamepad &&
       seen.labels.length === HELP_CONTROL_COUNT,
-    'Start pressed on the gamepad',
+    'A pressed on the help in the settings menu',
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'help-gamepad-en.png');
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await expectLook(
     (seen: HelpLook) =>
       seen.isOpen &&
@@ -213,7 +250,7 @@ export async function checkGamepad(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'help-gamepad-zh-tw.png');
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   await expectLook(
     (seen: HelpLook) => seen.title === HELP_WORDS.title,
     `"${EN_NAME}" chosen again`,
@@ -222,15 +259,26 @@ export async function checkGamepad(
   await expectPage(0, 'LB pressed on the help sheet');
   await pressPad(PAD_BUTTONS.rb);
   await expectPage(1, 'RB pressed on the help sheet');
+  // Leaving the sheet, with B or A, goes back to the settings menu, where
+  // A on the help sheet opens it again.
   await pressPad(PAD_BUTTONS.b);
-  await expectLook((seen: HelpLook) => !seen.isOpen, 'B pressed on the help');
-  await pressPad(PAD_BUTTONS.start);
-  await expectLook((seen: HelpLook) => seen.isOpen, 'Start pressed again');
+  await expectLook(
+    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
+    'B pressed on the help',
+  );
   await pressPad(PAD_BUTTONS.a);
-  await expectLook((seen: HelpLook) => !seen.isOpen, 'A pressed on the help');
+  await expectLook(
+    (seen: HelpLook) => seen.isOpen && !seen.isMenuOpen,
+    'A pressed on the help in the settings menu again',
+  );
+  await pressPad(PAD_BUTTONS.a);
+  await expectLook(
+    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
+    'A pressed on the help',
+  );
   // The ending has been shown, so RB turns on to the page of the credits.
-  await pressPad(PAD_BUTTONS.start);
-  await expectPage(1, 'Start pressed after the ending');
+  await pressPad(PAD_BUTTONS.a);
+  await expectPage(1, 'the help chosen with A after the ending');
   await pressPad(PAD_BUTTONS.rb);
   await pressPad(PAD_BUTTONS.rb);
   await expectLook(
@@ -246,8 +294,13 @@ export async function checkGamepad(
   await saveView(session, context, 'help-credits-gamepad.png');
   await pressPad(PAD_BUTTONS.b);
   await expectLook(
-    (seen: HelpLook) => !seen.isOpen,
+    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
     'B pressed on the credits',
+  );
+  await pressPad(PAD_BUTTONS.b);
+  await expectLook(
+    (seen: HelpLook) => !seen.isMenuOpen,
+    'B pressed on the settings menu',
   );
   await pressPad(PAD_BUTTONS.y);
   await expectLook(

@@ -40,7 +40,7 @@ const PANEL_LOOK_EXPRESSION = `(() => {
     title: boxOf('.panel-title'),
     children,
     bagIcon: boxOf('.bag-icon'),
-    helpButton: boxOf('.help-button'),
+    settingsButton: boxOf('.settings-button'),
   });
 })()`;
 
@@ -54,13 +54,13 @@ interface PanelLook {
   readonly children: BoxView | null;
   /** The box of the icon of the bag, or `null` if it is not shown. */
   readonly bagIcon: BoxView | null;
-  /** The box of the help button, or `null` if it is not shown. */
-  readonly helpButton: BoxView | null;
+  /** The box of the settings button, or `null` if it is not shown. */
+  readonly settingsButton: BoxView | null;
 }
 
 /**
  * Checks that the panel of a page starts folded up to its title, which is
- * clear of the icon of the bag and of the help button, and that clicking
+ * clear of the icon of the bag and of the settings button, and that clicking
  * the title opens it and clicking it again folds it up again.  The panel
  * is left folded up.
  *
@@ -92,7 +92,7 @@ export async function checkPanelFolded(
     !first.isClosed ||
     first.title === null ||
     overlaps(first.title, first.bagIcon) ||
-    overlaps(first.title, first.helpButton)
+    overlaps(first.title, first.settingsButton)
   ) {
     throw new Error(
       `Just loaded, the first page shows its panel as ${describe(first)}.`,

@@ -35,6 +35,8 @@ import type { PlayControls } from '../input/play-controls.ts';
 import type { MapStage } from '../maps/map-stage.ts';
 import type { CaveScene } from '../scenery/cave-scene.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
+import { LANGUAGES } from '../words/language.ts';
+import type { Language, LanguageCode } from '../words/language.ts';
 import type { DebugHook, TimeOfDayView } from './debug-contract.ts';
 
 /** What the page lays out for looking at. */
@@ -59,6 +61,35 @@ export interface DebugParts {
    * @returns {number} The time of day.
    */
   readonly readShownTime: () => number;
+  /**
+   * Has the page speak a language, and remembers the choice, once the page
+   * speaks it.
+   *
+   * @param {LanguageCode} code - The language.
+   * @returns {Promise<void>} A promise settled once the page speaks it, or
+   *   once it cannot.
+   */
+  readonly switchLanguage: (code: LanguageCode) => Promise<void>;
+  /**
+   * Tells the language the page speaks.
+   *
+   * @returns {LanguageCode} The language.
+   */
+  readonly readLanguage: () => LanguageCode;
+}
+
+/**
+ * Finds the name of a language, in the language itself.
+ *
+ * @param {LanguageCode} code - The language.
+ * @returns {string} The name, or `missing` for a language the page does not
+ *   speak.
+ */
+function nameLanguage(code: LanguageCode): string {
+  return (
+    LANGUAGES.find((language: Language) => language.code === code)?.name ??
+    'missing'
+  );
 }
 
 /**
@@ -87,6 +118,15 @@ export function exposeDebugHook(parts: DebugParts): void {
       world: dayClock.read(performance.now()),
       shown: parts.readShownTime(),
     }),
+    chooseLanguage: async (name: string): Promise<string> => {
+      const chosen: Language | undefined = LANGUAGES.find(
+        (language: Language) => language.name === name,
+      );
+      if (chosen !== undefined) {
+        await parts.switchLanguage(chosen.code);
+      }
+      return nameLanguage(parts.readLanguage());
+    },
   };
   Object.defineProperty(window, 'clovervale', { value: hook });
 }

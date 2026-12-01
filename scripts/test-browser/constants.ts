@@ -127,11 +127,9 @@ export const SCREENSHOT_DIR: string | undefined =
   process.env.CLOVERVALE_SCREENSHOTS;
 /** The language the pages speak unless told otherwise. */
 export const PAGE_LANGUAGE = 'en';
-/** The name of the language control of the panel in English. */
-export const LANGUAGE_CONTROL = 'Language';
-/** The name of Traditional Chinese, as the language control offers it. */
+/** The name of Traditional Chinese, as the settings menu offers it. */
 export const ZH_TW_NAME = '正體中文';
-/** The name of English, as the language control offers it. */
+/** The name of English, as the settings menu offers it. */
 export const EN_NAME = 'English';
 /** The title of the help sheet, and its button that closes it. */
 export const HELP_WORDS = {
@@ -155,10 +153,12 @@ export const HELP_PAGE_COUNT = 3;
 /** The page of the credits of the help sheet, once the ending is shown. */
 export const CREDITS_PAGE = 3;
 /** How many controls the help sheet lists on the page of the keyboard. */
-export const KEYBOARD_CONTROL_COUNT = 10;
-/** The key values WebDriver gives the keys the help sheet takes. */
+export const KEYBOARD_CONTROL_COUNT = 8;
+/**
+ * The key values WebDriver gives the keys the help sheet and the settings
+ * menu take.
+ */
 export const HELP_KEYS = {
-  help: 'h',
   enter: '\uE007',
   escape: '\uE00C',
   left: '\uE012',
@@ -201,8 +201,6 @@ export const ENDING_WORDS = {
 export const POTION_NOTICE = 'You got a healing potion';
 /** How the bag of a player without silver coins tells them, in English. */
 export const NO_SILVER_LABEL = '0 silver coins';
-/** The name of the language control of the panel in Traditional Chinese. */
-export const ZH_TW_LANGUAGE_CONTROL = '語言';
 /** The least height of the foot of a speech bubble, in meters. */
 export const SPEECH_LEAST_HEIGHT = 1;
 /**

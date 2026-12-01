@@ -57,7 +57,6 @@ import {
   DIALOGUE_HOLD_DURATION,
   EN_NAME,
   FULL_HEALTH,
-  LANGUAGE_CONTROL,
   LEG_TIMEOUT,
   MONSTER_TIMEOUT,
   NIGHT_CLOCK,
@@ -72,7 +71,6 @@ import {
   TAP_DURATION,
   TURN_KEYS,
   VIEW_SETTLE_DURATION,
-  ZH_TW_LANGUAGE_CONTROL,
   ZH_TW_NAME,
   ZOOM_DELTA,
 } from './constants.ts';
@@ -765,14 +763,14 @@ async function talkToEdwin(
     );
   }
   await checkBrowserKeys(session, context, 'the dialogue box');
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await waitForDialogue(
     ZH_TW_EDWIN_PLEA,
     `"${ZH_TW_NAME}" chosen while the prisoner pleads`,
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'cave-edwin-talk.png');
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   await waitForDialogue(
     EDWIN_PLEA,
     `"${EN_NAME}" chosen again while the prisoner pleads`,
@@ -1047,7 +1045,7 @@ async function lootSouthStoreRoom(
     'up to the chest of the south store room',
   );
   await lootContainer(session, context, id, SOUTH_CHEST);
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await waitFor(
     look,
     (seen: CaveLook) => seen.notices.includes(ZH_TW_ARMOR_NOTICE),
@@ -1058,7 +1056,7 @@ async function lootSouthStoreRoom(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'item-notice.png');
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
 
   // The barrel with the healing potion in the corner beside the chest.
   const potion: CaveContainer | undefined = CAVE_CONTAINERS[POTION_BARREL];
@@ -1121,7 +1119,7 @@ async function checkLootInBag(
     `With its bag opened after looting, the first page tells ` +
     `${describeCaveLook(seen)}.`,
   );
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'cave-bag.png');
   await evaluateInPage(session, context, SWORD_SLOT_CLICK_EXPRESSION);
@@ -1277,7 +1275,7 @@ async function checkCaveChambers(
   await lootSouthStoreRoom(session, context, id);
   await checkLootInBag(session, context, id);
   await checkPotionUse(session, context, id);
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   await tapKey(session, context, 'i');
   await waitFor(
     look,

@@ -79,24 +79,18 @@ const PLAY_APART: readonly (readonly [string, string])[] = [
   ['action', 'prompt'],
   ['stick', 'panel'],
   ['action', 'panel'],
-  ['bagIcon', 'helpButton'],
+  ['bagIcon', 'settingsButton'],
   ['chatButton', 'bagIcon'],
-  ['chatButton', 'helpButton'],
+  ['chatButton', 'settingsButton'],
   ['chatButton', 'stick'],
   ['chatButton', 'panel'],
-  ['restartButton', 'bagIcon'],
-  ['restartButton', 'helpButton'],
-  ['restartButton', 'chatButton'],
-  ['restartButton', 'stick'],
-  ['restartButton', 'panel'],
   ['bagIcon', 'panel'],
-  ['helpButton', 'panel'],
+  ['settingsButton', 'panel'],
   ['prompt', 'panel'],
 ];
 /** The pairs of what is shown that are not to overlap with the bag open. */
 const OPEN_APART: readonly (readonly [string, string])[] = [
   ['bag', 'bagIcon'],
-  ['bag', 'helpButton'],
   ['bag', 'panel'],
   ['silver', 'panel'],
 ];
@@ -113,7 +107,9 @@ interface TouchLook {
   readonly isHeld: boolean;
   /** Whether the panel is folded up. */
   readonly isPanelClosed: boolean;
-  /** Whether a key cap is shown on the bag, the help or the chat button. */
+  /**
+   * Whether a key cap is shown on the bag, the settings or the chat button.
+   */
   readonly isKeyShown: boolean;
   /** Whether the keyboard is with the line of the box of the chat. */
   readonly isChatFocused: boolean;
@@ -156,9 +152,9 @@ const TOUCH_EXPRESSION = `(() => {
     stick: '.touch-stick',
     action: '.touch-action',
     bagIcon: '.bag-icon',
-    helpButton: '.help-button',
+    settingsButton: '.settings-button',
     chatButton: '.chat-button',
-    restartButton: '.restart-button',
+    menu: '.settings-menu',
     chatBox: '.chat-box',
     panel: '.panel',
     prompt: '.interaction-prompt',
@@ -177,8 +173,9 @@ const TOUCH_EXPRESSION = `(() => {
   }
   let leastTarget = Infinity;
   let leastTargetName = '';
-  const targets = '.touch-action, .bag-icon, .help-button, .bag-slot, ' +
-    '.chat-button, .chat-send, .chat-cancel, .restart-button, ' +
+  const targets = '.touch-action, .bag-icon, .settings-button, .bag-slot, ' +
+    '.chat-button, .chat-send, .chat-cancel, .settings-item, ' +
+    '.settings-quieter, .settings-louder, .settings-close, ' +
     '.bag-action, .dialogue-reply, .help-previous, .help-next, ' +
     '.help-close, .help-ok';
   for (const element of document.querySelectorAll(targets)) {
@@ -202,7 +199,7 @@ const TOUCH_EXPRESSION = `(() => {
       !isShown(document.querySelector('.panel-contents')),
     isKeyShown: [
       ...document.querySelectorAll(
-        '.bag-key, .help-key, .chat-key, .restart-key',
+        '.bag-key, .settings-key, .chat-key',
       ),
     ].some(isShown),
     isChatFocused: document.activeElement !== null &&
@@ -471,17 +468,29 @@ function expectLook(
 }
 
 /**
- * Checks that the button of the help sheet of a page used by touch opens it
- * at the page of touch, whose arrows and cross work by tapping, laid out
- * well and holding the controls while open.
+ * Checks that the settings button of a page used by touch opens the
+ * settings menu, laid out well and holding the controls while open, whose
+ * item of the help sheet opens the sheet at the page of touch, whose arrows
+ * and cross work by tapping, laid out well and holding the controls while
+ * open, and which, left by tapping, goes back to the menu, whose cross
+ * closes it.
  *
  * @param {TouchPage} page - The page.
  * @param {string} name - How the phone is held.
- * @returns {Promise<void>} A promise settled once the sheet is closed again.
+ * @returns {Promise<void>} A promise settled once the menu is closed again.
  * @throws {Error} If the page does not do so.
  */
 async function checkTouchHelp(page: TouchPage, name: string): Promise<void> {
-  await tapOn(page, 'helpButton');
+  await tapOn(page, 'settingsButton');
+  const menu: TouchLook = await expectLook(
+    page,
+    (seen: TouchLook) =>
+      seen.boxes.menu !== undefined && !seen.help.isOpen && seen.isHeld,
+    `its settings button tapped, held ${name}`,
+  );
+  await saveView(page.session, page.context, `touch-settings-${name}.png`);
+  expectLaidOut(menu, `the settings menu open, held ${name}`, []);
+  await tapElement(page, '.settings-item.is-help');
   const help: TouchLook = await expectLook(
     page,
     (seen: TouchLook) =>
@@ -489,8 +498,9 @@ async function checkTouchHelp(page: TouchPage, name: string): Promise<void> {
       seen.help.page === 2 &&
       seen.help.subtitle === 'Touch' &&
       seen.help.labels.length === TOUCH_CONTROL_COUNT &&
+      seen.boxes.menu === undefined &&
       seen.isHeld,
-    `its help button tapped, held ${name}`,
+    `the help sheet in its settings menu tapped, held ${name}`,
   );
   await saveView(page.session, page.context, `touch-help-${name}.png`);
   expectLaidOut(help, `the help sheet open, held ${name}`, []);
@@ -525,15 +535,23 @@ async function checkTouchHelp(page: TouchPage, name: string): Promise<void> {
   await tapElement(page, name === 'portrait' ? '.help-close' : '.help-ok');
   await expectLook(
     page,
-    (seen: TouchLook) => !seen.help.isOpen && !seen.isHeld,
-    `the help sheet closed by tapping, held ${name}`,
+    (seen: TouchLook) =>
+      !seen.help.isOpen && seen.boxes.menu !== undefined && seen.isHeld,
+    `the help sheet left by tapping for the settings menu, held ${name}`,
+  );
+  await tapElement(page, '.settings-close');
+  await expectLook(
+    page,
+    (seen: TouchLook) => seen.boxes.menu === undefined && !seen.isHeld,
+    `the settings menu closed by tapping, held ${name}`,
   );
 }
 
 /**
  * Checks that the bag of a page used by touch opens and closes by tapping,
- * showing no silver coins, laid out well and holding the controls while
- * open.
+ * showing no silver coins, laid out well, holding the controls and hiding
+ * the chat and the settings buttons while open, which are shown again once
+ * it closes.
  *
  * @param {TouchPage} page - The page.
  * @param {string} name - How the phone is held.
@@ -550,23 +568,33 @@ async function checkTouchBag(page: TouchPage, name: string): Promise<void> {
       seen.silver?.count === '0' &&
       seen.silver.label === NO_SILVER_LABEL &&
       seen.silver.isCoinDrawn &&
-      seen.silver.isInWindow,
-    `its bag icon tapped, held ${name}, showing no silver coins`,
+      seen.silver.isInWindow &&
+      seen.boxes.chatButton === undefined &&
+      seen.boxes.settingsButton === undefined,
+    `its bag icon tapped, held ${name}, showing no silver coins and ` +
+      'hiding the chat and the settings buttons',
   );
   await saveView(page.session, page.context, `touch-bag-${name}.png`);
   expectLaidOut(bag, `the bag open, held ${name}`, OPEN_APART);
   await tapOn(page, 'bagIcon');
   await expectLook(
     page,
-    (seen: TouchLook) => !seen.help.isBagOpen && !seen.isHeld,
-    `its bag icon tapped again, held ${name}`,
+    (seen: TouchLook) =>
+      !seen.help.isBagOpen &&
+      !seen.isHeld &&
+      seen.boxes.chatButton !== undefined &&
+      seen.boxes.settingsButton !== undefined,
+    `its bag icon tapped again, held ${name}, showing the chat and the ` +
+      'settings buttons again',
   );
 }
 
 /**
  * Checks that the box of the chat of a page used by touch opens with the
  * keyboard on its line, which alone is left the menu of a long press, and
- * closes by tapping, laid out well and holding the controls while open.
+ * closes by tapping, laid out well, holding the controls and hiding the
+ * bag and the settings buttons while open, which are shown again once it
+ * closes.
  *
  * @param {TouchPage} page - The page.
  * @param {string} name - How the phone is held.
@@ -578,8 +606,13 @@ async function checkTouchChat(page: TouchPage, name: string): Promise<void> {
   const chat: TouchLook = await expectLook(
     page,
     (seen: TouchLook) =>
-      seen.boxes.chatBox !== undefined && seen.isChatFocused && seen.isHeld,
-    `its chat button tapped, held ${name}`,
+      seen.boxes.chatBox !== undefined &&
+      seen.isChatFocused &&
+      seen.isHeld &&
+      seen.boxes.bagIcon === undefined &&
+      seen.boxes.settingsButton === undefined,
+    `its chat button tapped, held ${name}, hiding the bag and the ` +
+      'settings buttons',
   );
   await saveView(page.session, page.context, `touch-chat-${name}.png`);
   expectLaidOut(chat, `the box of the chat open, held ${name}`, []);
@@ -608,8 +641,13 @@ async function checkTouchChat(page: TouchPage, name: string): Promise<void> {
   await tapElement(page, '.chat-cancel');
   await expectLook(
     page,
-    (seen: TouchLook) => seen.boxes.chatBox === undefined && !seen.isHeld,
-    `the cross of the box of the chat tapped, held ${name}`,
+    (seen: TouchLook) =>
+      seen.boxes.chatBox === undefined &&
+      !seen.isHeld &&
+      seen.boxes.bagIcon !== undefined &&
+      seen.boxes.settingsButton !== undefined,
+    `the cross of the box of the chat tapped, held ${name}, showing the ` +
+      'bag and the settings buttons again',
   );
 }
 
@@ -884,17 +922,17 @@ async function checkTouchTurn(
  * touch has the page count as used by touch, show the stick and the
  * action button with its panel folded up, all laid out within the view
  * without overlapping and large enough to tap, without the keys on the
- * buttons of the bag and the help sheet; that the stick walks the player
- * and stops once lifted; that a finger on the scene turns the view while
- * another walks; that two fingers spreading zoom in; that the action
- * button slashes; that the button of the help sheet opens it at the page
- * of touch, whose arrows and cross work by tapping, the bag opens and
- * closes by tapping, and the box of the chat opens with the keyboard on
- * its line, which alone is left the menu of a long press, and closes by
- * tapping, each laid out well, holding the controls while open;
- * and that turning the phone around lays the page out again at once and
- * lets go of a finger held on the stick.  Each layout is saved, if the
- * environment names a directory to.
+ * buttons of the bag and the settings menu; that the stick walks the
+ * player and stops once lifted; that a finger on the scene turns the view
+ * while another walks; that two fingers spreading zoom in; that the action
+ * button slashes; that the settings button opens the settings menu, whose
+ * item of the help sheet opens it at the page of touch, whose arrows and
+ * cross work by tapping, the bag opens and closes by tapping, and the box
+ * of the chat opens with the keyboard on its line, which alone is left the
+ * menu of a long press, and closes by tapping, each laid out well, holding
+ * the controls while open; and that turning the phone around lays the
+ * page out again at once and lets go of a finger held on the stick.  Each
+ * layout is saved, if the environment names a directory to.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} url - The address of the client.

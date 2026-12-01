@@ -66,7 +66,7 @@ describe('a dialogue box', () => {
 
   it('takes the keys of the game while open, so that the player does not move', () => {
     const box: DialogueBox = openBox(ASKED);
-    for (const code of ['KeyW', 'ArrowLeft', 'Space', 'KeyI', 'KeyH']) {
+    for (const code of ['KeyW', 'ArrowLeft', 'Space', 'KeyI', 'KeyD']) {
       expect(box.pressKey(code)).toEqual({ isHandled: true, request: null });
     }
     expect(box.cursor).toBe(0);

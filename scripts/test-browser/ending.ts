@@ -55,7 +55,6 @@ import {
   HELP_KEYS,
   HELP_PAGE_COUNT,
   LANDSCAPE_VIEWPORT,
-  LANGUAGE_CONTROL,
   LEFT_ARROW,
   PHONE_PIXEL_RATIO,
   POLL_INTERVAL,
@@ -64,7 +63,6 @@ import {
   TOUCH_TAP_DURATION,
   VIEW_SETTLE_DURATION,
   YAW_TOLERANCE,
-  ZH_TW_LANGUAGE_CONTROL,
   ZH_TW_NAME,
   ZOOM_DELTA,
 } from './constants.ts';
@@ -846,7 +844,6 @@ async function checkEndingStory(
   for (const key of ['d', LEFT_ARROW]) {
     await sendKey(session, context, 'keyUp', key);
   }
-  await tapKey(session, context, HELP_KEYS.help);
   await tapKey(session, context, 'i');
   await sleep(VIEW_SETTLE_DURATION);
   const held: EndingLook = await look();
@@ -861,7 +858,7 @@ async function checkEndingStory(
     !isEndingWorded(held, ENDING_WORDS, 'ending')
   ) {
     throw new Error(
-      'With D and the left arrow held down, and H and I pressed, on the ' +
+      'With D and the left arrow held down, and I pressed, on the ' +
         `ending sheet, the first page moves its player from ` +
         `${JSON.stringify(was)} to ${JSON.stringify(is)}, and tells ` +
         `${describeEndingLook(held)}.`,
@@ -869,7 +866,7 @@ async function checkEndingStory(
   }
   await checkBrowserKeys(session, context, 'the ending sheet');
   await saveView(session, context, 'ending-desktop-en.png');
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  await chooseLanguage(session, context, ZH_TW_NAME);
   await expectEndingLook(
     session,
     context,
@@ -930,7 +927,7 @@ async function checkEndingCredits(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'credits-desktop-zh-tw.png');
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   await expectEndingLook(
     session,
     context,
@@ -1096,15 +1093,17 @@ async function checkHelpCredits(
   context: string,
 ): Promise<void> {
   const readHelp = (): Promise<HelpLook> => readHelpLook(session, context);
-  await tapKey(session, context, HELP_KEYS.help);
+  // Esc opens the settings menu, at the help sheet, which Enter opens.
+  await tapKey(session, context, HELP_KEYS.escape);
+  await tapKey(session, context, HELP_KEYS.enter);
   await waitFor(
     readHelp,
     (seen: HelpLook) =>
       seen.isOpen && seen.page === 0 && seen.dotCount === HELP_PAGE_COUNT + 1,
     ACTION_TIMEOUT,
     (seen: HelpLook) =>
-      `With H pressed after the ending, the first page tells ` +
-      `${describeHelpLook(seen)}.`,
+      `With the help sheet chosen in the settings menu after the ending, ` +
+      `the first page tells ${describeHelpLook(seen)}.`,
   );
   for (let turn = 0; turn <= HELP_PAGE_COUNT; turn++) {
     await tapKey(session, context, HELP_KEYS.right);
@@ -1123,24 +1122,26 @@ async function checkHelpCredits(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'help-credits.png');
+  // Esc leaves the sheet for the settings menu, where Enter opens it again.
   await tapKey(session, context, HELP_KEYS.escape);
-  await tapKey(session, context, HELP_KEYS.help);
+  await tapKey(session, context, HELP_KEYS.enter);
   await waitFor(
     readHelp,
     (seen: HelpLook) => seen.isOpen && seen.page === 0,
     ACTION_TIMEOUT,
     (seen: HelpLook) =>
-      `With H pressed again after the credits, the first page tells ` +
-      `${describeHelpLook(seen)}.`,
+      `With the help sheet chosen again after the credits, the first page ` +
+      `tells ${describeHelpLook(seen)}.`,
   );
+  await tapKey(session, context, HELP_KEYS.escape);
   await tapKey(session, context, HELP_KEYS.escape);
   await waitFor(
     readHelp,
-    (seen: HelpLook) => !seen.isOpen,
+    (seen: HelpLook) => !seen.isOpen && !seen.isMenuOpen,
     ACTION_TIMEOUT,
     (seen: HelpLook) =>
-      `With Esc pressed on the help sheet, the first page tells ` +
-      `${describeHelpLook(seen)}.`,
+      `With Esc pressed on the help sheet and on the settings menu, the ` +
+      `first page tells ${describeHelpLook(seen)}.`,
   );
 }
 
@@ -1152,29 +1153,27 @@ async function checkHelpCredits(
  * part from the middle as it unrolls, the parchment between them at every
  * look as {@link watchScroll} tells, which tells the end of the story and
  * "The End" alone, in English and in Traditional Chinese; that while it
- * is open a walking key and an arrow
- * held down neither walk the player nor turn the camera, H and I open
- * neither the help sheet nor the bag, and the keys of the browser are left
- * to it; that Space rolls it up, a press of Esc meanwhile doing nothing,
- * and it unrolls again with the credits, with the version of the game from
- * its package, its author without an address, the AI that assisted, the
- * music, the libraries and the licenses; that on a desktop the credits fit
- * and stand still, while on a phone held on its side they do not, and
- * roll up by themselves after a moment, until the wheel scrolls them,
- * which stops them, and a drag of the mouse scrolls them too, neither
- * leaving the sheet; that a click around it rolls it up and closes it;
- * that once it has been shown, the help sheet, opening at its first page
- * as ever, has a last page of the credits, which the right arrow turns
- * to; and that the player, left on the road beyond the gate, goes up it,
- * and back and forth through the gate with the guard, without the ending
- * showing again, as {@link checkGateAfterEnding} tells.
- * The views of the sheet as it unrolls, of the end of the story and of the
+ * is open a walking key and an arrow held down neither walk the player nor
+ * turn the camera, I does not open the bag, and the keys of the browser
+ * are left to it; that Space rolls it up, a press of Esc meanwhile doing
+ * nothing, and it unrolls again with the credits, with the version of the
+ * game from its package, its author without an address, the AI that
+ * assisted, the music, the libraries and the licenses; that on a desktop
+ * the credits fit and stand still, while on a phone held on its side they
+ * do not, and roll up by themselves after a moment, until the wheel
+ * scrolls them, which stops them, and a drag of the mouse scrolls them
+ * too, neither leaving the sheet; that a click around it rolls it up and
+ * closes it; that once it has been shown, the help sheet, opening at its
+ * first page as ever, has a last page of the credits, which the right
+ * arrow turns to; and that the player, left on the road beyond the gate,
+ * goes up it, and back and forth through the gate with the guard, without
+ * the ending showing again, as {@link checkGateAfterEnding} tells.  The
+ * views of the sheet as it unrolls, of the end of the story and of the
  * credits on a desktop, in both languages, and on a phone held on its side
  * and upright, of the page of the credits of the help sheet, and up the
  * road beyond the gate are saved if the environment names a directory for
- * them.  The sheets are
- * left closed, the page in English at the size of its window, and the
- * player a little way inside the mouth of the road.
+ * them.  The sheets are left closed, the page in English at the size of
+ * its window, and the player a little way inside the mouth of the road.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose player
@@ -1277,13 +1276,14 @@ async function checkGateAfterEnding(
 
 /**
  * Checks the page of the credits of the help sheet by touch on a phone:
- * that once the page is used by touch, the help sheet its button opens, at
- * the page of touch, turns on to the credits with its arrow tapped, which
- * do not fit the sheet on the phone held on its side and scroll inside it;
- * and that the button at its foot closes it.  The views of the page of the
+ * that once the page is used by touch, the help sheet its item in the
+ * settings menu opens, at the page of touch, turns on to the credits with
+ * its arrow tapped, which do not fit the sheet on the phone held on its
+ * side and scroll inside it; and that the button at its foot leaves it for
+ * the settings menu, whose cross closes it.  The views of the page of the
  * credits on the phone held on its side and upright are saved if the
- * environment names a directory for them.  The page is left used by touch,
- * at the size of its window, the sheet closed.
+ * environment names a directory for them.  The page is left used by
+ * touch, at the size of its window, the sheet and the menu closed.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose ending
@@ -1346,16 +1346,21 @@ export async function checkCreditsByTouch(
 
   await setViewSize(session, context, LANDSCAPE_VIEWPORT, PHONE_PIXEL_RATIO);
   // A first tap on the scene has the page lay itself out for touch, which
-  // moves the button of the help sheet.
+  // moves the settings button.
   await tap(
     Math.round(LANDSCAPE_VIEWPORT.width / 3),
     Math.round(LANDSCAPE_VIEWPORT.height / 3),
   );
   await sleep(VIEW_SETTLE_DURATION);
-  await tapElement('.help-button');
+  await tapElement('.settings-button');
+  await expectLook(
+    (seen: HelpLook) => seen.isMenuOpen,
+    'the settings button tapped after the ending',
+  );
+  await tapElement('.settings-item.is-help');
   await expectLook(
     (seen: HelpLook) => seen.isOpen && seen.page === TOUCH_PAGE,
-    'its button tapped after the ending',
+    'the help sheet in the settings menu tapped after the ending',
   );
   await tapElement('.help-next');
   await expectLook(
@@ -1386,8 +1391,13 @@ export async function checkCreditsByTouch(
   await saveView(session, context, 'help-credits-touch-portrait.png');
   await tapElement('.help-ok');
   await expectLook(
-    (seen: HelpLook) => !seen.isOpen,
+    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
     'the button at the foot of the credits tapped',
+  );
+  await tapElement('.settings-close');
+  await expectLook(
+    (seen: HelpLook) => !seen.isMenuOpen,
+    'the cross of the settings menu tapped',
   );
   await setViewSize(session, context, null, null);
 }

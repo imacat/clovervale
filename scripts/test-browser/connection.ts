@@ -73,13 +73,12 @@ const LOST_NOTICE_TEXT = 'Lost connection. Reconnecting…';
 
 /**
  * The key values WebDriver gives the keys pressed at the notice of the
- * connection: Esc, Enter, the space bar, H and I.
+ * connection: Esc, Enter, the space bar and I.
  */
 const NOTICE_KEYS: readonly string[] = [
   HELP_KEYS.escape,
   HELP_KEYS.enter,
   ' ',
-  HELP_KEYS.help,
   'i',
 ];
 
@@ -96,7 +95,10 @@ interface NoticeLook {
    * top, at its left corner and in its middle, over the game and its bag.
    */
   readonly isGameCovered: boolean;
-  /** Whether the help sheet, its welcome or the bag is open. */
+  /**
+   * Whether the help sheet, its welcome, the bag or the settings menu is
+   * open.
+   */
   readonly isOtherOpen: boolean;
 }
 
@@ -114,7 +116,12 @@ const NOTICE_EXPRESSION = `(() => {
     document.elementFromPoint(8, height - 8),
     document.elementFromPoint(width / 2, height - 8),
   ];
-  const others = ['.help-sheet', '.help-welcome', '.bag-window'].map(
+  const others = [
+    '.help-sheet',
+    '.help-welcome',
+    '.bag-window',
+    '.settings-menu',
+  ].map(
     (selector) => document.querySelector(selector),
   );
   return JSON.stringify({
@@ -220,7 +227,7 @@ function isNoticeShown(look: NoticeLook, text: string): boolean {
 
 /**
  * Checks that the notice of the connection a page shows stays as Esc,
- * Enter, the space bar, H and I are pressed, none of which opens anything
+ * Enter, the space bar and I are pressed, none of which opens anything
  * over play, and leaves the keys of the browser to it.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -245,7 +252,7 @@ async function checkNoticeKeys(
   const pressed: NoticeLook = await readNoticeLook(session, context);
   if (!isNoticeShown(pressed, text)) {
     throw new Error(
-      `After Esc, Enter, the space bar, H and I, ${name} shows ` +
+      `After Esc, Enter, the space bar and I, ${name} shows ` +
         `${describeNoticeLook(pressed)}.`,
     );
   }
@@ -313,7 +320,7 @@ export async function checkUnusableServer(
  * full in its panel and in a notice over the game, on top in the middle of
  * the page, its veil over the game, while a page that came before it plays
  * on there with no notice; and that the notice stays as Esc, Enter, the
- * space bar, H and I are pressed, none of which opens anything over play,
+ * space bar and I are pressed, none of which opens anything over play,
  * and leaves the keys of the browser to it.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -399,7 +406,7 @@ export async function checkFullServer(
  * Checks that a page whose server stops tells it is disconnected in its
  * panel and that the connection is lost in a notice over the game, on top
  * in the middle of the page, its veil over the game, which stays as Esc,
- * Enter, the space bar, H and I are pressed and leaves the keys of the
+ * Enter, the space bar and I are pressed and leaves the keys of the
  * browser to it; and that once another server starts on the same address,
  * its clock held at another time of day, the page connects to it by
  * itself, closes the notice, tells the time of day of the new server, and

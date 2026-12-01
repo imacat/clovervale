@@ -199,6 +199,16 @@ export interface DebugHook {
    * @returns {TimeOfDayView} The time of day.
    */
   readonly describeTimeOfDay: () => TimeOfDayView;
+  /**
+   * Has the page speak a language, as choosing it in the settings menu
+   * does, wherever the page is, with whatever is open on it.
+   *
+   * @param {string} name - The name of the language, in the language
+   *   itself.
+   * @returns {Promise<string>} A promise of the name of the language the
+   *   page speaks once it speaks the one chosen, or once it cannot.
+   */
+  readonly chooseLanguage: (name: string) => Promise<string>;
 }
 
 declare global {

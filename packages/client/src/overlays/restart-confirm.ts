@@ -25,9 +25,6 @@
 
 import { isGameKey } from '../input/player-input.ts';
 
-/** The key that opens the question, and closes it while it is open. */
-export const RESTART_KEY = 'KeyR';
-
 /** The keys that answer yes. */
 const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
 
@@ -51,11 +48,12 @@ const TAKEN: RestartResponse = { isHandled: true, isConfirmed: false };
 /**
  * The question whether to start the game over.
  *
- * The R key opens it.  While it is open, Enter answers yes and closes it,
- * Esc and the R key close it without an answer, and it takes every other
- * key of the game too, so that nothing else on the page does anything with
- * it, and leaves every other key to the browser.  A key held down and
- * repeating neither opens it, nor closes it, nor answers it.
+ * It opens only when told, and takes no key while closed.  While it is
+ * open, Enter answers yes and closes it, Esc closes it without an answer,
+ * and it takes every other key of the game too, so that nothing else on
+ * the page does anything with it, and leaves every other key to the
+ * browser.  A key held down and repeating neither closes it nor answers
+ * it.
  */
 export class RestartConfirm {
   #isOpen = false;
@@ -101,13 +99,7 @@ export class RestartConfirm {
    */
   pressKey(code: string, isRepeat = false): RestartResponse {
     if (!this.#isOpen) {
-      if (code !== RESTART_KEY) {
-        return PASSED;
-      }
-      if (!isRepeat) {
-        this.open();
-      }
-      return TAKEN;
+      return PASSED;
     }
     if (isRepeat) {
       return { isHandled: isGameKey(code), isConfirmed: false };
@@ -115,7 +107,7 @@ export class RestartConfirm {
     if (CONFIRM_KEYS.has(code)) {
       return { isHandled: true, isConfirmed: this.confirm() };
     }
-    if (code === 'Escape' || code === RESTART_KEY) {
+    if (code === 'Escape') {
       this.close();
       return TAKEN;
     }

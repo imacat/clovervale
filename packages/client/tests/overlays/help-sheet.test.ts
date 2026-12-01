@@ -82,12 +82,26 @@ describe('a help sheet', () => {
     expect(new HelpSheet().isOpen).toBe(false);
   });
 
-  it('closes with Esc, Enter or the H key', () => {
-    for (const code of ['Escape', 'Enter', 'NumpadEnter', 'KeyH']) {
+  it('closes with Esc or Enter', () => {
+    for (const code of ['Escape', 'Enter', 'NumpadEnter']) {
       const sheet: HelpSheet = openSheet();
       expect(sheet.pressKey(code)).toBe(true);
       expect(sheet.isOpen).toBe(false);
     }
+  });
+
+  it('does not close with Esc or Enter held down', () => {
+    for (const code of ['Escape', 'Enter', 'NumpadEnter']) {
+      const sheet: HelpSheet = openSheet();
+      expect(sheet.pressKey(code, true)).toBe(true);
+      expect(sheet.isOpen).toBe(true);
+    }
+  });
+
+  it('leaves the H key to the browser, and stays open', () => {
+    const sheet: HelpSheet = openSheet();
+    expect(sheet.pressKey('KeyH')).toBe(false);
+    expect(sheet.isOpen).toBe(true);
   });
 
   it('takes the other keys of the game while it is open, and stays open', () => {

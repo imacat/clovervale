@@ -27,13 +27,11 @@ import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
   EN_NAME,
-  LANGUAGE_CONTROL,
   NANCY_WELCOME,
   PAGE_LANGUAGE,
   SPEECH_TIMEOUT,
   TALK_KEY,
   TALK_PROMPT,
-  ZH_TW_LANGUAGE_CONTROL,
   ZH_TW_NAME,
 } from './constants.ts';
 import { evaluateInPage, tapKey, waitFor } from './page.ts';
@@ -48,8 +46,6 @@ interface LanguageLook {
   readonly titles: readonly string[];
   /** The values the panel displays, by their names. */
   readonly panel: Readonly<Record<string, string>>;
-  /** The languages the language control of the panel offers. */
-  readonly offered: readonly string[];
   /** The prompt the page shows, or `null` if it shows none. */
   readonly prompt: string | null;
   /** The bubble the page shows, or `null` if it shows none. */
@@ -63,8 +59,8 @@ const NANCY_LINES: ReadonlySet<string> = new Set([
     'are we going to do?',
 ]);
 /**
- * The languages the language control offers, by their own names, in the
- * code point order of those names.
+ * The languages the settings menu offers, by their own names, in the code
+ * point order of those names.
  */
 const LANGUAGE_NAMES: readonly string[] = [
   'English',
@@ -73,6 +69,15 @@ const LANGUAGE_NAMES: readonly string[] = [
   '正體中文',
   '简体中文',
 ];
+/**
+ * The key values WebDriver gives the keys that work the settings menu: Esc,
+ * the down arrow and the right arrow.
+ */
+const MENU_KEYS = {
+  escape: '',
+  down: '',
+  right: '',
+} as const;
 /** The title of the page and of the panel in Traditional Chinese. */
 const ZH_TW_TITLE = '四葉谷';
 /** The title of the folder of the latest snapshot in the panel. */
@@ -107,13 +112,6 @@ const LANGUAGE_LOOK_EXPRESSION = `(() => {
       panel[label] = input.value;
     }
   }
-  let offered = [];
-  for (const select of document.querySelectorAll('select')) {
-    const texts = [...select.options].map((option) => option.text);
-    if (texts.includes('English')) {
-      offered = texts;
-    }
-  }
   const prompt = document.querySelector('.interaction-prompt');
   return JSON.stringify({
     lang: document.documentElement.lang,
@@ -121,39 +119,10 @@ const LANGUAGE_LOOK_EXPRESSION = `(() => {
     titles: [...document.querySelectorAll('.panel-title, .panel-folder-title')]
       .map((title) => title.textContent),
     panel,
-    offered,
     prompt: prompt === null || prompt.hidden ? null : prompt.textContent,
     speech: window.clovervale.describeSpeech(),
   });
 })()`;
-
-/**
- * Makes the expression that chooses a language in the language control of
- * the panel, and gives the language chosen afterward, or `missing`.
- *
- * @param {string} control - The name of the language control, in the
- *   language the page speaks.
- * @param {string} choice - The name of the language to choose.
- * @returns {string} The expression.
- */
-function createLanguageExpression(control: string, choice: string): string {
-  return `(() => {
-    const control = ${JSON.stringify(control)};
-    for (const select of document.querySelectorAll('select')) {
-      const labelId = select.getAttribute('aria-labelledby');
-      if (document.getElementById(labelId)?.textContent === control) {
-        const offered = [...select.options].map((option) => option.text);
-        const index = offered.indexOf(${JSON.stringify(choice)});
-        if (index >= 0) {
-          select.selectedIndex = index;
-          select.dispatchEvent(new Event('change'));
-        }
-        return select.selectedOptions[0]?.text ?? 'missing';
-      }
-    }
-    return 'missing';
-  })()`;
-}
 
 /**
  * Reads what a page shows in words.
@@ -189,49 +158,117 @@ function describeLanguageLook(look: LanguageLook): string {
       : `a bubble of ${look.speech.name} saying "${look.speech.line}"`;
   return (
     `the language "${look.lang}", the title "${look.title}", the panel ` +
-    `titles "${look.titles.join('", "')}", the languages ` +
-    `"${look.offered.join('", "')}" offered, ${prompt}, ${bubble}, and ` +
+    `titles "${look.titles.join('", "')}", ${prompt}, ${bubble}, and ` +
     `the panel values ${panel}`
   );
 }
 
 /**
- * Chooses a language in the language control of the panel of a page.
+ * Has a page speak a language, as choosing it in its settings menu does,
+ * but with whatever is open on the page, through its debug hook.  The
+ * settings menu itself is checked by {@link checkLanguage}.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
- * @param {string} control - The name of the language control, in the
- *   language the page speaks.
  * @param {string} choice - The name of the language to choose.
  * @returns {Promise<void>} A promise settled once it is chosen.
- * @throws {Error} If the panel has no such control, or it does not offer
- *   the language.
+ * @throws {Error} If the page does not come to speak the language.
  */
 export async function chooseLanguage(
   session: BidiSession,
   context: string,
-  control: string,
   choice: string,
 ): Promise<void> {
   const chosen: string = await evaluateInPage(
     session,
     context,
-    createLanguageExpression(control, choice),
+    `window.clovervale.chooseLanguage(${JSON.stringify(choice)})`,
   );
   if (chosen !== choice) {
     throw new Error(
-      `With "${choice}" chosen in the "${control}" control of its panel, ` +
-        `the first page has "${chosen}" chosen.`,
+      `With "${choice}" chosen, the page speaks "${chosen}".`,
     );
   }
 }
 
 /**
+ * Reads the language the settings menu of a page shows, by its own name.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @returns {Promise<string>} The name, or an empty string if none is shown.
+ */
+async function readMenuLanguage(
+  session: BidiSession,
+  context: string,
+): Promise<string> {
+  return evaluateInPage(
+    session,
+    context,
+    `document.querySelector('.settings-menu:not([hidden]) ` +
+      `.settings-item.is-language .settings-value')?.textContent ?? ''`,
+  );
+}
+
+/**
+ * Turns the language in the settings menu of a page with the right arrow,
+ * the menu opened with Esc and the cursor moved down to the language, until
+ * the menu shows a language, and closes the menu with Esc.  Each language
+ * the menu turns to on the way is told.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {string} choice - The name of the language to turn to.
+ * @returns {Promise<string[]>} The names of the languages the menu showed,
+ *   the first as it opened and the last the one turned to.
+ * @throws {Error} If the menu does not come to show the language.
+ */
+async function turnMenuLanguage(
+  session: BidiSession,
+  context: string,
+  choice: string,
+): Promise<string[]> {
+  await tapKey(session, context, MENU_KEYS.escape);
+  await tapKey(session, context, MENU_KEYS.down);
+  const shown: string[] = [
+    await waitFor(
+      () => readMenuLanguage(session, context),
+      (name: string) => name !== '',
+      ACTION_TIMEOUT,
+      () => 'With Esc pressed, the page shows no settings menu.',
+    ),
+  ];
+  while (shown.at(-1) !== choice && shown.length <= LANGUAGE_NAMES.length) {
+    const before: string = shown.at(-1) ?? '';
+    await tapKey(session, context, MENU_KEYS.right);
+    shown.push(
+      await waitFor(
+        () => readMenuLanguage(session, context),
+        (name: string) => name !== before,
+        ACTION_TIMEOUT,
+        (name: string) =>
+          `With the right arrow pressed on "${before}" in its settings ` +
+          `menu, the page shows "${name}".`,
+      ),
+    );
+  }
+  await tapKey(session, context, MENU_KEYS.escape);
+  if (shown.at(-1) !== choice) {
+    throw new Error(
+      `Turning the language in its settings menu, the page shows ` +
+        `"${shown.join('", "')}".`,
+    );
+  }
+  return shown;
+}
+
+/**
  * Checks that a page speaks English at first, and that once Traditional
- * Chinese is chosen in its panel, it words its panel, its title and its
- * prompt in it at once, and that Nancy speaks it when the player talks to
- * her, and that once English is chosen again, it words them all in English
- * again at once, the bubble too while it is shown.
+ * Chinese is chosen in its settings menu, which offers every language in
+ * order, round, it words its panel, its title and its prompt in it at
+ * once, and that Nancy speaks it when the player talks to her, and that
+ * once English is chosen again, it words them all in English again at
+ * once, the bubble too while it is shown.
  *
  * The player stands by Nancy, facing her, as {@link checkTalk} leaves it.
  *
@@ -256,17 +293,24 @@ export async function checkLanguage(
     (seen.speech === null ||
       (seen.speech.name === 'Nancy' && NANCY_LINES.has(seen.speech.line)));
   const before: LanguageLook = await look();
-  if (
-    !isEnglish(before) ||
-    before.offered.join('\n') !== LANGUAGE_NAMES.join('\n')
-  ) {
+  if (!isEnglish(before)) {
     throw new Error(
       `Standing by Nancy and pinned to English, the first page tells ` +
         `${describeLanguageLook(before)}.`,
     );
   }
 
-  await chooseLanguage(session, context, LANGUAGE_CONTROL, ZH_TW_NAME);
+  const turned: string[] = await turnMenuLanguage(session, context, ZH_TW_NAME);
+  const expected: readonly string[] = LANGUAGE_NAMES.slice(
+    0,
+    LANGUAGE_NAMES.indexOf(ZH_TW_NAME) + 1,
+  );
+  if (turned.join('\n') !== expected.join('\n')) {
+    throw new Error(
+      `Turning the language in its settings menu from English, the first ` +
+        `page shows "${turned.join('", "')}".`,
+    );
+  }
   const isChinese = (seen: LanguageLook): boolean =>
     seen.lang === 'zh-TW' &&
     seen.title === ZH_TW_TITLE &&
@@ -280,8 +324,8 @@ export async function checkLanguage(
     isChinese,
     ACTION_TIMEOUT,
     (seen: LanguageLook) =>
-      `With "${ZH_TW_NAME}" chosen in its panel by Nancy, the first page ` +
-      `tells ${describeLanguageLook(seen)}.`,
+      `With "${ZH_TW_NAME}" chosen in its settings menu by Nancy, the ` +
+      `first page tells ${describeLanguageLook(seen)}.`,
   );
   await tapKey(session, context, ' ');
   await waitFor(
@@ -295,19 +339,19 @@ export async function checkLanguage(
       `the first page tells ${describeLanguageLook(seen)}.`,
   );
 
-  await chooseLanguage(session, context, ZH_TW_LANGUAGE_CONTROL, EN_NAME);
+  await chooseLanguage(session, context, EN_NAME);
   const after: LanguageLook = await waitFor(
     look,
     isEnglish,
     ACTION_TIMEOUT,
     (seen: LanguageLook) =>
-      `With "${EN_NAME}" chosen in its panel again, the first page tells ` +
+      `With "${EN_NAME}" chosen again, the first page tells ` +
       `${describeLanguageLook(seen)}.`,
   );
   if (after.speech === null) {
     throw new Error(
-      `With "${EN_NAME}" chosen in its panel while Nancy speaks, the first ` +
-        `page tells ${describeLanguageLook(after)}.`,
+      `With "${EN_NAME}" chosen while Nancy speaks, the first page tells ` +
+        `${describeLanguageLook(after)}.`,
     );
   }
   await waitFor(

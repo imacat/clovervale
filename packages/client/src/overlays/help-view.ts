@@ -18,11 +18,11 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/overlays/help-view The help sheet as the page shows it: its
- *   button beside the bag, and, while it is open, a sheet of parchment in the
- *   middle of the page that lists the controls of the game, on a page of
- *   the keyboard and the mouse, a page of the gamepad and a page of touch,
- *   and the welcome to the game it may show before them.
+ * @module client/overlays/help-view The help sheet as the page shows it:
+ *   while it is open, a sheet of parchment in the middle of the page that
+ *   lists the controls of the game, on a page of the keyboard and the mouse,
+ *   a page of the gamepad and a page of touch, and the welcome to the game
+ *   it may show before them.
  */
 
 import { drawHand } from '../input/touch-view.ts';
@@ -33,6 +33,7 @@ import { drawChatIcon } from './chat-view.ts';
 import { drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import type { HelpSheet } from './help-sheet.ts';
+import { drawGear } from './settings-view.ts';
 import {
   createClickable,
   createSvgElement,
@@ -47,8 +48,6 @@ export interface HelpView {
 
 /** What the help sheet calls as the player clicks or taps on it. */
 export interface HelpActions {
-  /** Called when the button is clicked. */
-  readonly clickButton: () => void;
   /**
    * Called when the cross or the button at the foot of the sheet is
    * clicked.
@@ -72,14 +71,12 @@ interface ControlRow {
 
 /**
  * A button or a stick of a gamepad, as the sheet draws it: a face button,
- * colored as on a Logitech F310, a shoulder button, Start, Back, or a
- * stick.
+ * colored as on a Logitech F310, a shoulder button, Start, or a stick.
  */
 type PadBadge =
   | { readonly kind: 'face'; readonly label: 'A' | 'B' | 'Y' }
   | { readonly kind: 'shoulder'; readonly label: 'LB' | 'RB' }
   | { readonly kind: 'start' }
-  | { readonly kind: 'back' }
   | { readonly kind: 'stick'; readonly label: 'L' | 'R' };
 
 /** A control of the gamepad, as the sheet lists it. */
@@ -93,7 +90,7 @@ interface PadRow {
 /**
  * A touch control, as the sheet draws it: the stick, a finger dragged, two
  * fingers pinching, the action button, a finger tapping, or the buttons of
- * the bag, the help sheet and the chat.
+ * the bag, the chat and the settings menu.
  */
 type TouchBadge = 'stick' | 'drag' | 'pinch' | 'action' | 'tap' | 'buttons';
 
@@ -108,7 +105,7 @@ interface TouchRow {
 /**
  * The controls of the keyboard and the mouse the sheet lists, in the order
  * it lists them: first those of play, the chat among them, and then those
- * of the bag, the dialogues and the sheet itself.
+ * of the bag, the dialogues and the settings menu.
  */
 const CONTROL_ROWS: readonly ControlRow[] = [
   { caps: [[['W'], ['A', 'S', 'D']]], labelKey: 'help.walk' },
@@ -121,9 +118,7 @@ const CONTROL_ROWS: readonly ControlRow[] = [
     caps: [[['↑'], ['←', '↓', '→']], [['Enter']]],
     labelKey: 'help.choose',
   },
-  { caps: [[['Esc']]], labelKey: 'help.escape' },
-  { caps: [[['H']]], labelKey: 'help.help' },
-  { caps: [[['R']]], labelKey: 'help.restart' },
+  { caps: [[['Esc']]], labelKey: 'help.settings' },
 ];
 
 /**
@@ -150,8 +145,7 @@ const PAD_ROWS: readonly PadRow[] = [
     labelKey: 'help.choose',
   },
   { badges: [{ kind: 'face', label: 'B' }], labelKey: 'help.escape' },
-  { badges: [{ kind: 'start' }], labelKey: 'help.padHelp' },
-  { badges: [{ kind: 'back' }], labelKey: 'help.restart' },
+  { badges: [{ kind: 'start' }], labelKey: 'help.settings' },
 ];
 
 /** The touch controls the sheet lists, in the order it lists them. */
@@ -195,41 +189,6 @@ const DOCS_URL = 'https://clovervale.imacat.idv.tw/docs/';
 
 /** The labels of the key caps drawn wide. */
 const WIDE_CAPS: ReadonlySet<string> = new Set(['Space', 'Enter', 'Esc']);
-
-/**
- * Draws a small piece of parchment, its corners curled, with a question
- * mark in the middle.
- *
- * @returns {SVGElement} The parchment.
- */
-function drawParchment(): SVGElement {
-  return drawPicture([
-    createSvgElement('path', {
-      d:
-        'M14 8 L46 6 C50 6 52 9 51 13 L50 30 L53 48 C54 54 50 57 46 57 ' +
-        'L18 58 C13 58 11 55 12 51 L14 34 L11 15 C10 10 11 8 14 8Z',
-      class: 'help-icon-sheet',
-    }),
-    createSvgElement('path', {
-      d: 'M46 6 C50 6 52 9 51 13 C48 12 46 10 46 6Z',
-      class: 'help-icon-curl',
-    }),
-    createSvgElement('path', {
-      d: 'M18 58 C13 58 11 55 12 51 C15 52 17 54 18 58Z',
-      class: 'help-icon-curl',
-    }),
-    createSvgElement('path', {
-      d: 'M24 25 C24 17 40 16 40 25 C40 31 32 31 32 38',
-      class: 'help-icon-mark',
-    }),
-    createSvgElement('circle', {
-      cx: '32',
-      cy: '46',
-      r: '3',
-      class: 'help-icon-dot',
-    }),
-  ]);
-}
 
 /**
  * Draws a mouse, its left button pressed, with arrows of a drag beside it.
@@ -351,9 +310,8 @@ function drawBadge(badge: PadBadge): HTMLElement {
     button.className = 'help-pad-shoulder';
     button.textContent = badge.label;
   } else {
-    // Back is drawn as Start is, small and oval.
     button.className = 'help-pad-start';
-    button.textContent = badge.kind === 'start' ? 'START' : 'BACK';
+    button.textContent = 'START';
   }
   return button;
 }
@@ -458,7 +416,7 @@ function drawTouchPicture(badge: TouchBadge): HTMLDivElement {
     );
   } else {
     picture.classList.add('is-wide');
-    for (const draw of [drawBag, drawParchment, drawChatIcon]) {
+    for (const draw of [drawBag, drawChatIcon, drawGear]) {
       const button: HTMLDivElement = document.createElement('div');
       button.className = 'help-touch-button';
       button.append(draw());
@@ -531,30 +489,28 @@ function drawPage(
 }
 
 /**
- * Creates the help sheet of the page: its button right of the icon of the
- * bag, a piece of parchment with a question mark, with the key that opens
- * it, H, on it, and, while the sheet is open, the sheet itself in the
- * middle of the page, with its title, under it the name of its page and a
- * dot for each page, the dot of the page shown marked, between arrows that
- * turn to the page before and after, the controls of the page, each with
- * its keys and what it does, a cross that closes it at its top right, a
- * button that closes it at its foot, and under that, in smaller words, a
- * line with links to the source code of the game and to its documentation
- * for developers, which open in a new tab and leave the sheet as it is,
- * as clicked or tapped, or with Enter while they have the focus.
- * The first page tells the keyboard and the mouse, the second the gamepad,
- * its buttons drawn as on a Logitech F310, and the third the touch
- * controls, drawn as small pictures; while the sheet offers the credits of
- * the game, a fourth page tells them, and before that there is no trace of
- * it.  While the sheet shows the welcome to the game, a smaller sheet of
- * the same parchment stands in the middle of the page in its place, with
- * the welcome as its title, a few lines under it that tell the world the
- * player has entered, and at its foot, in smaller words, a line that tells
- * to press any key or, on a touch device, to tap to go on, and a click or a
- * tap anywhere on the page outside the panel moves on to the sheet.  While
- * the sheet is open, no click on the page outside the panel reaches the
- * game underneath.  What the sheet shows is worded again in each language
- * the page comes to speak.
+ * Creates the help sheet of the page: while the sheet is open, the sheet
+ * itself in the middle of the page, with its title, under it the name of
+ * its page and a dot for each page, the dot of the page shown marked,
+ * between arrows that turn to the page before and after, the controls of
+ * the page, each with its keys and what it does, a cross that closes it at
+ * its top right, a button that closes it at its foot, and under that, in
+ * smaller words, a line with links to the source code of the game and to
+ * its documentation for developers, which open in a new tab and leave the
+ * sheet as it is, as clicked or tapped, or with Enter while they have the
+ * focus.  The first page tells the keyboard and the mouse, the second the
+ * gamepad, its buttons drawn as on a Logitech F310, and the third the
+ * touch controls, drawn as small pictures; while the sheet offers the
+ * credits of the game, a fourth page tells them, and before that there is
+ * no trace of it.  While the sheet shows the welcome to the game, a smaller
+ * sheet of the same parchment stands in the middle of the page in its
+ * place, with the welcome as its title, a few lines under it that tell the
+ * world the player has entered, and at its foot, in smaller words, a line
+ * that tells to press any key or, on a touch device, to tap to go on, and a
+ * click or a tap anywhere on the page outside the panel moves on to the
+ * sheet.  While the sheet is open, no click on the page outside the panel
+ * reaches the game underneath.  What the sheet shows is worded again in
+ * each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the sheet is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -565,9 +521,8 @@ function drawPage(
  *   touch, so that the line at the foot of the welcome tells to tap rather
  *   than to press a key.
  * @param {() => boolean} isPad - Tells whether the page is played with a
- *   gamepad, so that the line at the foot of the welcome and the label of
- *   the button tell of its buttons rather than the keys, unless the page is
- *   used by touch.
+ *   gamepad, so that the line at the foot of the welcome tells of its
+ *   buttons rather than the keys, unless the page is used by touch.
  * @returns {HelpView} The sheet as shown.
  */
 export function createHelpView(
@@ -578,17 +533,7 @@ export function createHelpView(
   isTouch: () => boolean,
   isPad: () => boolean,
 ): HelpView {
-  const { clickButton, close, moveOn }: HelpActions = actions;
-  const button: HTMLDivElement = createClickable('help-button', clickButton);
-  const key: HTMLSpanElement = document.createElement('span');
-  key.className = 'help-key';
-  key.textContent = 'H';
-  // Start on the gamepad, shown in place of the key while the gamepad is
-  // played with.
-  const padKey: HTMLElement = drawBadge({ kind: 'start' });
-  padKey.classList.add('help-pad-key');
-  button.append(drawParchment(), key, padKey);
-
+  const { close, moveOn }: HelpActions = actions;
   const veil: HTMLDivElement = document.createElement('div');
   veil.className = 'help';
   const frame: HTMLDivElement = document.createElement('div');
@@ -688,16 +633,10 @@ export function createHelpView(
   const docsLink: HTMLAnchorElement = drawLink(DOCS_URL);
   links.append(sourceLabel, sourceLink, separator, docsLink);
   frame.append(title, cross, pager, ...pages, ok, links);
-  parent.append(button, veil, frame, welcome);
+  parent.append(veil, frame, welcome);
 
   const render = (): void => {
     const isPadShown: boolean = !isTouch() && isPad();
-    const label: string = translator.translate(
-      isPadShown ? 'help.padIcon' : 'help.icon',
-    );
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-expanded', String(sheet.isOpen));
     veil.hidden = !sheet.isOpen;
     frame.hidden = !sheet.isOpen || sheet.isWelcoming;
     welcome.hidden = !sheet.isWelcoming;

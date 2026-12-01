@@ -42,49 +42,39 @@ export class RestartController implements Overlay {
   readonly #host: OverlayHost;
   /** Starts the game over, with a new player. */
   readonly #restart: () => void;
+  /**
+   * What is called once the question, opened from somewhere to come back
+   * to, is answered no, or `null` if there is nowhere to come back to.
+   */
+  #comeBack: (() => void) | null = null;
 
   /**
-   * Shows the question on the page, closed, with its button.
+   * Shows the question on the page, closed.
    *
    * @param {HTMLElement} parent - What it is shown in.
    * @param {Translator} translator - The translator of the page.
    * @param {OverlayHost} host - What it opens among the others by.
    * @param {() => void} restart - Starts the game over, with a new player,
    *   called once the question is answered yes.
-   * @param {() => boolean} isOffered - Tells whether the button of the
-   *   question is shown.
-   * @param {() => boolean} isPad - Tells whether the label of the button
-   *   tells of the button of the gamepad rather than the key.
    */
   constructor(
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
     restart: () => void,
-    isOffered: () => boolean,
-    isPad: () => boolean,
   ) {
     this.#host = host;
     this.#restart = restart;
-    this.#view = createRestartView(
-      parent,
-      translator,
-      this.#question,
-      {
-        clickButton: () => {
-          this.#clickButton();
-        },
-        confirm: () => {
-          this.#confirm();
-        },
-        cancel: () => {
-          this.#question.close();
-          this.#view.render();
-        },
+    this.#view = createRestartView(parent, translator, this.#question, {
+      confirm: () => {
+        this.#confirm();
       },
-      isOffered,
-      isPad,
-    );
+      cancel: () => {
+        this.#question.close();
+        this.#view.render();
+        this.#leave();
+      },
+    });
   }
 
   /**
@@ -98,51 +88,61 @@ export class RestartController implements Overlay {
 
   /**
    * Carries out a command for the question, as
-   * {@link RestartConfirm.pressKey} tells: the R key opens it, closing the
-   * bag, and while it is open, Enter starts the game over.
+   * {@link RestartConfirm.pressKey} tells: while it is open, Enter starts
+   * the game over, and Esc answers no, which goes back to where the
+   * question was opened from.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
-   *   for a command other than R while the question is closed.
+   *   while the question is closed.
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
-    const wasOpen: boolean = this.#question.isOpen;
     const response: RestartResponse = this.#question.pressKey(code, isRepeat);
     if (response.isHandled === null) {
       return null;
     }
-    if (this.#question.isOpen && !wasOpen) {
-      this.#host.holdPlayUnder(this);
-    }
     this.#view.render();
     if (response.isConfirmed) {
+      this.#comeBack = null;
       this.#restart();
+    } else if (!this.#question.isOpen) {
+      this.#leave();
     }
     return response.isHandled;
   }
 
-  /** Closes the question, if it is open, without showing it closed. */
+  /**
+   * Closes the question, if it is open, without showing it closed, and
+   * without going back to where it was opened from.
+   */
   close(): void {
     this.#question.close();
+    this.#comeBack = null;
   }
 
-  /** Shows the question and its button as they are now. */
+  /** Shows the question as it is now. */
   render(): void {
     this.#view.render();
   }
 
   /**
-   * Opens the question, as a click on its button does, unless a sheet or a
-   * box before it is open, closing what is open after it and holding the
-   * controls of play.
+   * Opens the question, unless it is open or a sheet or a box before it is
+   * open, closing what is open after it and holding the controls of play.
+   * Once the question is answered no, by Esc or its button, it goes back to
+   * where it was opened from; closed otherwise, as by something that opens
+   * before it, it does not.
+   *
+   * @param {() => void} comeBack - Goes back to where the question was
+   *   opened from, called once it is answered no.
    */
-  #clickButton(): void {
+  open(comeBack: () => void): void {
     if (this.#question.isOpen || !this.#host.canOpen(this)) {
       return;
     }
     this.#question.open();
     this.#host.holdPlayUnder(this);
     this.#view.render();
+    this.#comeBack = comeBack;
   }
 
   /**
@@ -153,7 +153,15 @@ export class RestartController implements Overlay {
     const isConfirmed: boolean = this.#question.confirm();
     this.#view.render();
     if (isConfirmed) {
+      this.#comeBack = null;
       this.#restart();
     }
+  }
+
+  /** Goes back to where the question was opened from, if anywhere, once. */
+  #leave(): void {
+    const comeBack: (() => void) | null = this.#comeBack;
+    this.#comeBack = null;
+    comeBack?.();
   }
 }

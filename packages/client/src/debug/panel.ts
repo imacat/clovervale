@@ -40,8 +40,6 @@ import type { ModelProblem } from '../models/model-report.ts';
 import { MAX_NETWORK_DELAY } from '../netcode/network-delay.ts';
 import { MAX_DELAY } from '../netcode/snapshot-timeline.ts';
 import type { ClientSettings } from '../settings.ts';
-import { LANGUAGES } from '../words/language.ts';
-import type { Language, LanguageCode } from '../words/language.ts';
 import { describeSpaceKey } from '../words/space-words.ts';
 import type { Translator } from '../words/translator.ts';
 import { addHourControl } from './hour-control.ts';
@@ -178,8 +176,6 @@ const DELAY_STEP = 10;
 const ANGLE_STEP = 1;
 /** The step of the times of the camera the owner sets, in seconds. */
 const CAMERA_TIME_STEP = 0.05;
-/** The step of the volume of the music the owner sets. */
-const VOLUME_STEP = 0.05;
 /**
  * Takes the keyboard from the control of the panel that has it, so that the
  * keys go to the game again.
@@ -413,70 +409,6 @@ function addWorldControls(
 }
 
 /**
- * Adds the controls of the music.
- *
- * @param {GUI} gui - The panel.
- * @param {ClientSettings} settings - The settings the client runs by.
- * @param {PanelLabels} labels - What names the controls.
- */
-function addMusicControls(
-  gui: GUI,
-  settings: ClientSettings,
-  labels: PanelLabels,
-): void {
-  const { music } = settings;
-  labels.name(gui.add(music, 'isEnabled'), 'panel.music');
-  labels.name(gui.add(music, 'volume', 0, 1, VOLUME_STEP), 'panel.volume');
-}
-
-/**
- * Adds the control of the language of the page, which has the page speak
- * the language the owner chooses, and goes back to the language spoken if
- * that cannot be had.
- *
- * @param {GUI} gui - The panel.
- * @param {Translator} translator - The translator of the text of the page.
- * @param {(code: LanguageCode) => Promise<void>} chooseLanguage - Has the
- *   page speak a language, settled once it does, or once it cannot.
- * @param {PanelLabels} labels - What names the control.
- * @returns {() => void} Shows the language the page speaks in the control.
- */
-function addLanguageControl(
-  gui: GUI,
-  translator: Translator,
-  chooseLanguage: (code: LanguageCode) => Promise<void>,
-  labels: PanelLabels,
-): () => void {
-  const languageChoice: { code: LanguageCode } = {
-    code: translator.language,
-  };
-  const languageControl: Controller = labels.name(
-    gui.add(
-      languageChoice,
-      'code',
-      Object.fromEntries(
-        LANGUAGES.map((language: Language) => [language.name, language.code]),
-      ),
-    ),
-    'panel.language',
-  );
-  const showLanguage = (): void => {
-    languageChoice.code = translator.language;
-    languageControl.updateDisplay();
-  };
-  languageControl.onChange((value: unknown) => {
-    const chosen: Language | undefined = LANGUAGES.find(
-      (language: Language) => language.code === value,
-    );
-    if (chosen !== undefined) {
-      // The choice goes back to the language spoken if it cannot be had.
-      void chooseLanguage(chosen.code).finally(showLanguage);
-    }
-  });
-  return showLanguage;
-}
-
-/**
  * Adds a folder of readouts, each value of which the owner reads but does
  * not change.
  *
@@ -648,15 +580,11 @@ function createProblemList(
  *
  * @param {ClientSettings} settings - The settings the client runs by.
  * @param {Translator} translator - The translator of the text of the page.
- * @param {(code: LanguageCode) => Promise<void>} chooseLanguage - Has the
- *   page speak the language the owner chooses in the panel, settled once
- *   it does, or once it cannot.
  * @returns {Panel} The panel.
  */
 export function createPanel(
   settings: ClientSettings,
   translator: Translator,
-  chooseLanguage: (code: LanguageCode) => Promise<void>,
 ): Panel {
   const state: PanelState = {
     server: translator.translate('server.connecting'),
@@ -687,19 +615,11 @@ export function createPanel(
   );
   addSyncControls(gui, settings, labels);
   addWorldControls(gui, settings, translator, labels);
-  addMusicControls(gui, settings, labels);
-  const showLanguage: () => void = addLanguageControl(
-    gui,
-    translator,
-    chooseLanguage,
-    labels,
-  );
   // The panel keeps the keys from the game while a control of it is in use.
   gui.onFinishChange(blurControl);
   const values: ReadoutValues = addReadoutFolders(gui, translator, labels);
   translator.addListener(() => {
     labels.relabelAll();
-    showLanguage();
   });
   return {
     state,

@@ -43,16 +43,15 @@ const CLOSE_KEYS: ReadonlySet<string> = new Set([
   'Escape',
   'Enter',
   'NumpadEnter',
-  'KeyH',
 ]);
 
 /**
  * The help sheet: whether it is open, the page it is open at, and whether
  * it shows the welcome to the game before its pages.
  *
- * The H key opens the sheet, at the page of the keyboard.  While it is
- * open, Esc, Enter and the H key close it, the left and right arrows turn
- * to the page before and after, stopping at the first and the last, and it
+ * The sheet opens only when told.  While it is open, Esc and Enter close
+ * it, but not held down and repeating, the left and right arrows turn to
+ * the page before and after, stopping at the first and the last, and it
  * takes every other key of the game too, so that nothing else on the page
  * does anything with it, and leaves every other key to the browser.  While
  * it shows the welcome, any key pressed, but for one that repeats, moves
@@ -159,7 +158,8 @@ export class HelpSheet {
    *
    * @param {string} code - The code of the key, as in a keyboard event.
    * @param {boolean} [isRepeat] - Whether the key is held down and
-   *   repeats, which moves on from no welcome; not if left out.
+   *   repeats, which neither moves on from the welcome nor closes the
+   *   sheet; not if left out.
    * @returns {boolean} Whether the sheet took the key, which is then for
    *   nothing else on the page; a key the game does not use is not taken.
    */
@@ -169,7 +169,9 @@ export class HelpSheet {
         this.moveOn();
       }
     } else if (CLOSE_KEYS.has(code)) {
-      this.#isOpen = false;
+      if (!isRepeat) {
+        this.#isOpen = false;
+      }
     } else if (code === 'ArrowLeft') {
       this.turnToPage(this.#page - 1);
     } else if (code === 'ArrowRight') {

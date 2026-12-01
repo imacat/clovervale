@@ -62,6 +62,8 @@ export interface BagView {
   ) => void;
   /** Shows the bag as it is now, after a key has changed it. */
   readonly render: () => void;
+  /** Shows or hides the icon as it is offered now. */
+  readonly renderIcon: () => void;
 }
 
 /** The outline of a heart-shaped leaflet of a clover, pointing up. */
@@ -375,18 +377,19 @@ export function drawBag(): SVGElement {
 /**
  * Creates the bag of the player of the page: its icon in the bottom left
  * corner, or the top left on a touch device, with the key that opens it, I,
- * on it, and next to it, while the bag is open, its title, with the silver
- * coins of the player in the corner beside it, drawn as a small silver
- * coin followed by their number, none as well, its slots in a
- * square grid, each item drawn small as what it is, with its cursor, the
- * menu of the item the cursor is on while it is open, with the actions that
- * cannot be chosen now grayed out, a line under the slots that names the
- * item the cursor is on, blank for an empty slot, and a line that tells the
- * keys, or what to tap on a touch device.  A click on a slot or an action of
- * the menu does to the bag what {@link InventoryBag} tells, and a click on
- * the icon is left to the caller; no click on any part of the bag reaches
- * the game underneath.  What the bag shows is worded again in each language
- * the page comes to speak.
+ * on it, shown only while it is offered, and next to it, while the bag is
+ * open, its title, with the silver coins of the player in the corner
+ * beside it, drawn as a small silver coin followed by their number, none
+ * as well, its slots in a square grid, each item drawn small as what it
+ * is, with its cursor, the menu of the item the cursor is on while it is
+ * open, with the actions that cannot be chosen now grayed out, a line
+ * under the slots that names the item the cursor is on, blank for an empty
+ * slot, and a line that tells the keys, or what to tap on a touch device.
+ * A click on a slot or an action of the menu does to the bag what
+ * {@link InventoryBag} tells, and a click on the icon is left to the
+ * caller; no click on any part of the bag reaches the game underneath.
+ * What the bag shows is worded again in each language the page comes to
+ * speak.
  *
  * @param {HTMLElement} parent - What the bag is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -401,6 +404,8 @@ export function drawBag(): SVGElement {
  *   gamepad, so that the line under the slots and the label of the icon
  *   tell of its buttons rather than the keys, unless the page is used by
  *   touch.
+ * @param {() => boolean} isOffered - Tells whether the icon is to be shown
+ *   now.
  * @returns {BagView} The bag as shown.
  */
 export function createBagView(
@@ -411,6 +416,7 @@ export function createBagView(
   clickIcon: () => void,
   isTouch: () => boolean,
   isPad: () => boolean,
+  isOffered: () => boolean,
 ): BagView {
   let shown: readonly ItemKindId[] | null = null;
   let shownHealth: number | null = null;
@@ -585,5 +591,11 @@ export function createBagView(
       render();
     },
     render,
+    renderIcon: (): void => {
+      const isHidden = !isOffered();
+      if (icon.hidden !== isHidden) {
+        icon.hidden = isHidden;
+      }
+    },
   };
 }

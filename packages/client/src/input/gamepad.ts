@@ -52,10 +52,10 @@ export interface PadState {
 }
 
 /**
- * A button of a gamepad the game uses: A, B and Y; LB and RB, the left and
- * right shoulder buttons; Back, which some pads call Select; Start; and the
- * left stick pushed up, down, left or right, which tells as a button too,
- * for choosing.
+ * A button of a gamepad the game reads: A, B and Y; LB and RB, the left and
+ * right shoulder buttons; Back, which some pads call Select, and which acts
+ * as no key; Start; and the left stick pushed up, down, left or right,
+ * which tells as a button too, for choosing.
  */
 export type PadButton =
   | 'a'
@@ -72,7 +72,7 @@ export type PadButton =
 
 /**
  * What is open on the page, as it tells what the buttons do: nothing, the
- * help sheet, or the bag or a dialogue to choose in.
+ * help sheet, or the bag, a dialogue or the settings menu to choose in.
  */
 export type PadScreen = 'play' | 'help' | 'choice';
 
@@ -140,12 +140,19 @@ const HELP_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   rb: 'ArrowRight',
 };
 
+/**
+ * The keys the buttons act as while nothing is open: B as nothing, as there
+ * is nothing to close, while Start, as Esc, opens the settings menu.
+ */
+const PLAY_KEYS: Readonly<Partial<Record<PadButton, string | null>>> = {
+  b: null,
+};
+
 /** The keys the other buttons act as, wherever they are pressed. */
 const BUTTON_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   b: 'Escape',
   y: 'KeyI',
-  back: 'KeyR',
-  start: 'KeyH',
+  start: 'Escape',
 };
 
 /** The places of the axes of the sticks, in the standard mapping. */
@@ -376,10 +383,11 @@ export class Gamepads implements CameraHold {
 
 /**
  * Finds the key a button pressed acts as: A as the space bar, or as Enter
- * on the help sheet, in the bag and in dialogues; B as Esc; Y as I; Back
- * as R; Start as H; the left stick
- * pushed as the arrow keys in the bag and in dialogues; and LB and RB as
- * the left and right arrows on the help sheet.
+ * on the help sheet, in the bag, in dialogues and in the settings menu; B
+ * as Esc, but as nothing while nothing is open; Start as Esc; Y as I; Back
+ * as nothing; the left stick pushed as the arrow keys in the bag, in
+ * dialogues and in the settings menu; and LB and RB as the left and right
+ * arrows on the help sheet.
  *
  * @param {PadButton} button - The button.
  * @param {PadScreen} screen - What is open on the page.
@@ -393,13 +401,13 @@ export function findPadKey(
   if (button === 'a') {
     return screen === 'play' ? 'Space' : 'Enter';
   }
-  let keys: Readonly<Partial<Record<PadButton, string>>> = {};
-  if (screen === 'choice') {
-    keys = CHOICE_KEYS;
-  } else if (screen === 'help') {
-    keys = HELP_KEYS;
-  }
-  return keys[button] ?? BUTTON_KEYS[button] ?? null;
+  const keys: Readonly<Record<PadScreen, typeof PLAY_KEYS>> = {
+    play: PLAY_KEYS,
+    help: HELP_KEYS,
+    choice: CHOICE_KEYS,
+  };
+  const key: string | null | undefined = keys[screen][button];
+  return key === undefined ? (BUTTON_KEYS[button] ?? null) : key;
 }
 
 /**

@@ -34,9 +34,7 @@ const GAME_KEYS: readonly string[] = [
   'Enter',
   'NumpadEnter',
   'Space',
-  'KeyH',
   'KeyI',
-  'KeyR',
   'KeyW',
   'KeyA',
   'KeyS',
@@ -48,7 +46,15 @@ const GAME_KEYS: readonly string[] = [
 ];
 
 /** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = ['F5', 'F11', 'F12', 'Tab', 'KeyQ'];
+const BROWSER_KEYS: readonly string[] = [
+  'F5',
+  'F11',
+  'F12',
+  'Tab',
+  'KeyQ',
+  'KeyH',
+  'KeyR',
+];
 
 /** Every reason the notice opens for. */
 const REASONS: readonly NoticeReason[] = ['full', 'lost'];

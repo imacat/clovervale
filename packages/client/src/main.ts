@@ -131,7 +131,7 @@ const models = new ModelLibrary();
 const dayClock = new DayClock();
 /** The settings the client runs by. */
 const settings: ClientSettings = createSettings();
-const panel: Panel = createPanel(settings, translator, switchLanguage);
+const panel: Panel = createPanel(settings, translator);
 /** The player of the page as the page draws it. */
 const ownPlayer = new OwnPlayer(settings);
 /** The connection to the game server, once the page has opened it. */
@@ -177,6 +177,8 @@ const controls: PlayControls = new PlayControls(
     allowMusic: () => {
       music.allow(settings.music);
     },
+    music: settings.music,
+    chooseLanguage: switchLanguage,
     readHeading: viewport.getHeading,
     zoom: viewport.zoom,
   },
@@ -313,6 +315,8 @@ exposeDebugHook({
   martha,
   dayClock,
   readShownTime: () => presenter.shownTime,
+  switchLanguage,
+  readLanguage: () => translator.language,
 });
 
 /**
@@ -336,8 +340,8 @@ async function showModels(): Promise<void> {
 const modelsShown: Promise<void> = showModels();
 
 /**
- * Has the page speak a language the owner chooses, and remembers the
- * choice, once the page speaks it.
+ * Has the page speak a language chosen in the settings menu, and remembers
+ * the choice, once the page speaks it.
  *
  * @param {LanguageCode} code - The language.
  * @returns {Promise<void>} A promise settled once the page speaks it, or

@@ -322,9 +322,18 @@ async function talkWithMartha(
     JSON.stringify(seen.dialogue) === JSON.stringify(MARTHA_ASK);
   const isHelpOpen = async (): Promise<boolean> =>
     (await readHelpLook(session, actor)).isOpen;
-  // The help sheet, opened as Martha comes over, closes as she starts to
-  // talk, if she has not started already.
-  await press(HELP_KEYS.help);
+  // The help sheet, opened from the settings menu as Martha comes over,
+  // closes as she starts to talk, if she has not started already; clicked,
+  // so that nothing reaches her dialogue if it has.
+  await evaluateInPage(
+    session,
+    actor,
+    `(() => {
+      document.querySelector('.settings-button')?.click();
+      document.querySelector('.settings-item.is-help')?.click();
+      return '';
+    })()`,
+  );
   await waitFor(
     readBoth,
     ([own, other]: [MarthaLook, MarthaLook]) =>
@@ -346,12 +355,17 @@ async function talkWithMartha(
     ACTION_TIMEOUT,
     () => 'As Martha asks, the first page shows its help sheet.',
   );
-  await press(HELP_KEYS.help);
+  await press(HELP_KEYS.escape);
   await sleep(VIEW_SETTLE_DURATION);
-  if ((await isHelpOpen()) || !isAsking(await look())) {
+  if (
+    (await isHelpOpen()) ||
+    (await readHelpLook(session, actor)).isMenuOpen ||
+    !isAsking(await look())
+  ) {
     throw new Error(
-      'With H pressed as Martha asks, the first page shows its help ' +
-        `sheet, and tells ${describeMarthaLook(await look())}.`,
+      'With Esc pressed as Martha asks, the first page shows its help ' +
+        `sheet or its settings menu, and tells ` +
+        `${describeMarthaLook(await look())}.`,
     );
   }
   await turnCamera(session, actor, MARTHA_CAMERA_TURN);

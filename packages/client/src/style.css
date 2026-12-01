@@ -288,9 +288,8 @@ canvas {
 }
 
 .bag-icon,
-.help-button,
-.chat-button,
-.restart-button {
+.settings-button,
+.chat-button {
   position: relative;
   box-sizing: border-box;
   width: 48px;
@@ -304,9 +303,8 @@ canvas {
 
 .bag-icon svg,
 .bag-slot svg,
-.help-button svg,
+.settings-button svg,
 .chat-button svg,
-.restart-button svg,
 .help-mouse svg {
   display: block;
   width: 100%;
@@ -329,15 +327,13 @@ canvas {
 }
 
 /*
- * The key that opens the bag, on its icon, the key that opens the help
- * sheet, on its button, the key that opens the chat, on its button, and
- * the key that asks whether to start over, on its button, drawn as key
- * caps.
+ * The key that opens the bag, on its icon, the key that opens the settings
+ * menu, on its button, and the key that opens the chat, on its button,
+ * drawn as key caps.
  */
 .bag-key,
-.help-key,
-.chat-key,
-.restart-key {
+.settings-key,
+.chat-key {
   position: absolute;
   right: -6px;
   bottom: -6px;
@@ -631,80 +627,42 @@ canvas {
 }
 
 /*
- * The button of the help sheet, right of the icon of the bag, drawn like
- * it: a piece of parchment with a question mark.
+ * The button of the settings menu, the last of the buttons, right of that
+ * of the chat, drawn like them: a gear of brass.
  */
-.help-button {
-  position: fixed;
-  bottom: 16px;
-  left: 76px;
-  user-select: none;
-}
-
-.help-icon-sheet {
-  fill: #ecdcb0;
-  stroke: #7a5a30;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-
-.help-icon-curl {
-  fill: #c9ad74;
-  stroke: #7a5a30;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.help-icon-mark {
-  fill: none;
-  stroke: #5a3a1c;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.help-icon-dot {
-  fill: #5a3a1c;
-}
-
-/*
- * The button of the chat, right of that of the help sheet, drawn like it:
- * a speech bubble.
- */
-.chat-button {
+.settings-button {
   position: fixed;
   bottom: 16px;
   left: 136px;
   user-select: none;
 }
 
-.chat-box[hidden] {
-  display: none;
+.settings-icon-gear {
+  fill: #e8c46a;
+  stroke: #5c3a1c;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.settings-icon-hub {
+  fill: #3a2a18;
+  stroke: #5c3a1c;
+  stroke-width: 2;
 }
 
 /*
- * The button that asks whether to start over, right of that of the chat,
- * drawn like it: a circular arrow.
+ * The button of the chat, right of the icon of the bag, drawn like it: a
+ * speech bubble.
  */
-.restart-button {
+.chat-button {
   position: fixed;
   bottom: 16px;
-  left: 196px;
+  left: 76px;
   user-select: none;
 }
 
-.restart-icon-arc {
-  fill: none;
-  stroke: #e8c46a;
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-
-.restart-icon-head {
-  fill: #e8c46a;
-  stroke: #e8c46a;
-  stroke-width: 2;
-  stroke-linejoin: round;
+.chat-box[hidden] {
+  display: none;
 }
 
 .chat-icon-bubble {
@@ -868,8 +826,12 @@ canvas {
   letter-spacing: 0.08em;
 }
 
-/* The cross that closes the sheet, as a red tab at its top right. */
-.help-close {
+/*
+ * The cross that closes the sheet, and that of the settings menu, as a red
+ * tab at its top right.
+ */
+.help-close,
+.settings-close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -883,7 +845,9 @@ canvas {
 }
 
 .help-close::before,
-.help-close::after {
+.help-close::after,
+.settings-close::before,
+.settings-close::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -894,11 +858,13 @@ canvas {
   background: #fbefe0;
 }
 
-.help-close::before {
+.help-close::before,
+.settings-close::before {
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.help-close::after {
+.help-close::after,
+.settings-close::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
@@ -908,15 +874,6 @@ canvas {
   grid-auto-flow: column;
   grid-template-rows: repeat(4, auto);
   gap: 14px 24px;
-}
-
-/*
- * The pages of the keyboard and the gamepad list more controls than twice
- * four.
- */
-.help-controls.is-keyboard-page,
-.help-controls.is-pad-page {
-  grid-template-rows: repeat(5, auto);
 }
 
 .help-control {
@@ -1107,13 +1064,12 @@ canvas {
 }
 
 /*
- * Y on the icon of the bag, Start on the button of the help sheet and Back
- * on the button that asks whether to start over, drawn small as on the
- * help sheet, in place of their keys while the gamepad is played with.
+ * Y on the icon of the bag and Start on the button of the settings menu,
+ * drawn small as on the help sheet, in place of their keys while the
+ * gamepad is played with.
  */
 .bag-pad-key,
-.help-pad-key,
-.restart-pad-key {
+.settings-pad-key {
   display: none;
   position: absolute;
   right: -6px;
@@ -1126,22 +1082,19 @@ canvas {
   font: bold 11px/16px sans-serif;
 }
 
-.help-pad-key,
-.restart-pad-key {
+.settings-pad-key {
   height: 16px;
   padding: 0 5px;
   font: bold 8px/14px sans-serif;
 }
 
 .is-pad .bag-key,
-.is-pad .help-key,
-.is-pad .restart-key {
+.is-pad .settings-key {
   display: none;
 }
 
 .is-pad .bag-pad-key,
-.is-pad .help-pad-key,
-.is-pad .restart-pad-key {
+.is-pad .settings-pad-key {
   display: block;
 }
 
@@ -1446,6 +1399,123 @@ canvas {
 }
 
 /*
+ * The settings menu: a clear veil over the whole page but the panel, which
+ * keeps the pointer from the game, and in the middle, over the panel too,
+ * a small sheet of the parchment of the welcome, with its title, its cross
+ * and its items one under another, the item the cursor is on marked as the
+ * button at the foot of the help sheet is drawn, and the line of the keys
+ * at its foot.
+ */
+.settings {
+  position: fixed;
+  inset: 0;
+}
+
+.settings-menu {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1002;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 18px 28px 20px;
+  border: 1px solid #a8864e;
+  border-radius: 4px 10px 6px 12px;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #f6ebcd 0%,
+      #eedcaf 60%,
+      #ddc28a 100%
+    );
+  box-shadow:
+    inset 0 0 28px rgb(122 82 34 / 45%),
+    0 8px 24px rgb(0 0 0 / 45%);
+  color: #3e2a14;
+}
+
+.settings-title {
+  margin: 0 0 16px;
+  color: #4a2f17;
+  font: bold 26px serif;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
+.settings-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 14px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  font: bold 17px serif;
+  cursor: pointer;
+}
+
+.settings-item:hover {
+  background: rgb(240 220 171 / 60%);
+}
+
+.settings-item.is-cursor {
+  border-color: #7a5a30;
+  background: #e6cf98;
+}
+
+.settings-name {
+  flex: 1;
+}
+
+.settings-value {
+  min-width: 3.5em;
+  font-weight: normal;
+  text-align: center;
+}
+
+/* The buttons that turn the volume down and up, beside it. */
+.settings-quieter,
+.settings-louder {
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid #7a5a30;
+  border-radius: 4px;
+  background: #f0dcab;
+  font: bold 16px/26px sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.settings-quieter::before {
+  content: '−';
+}
+
+.settings-louder::before {
+  content: '+';
+}
+
+/* The line at the foot of the menu that tells the keys that work it. */
+.settings-hint {
+  margin: 14px 0 0;
+  color: #6b5232;
+  font: 13px serif;
+  text-align: center;
+}
+
+/*
  * The ending sheet: a scroll of parchment in the middle of the page, over
  * the panel too, between two wooden rollers, its parchment as tall as what
  * it tells while it is unrolled and none at all while it is rolled up, so
@@ -1634,9 +1704,7 @@ canvas {
 
 /* One column of controls on a narrow page. */
 @media (width <= 560px) {
-  .help-controls,
-  .help-controls.is-keyboard-page,
-  .help-controls.is-pad-page {
+  .help-controls {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
     grid-template-rows: none;
@@ -1744,11 +1812,13 @@ canvas {
 /*
  * The page used by touch: no text to select and no menu on a long press;
  * the prompt and the notices between the controls, or above them on a
- * screen held upright; the buttons of the bag and the help sheet at the
- * top left, without their keys, side by side on a screen held upright and
- * one under the other otherwise, the bag opening below them or beside
- * them; the panel at the top right, clear of the action button; and
- * every slot, action, reply, arrow and button large enough to tap.
+ * screen held upright; the buttons of the bag, the chat and the settings
+ * menu at the top left, without their keys, in a row along the top on a
+ * screen held on its side and in a column down the left side on one held
+ * upright, the bag opening beside or below its icon over the others,
+ * which are hidden while it is open; the panel at the top right, clear of
+ * the action button; and every slot, action, reply, arrow and button large
+ * enough to tap.
  */
 .is-touch body {
   user-select: none;
@@ -1773,12 +1843,10 @@ canvas {
 }
 
 .is-touch .bag-key,
-.is-touch .help-key,
+.is-touch .settings-key,
 .is-touch .chat-key,
-.is-touch .restart-key,
 .is-touch .bag-pad-key,
-.is-touch .help-pad-key,
-.is-touch .restart-pad-key {
+.is-touch .settings-pad-key {
   display: none;
 }
 
@@ -1790,31 +1858,21 @@ canvas {
   justify-content: flex-end;
 }
 
-.is-touch .help-button {
-  top: calc(72px + env(safe-area-inset-top, 0px));
-  bottom: auto;
-  left: calc(12px + env(safe-area-inset-left, 0px));
-}
-
 /*
- * The chat button below the row of the bag and help buttons, where the
- * open bag would cover it, so it is hidden while the bag is open; and the
- * chat box along the top of the page, over the buttons and the panel,
- * clear of the device's keyboard.
+ * The chat button and the settings button, the last of the buttons, in a
+ * row right of the bag along the top, where the open bag would cover them,
+ * so they are hidden while the bag is open; and the chat box along the top
+ * of the page, over the buttons and the panel, clear of the device's
+ * keyboard.
  */
 .is-touch .chat-button {
-  top: calc(72px + env(safe-area-inset-top, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
   bottom: auto;
   left: calc(76px + env(safe-area-inset-left, 0px));
 }
 
-/*
- * The button that asks whether to start over, right of that of the chat,
- * where the open bag would cover it too, so it is hidden while the bag is
- * open.
- */
-.is-touch .restart-button {
-  top: calc(72px + env(safe-area-inset-top, 0px));
+.is-touch .settings-button {
+  top: calc(12px + env(safe-area-inset-top, 0px));
   bottom: auto;
   left: calc(140px + env(safe-area-inset-left, 0px));
 }
@@ -1840,9 +1898,8 @@ canvas {
 }
 
 .is-touch .bag-icon,
-.is-touch .help-button,
-.is-touch .chat-button,
-.is-touch .restart-button {
+.is-touch .settings-button,
+.is-touch .chat-button {
   width: 52px;
   height: 52px;
 }
@@ -1922,7 +1979,8 @@ canvas {
   margin-top: 12px;
 }
 
-.is-touch .help-close {
+.is-touch .help-close,
+.is-touch .settings-close {
   top: 8px;
   right: 8px;
   width: 44px;
@@ -1960,6 +2018,17 @@ canvas {
   min-width: 120px;
   min-height: 44px;
   padding: 10px 24px;
+}
+
+.is-touch .settings-item {
+  min-height: 48px;
+}
+
+.is-touch .settings-quieter,
+.is-touch .settings-louder {
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
 }
 
 .is-touch .help-links {
@@ -2018,21 +2087,19 @@ canvas {
     align-items: flex-start;
   }
 
-  .is-touch .help-button {
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    left: calc(76px + env(safe-area-inset-left, 0px));
-  }
-
+  /*
+   * The chat button and the settings button, the last of the buttons, in a
+   * column below the bag down the left side, the row beside it having no
+   * room left beside the panel.
+   */
   .is-touch .chat-button {
+    top: calc(72px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
-  /*
-   * The row of the bag and help buttons has no room left beside the panel,
-   * so the button goes right of that of the chat, below them.
-   */
-  .is-touch .restart-button {
-    left: calc(76px + env(safe-area-inset-left, 0px));
+  .is-touch .settings-button {
+    top: calc(132px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .is-touch .help-sheet {

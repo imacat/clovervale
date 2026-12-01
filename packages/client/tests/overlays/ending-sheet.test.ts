@@ -198,7 +198,7 @@ describe('an ending sheet', () => {
 
   it('takes the other keys of the game while open, and stays so', () => {
     const sheet: EndingSheet = openSheet();
-    for (const code of ['KeyW', 'KeyI', 'KeyH', 'ArrowLeft']) {
+    for (const code of ['KeyW', 'KeyI', 'KeyD', 'ArrowLeft']) {
       expect(sheet.pressKey(code, OPENED * 2, false)).toEqual({
         isHandled: true,
         scroll: 0,

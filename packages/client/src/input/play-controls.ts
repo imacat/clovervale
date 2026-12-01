@@ -20,9 +20,9 @@
 /**
  * @module client/input/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
- *   chat, the help sheet, the question whether to start over, the ending
- *   sheet and the dialogue box they open and work over play, under the
- *   notice of the connection.
+ *   chat, the settings menu, the help sheet, the question whether to start
+ *   over, the ending sheet and the dialogue box they open and work over
+ *   play, under the notice of the connection.
  */
 
 import type {
@@ -49,10 +49,14 @@ import type { ItemRequest } from '../overlays/inventory-bag.ts';
 import { OverlayStack } from '../overlays/overlay-stack.ts';
 import type { Overlay, OverlayHost } from '../overlays/overlay-stack.ts';
 import { RestartController } from '../overlays/restart-controller.ts';
+import { SettingsController } from '../overlays/settings-controller.ts';
+import type { MusicSettings } from '../page/background-music.ts';
 import type { PageStorage } from '../page/page-storage.ts';
+import type { LanguageCode } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
 import type { CameraHold } from './camera-keys.ts';
 import { GamepadDevice } from './gamepad-device.ts';
+import type { InputSource } from './input-device.ts';
 import { InputMode } from './input-mode.ts';
 import type { InputKind } from './input-mode.ts';
 import { KeyboardDevice } from './keyboard-device.ts';
@@ -124,6 +128,17 @@ export interface PlayHooks {
   readonly findSpaceInput: () => PlayerInput | null;
   /** Lets the music play, as a press of a gamepad lets the page. */
   readonly allowMusic: () => void;
+  /** How the music is played, which the settings menu changes. */
+  readonly music: MusicSettings;
+  /**
+   * Has the page speak a language chosen in the settings menu, and
+   * remembers the choice, once the page speaks it.
+   *
+   * @param {LanguageCode} code - The language.
+   * @returns {Promise<void>} A promise settled once the page speaks it, or
+   *   once it cannot.
+   */
+  readonly chooseLanguage: (code: LanguageCode) => Promise<void>;
   /**
    * Tells the way the camera looks.
    *
@@ -140,9 +155,9 @@ export interface PlayHooks {
 
 /**
  * The controls of play, and the sheets and the boxes over play: the bag,
- * the box of the chat, the help sheet, the question whether to start over,
- * the ending sheet, the dialogue box, and the prompt of what the space bar
- * does.
+ * the box of the chat, the settings menu, the help sheet, the question
+ * whether to start over, the ending sheet, the dialogue box, and the prompt
+ * of what the space bar does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -163,6 +178,8 @@ export class PlayControls {
   readonly #help: HelpController;
   /** The question whether to start the game over, over play. */
   readonly #restart: RestartController;
+  /** The settings menu, over play. */
+  readonly #settings: SettingsController;
   /** The ending sheet, over play. */
   readonly #ending: EndingController;
   /** The dialogue box, over play. */
@@ -225,6 +242,9 @@ export class PlayControls {
       },
       isTouch,
       isPad,
+      // The icon of the bag is hidden while the box of the chat is open,
+      // as the buttons of the chat and the menu are while the bag is.
+      () => !this.#chat.isOpen(),
     );
     // The button of the chat goes under the open bag on a touch device, so
     // it is shown only while the bag is closed.
@@ -244,16 +264,33 @@ export class PlayControls {
       isPad,
       storage,
     );
-    // The button of the question goes under the open bag on a touch
-    // device, as that of the chat does, so it is shown only while the bag
-    // is closed.
     this.#restart = new RestartController(
       parent,
       translator,
       host,
       hooks.restart,
-      () => !this.#bag.isOpen(),
-      () => !isTouch() && isPad(),
+    );
+    // The button of the menu, the last of the buttons, after that of the
+    // chat on the page too, goes under the open bag on a touch device, as
+    // that of the chat does, so it is shown only while the bag is closed;
+    // and, as the icon of the bag, only while the box of the chat is.
+    this.#settings = new SettingsController(
+      parent,
+      translator,
+      host,
+      hooks.music,
+      {
+        openHelp: (source: InputSource, comeBack: () => void) => {
+          this.#help.open(source, comeBack);
+        },
+        openRestart: (comeBack: () => void) => {
+          this.#restart.open(comeBack);
+        },
+        chooseLanguage: hooks.chooseLanguage,
+      },
+      isTouch,
+      isPad,
+      () => !this.#bag.isOpen() && !this.#chat.isOpen(),
     );
     this.#ending = new EndingController(
       parent,
@@ -284,6 +321,7 @@ export class PlayControls {
         this.#restart,
         this.#bag,
         this.#chat,
+        this.#settings,
       ],
       () => {
         this.#holdPlay();
@@ -366,7 +404,7 @@ export class PlayControls {
   /**
    * Starts listening to the devices, and lets go of everything held on them
    * as the window loses the focus, as {@link PlayInput.listen} tells.  The
-   * buttons of the bag and the help sheet show the buttons of the gamepad
+   * buttons of the bag and the settings menu show the buttons of the gamepad
    * that open them from the latest input on a gamepad until the next key
    * pressed, pointer pressed or wheel turned.
    *
@@ -457,9 +495,9 @@ export class PlayControls {
 
   /**
    * Reads the devices at a frame, as {@link PlayInput.update} tells, shows
-   * the touch controls and the button of the chat as they are now, and
-   * tells the server which way the devices walk the player, if that has
-   * changed.
+   * the touch controls, the icon of the bag and the buttons of the chat and
+   * the settings menu as they are now, and tells the server which way the
+   * devices walk the player, if that has changed.
    *
    * @param {number} seconds - The time since the last frame, in seconds.
    */
@@ -467,7 +505,8 @@ export class PlayControls {
     this.#input.update(seconds);
     this.#touchView.render();
     this.#chat.render();
-    this.#restart.render();
+    this.#bag.renderIcon();
+    this.#settings.renderButton();
     this.#input.sendMove();
   }
 
@@ -529,14 +568,14 @@ export class PlayControls {
   }
 
   /**
-   * Shows the bag, the help sheet, the question whether to start the game
-   * over and the dialogue box again, so that their hints tell of the device
-   * played with and whether the page is shown on a touch device.
+   * Shows the bag, the settings menu, the help sheet and the dialogue box
+   * again, so that their hints tell of the device played with and whether
+   * the page is shown on a touch device.
    */
   #renderDeviceHints(): void {
     this.#bag.render();
+    this.#settings.render();
     this.#help.render();
-    this.#restart.render();
     this.#dialogue.render();
   }
 

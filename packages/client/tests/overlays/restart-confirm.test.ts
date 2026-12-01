@@ -29,7 +29,6 @@ import { RestartConfirm } from '../../src/overlays/restart-confirm.ts';
 /** The keys of the game that neither answer nor close the question. */
 const OTHER_GAME_KEYS: readonly string[] = [
   'Space',
-  'KeyH',
   'KeyI',
   'KeyW',
   'KeyA',
@@ -42,21 +41,29 @@ const OTHER_GAME_KEYS: readonly string[] = [
 ];
 
 /** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = ['F5', 'F11', 'F12', 'Tab', 'KeyQ'];
+const BROWSER_KEYS: readonly string[] = [
+  'F5',
+  'F11',
+  'F12',
+  'Tab',
+  'KeyQ',
+  'KeyH',
+  'KeyR',
+];
 
 /**
- * Makes a question, opened with the R key.
+ * Makes a question, opened when told.
  *
  * @returns {RestartConfirm} The question, open.
  */
 function openQuestion(): RestartConfirm {
   const question = new RestartConfirm();
-  question.pressKey('KeyR');
+  question.open();
   return question;
 }
 
 describe('the question whether to start over', () => {
-  it('is closed at first, and takes no key but R then', () => {
+  it('is closed at first, and takes no key then', () => {
     const question = new RestartConfirm();
     expect(question.isOpen).toBe(false);
     for (const code of [
@@ -73,16 +80,8 @@ describe('the question whether to start over', () => {
     }
   });
 
-  it('opens with R, but not with R held down', () => {
-    const held = new RestartConfirm();
-    expect(held.pressKey('KeyR', true).isHandled).toBe(true);
-    expect(held.isOpen).toBe(false);
-    const question = new RestartConfirm();
-    expect(question.pressKey('KeyR')).toEqual({
-      isHandled: true,
-      isConfirmed: false,
-    });
-    expect(question.isOpen).toBe(true);
+  it('opens when told', () => {
+    expect(openQuestion().isOpen).toBe(true);
   });
 
   it('answers yes with Enter, and closes', () => {
@@ -96,19 +95,17 @@ describe('the question whether to start over', () => {
     }
   });
 
-  it('closes without an answer with Esc or R', () => {
-    for (const code of ['Escape', 'KeyR']) {
-      const question: RestartConfirm = openQuestion();
-      expect(question.pressKey(code)).toEqual({
-        isHandled: true,
-        isConfirmed: false,
-      });
-      expect(question.isOpen).toBe(false);
-    }
+  it('closes without an answer with Esc', () => {
+    const question: RestartConfirm = openQuestion();
+    expect(question.pressKey('Escape')).toEqual({
+      isHandled: true,
+      isConfirmed: false,
+    });
+    expect(question.isOpen).toBe(false);
   });
 
   it('neither answers nor closes with a key held down', () => {
-    for (const code of ['Enter', 'Escape', 'KeyR']) {
+    for (const code of ['Enter', 'Escape']) {
       const question: RestartConfirm = openQuestion();
       expect(question.pressKey(code, true)).toEqual({
         isHandled: true,
