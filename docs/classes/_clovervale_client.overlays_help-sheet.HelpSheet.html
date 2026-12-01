@@ -16,9 +16,9 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The help sheet: whether it is open, the page it is open at, and whether
 it shows the welcome to the game before its pages.</p>
-<p>The H key opens the sheet, at the page of the keyboard.  While it is
-open, Esc, Enter and the H key close it, the left and right arrows turn
-to the page before and after, stopping at the first and the last, and it
+<p>The sheet opens only when told.  While it is open, Esc and Enter close
+it, but not held down and repeating, the left and right arrows turn to
+the page before and after, stopping at the first and the last, and it
 takes every other key of the game too, so that nothing else on the page
 does anything with it, and leaves every other key to the browser.  While
 it shows the welcome, any key pressed, but for one that repeats, moves
@@ -170,7 +170,8 @@ shows the welcome.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">isRepeat</span>: <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol"> = false</span></span>
 <div class="tsd-comment tsd-typography"><p>Whether the key is held down and
-repeats, which moves on from no welcome; not if left out.</p>
+repeats, which neither moves on from the welcome nor closes the
+sheet; not if left out.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>Whether the sheet took the key, which is then for
 nothing else on the page; a key the game does not use is not taken.</p>
