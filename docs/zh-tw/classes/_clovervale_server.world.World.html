@@ -24,7 +24,7 @@ the player in, as the book of its quests, <a href="_clovervale_server.player.Pla
 and then tells its listeners of it, as a <a href="_clovervale_server.story.MapEntryEvent.html" class="tsd-kind-class">MapEntryEvent</a>; whenever
 a player leaves the world, the world takes its quests out.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="12585">
+<section class="tsd-panel tsd-hierarchy" data-refl="12621">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">EventTarget</span>
@@ -103,7 +103,7 @@ the world.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/_clovervale_server.world.WorldOptions.html" class="tsd-signature-type tsd-kind-interface">WorldOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
 <div class="tsd-comment tsd-typography"><p>The map of the world, the step it
-starts at, and its monsters.</p>
+starts at, its monsters, and how new players look.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">World</a></h4><aside class="tsd-sources">
 <p>Overrides EventTarget.constructor</p></aside></div></li></ul></section></section></details>
@@ -146,8 +146,8 @@ starts at, and its monsters.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lets a new player into the world.</p>
 <p>The player gets an identifier no player of the world has had before,
-the appearance the fewest players have, here and elsewhere (the
-lowest-numbered one if several tie), and a place on the plaza clear of
+the appearance the fewest players have, here and elsewhere (one of
+them at random if several tie), and a place on the plaza clear of
 the obstacles and, while there is room, of everyone else, where it
 idles facing the fountain, at full health, carrying nothing and with
 no silver coins, in no dialogue, told by no villager who it is, and on
