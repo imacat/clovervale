@@ -57,13 +57,21 @@
 <code>--hold-time 12:00</code>。</p>
 <pre><code>node server/server.mjs
 </code></pre>
+<p>遊戲伺服器同時最多收 32 個連線，可以用 <code>MAX_CONNECTIONS</code> 設定改數量；人滿了，
+後來的玩家就進不來，網頁上會說村子已經客滿了。機器人也算在裡面。設成 0 的話，
+遊戲伺服器照樣跑，但誰都進不來。連線斷掉的話，遊戲伺服器會把那個玩家留五分鐘，
+這段時間照樣算一個連線，同一個瀏覽器分頁在這段時間連回來，就能拿回原本的玩家；
+遊戲伺服器一重新啟動，這些玩家就都沒了。機器人停掉也一樣會被留著。設定可以是
+環境變數；沒設的話，如果執行遊戲伺服器的目錄裡有 <code>.env</code> 檔案，就看裡面對應的
+那一行，範例在 <code>support-files/.env.server</code>。環境變數比檔案優先。</p>
+<pre><code>MAX_CONNECTIONS=64 node server/server.mjs
+</code></pre>
 <p>隨便找個靜態網頁伺服器提供 <code>client/</code> 目錄，再用 Firefox 打開。例如：</p>
 <pre><code>python3 -m http.server --directory client 8000
 </code></pre>
-<p>用戶端會連到提供網頁那台主機的 8080 連接埠。要用別的遊戲伺服器，就寫在網址裡，
-例如 <code>http://localhost:8000/?server=ws://game.example.com:9000</code>。<code>client/</code>
-目錄裡也可以放一個 <code>client.conf</code> 指定遊戲伺服器，範例在
-<code>support-files/.env.client</code>。</p>
+<p>用戶端會連到提供網頁那台主機的 8080 連接埠。要用別的遊戲伺服器，就在
+<code>client/</code> 目錄裡放一個 <code>client.conf</code> 指定，例如
+<code>SERVER_URL=ws://game.example.com:9000</code>，範例在 <code>support-files/.env.client</code>。</p>
 <p>機器人可跑可不跑。機器人是會自己在村子裡走來走去的玩家，有它們在，村子才不會
 冷冷清清；沒有它們，遊戲照樣能玩。預設有 4 個，可以用 <code>--count</code>
 選項改數量。它們預設連到 <code>ws://localhost:8080</code> 的遊戲伺服器，也可以用
@@ -100,21 +108,26 @@ tar -xzf /path/to/clovervale-*-bin.tar.gz --strip-components=1 \
 <li>
 <p>把遊戲伺服器和用戶端複製到 <code>/srv/www/clovervale</code>。</p>
 <pre><code>mkdir -p /srv/www/clovervale
-rsync -a --delete server/ /srv/www/clovervale/server/
+rsync -a --delete --exclude=/.env \
+    server/ /srv/www/clovervale/server/
 rsync -a --delete --exclude=/client.conf \
     client/ /srv/www/clovervale/client/
 </code></pre>
 </li>
 <li>
-<p>把用戶端的範例設定檔複製到 <code>/etc/node/</code>，再改成你要的內容。</p>
+<p>把用戶端和遊戲伺服器的範例設定檔複製到 <code>/etc/node/</code>，再改成你要的內容。
+遊戲伺服器的使用者必須讀得到它的設定檔。</p>
 <pre><code>mkdir -p /etc/node
 cp support-files/.env.client /etc/node/clovervale.client.conf
+cp support-files/.env.server /etc/node/clovervale.server.conf
 </code></pre>
 </li>
 <li>
-<p>把設定檔連結到用戶端會去找的位置。</p>
+<p>把設定檔連結到用戶端和遊戲伺服器會去找的位置。</p>
 <pre><code>ln -s /etc/node/clovervale.client.conf \
     /srv/www/clovervale/client/client.conf
+ln -s /etc/node/clovervale.server.conf \
+    /srv/www/clovervale/server/.env
 </code></pre>
 </li>
 <li>
@@ -136,7 +149,7 @@ systemctl restart apache2
 </li>
 </ol>
 <p>要升級的話，用新的發行版重做第 2、3 步，再執行 <code>systemctl restart clovervale</code>。
-第 3 步會刪掉新發行版裡已經沒有的檔案，連結則會留著。</p>
+第 3 步會刪掉新發行版裡已經沒有的檔案，連結都會留著。</p>
 <h2 id="部署機器人" class="tsd-anchor-link">部署機器人<a href="#部署機器人" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>這一段可以略過。要裝機器人，請先把網站架好。這裡由 systemd 執行機器人，它們跟
 玩家一樣透過 Apache 連線。如果機器人的使用者有權限，也可以直接連遊戲伺服器的

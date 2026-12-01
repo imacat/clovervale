@@ -16,16 +16,31 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="startserver"><span class="tsd-kind-call-signature">startServer</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">day</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.day-cycle.DayCycle.html" class="tsd-signature-type tsd-kind-interface">DayCycle</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">limits</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/_clovervale_server.server_server.PeerLimits.html" class="tsd-signature-type tsd-kind-interface">PeerLimits</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/_clovervale_server.server_server.RunningServer.html" class="tsd-signature-type tsd-kind-interface">RunningServer</a><span class="tsd-signature-symbol">&gt;</span><a href="#startserver" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="startserver"><span class="tsd-kind-call-signature">startServer</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">day</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.day-cycle.DayCycle.html" class="tsd-signature-type tsd-kind-interface">DayCycle</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">limits</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/_clovervale_server.server_server.PeerLimits.html" class="tsd-signature-type tsd-kind-interface">PeerLimits</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">maxConnections</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/_clovervale_server.server_server.RunningServer.html" class="tsd-signature-type tsd-kind-interface">RunningServer</a><span class="tsd-signature-symbol">&gt;</span><a href="#startserver" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Starts a game server.</p>
 <p>Every peer that connects gets a player of its own in the village, which
-it is welcomed with and steers with its messages, and which leaves the
-world it is in when the peer disconnects.  The welcome also tells the
-peer how the day goes.  A peer that sends anything but well-formed
+it is welcomed with and steers with its messages.  The welcome also tells
+the peer how the day goes, and gives it a token of its own, which no
+welcome gave before.</p>
+<p>When the connection of a peer closes, its player leaves the world it is
+in, as <a href="../classes/_clovervale_server.realm.Realm.html#parkplayer" class="tsd-kind-method">Realm.parkPlayer</a> tells, and is kept for as long as the
+limits tell, after which it leaves the game.  A peer that connects with
+the token of a player kept, as <code>createResumeProtocol</code> names it, has
+that player back where it left, as <a href="../classes/_clovervale_server.realm.Realm.html#resumeplayer" class="tsd-kind-method">Realm.resumePlayer</a> tells, and
+is welcomed with it and with a new token, which the old one no longer
+stands for.  A peer that connects with the token of a player whose peer
+is still connected takes the player over, and the other peer is
+disconnected, as if it had dropped and come back.  A peer that connects
+with any other token, or with none, gets a new player.</p>
+<p>A peer that sends anything but well-formed
 client messages, or inputs that are not numbered upward, or more inputs
 than can wait for their turn, is disconnected.  A line or a phrase a
-peer has its player say is heard as <a href="../classes/_clovervale_server.realm.Realm.html#receivechat" class="tsd-kind-method">Realm.receiveChat</a> tells.
+peer has its player say is heard as <a href="../classes/_clovervale_server.realm.Realm.html#receivechat" class="tsd-kind-method">Realm.receiveChat</a> tells, and
+a peer that tells its player has closed the scroll of the ending has its
+player have seen it, as <a href="../classes/_clovervale_server.realm.Realm.html#noteendingseen" class="tsd-kind-method">Realm.noteEndingSeen</a> tells.  A peer
+that tells its player quits the game has its player leave at once,
+its token with it, and is disconnected.
 Every peer is sent what
 <a href="../classes/_clovervale_server.realm.Realm.html#composemessages" class="tsd-kind-method">Realm.composeMessages</a> composes for its player, again and again
 as the simulation of the worlds goes on: snapshots of the world its
@@ -35,8 +50,14 @@ that names the time of the world its peer showed is judged on the world
 as it was then, as far as the world allows.</p>
 <p>A peer that sends a message longer than any client sends, or anything
 that breaks the WebSocket protocol, is disconnected, and so is a peer
-that does not answer the pings of the server in time, or that falls too
-far behind with what it is sent, as the limits tell.</p>
+that sends messages faster than it may, or that does not answer the
+pings of the server in time, or that falls too far behind with what it
+is sent, as the limits tell.</p>
+<p>A peer that connects for a new player while the server already holds as
+many players as it takes, whether their peers are connected or have
+dropped, is closed with <a href="../variables/_clovervale_shared.shared_protocol.SERVER_FULL_CLOSE_CODE.html" class="tsd-kind-variable">SERVER_FULL_CLOSE_CODE</a>, and gets no
+player.  A peer that connects with the token of a player held is never
+turned away.</p>
 <p>A Unix socket file is created for its owner and its group to connect to.
 A socket file that nothing listens on anymore is replaced.</p>
 </div>
@@ -53,7 +74,12 @@ of the simulation.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">limits</span>: <a href="../interfaces/_clovervale_server.server_server.PeerLimits.html" class="tsd-signature-type tsd-kind-interface">PeerLimits</a><span class="tsd-signature-symbol"> = DEFAULT_PEER_LIMITS</span></span>
 <div class="tsd-comment tsd-typography"><p>How long the server bears with its peers,
-or as long as a server on the Internet does by default.</p>
+and keeps the players of those that drop, or as long as a server on
+the Internet does by default.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">maxConnections</span>: <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = DEFAULT_MAX_CONNECTIONS</span></span>
+<div class="tsd-comment tsd-typography"><p>The most players the server holds at
+once, or <a href="../variables/_clovervale_server.server_server.DEFAULT_MAX_CONNECTIONS.html" class="tsd-kind-variable">DEFAULT_MAX_CONNECTIONS</a>; 0 turns every peer away.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/_clovervale_server.server_server.RunningServer.html" class="tsd-signature-type tsd-kind-interface">RunningServer</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The running server.</p>
 

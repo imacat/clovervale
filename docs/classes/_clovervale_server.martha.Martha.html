@@ -18,43 +18,42 @@
 her among the players of her map, with the numbers
 <a href="../variables/_clovervale_shared.combat.MONSTER_KINDS.html" class="tsd-kind-variable">MONSTER_KINDS</a> tells of her.</p>
 <p>She deals with a player she is told needs her, as <a href="#request" class="tsd-kind-method">Martha.request</a>
-tells, and with nobody else but those she hunts, as she sees fit for
-what it needs of her; she hunts a player she loses in a fight, or that
-leaves her map while she fights it, until it beats her; and a
-player she comes up to is in a dialogue with her from then on, as the
-talks of her map tell.  A player in any other dialogue with her leaves it
-as soon as she is no longer free to be talked to, as
-<a href="../functions/_clovervale_shared.villagers.isVillagerFree.html" class="tsd-kind-function">isVillagerFree</a> tells.  She tells her listeners of the player that
-beats her, as <a href="_clovervale_server.resident.BaseResident.html#tell" class="tsd-kind-method">BaseResident.tell</a> tells, as an event of type
-<code>martha-beaten</code>.</p>
+tells, and with nobody else, as she sees fit for what it needs of her;
+and a player she comes up to is in a dialogue with her from then on, as
+the talks of her map tell.  A player in any other dialogue with her
+leaves it as soon as she is no longer free to be talked to, as
+<a href="../functions/_clovervale_shared.villagers.isVillagerFree.html" class="tsd-kind-function">isVillagerFree</a> tells, and nothing comes of the line it has not
+answered.  She tells her listeners of the player that beats her, as
+<a href="_clovervale_server.resident.BaseResident.html#tell" class="tsd-kind-method">BaseResident.tell</a> tells, as an event of type <code>martha-beaten</code>.</p>
 <p>She deals with one player at a time, and the others she is to deal with
 wait in the order they came.  A player she is told needs her, and that
-she does not hunt, waits as long as it stays on her map; any other waits
-as long as it stays in her area, no farther from her home than her
-leash.  She passes over a waiting player while it is dead or out of her
-area, and turns to it once it is alive and back, if she is free.  To a
-player that has found the prisoner in her cave, or that holds his message,
-and that she does not hunt, she walks up, around the obstacles, and once
-near enough opens a dialogue with it; once the dialogue is over, she fights
-it.  A player she hunts she fights at once, without a word, and she hunts a
-player she notices, within her notice, in her area.  Whenever she sets
-out to a player without her pitchfork, she first takes it up from the
-wall of her house, at <a href="../variables/_clovervale_shared.village-layout.PITCHFORK_STAND.html" class="tsd-kind-variable">PITCHFORK_STAND</a>, and she comes up to the
-player, and fights it, only with it in her hands; and whenever she
-walks back home with it, she first leans it against the wall again.  In
-a fight, she chases the player and thrusts her pitchfork at it whenever
-near enough, until it gets out of her area or dies, when she hunts it
-from then on, or until it beats her, when she drops her pitchfork beside
-her and sits on the ground for a while, then gets up at full health and
-takes it up again.  Whenever a fight ends with her not beaten, she is
-at full health again at once.  A player who dies or leaves her area
-before she has come up to it, or dies as they talk, waits for her again,
-before the others.  With nobody in her area to deal with, she
-walks back home and stands there as she does.  Only the player
-she fights can hurt her.  She is stopped by the obstacles like the
+she is not told she has confronted, waits as long as it stays on her
+map; any other waits as long as it stays in her area, no farther from
+her home than her leash.  She passes over a waiting player while it is
+dead or out of her area, and turns to it once it is alive and back, if
+she is free.  To a player that has found the prisoner in her cave, or
+that holds his message, and that she is not told she has confronted, she
+walks up, around the obstacles, and once near enough opens a dialogue
+with it; once the dialogue is over, she fights it.  A player she is told
+she has confronted she fights at once, without a word, as she is told so,
+and whenever she notices it, within her notice, in her area, until it
+beats her or she is told so no longer.  Whenever she sets out to a
+player without her pitchfork, she first takes it up from the wall of her
+house, at <a href="../variables/_clovervale_shared.village-layout.PITCHFORK_STAND.html" class="tsd-kind-variable">PITCHFORK_STAND</a>, and she comes up to the player, and
+fights it, only with it in her hands; and whenever she walks back home
+with it, she first leans it against the wall again.  In a fight, she
+chases the player and thrusts her pitchfork at it whenever near enough,
+until it gets out of her area or dies, or until it beats her, when she
+drops her pitchfork beside her and sits on the ground for a while, then
+gets up at full health and takes it up again.  Whenever a fight ends
+with her not beaten, she is at full health again at once.  A player who
+dies or leaves her area before she has come up to it, or dies as they
+talk, waits for her again, before the others.  With nobody in her area
+to deal with, she walks back home and stands there as she does.  Only
+the player she fights can hurt her.  She is stopped by the obstacles like the
 players, but does not stand in their way, nor they in hers.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="10231">
+<section class="tsd-panel tsd-hierarchy" data-refl="11646">
 <h4>Hierarchy (<a href="../hierarchy.html#@clovervale/server.martha.Martha">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="_clovervale_server.resident.BaseResident.html" class="tsd-signature-type tsd-kind-class">BaseResident</a>
@@ -103,6 +102,7 @@ players, but does not stand in their way, nor they in hers.</p>
 <a href="#release" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>release</span></a>
 <a href="#removeeventlistener" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a>
 <a href="#request" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>request</span></a>
+<a href="#resumetalk" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resume<wbr/>Talk</span></a>
 <a href="#startstep" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start<wbr/>Step</span></a>
 <a href="#takehit" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Hit</span></a>
 <a href="#talk" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>talk</span></a>
@@ -182,11 +182,11 @@ her map, which her state tells.</p>
 <h3 class="tsd-anchor-link" id="pose"><span>pose</span><a href="#pose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li>
-<div class="tsd-signature" id="posepose"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">pose</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.terrain.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a></div>
+<div class="tsd-signature" id="posepose"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">pose</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.shapes.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Where Martha stands, and which way she faces.</p>
 </div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.terrain.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a></h4><p>The pose.</p>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.shapes.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a></h4><p>The pose.</p>
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/_clovervale_server.combatants.Striker.html">Striker</a>.<a href="../interfaces/_clovervale_server.combatants.Striker.html#pose">pose</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -332,10 +332,10 @@ the items.</p>
 her map as it stands now, once the players and the monsters have moved
 at the step.</p>
 <p>A player she comes up to is in a dialogue with her from then on, as
-the talks of her map tell, and a player she loses in a fight she
-hunts from then on.  A player in any other dialogue with her leaves it
-as soon as she is no longer free to be talked to, as
-<a href="../functions/_clovervale_shared.villagers.isVillagerFree.html" class="tsd-kind-function">isVillagerFree</a> tells.</p>
+the talks of her map tell, which go on with the talk it keeps with her,
+if any.  A player in any other dialogue with her leaves it as soon as
+she is no longer free to be talked to, as <a href="../functions/_clovervale_shared.villagers.isVillagerFree.html" class="tsd-kind-function">isVillagerFree</a> tells,
+and nothing comes of the line it has not answered.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_server.combatants.Strike.html" class="tsd-signature-type tsd-kind-interface">Strike</a><span class="tsd-signature-symbol">[]</span></h4><p>The thrusts of her pitchfork that strike at the
 step, each at the player she strikes at: she strikes once in every
@@ -348,8 +348,8 @@ thrust, partway through.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="forget-1"><span class="tsd-kind-call-signature">forget</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#forget-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Has Martha let go of a player that has left the game: she no longer
-waits to deal with it, nor hunts it.</p>
+<div class="tsd-comment tsd-typography"><p>Has Martha let go of a player that has left the game: it no longer
+waits for her, and she fights it on sight no more.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -363,17 +363,11 @@ waits to deal with it, nor hunts it.</p>
 <h3 class="tsd-anchor-link" id="release"><span>release</span><a href="#release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="release-1"><span class="tsd-kind-call-signature">release</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#release-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="release-1"><span class="tsd-kind-call-signature">release</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#release-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Has Martha hunt a player that leaves her map, from then on, if she
-fights it.</p>
+<div class="tsd-comment tsd-typography"><p>Pays no heed to a player that leaves her map, whose quests take back
+what they asked of her as it leaves.</p>
 </div>
-<div class="tsd-parameters">
-<h4 class="tsd-parameters-title">Parameters</h4>
-<ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">player</span>: <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a></span>
-<div class="tsd-comment tsd-typography"><p>The player.</p>
-</div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Overrides <a href="_clovervale_server.resident.BaseResident.html">BaseResident</a>.<a href="_clovervale_server.resident.BaseResident.html#release">release</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
@@ -400,7 +394,9 @@ fights it.</p>
 her to deal with it once she is done with those before it, as she sees
 fit for the need, unless she deals with it already.  A player that
 waits for her already keeps its place, with the need it is told to
-have now.  She passes over it while it is dead or out of her area.</p>
+have now.  She passes over it while it is dead or out of her area.  A
+player she is told she has confronted she fights whenever she notices
+it from then on, until it beats her or she is told otherwise.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -413,6 +409,29 @@ have now.  She passes over it while it is dead or out of her area.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/_clovervale_server.resident.RequestTaker.html">RequestTaker</a>.<a href="../interfaces/_clovervale_server.resident.RequestTaker.html#request">request</a></p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="resumetalk"><span>resume<wbr/>Talk</span><a href="#resumetalk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="resumetalk-1"><span class="tsd-kind-call-signature">resumeTalk</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#resumetalk-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Goes on at once with the talk a player keeps with her, once the player
+is back, as any villager does, as <a href="_clovervale_server.resident.BaseResident.html#resumetalk" class="tsd-kind-method">BaseResident.resumeTalk</a>
+tells, if the player opened it by talking to her, she is free to be
+talked to, as <a href="../functions/_clovervale_shared.villagers.isVillagerFree.html" class="tsd-kind-function">isVillagerFree</a> tells, and the player stands
+within <a href="../variables/_clovervale_shared.interaction.TALK_REACH.html" class="tsd-kind-variable">TALK_REACH</a> of her.  Otherwise the player keeps the talk,
+which goes on the next time she comes up to it, as its quests may ask
+her to, or it talks to her, as the talks of her map tell.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a></span>
+<div class="tsd-comment tsd-typography"><p>The player, back, in no dialogue, keeping a
+talk with her.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<p>Overrides <a href="_clovervale_server.resident.BaseResident.html">BaseResident</a>.<a href="_clovervale_server.resident.BaseResident.html#resumetalk">resumeTalk</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="startstep"><span>start<wbr/>Step</span><a href="#startstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -431,8 +450,8 @@ have now.  She passes over it while it is dead or out of her area.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Takes a hit, which only the player she fights can deal.  With no
 health left, she sits on the ground, beaten, takes what the player that
-beat her was asked for as done, hunts it no more, and tells her
-listeners of it.</p>
+beat her was asked for as done, fights it on sight no more, and tells
+her listeners of it.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -490,7 +509,8 @@ player, as a <a href="_clovervale_server.story.StoryEvent.html" class="tsd-kind-
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="withdraw-1"><span class="tsd-kind-call-signature">withdraw</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#withdraw-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Has Martha no longer wait to deal with a player, if it waits for her.</p>
+<div class="tsd-comment tsd-typography"><p>Has Martha no longer deal with a player for what it was told to need
+of her: it no longer waits for her, and she fights it on sight no more.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -522,7 +542,7 @@ player, as a <a href="_clovervale_server.story.StoryEvent.html" class="tsd-kind-
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
 <div><a href="#bitedamage"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>bite<wbr/>Damage</span></a><a href="#id"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>id</span></a><a href="#isbeaten"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Beaten</span></a><a href="#pose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>pose</span></a><a href="#spoils"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>spoils</span></a><a href="#state"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>state</span></a><a href="#strikereach"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>strike<wbr/>Reach</span></a><a href="#target"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>target</span></a><a href="#villager" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>villager</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#addeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Event<wbr/>Listener</span></a><a href="#canbehitby"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Be<wbr/>Hit<wbr/>By</span></a><a href="#canstrike"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Strike</span></a><a href="#describe"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe</span></a><a href="#dispatchevent" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispatch<wbr/>Event</span></a><a href="#finishstep"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>finish<wbr/>Step</span></a><a href="#forget"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>forget</span></a><a href="#release"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>release</span></a><a href="#removeeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a><a href="#request"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>request</span></a><a href="#startstep"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start<wbr/>Step</span></a><a href="#takehit"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Hit</span></a><a href="#talk" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>talk</span></a><a href="#tell" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>tell</span></a><a href="#withdraw"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>withdraw</span></a></div></details></div></details></div>
+<div><a href="#addeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Event<wbr/>Listener</span></a><a href="#canbehitby"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Be<wbr/>Hit<wbr/>By</span></a><a href="#canstrike"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Strike</span></a><a href="#describe"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe</span></a><a href="#dispatchevent" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispatch<wbr/>Event</span></a><a href="#finishstep"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>finish<wbr/>Step</span></a><a href="#forget"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>forget</span></a><a href="#release"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>release</span></a><a href="#removeeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a><a href="#request"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>request</span></a><a href="#resumetalk"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resume<wbr/>Talk</span></a><a href="#startstep"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start<wbr/>Step</span></a><a href="#takehit"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Hit</span></a><a href="#talk" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>talk</span></a><a href="#tell" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>tell</span></a><a href="#withdraw"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>withdraw</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

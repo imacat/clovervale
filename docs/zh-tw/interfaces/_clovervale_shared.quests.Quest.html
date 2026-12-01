@@ -18,11 +18,6 @@
 moves on as the events it waits for happen, and never goes back.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">Quest</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#awaits">awaits</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#id">id</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;toby-hurt&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;clovervale&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isdone">isDone</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#request">request</a><span class="tsd-signature-symbol">:</span> <a href="_clovervale_shared.quests.StoryRequest.html" class="tsd-signature-type tsd-kind-interface">StoryRequest</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stage">stage</a><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_shared.quests.QuestStage.html" class="tsd-signature-type tsd-kind-type-alias">QuestStage</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#advance-1">advance</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">cue</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#tojson-1">toJSON</a><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_shared.quests.QuestJSON.html" class="tsd-signature-type tsd-kind-interface">QuestJSON</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel">
-<h4>Implemented by</h4>
-<ul class="tsd-hierarchy">
-<li><a href="../classes/_clovervale_shared.quests.ClovervaleQuest.html" class="tsd-signature-type tsd-kind-class">ClovervaleQuest</a></li>
-<li><a href="../classes/_clovervale_shared.quests.TobyQuest.html" class="tsd-signature-type tsd-kind-class">TobyQuest</a></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -63,10 +58,11 @@ each with the villager who tells of it, which are none once it is done.</p>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="request"><code class="tsd-tag">Readonly</code><span>request</span><a href="#request" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">request</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_shared.quests.StoryRequest.html" class="tsd-signature-type tsd-kind-interface">StoryRequest</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
-<div class="tsd-comment tsd-typography"><p>What the quest asks of a villager for the player whenever it arrives
-somewhere in particular in the map of that villager, as one that climbs
-out of the well does, at the stage the quest has gotten to, or <code>null</code>
-for nothing.</p>
+<div class="tsd-comment tsd-typography"><p>What the quest asks of a villager for the player, as far as it has
+gotten, whenever the player arrives somewhere in particular in the map
+of that villager, as one that climbs out of the well does, or, if the
+request says so, whenever it comes into that map, or <code>null</code> for
+nothing.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stage"><code class="tsd-tag">Readonly</code><span>stage</span><a href="#stage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

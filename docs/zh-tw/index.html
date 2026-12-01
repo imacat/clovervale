@@ -60,9 +60,20 @@
 <p>伺服器預設聽 8080 連接埠，也可以用 <code>--port</code> 選項換連接埠，或用 <code>--socket</code>
 選項改聽 Unix socket 檔案。遊戲裡的一天預設是 20 分鐘，可以用
 <code>--day-length</code> 選項改成別的分鐘數；伺服器一啟動，世界的時鐘是 08:00。
-<code>--hold-time</code> 選項則會把時鐘固定在某個時刻，例如 <code>--hold-time 12:00</code>。</p>
-<p>用戶端會連到提供網頁那台主機的 8080 連接埠，也可以在網址的 <code>server</code>
-查詢參數指定伺服器，例如 <code>?server=ws://game.example.com:9000</code>。</p>
+<code>--hold-time</code> 選項則會把時鐘固定在某個時刻，例如 <code>--hold-time 12:00</code>。
+伺服器同時最多收 32 個連線，可以用 <code>MAX_CONNECTIONS</code> 設定改數量；人滿了，
+後來的玩家就進不來，網頁上會說村子已經客滿了；設成 0 的話，誰都進不來。
+網頁斷線的話，伺服器會把它的玩家先藏起來留五分鐘，這段時間還是算一個連線；
+同一個瀏覽器分頁在五分鐘內連回來，不管是自己重連還是重新載入，都會拿回原本
+的玩家，站在原來的地方，東西一樣不少，而且人再滿也進得來；複製出來的分頁則
+會拿到一個新玩家。伺服器重新啟動過的話，就什麼都沒留了。
+伺服器的設定可以是環境變數；沒設的話，就看執行伺服器的那個目錄裡 <code>.env</code>
+檔案的對應那一行。用 <code>npm run dev:server</code> 時，這個檔案就是
+<code>packages/server/.env</code>。</p>
+<p>用戶端會連到提供網頁那台主機的 8080 連接埠，也可以在網頁所在目錄放一個
+<code>client.conf</code>，用 <code>SERVER_URL</code> 設定指定伺服器，例如
+<code>SERVER_URL=ws://game.example.com:9000</code>。用 <code>npm run dev:client</code> 的話，
+這個檔案就是 <code>packages/client/public/client.conf</code>。</p>
 <p>機器人預設有四個，可以用 <code>--count</code> 選項改數量。它們預設連到
 <code>ws://localhost:8080</code>，也可以用 <code>--server</code> 選項指定伺服器網址，例如
 <code>--server ws://game.example.com:9000</code>；要連 Unix socket 檔案上的伺服器，就用

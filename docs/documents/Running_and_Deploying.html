@@ -58,15 +58,28 @@ starts, unless the <code>--hold-time</code> option holds the clock at a fixed ti
 of day, as in <code>--hold-time 12:00</code>.</p>
 <pre><code>node server/server.mjs
 </code></pre>
+<p>The game server takes 32 connections at once, or as many as the
+<code>MAX_CONNECTIONS</code> setting tells, and turns away a player beyond them,
+whose page tells the village is full.  The bots count among them.  A
+setting of 0 turns every player away as full, while the game server runs
+on.  When a connection drops, the game server keeps its player for five
+minutes, still counted among the connections, for the page to get it
+back if it connects again in that time from the same browser tab; a
+restart of the game server lets every such player go.  A bot that stops
+is kept the same way.  A setting is an environment variable, or else a
+line of the <code>.env</code> file in the directory that the game server is run in,
+if there is one; <code>support-files/.env.server</code> is an example of it.  An
+environment variable takes precedence over the file.</p>
+<pre><code>MAX_CONNECTIONS=64 node server/server.mjs
+</code></pre>
 <p>Serve the <code>client/</code> directory with any static web server, and open it in
 Firefox.  For example:</p>
 <pre><code>python3 -m http.server --directory client 8000
 </code></pre>
 <p>The client connects to port 8080 of the host that serves the page.  To
-use another game server, name it in the page address, for example
-<code>http://localhost:8000/?server=ws://game.example.com:9000</code>.  The
-<code>client/</code> directory may also hold a <code>client.conf</code> naming the game
-server; <code>support-files/.env.client</code> is an example of it.</p>
+use another game server, name it in a <code>client.conf</code> in the <code>client/</code>
+directory, for example <code>SERVER_URL=ws://game.example.com:9000</code>;
+<code>support-files/.env.client</code> is an example of it.</p>
 <p>Running the bots is optional.  The bots are players that walk around the
 village by themselves, so that the village does not feel empty; the game
 works the same without them.  There are 4 of them, or as many as the
@@ -111,22 +124,28 @@ tar -xzf /path/to/clovervale-*-bin.tar.gz --strip-components=1 \
 <li>
 <p>Copy the game server and the client to <code>/srv/www/clovervale</code>.</p>
 <pre><code>mkdir -p /srv/www/clovervale
-rsync -a --delete server/ /srv/www/clovervale/server/
+rsync -a --delete --exclude=/.env \
+    server/ /srv/www/clovervale/server/
 rsync -a --delete --exclude=/client.conf \
     client/ /srv/www/clovervale/client/
 </code></pre>
 </li>
 <li>
-<p>Copy the example settings file of the client to <code>/etc/node/</code>, and
-edit it.</p>
+<p>Copy the example settings files of the client and the game server to
+<code>/etc/node/</code>, and edit them.  The user of the game server must be
+able to read its file.</p>
 <pre><code>mkdir -p /etc/node
 cp support-files/.env.client /etc/node/clovervale.client.conf
+cp support-files/.env.server /etc/node/clovervale.server.conf
 </code></pre>
 </li>
 <li>
-<p>Link the settings file to where the client looks for it.</p>
+<p>Link the settings files to where the client and the game server look
+for them.</p>
 <pre><code>ln -s /etc/node/clovervale.client.conf \
     /srv/www/clovervale/client/client.conf
+ln -s /etc/node/clovervale.server.conf \
+    /srv/www/clovervale/server/.env
 </code></pre>
 </li>
 <li>
@@ -150,7 +169,7 @@ systemctl restart apache2
 </ol>
 <p>To upgrade, repeat steps 2 and 3 with the new release, and run
 <code>systemctl restart clovervale</code>.  Step 3 removes the files that the new
-release no longer has, and keeps the link.</p>
+release no longer has, and keeps the links.</p>
 <h2 id="deploying-the-bots-optional" class="tsd-anchor-link">Deploying the Bots (Optional)<a href="#deploying-the-bots-optional" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Set up the bots after the site.  Here systemd runs the bots, and they
 connect through Apache, as the players do.  They may instead connect

@@ -14,11 +14,14 @@
 <li><a href="" aria-current="page">Realm</a></li></ul>
 <h1>Class Realm</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>Every world the server holds: the village, which every player comes into
-and shares, and a cave of its own for every player who has gone down into
-one, which no other player sees.  A player is in exactly one of them.
+<div class="tsd-comment tsd-typography"><p>Every world the server holds: one world of each shared map, which every
+player who goes there shares, and a world of its own of a private map for
+every player who has gone there, which no other player sees.  A player
+comes into the world of the home map, and is in exactly one world, but
+for a player whose peer has dropped, which is in none until it is back.
 All of them take their steps together, on one clock, so that the time of
-day is the same in every one.</p>
+day is the same in every one; the private worlds of a player whose peer
+has dropped stand still until it is back.</p>
 </div></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
@@ -38,9 +41,12 @@ day is the same in every one.</p>
 <div class="tsd-index-list"><a href="#addplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Player</span></a>
 <a href="#composemessages" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>compose<wbr/>Messages</span></a>
 <a href="#findworld" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>World</span></a>
+<a href="#noteendingseen" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>note<wbr/>Ending<wbr/>Seen</span></a>
+<a href="#parkplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>park<wbr/>Player</span></a>
 <a href="#receivechat" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Chat</span></a>
 <a href="#receiveinput" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a>
 <a href="#removeplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a>
+<a href="#resumeplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resume<wbr/>Player</span></a>
 <a href="#step" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a>
 </div></section></div></details></section></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -50,9 +56,9 @@ day is the same in every one.</p>
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorrealm"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Realm</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">residents</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_server.resident.ResidentFactories.html" class="tsd-signature-type tsd-kind-type-alias">ResidentFactories</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">drawRandom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Realm</a><a href="#constructorrealm" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorrealm"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Realm</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">residents</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_server.resident.ResidentFactories.html" class="tsd-signature-type tsd-kind-type-alias">ResidentFactories</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">drawRandom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">isShared</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;village&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cave&quot;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Realm</a><a href="#constructorrealm" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Starts with the village alone, without players.</p>
+<div class="tsd-comment tsd-typography"><p>Starts with one world of each shared map alone, without players.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -65,6 +71,12 @@ every world.</p>
 <div class="tsd-comment tsd-typography"><p>Gives a random number from 0 up to
 but not including 1, for what the monsters do.  <code>Math.random</code> by
 default.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">isShared</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;village&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cave&quot;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol"> = isMapShared</span></span>
+<div class="tsd-comment tsd-typography"><p>Tells whether every
+player shares a map, rather than every player who goes there having
+one of its own; the home map must be shared.  As
+<a href="../interfaces/_clovervale_shared.world-map.WorldMap.html#isshared" class="tsd-kind-property">WorldMap.isShared</a> tells by default.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">Realm</a></h4></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -89,8 +101,9 @@ default.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="addplayer-1"><span class="tsd-kind-call-signature">addPlayer</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><a href="#addplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Lets a new player into the village, as <a href="_clovervale_server.world.World.html#addplayer" class="tsd-kind-method">World.addPlayer</a> tells,
-with an appearance chosen among the players of every world.</p>
+<div class="tsd-comment tsd-typography"><p>Lets a new player into the world of the home map, as
+<a href="_clovervale_server.world.World.html#addplayer" class="tsd-kind-method">World.addPlayer</a> tells, with an appearance chosen among the
+players of every world.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></h4><p>The new player.</p>
 </div></li></ul></section>
@@ -103,17 +116,21 @@ with an appearance chosen among the players of every world.</p>
 <div class="tsd-comment tsd-typography"><p>Composes what every player is to be sent now, and records a snapshot
 of every world, for the slashes to be judged on the world as a peer
 showed it.</p>
-<p>Each player is sent, first, a snapshot of the world it is in, with
-every player and monster to be seen there, what there is to pick there
-and, in its cave, which of the chests and barrels it has looted, and
-with what that player alone is told of itself: what it carries, its
-silver coins, the dialogue it is in, the villagers who have told it who
-they are, and how far it has gotten with the quests; then what the
-villagers have said to it in passing since the last snapshots, each
-once; then what the players have said within its hearing since, each
-once; and then the events that have happened in that world since the
-last snapshots, if any have, so that each player hears of each event of
-the world it is in once.  A player is told nothing of any other world.</p>
+<p>Each player is sent, first, which map it is in, whenever that is a map
+other than the one it was last told of, or than the village if it has
+been told of none since it came in or was last taken out of its world;
+then a snapshot of the world it is in, with every player and monster to
+be seen there, what there is to pick there and, in its private world,
+which of the chests and barrels it has looted, and with what that
+player alone is told of itself: what it carries, its silver coins, the
+dialogue it is in, the villagers who have told it who they are, how far
+it has gotten with the quests, and whether it has reached the end of
+the story and seen the ending through; then what the villagers have
+said to it in passing since the last snapshots, each once; then what
+the players have said within its hearing since, each once; and then the
+events that have happened in that world since the last snapshots, if
+any have, so that each player hears of each event of the world it is
+in once.  A player is told nothing of any other world.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <a href="../types/_clovervale_shared.shared_protocol.ServerMessage.html" class="tsd-signature-type tsd-kind-type-alias">ServerMessage</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The messages, by the identifier
 of the player, for every player in a world.</p>
@@ -134,6 +151,42 @@ of the player, for every player in a world.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="_clovervale_server.world.World.html" class="tsd-signature-type tsd-kind-class">World</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>The world, or <code>null</code> if the player is in none.</p>
 </div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="noteendingseen"><span>note<wbr/>Ending<wbr/>Seen</span><a href="#noteendingseen" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="noteendingseen-1"><span class="tsd-kind-call-signature">noteEndingSeen</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#noteendingseen-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Has a player have seen the ending through, as its peer tells, in the
+world it is in, as <a href="_clovervale_server.world.World.html#noteendingseen" class="tsd-kind-method">World.noteEndingSeen</a> tells.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="parkplayer"><span>park<wbr/>Player</span><a href="#parkplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="parkplayer-1"><span class="tsd-kind-call-signature">parkPlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#parkplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Takes a player whose peer has dropped out of the world it is in, if it
+is in one, for it to come back later, as <a href="_clovervale_server.world.World.html#parkplayer" class="tsd-kind-method">World.parkPlayer</a>
+tells: nothing in any world sees it until then, and its private worlds,
+if it has any, stand still, with everything in them, until then.  The
+player is told which map it is in again once it is back, as
+<a href="#composemessages" class="tsd-kind-method">Realm.composeMessages</a> tells.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="receivechat"><span>receive<wbr/>Chat</span><a href="#receivechat" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -182,9 +235,10 @@ along with it from one world into another.</p>
 <div class="tsd-signature tsd-anchor-link" id="removeplayer-1"><span class="tsd-kind-call-signature">removePlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#removeplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Takes a player that leaves the game out of the world it is in, with
-whatever it carries, has the villagers of the village let go of it, as
-<a href="_clovervale_server.world.World.html#removeplayer" class="tsd-kind-method">World.removePlayer</a> tells, and lets its cave go, with everything
-in it, if it is in one.</p>
+whatever it carries, has the villagers of every shared world let go of
+it, as <a href="_clovervale_server.world.World.html#removeplayer" class="tsd-kind-method">World.removePlayer</a> tells, and lets its private world go,
+with everything in it, if it is in one.  A player whose peer has
+dropped leaves the game the same way, and never comes back.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -194,6 +248,26 @@ in it, if it is in one.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="resumeplayer"><span>resume<wbr/>Player</span><a href="#resumeplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="resumeplayer-1"><span class="tsd-kind-call-signature">resumePlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#resumeplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Brings a player whose peer has dropped back for a new peer, into the
+world it was taken out of, as <a href="_clovervale_server.world.World.html#restoreplayer" class="tsd-kind-method">World.restorePlayer</a> tells, with a
+private world going on from where it stood still, as
+<a href="_clovervale_server.world.World.html#skipto" class="tsd-kind-method">World.skipTo</a> tells.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>The player, back, or <code>null</code> if no player
+of the identifier is away.</p>
+</div></li></ul></section>
+<section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="step"><span>step</span><a href="#step" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
@@ -202,11 +276,12 @@ in it, if it is in one.</p>
 <div class="tsd-comment tsd-typography"><p>Moves every world one step of the simulation forward, as
 <a href="_clovervale_server.world.World.html#step" class="tsd-kind-method">World.step</a> tells, and then has every player who has left a
 world arrive in the one it goes to.</p>
-<p>A player who goes down into the cave arrives in a fresh cave of its
-own, and a player who leaves its cave, up the rope or by dying there,
-arrives in the village, and its cave is let go.  The other players and
-the monsters of the world it left take no notice of its going but that
-it is gone.</p>
+<p>A player who goes to a shared map arrives in the world of that map,
+and a player who goes to a private map, such as down into the cave,
+arrives in a fresh world of its own of that map.  A player who leaves
+its private world, as up the rope or by dying in the cave, has it let
+go.  The other players and the monsters of the world it left take no
+notice of its going but that it is gone.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
@@ -229,7 +304,7 @@ it is gone.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
 <div><a href="#stepcount"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>step<wbr/>Count</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#addplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Player</span></a><a href="#composemessages"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>compose<wbr/>Messages</span></a><a href="#findworld"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>World</span></a><a href="#receivechat"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Chat</span></a><a href="#receiveinput"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a><a href="#removeplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a><a href="#step"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a></div></details></div></details></div>
+<div><a href="#addplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Player</span></a><a href="#composemessages"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>compose<wbr/>Messages</span></a><a href="#findworld"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>World</span></a><a href="#noteendingseen"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>note<wbr/>Ending<wbr/>Seen</span></a><a href="#parkplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>park<wbr/>Player</span></a><a href="#receivechat"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Chat</span></a><a href="#receiveinput"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a><a href="#removeplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a><a href="#resumeplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resume<wbr/>Player</span></a><a href="#step"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

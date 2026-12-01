@@ -24,7 +24,7 @@ the player in, as the book of its quests, <a href="_clovervale_server.player.Pla
 and then tells its listeners of it, as a <a href="_clovervale_server.story.MapEntryEvent.html" class="tsd-kind-class">MapEntryEvent</a>; whenever
 a player leaves the world, the world takes its quests out.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="11070">
+<section class="tsd-panel tsd-hierarchy" data-refl="12585">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">EventTarget</span>
@@ -60,17 +60,19 @@ a player leaves the world, the world takes its quests out.</p>
 <a href="#hasplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Player</span></a>
 <a href="#listmonsters" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Monsters</span></a>
 <a href="#listplayers" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Players</span></a>
+<a href="#noteendingseen" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>note<wbr/>Ending<wbr/>Seen</span></a>
+<a href="#parkplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>park<wbr/>Player</span></a>
 <a href="#receiveinput" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a>
 <a href="#recordsnapshot" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>record<wbr/>Snapshot</span></a>
 <a href="#removeeventlistener" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a>
 <a href="#removeplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a>
+<a href="#restoreplayer" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>restore<wbr/>Player</span></a>
 <a href="#say" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say</span></a>
 <a href="#sayphrase" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say<wbr/>Phrase</span></a>
+<a href="#skipto" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>skip<wbr/>To</span></a>
 <a href="#step" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a>
 <a href="#takedepartures" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Departures</span></a>
-<a href="#takeevents" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Events</span></a>
-<a href="#takesayings" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Sayings</span></a>
-<a href="#takespeeches" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Speeches</span></a>
+<a href="#takenews" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>News</span></a>
 </div></section></div></details></section></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="constructors-1">Constructors<a href="#constructors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
@@ -148,8 +150,8 @@ the appearance the fewest players have, here and elsewhere (the
 lowest-numbered one if several tie), and a place on the plaza clear of
 the obstacles and, while there is room, of everyone else, where it
 idles facing the fountain, at full health, carrying nothing and with
-no silver coins, in no dialogue, told by no villager who it is, on no
-quest, and not hunted by Martha.</p>
+no silver coins, in no dialogue, told by no villager who it is, and on
+no quest.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -164,7 +166,7 @@ in other worlds.</p>
 <h3 class="tsd-anchor-link" id="admitplayer"><span>admit<wbr/>Player</span><a href="#admitplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="admitplayer-1"><span class="tsd-kind-call-signature">admitPlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">arrival</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.terrain.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#admitplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="admitplayer-1"><span class="tsd-kind-call-signature">admitPlayer</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">arrival</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.shapes.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">speeches</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_server.player.Speech.html" class="tsd-signature-type tsd-kind-interface">Speech</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#admitplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Brings a player from another world into this one, with its health,
 what it carries, its silver coins, the villagers who have told it who
@@ -172,7 +174,9 @@ they are, how far it has gotten with the quests, whether it has reached
 the end of the story, and the inputs of its peer still to come.  It
 stops whatever it was doing and idles where it arrives, but still
 wants to move the way it did, and is told nothing more of what was
-said within its hearing in the world it left.</p>
+said within its hearing in the world it left, but is still told what
+the villagers there said to it in passing, or within its hearing, that
+it has not been told yet, before anything said to it here.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -180,10 +184,15 @@ said within its hearing in the world it left.</p>
 <li><span><span class="tsd-kind-parameter">player</span>: <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a></span>
 <div class="tsd-comment tsd-typography"><p>The player, as it left the other world.</p>
 </div></li>
-<li><span><span class="tsd-kind-parameter">arrival</span>: <a href="../interfaces/_clovervale_shared.terrain.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span>
+<li><span><span class="tsd-kind-parameter">arrival</span>: <a href="../interfaces/_clovervale_shared.shapes.Pose.html" class="tsd-signature-type tsd-kind-interface">Pose</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span>
 <div class="tsd-comment tsd-typography"><p>Where it is to stand, and which way it
 is to face, or <code>null</code> for where a new player would, facing the
 fountain.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">speeches</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_server.player.Speech.html" class="tsd-signature-type tsd-kind-interface">Speech</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol"> = []</span></span>
+<div class="tsd-comment tsd-typography"><p>What the villagers of the world
+it left said to it that it has not been told yet, in order, nothing
+by default.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -220,8 +229,9 @@ inputs of its peer, how its latest slash was judged, or <code>null</code> before
 its first, what it carries, in the order of the slots, its silver
 coins, the dialogue it is in as it stands, or <code>null</code> if none, the
 villagers who have told it who they are, in the order they did, the
-stage of each quest it has taken on, and whether it has reached the
-end of the story; or <code>null</code> if the player is not in the world.</p>
+stage of each quest it has taken on, whether it has reached the end
+of the story, and whether it has seen the ending through; or <code>null</code>
+if the player is not in the world.</p>
 </div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="dispatchevent"><span>dispatch<wbr/>Event</span><a href="#dispatchevent" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -311,6 +321,47 @@ village.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">[]</span></h4><p>The players, in the order they came in.</p>
 </div></li></ul></section>
 <section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="noteendingseen"><span>note<wbr/>Ending<wbr/>Seen</span><a href="#noteendingseen" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="noteendingseen-1"><span class="tsd-kind-call-signature">noteEndingSeen</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#noteendingseen-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Has a player have seen the ending through, as its peer tells once its
+player has closed the scroll of the ending, if the player is in the
+world and has reached the end of the story; otherwise nothing changes.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="parkplayer"><span>park<wbr/>Player</span><a href="#parkplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="parkplayer-1"><span class="tsd-kind-call-signature">parkPlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#parkplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Takes a player whose peer has dropped out of the world, if it is in it,
+for it to come back later as <a href="#restoreplayer" class="tsd-kind-method">World.restorePlayer</a> tells.  It
+leaves the dialogue it is in, if any, and nothing comes of the line it
+has not answered, but the player keeps the dialogue, as
+<a href="_clovervale_server.player.Player.html#pausedialogue" class="tsd-kind-method">Player.pauseDialogue</a> tells.  Its quests are taken out of the
+world with it, which takes back what they asked of the villagers there,
+and the villagers take note of it as of a player that leaves the world,
+as <a href="../interfaces/_clovervale_server.resident.Resident.html#release" class="tsd-kind-method">Resident.release</a> tells, but do not let go of it.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>The player, with everything it has, or <code>null</code>
+if it is not in the world.</p>
+</div></li></ul></section>
+<section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="receiveinput"><span>receive<wbr/>Input</span><a href="#receiveinput" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
@@ -376,13 +427,41 @@ to be judged on the world as a peer showed it, as
 <div class="tsd-comment tsd-typography"><p>Takes a player that leaves the game out of the world, if it is in it,
 with whatever it carries, and its quests with it, and has every
 villager of the world let go of it, as <a href="../interfaces/_clovervale_server.resident.Resident.html#forget" class="tsd-kind-method">Resident.forget</a> tells,
-whether it was in the world or not.</p>
+whether it was in the world or not.  Nothing that was said to it, or
+within its hearing, in the world is told to it anymore.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
 <div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="restoreplayer"><span>restore<wbr/>Player</span><a href="#restoreplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="restoreplayer-1"><span class="tsd-kind-call-signature">restorePlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#restoreplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Brings back into the world a player taken out of it by
+<a href="#parkplayer" class="tsd-kind-method">World.parkPlayer</a>, for a new peer, with everything it had,
+standing where it stood and going on with what it was doing, but
+wanting neither to move nor to interact until the new peer tells it
+otherwise, and taking the inputs of the new peer from the first on.
+The inputs of the peer before that never come into effect.  It is told
+nothing more of what was said within its hearing before it was taken
+out.  Its quests are taken into the world as for a player that arrives
+where it stands, so that each asks the villager of the world it asks of
+what the player needs, as the book of its quests, <a href="_clovervale_server.player.Player.html#book" class="tsd-kind-property">Player.book</a>,
+tells.  Then the villager of the world the player keeps a talk with, as
+<a href="_clovervale_server.player.Player.html#kepttalk" class="tsd-kind-accessor">Player.keptTalk</a> tells, if any, goes on with it as it sees fit,
+as <a href="../interfaces/_clovervale_server.resident.Resident.html#resumetalk" class="tsd-kind-method">Resident.resumeTalk</a> tells.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a></span>
+<div class="tsd-comment tsd-typography"><p>The player, as it was taken out.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -393,7 +472,7 @@ whether it was in the world or not.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Has a player say a line to the players nearby, at once.</p>
 <p>The line is made of the text as <a href="../functions/_clovervale_shared.shared_chat.cleanSayText.html" class="tsd-kind-function">cleanSayText</a> tells, and is
-heard as <a href="_clovervale_server.roster.Roster.html#tellnearby" class="tsd-kind-method">Roster.tellNearby</a> tells: by every player of the world
+heard as <a href="_clovervale_server.roster.Roster.html#letspeak" class="tsd-kind-method">Roster.letSpeak</a> tells: by every player of the world
 within hearing of the player then, the player itself among them, and
 by nobody else.  Nothing is said if the player is not in the world, if
 nothing is left of the text to say, or if the player said its last
@@ -434,6 +513,25 @@ or phrase too short a while ago, in this world or another.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="skipto"><span>skip<wbr/>To</span><a href="#skipto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="skipto-1"><span class="tsd-kind-call-signature">skipTo</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">step</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#skipto-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Has a world that has stood still go on from a later step, as if no
+time had passed in it: everything that was to come about in it comes
+about as many steps later as it skips.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">step</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>The number of simulation steps the server has
+taken, which the world goes on counting from; a step the world has
+already reached changes nothing.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
+<section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="step"><span>step</span><a href="#step" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
@@ -452,12 +550,6 @@ otherwise, on the ground of the map of the world; a villager who pushes
 the players aside stands in its way as the obstacles do.  Each monster
 goes about its business, as the numbers of its kind tell, and pays the
 villagers no heed.</p>
-<p>A player that crosses the line where the story ends in the map of the
-world outward at the step, as the map tells by its checkpoint of the
-ending, reaches the end of the story, if it carries both the message
-from Clovervale and the token of the spy and has not reached it before,
-in this world or another.  The line
-never stands in its way.</p>
 <p>A drink that starts at the step gives the player back
 <a href="../variables/_clovervale_shared.interaction.FOUNTAIN_HEALING.html" class="tsd-kind-variable">FOUNTAIN_HEALING</a> health at once, or as much as it lacks of its
 full health if that is less, which is an event unless it is none.  A
@@ -468,13 +560,14 @@ monster, as it was before the step, is in front of the player and
 within the reach of its slash.  A talk that starts at the step to a
 villager opens as <a href="_clovervale_server.talks.Talks.html#start" class="tsd-kind-method">Talks.start</a> tells, and a reply that comes
 into effect at the step, while the player is in a dialogue, is
-answered as <a href="_clovervale_server.talks.Talks.html#answer" class="tsd-kind-method">Talks.answer</a> tells; whenever a line is said to a
-player, what the line brings about comes about at once, as
-<a href="_clovervale_server.talks.Talks.html" class="tsd-kind-class">Talks</a> tells.  A player that dies leaves its dialogue.  A player
-in a dialogue at the start of a step is held in place at the step, and
-neither picks nor travels.  The monsters of a cave whose player is in a
-dialogue do nothing at all at the step.  The village is never held
-still for a dialogue.</p>
+answered as <a href="_clovervale_server.talks.Talks.html#answer" class="tsd-kind-method">Talks.answer</a> tells; what a line brings about comes
+about as the player answers it, or at once for a line said in passing,
+as <a href="_clovervale_server.talks.Talks.html" class="tsd-kind-class">Talks</a> tells.  A player that dies leaves its dialogue, and
+nothing comes of the line it has not answered.  A player in a dialogue
+at the start of a step is held in place at the step, picks nothing,
+neither puts down nor uses an item, and does not travel.
+The monsters of a cave whose player is in a dialogue do nothing at all
+at the step.  The village is never held still for a dialogue.</p>
 <p>Every villager of the world then goes about its business again, as
 <a href="../interfaces/_clovervale_server.resident.Resident.html#finishstep" class="tsd-kind-method">Resident.finishStep</a> tells, with every player of the world as it
 stands after the step, once each player that leaves the world at the
@@ -540,55 +633,29 @@ what it is doing.</p>
 since they were last taken.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_server.world.Departure.html" class="tsd-signature-type tsd-kind-interface">Departure</a><span class="tsd-signature-symbol">[]</span></h4><p>The players, each taken only once, with where
-they are to go.</p>
+they are to go and what the villagers of the world said to them that
+they have not been told yet.  Nothing that was said to them, or
+within their hearing, in the world is told to them here anymore.</p>
 </div></li></ul></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="takeevents"><span>take<wbr/>Events</span><a href="#takeevents" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="takenews"><span>take<wbr/>News</span><a href="#takenews" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="takeevents-1"><span class="tsd-kind-call-signature">takeEvents</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_shared.shared_protocol.GameEvent.html" class="tsd-signature-type tsd-kind-type-alias">GameEvent</a><span class="tsd-signature-symbol">[]</span><a href="#takeevents-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="takenews-1"><span class="tsd-kind-call-signature">takeNews</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_server.world.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a><a href="#takenews-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Takes the events that have happened since they were last taken.</p>
+<div class="tsd-comment tsd-typography"><p>Takes what the players of the world are to be told now, each thing that
+is to be told once taken only once.</p>
 </div>
-<h4 class="tsd-returns-title">Returns <a href="../types/_clovervale_shared.shared_protocol.GameEvent.html" class="tsd-signature-type tsd-kind-type-alias">GameEvent</a><span class="tsd-signature-symbol">[]</span></h4><p>The events, in the order they happened, each
-taken only once.</p>
-</div></li></ul></section>
-<section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="takesayings"><span>take<wbr/>Sayings</span><a href="#takesayings" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
-<div class="tsd-signature tsd-anchor-link" id="takesayings-1"><span class="tsd-kind-call-signature">takeSayings</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_server.player.Saying.html" class="tsd-signature-type tsd-kind-type-alias">Saying</a><span class="tsd-signature-symbol">[]</span><a href="#takesayings-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Takes what was said within the hearing of a player since it was last
-taken, which only the players who heard it are to be told.</p>
-</div>
-<div class="tsd-parameters">
-<h4 class="tsd-parameters-title">Parameters</h4>
-<ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
-<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
-</div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../types/_clovervale_server.player.Saying.html" class="tsd-signature-type tsd-kind-type-alias">Saying</a><span class="tsd-signature-symbol">[]</span></h4><p>What was said, in the order it was said, each
-taken only once, which is nothing if the player is not in the world.</p>
-</div></li></ul></section>
-<section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="takespeeches"><span>take<wbr/>Speeches</span><a href="#takespeeches" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
-<div class="tsd-signature tsd-anchor-link" id="takespeeches-1"><span class="tsd-kind-call-signature">takeSpeeches</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_server.player.Speech.html" class="tsd-signature-type tsd-kind-interface">Speech</a><span class="tsd-signature-symbol">[]</span><a href="#takespeeches-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Takes what the villagers have said to a player in passing, or within
-its hearing, since it was last taken, which only the player itself is
-to be told.</p>
-</div>
-<div class="tsd-parameters">
-<h4 class="tsd-parameters-title">Parameters</h4>
-<ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
-<div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
-</div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_server.player.Speech.html" class="tsd-signature-type tsd-kind-interface">Speech</a><span class="tsd-signature-symbol">[]</span></h4><p>What they said, in the order they said it, each
-taken only once, which is nothing if the player is not in the world.</p>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_server.world.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a></h4><p>Every player in the world and every monster that
+is to be seen, as <a href="#listplayers" class="tsd-kind-method">World.listPlayers</a> and
+<a href="#listmonsters" class="tsd-kind-method">World.listMonsters</a> tell, what there is to pick, as
+<a href="#describeitems" class="tsd-kind-method">World.describeItems</a> tells, the events that have happened
+since the news was last taken, in the order they happened, and for
+each player, in the order they came in, what it alone is told of
+itself, as <a href="#describeprivateview" class="tsd-kind-method">World.describePrivateView</a> tells, what the
+villagers have said to it in passing, or within its hearing, and what
+was said within its hearing, since the news was last taken, each in
+the order it was said.</p>
 </div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
@@ -610,7 +677,7 @@ taken only once, which is nothing if the player is not in the world.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
 <div><a href="#map"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>map</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#addeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Event<wbr/>Listener</span></a><a href="#addplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Player</span></a><a href="#admitplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>admit<wbr/>Player</span></a><a href="#describeitems"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe<wbr/>Items</span></a><a href="#describeprivateview"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe<wbr/>Private<wbr/>View</span></a><a href="#dispatchevent" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispatch<wbr/>Event</span></a><a href="#findrequesttaker"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>Request<wbr/>Taker</span></a><a href="#findresident"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>Resident</span></a><a href="#hasplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Player</span></a><a href="#listmonsters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Monsters</span></a><a href="#listplayers"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Players</span></a><a href="#receiveinput"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a><a href="#recordsnapshot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>record<wbr/>Snapshot</span></a><a href="#removeeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a><a href="#removeplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a><a href="#say"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say</span></a><a href="#sayphrase"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say<wbr/>Phrase</span></a><a href="#step"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a><a href="#takedepartures"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Departures</span></a><a href="#takeevents"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Events</span></a><a href="#takesayings"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Sayings</span></a><a href="#takespeeches"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Speeches</span></a></div></details></div></details></div>
+<div><a href="#addeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Event<wbr/>Listener</span></a><a href="#addplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Player</span></a><a href="#admitplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>admit<wbr/>Player</span></a><a href="#describeitems"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe<wbr/>Items</span></a><a href="#describeprivateview"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>describe<wbr/>Private<wbr/>View</span></a><a href="#dispatchevent" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispatch<wbr/>Event</span></a><a href="#findrequesttaker"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>Request<wbr/>Taker</span></a><a href="#findresident"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>find<wbr/>Resident</span></a><a href="#hasplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Player</span></a><a href="#listmonsters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Monsters</span></a><a href="#listplayers"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>list<wbr/>Players</span></a><a href="#noteendingseen"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>note<wbr/>Ending<wbr/>Seen</span></a><a href="#parkplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>park<wbr/>Player</span></a><a href="#receiveinput"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>receive<wbr/>Input</span></a><a href="#recordsnapshot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>record<wbr/>Snapshot</span></a><a href="#removeeventlistener" class="tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Event<wbr/>Listener</span></a><a href="#removeplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Player</span></a><a href="#restoreplayer"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>restore<wbr/>Player</span></a><a href="#say"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say</span></a><a href="#sayphrase"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>say<wbr/>Phrase</span></a><a href="#skipto"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>skip<wbr/>To</span></a><a href="#step"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>step</span></a><a href="#takedepartures"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>Departures</span></a><a href="#takenews"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>take<wbr/>News</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

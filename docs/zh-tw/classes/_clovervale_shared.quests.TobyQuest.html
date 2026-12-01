@@ -20,10 +20,12 @@ have an ointment from the player, which it may have found elsewhere;
 once given hers, it waits for Toby to have it; and once Toby has had one,
 it is done.</p>
 </div></section>
-<section class="tsd-panel">
-<h4>Implements</h4>
+<section class="tsd-panel tsd-hierarchy" data-refl="13318">
+<h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
-<li><a href="../interfaces/_clovervale_shared.quests.Quest.html" class="tsd-signature-type tsd-kind-interface">Quest</a></li></ul></section>
+<li class="tsd-hierarchy-item"><span class="tsd-signature-type">StagedQuest</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/_clovervale_shared.quests.TobyStage.html" class="tsd-signature-type tsd-kind-type-alias">TobyStage</a><span class="tsd-signature-symbol">&gt;</span>
+<ul class="tsd-hierarchy">
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">TobyQuest</span></li></ul></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -42,13 +44,15 @@ it is done.</p>
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="accessors">Accessors<a href="#accessors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-index-list"><a href="#awaits" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>awaits</span></a>
-<a href="#isdone" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Done</span></a>
-<a href="#stage" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stage</span></a>
+<a href="#isdone" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Done</span></a>
+<a href="#stage" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stage</span></a>
 </div></section>
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-index-list"><a href="#advance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>advance</span></a>
-<a href="#tojson" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>to<wbr/>JSON</span></a>
+<div class="tsd-index-list"><a href="#advance" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>advance</span></a>
+<a href="#moveon" class="tsd-index-link tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>move<wbr/>On</span></a>
+<a href="#moveto" class="tsd-index-link tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>move<wbr/>To</span></a>
+<a href="#tojson" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>to<wbr/>JSON</span></a>
 <a href="#fromjson" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>from<wbr/>JSON</span></a>
 </div></section></div></details></section></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -68,7 +72,8 @@ it is done.</p>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">stage</span>: <span class="tsd-signature-type">&quot;started&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;supplied&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;done&quot;</span><span class="tsd-signature-symbol"> = &#39;started&#39;</span></span>
 <div class="tsd-comment tsd-typography"><p>The stage, the first by default.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">TobyQuest</a></h4></div></li></ul></section></section></details>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">TobyQuest</a></h4><aside class="tsd-sources">
+<p>Overrides StagedQuest&lt;TobyStage&gt;.constructor</p></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -77,14 +82,14 @@ it is done.</p>
 <div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;toby-hurt&quot;</span><span class="tsd-signature-symbol"> = &#39;toby-hurt&#39;</span></div>
 <div class="tsd-comment tsd-typography"><p>The quest.</p>
 </div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#id">id</a></p></aside></section>
+<p>Overrides StagedQuest.id</p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="request"><code class="tsd-tag">Readonly</code><span>request</span><a href="#request" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">request</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.quests.StoryRequest.html" class="tsd-signature-type tsd-kind-interface">StoryRequest</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol"> = null</span></div>
 <div class="tsd-comment tsd-typography"><p>What the quest asks of a villager as the player arrives somewhere in
 particular: nothing.</p>
 </div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#request">request</a></p></aside></section>
+<p>Overrides StagedQuest.request</p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="opening"><code class="tsd-tag">Static</code> <code class="tsd-tag">Readonly</code><span>opening</span><a href="#opening" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">opening</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_shared.quests.QuestOpening.html" class="tsd-signature-type tsd-kind-type-alias">QuestOpening</a><span class="tsd-signature-symbol"> = ...</span></div>
@@ -104,40 +109,39 @@ having one, and once she has given hers, Toby having it.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a><span class="tsd-signature-symbol">[]</span></h4><p>The events, none once it is done.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#awaits">awaits</a></p></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
+<p>Overrides StagedQuest.awaits</p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="isdone"><span>is<wbr/>Done</span><a href="#isdone" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
+<ul class="tsd-signatures tsd-is-inherited">
 <li>
 <div class="tsd-signature" id="isdoneisdone"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">isDone</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Whether the player has put an ointment on Toby.</p>
+<div class="tsd-comment tsd-typography"><p>Whether the player has done the quest.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>Whether it has.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#isdone">isDone</a></p></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
+<p>Inherited from StagedQuest.isDone</p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stage"><span>stage</span><a href="#stage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
+<ul class="tsd-signatures tsd-is-inherited">
 <li>
-<div class="tsd-signature" id="stagestage"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">stage</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;started&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;supplied&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;done&quot;</span></div>
+<div class="tsd-signature" id="stagestage"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">stage</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type tsd-kind-type-parameter">S</span></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>The stage the player has gotten to.</p>
 </div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">&quot;started&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;supplied&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;done&quot;</span></h4><p>The stage.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type tsd-kind-type-parameter">S</span></h4><p>The stage.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#stage">stage</a></p></aside></div></li></ul></section></section></details>
+<p>Inherited from StagedQuest.stage</p></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
-<section class="tsd-panel tsd-member">
+<section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="advance"><span>advance</span><a href="#advance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
+<ul class="tsd-signatures tsd-is-inherited">
+<li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="advance-1"><span class="tsd-kind-call-signature">advance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">cue</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#advance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Moves the quest on, if the event is one it waits for: Toby having an
-ointment ends it, and Martha giving hers has the player supplied.</p>
+<div class="tsd-comment tsd-typography"><p>Moves the quest on, if the event is one it waits for.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -147,18 +151,51 @@ ointment ends it, and Martha giving hers has the player supplied.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>Whether the quest moved on.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#advance">advance</a></p></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="tojson"><span>to<wbr/>JSON</span><a href="#tojson" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
+<p>Inherited from StagedQuest.advance</p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-protected">
+<h3 class="tsd-anchor-link" id="moveon"><code class="tsd-tag">Protected</code><span>move<wbr/>On</span><a href="#moveon" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-protected">
 <li class="">
+<div class="tsd-signature tsd-anchor-link" id="moveon-1"><span class="tsd-kind-call-signature">moveOn</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">cue</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#moveon-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Moves the quest on as an event it waits for happens: Toby having an
+ointment ends it, and Martha giving hers has the player supplied.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">cue</span>: <a href="../interfaces/_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a></span>
+<div class="tsd-comment tsd-typography"><p>The event, one the quest waits for.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<p>Overrides StagedQuest.moveOn</p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="moveto"><code class="tsd-tag">Protected</code><span>move<wbr/>To</span><a href="#moveto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
+<li class="tsd-is-inherited">
+<div class="tsd-signature tsd-anchor-link" id="moveto-1"><span class="tsd-kind-call-signature">moveTo</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">stage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;started&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;supplied&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;done&quot;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#moveto-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Moves the quest to a stage.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stage</span>: <span class="tsd-signature-type">&quot;started&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;supplied&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;done&quot;</span></span>
+<div class="tsd-comment tsd-typography"><p>The stage.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
+<p>Inherited from StagedQuest.moveTo</p></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-inherited">
+<h3 class="tsd-anchor-link" id="tojson"><span>to<wbr/>JSON</span><a href="#tojson" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-inherited">
+<li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="tojson-1"><span class="tsd-kind-call-signature">toJSON</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.quests.QuestJSON.html" class="tsd-signature-type tsd-kind-interface">QuestJSON</a><a href="#tojson-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Tells the quest as it is to be told on the wire.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.quests.QuestJSON.html" class="tsd-signature-type tsd-kind-interface">QuestJSON</a></h4><p>The quest and its stage.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/_clovervale_shared.quests.Quest.html">Quest</a>.<a href="../interfaces/_clovervale_shared.quests.Quest.html#tojson">toJSON</a></p></aside></div></li></ul></section>
+<p>Inherited from StagedQuest.toJSON</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fromjson"><code class="tsd-tag">Static</code><span>from<wbr/>JSON</span><a href="#fromjson" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -199,9 +236,9 @@ ointment ends it, and Martha giving hers has the player supplied.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
 <div><a href="#id"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a><a href="#request"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>request</span></a><a href="#opening"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>opening</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
-<div><a href="#awaits"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>awaits</span></a><a href="#isdone"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Done</span></a><a href="#stage"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stage</span></a></div></details>
+<div><a href="#awaits"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>awaits</span></a><a href="#isdone" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Done</span></a><a href="#stage" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stage</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#advance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>advance</span></a><a href="#tojson"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>to<wbr/>JSON</span></a><a href="#fromjson"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>from<wbr/>JSON</span></a></div></details></div></details></div>
+<div><a href="#advance" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>advance</span></a><a href="#moveon" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>move<wbr/>On</span></a><a href="#moveto" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>move<wbr/>To</span></a><a href="#tojson" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>to<wbr/>JSON</span></a><a href="#fromjson"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>from<wbr/>JSON</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">四葉谷</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
