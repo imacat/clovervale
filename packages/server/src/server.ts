@@ -167,7 +167,7 @@ const SOCKET_FILE_MODE = 0o660;
  * When the connection of a peer closes, its player leaves the world it is
  * in, as {@link Realm.parkPlayer} tells, and is kept for as long as the
  * limits tell, after which it leaves the game.  A peer that connects with
- * the token of a player kept, as {@link createResumeProtocol} names it, has
+ * the token of a player kept, as `createResumeProtocol` names it, has
  * that player back where it left, as {@link Realm.resumePlayer} tells, and
  * is welcomed with it and with a new token, which the old one no longer
  * stands for.  A peer that connects with the token of a player whose peer

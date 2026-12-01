@@ -202,7 +202,8 @@ export interface DebugHook {
 }
 
 declare global {
-  /** The window of the page, with the debug hook of the client. */
+  // The window of the page, with the debug hook of the client.  A line
+  // comment, not JSDoc, so the comment in lib.dom.d.ts stays the only one.
   interface Window {
     /**
      * What the page lays out for looking at, or `undefined` before it has

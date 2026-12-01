@@ -181,7 +181,7 @@ export class PlayControls {
    * sheet open on the first visit with the welcome to the game, which moves
    * on to the page of touch on a touch device.  Once the page comes to be
    * used by touch, or by a mouse again, the hints of the devices are shown
-   * again, as {@link #renderDeviceHints} tells.
+   * again.
    *
    * @param {HTMLElement} parent - What they are shown in.
    * @param {Translator} translator - The translator of the page.

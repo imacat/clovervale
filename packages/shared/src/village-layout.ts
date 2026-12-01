@@ -1050,9 +1050,9 @@ const FLOOR_OUTLINE: readonly GroundVector[] = [
  * floor of the valley between the main ridge to the east and the lower
  * spur to the west, which rise from it, out to the palisade gate across its
  * mouth, which stops the players, with the mountain road leading on beyond
- * the gate to the near shore of the mountain lake {@link ROAD_BEYOND_GATE}
- * meters past it, short of the pass, the only way onto which is to be let
- * through by the gate guard.
+ * the gate to the near shore of the mountain lake, as
+ * {@link MOUNTAIN_LAKE_NEAR_SHORE} tells, short of the pass, the only way
+ * onto which is to be let through by the gate guard.
  */
 export const VILLAGE_BOUNDARY: Boundary = {
   ...BOUNDARY_MIDDLE,
