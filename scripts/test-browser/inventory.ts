@@ -27,8 +27,8 @@ import type { GroundItem, PlayerState } from '@clovervale/shared';
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
   ITEM_NEARNESS,
+  KEYS,
   LEG_TIMEOUT,
   NO_SILVER_LABEL,
 } from './constants.ts';
@@ -350,9 +350,9 @@ export async function checkInventory(
   const look = (): Promise<InventoryLook> =>
     readInventoryLook(session, actor, id);
   await press(actor, 'i');
-  await press(actor, BAG_KEYS.right);
-  await press(actor, BAG_KEYS.left);
-  await press(actor, BAG_KEYS.enter);
+  await press(actor, KEYS.right);
+  await press(actor, KEYS.left);
+  await press(actor, KEYS.enter);
   const choosing: InventoryLook = await waitFor(
     look,
     (seen: InventoryLook) =>
@@ -379,7 +379,7 @@ export async function checkInventory(
         `${String(byClover.own?.x)}, z ${String(byClover.own?.z)}.`,
     );
   }
-  await press(actor, BAG_KEYS.enter);
+  await press(actor, KEYS.enter);
   const isLyingThere = (look: InventoryLook): boolean =>
     look.items.length === 1 &&
     look.items.every(
@@ -409,7 +409,7 @@ export async function checkInventory(
     );
   }
 
-  await press(actor, BAG_KEYS.escape);
+  await press(actor, KEYS.escape);
   await waitFor(
     look,
     (seen: InventoryLook) => !seen.bag.isOpen,

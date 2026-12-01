@@ -31,9 +31,6 @@ export interface ClientConfig {
   readonly serverUrl: string | null;
 }
 
-/** Fetches a file, as `fetch` does. */
-export type FileFetcher = (url: string, init: RequestInit) => Promise<Response>;
-
 /** The settings of a site that sets nothing. */
 const NO_CONFIG: ClientConfig = { serverUrl: null };
 
@@ -127,18 +124,16 @@ export function parseClientConfig(text: string): ClientConfig {
  *
  * @param {string} baseUrl - The URL of the directory of the page, ending
  *   with a slash.
- * @param {FileFetcher} fetchFile - Fetches the file.
  * @returns {Promise<ClientConfig>} The settings.
  */
 export async function fetchClientConfig(
   baseUrl: string,
-  fetchFile: FileFetcher = fetch,
 ): Promise<ClientConfig> {
   let response: Response;
   try {
     // A site that answers every unknown address with its page will not do
     // so for a request that takes no page.
-    response = await fetchFile(baseUrl + CLIENT_CONFIG_FILE, {
+    response = await fetch(baseUrl + CLIENT_CONFIG_FILE, {
       cache: 'no-cache',
       headers: { Accept: 'text/plain' },
     });

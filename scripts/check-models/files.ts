@@ -26,15 +26,12 @@ import {
   CHARACTER_FILES,
   MODEL_FILES,
   MONSTER_FILE,
-  REQUIRED_MODEL_FILES,
   isModelUsed,
 } from '@clovervale/models';
 
 /** What a model stands for in the game. */
 export type ModelKind = 'character' | 'npc' | 'monster' | 'static';
 
-/** The file names of the models the game cannot do without. */
-export const REQUIRED_FILES: readonly string[] = REQUIRED_MODEL_FILES;
 /** The file names of the models of the items as they lie on the ground. */
 export const LYING_ITEM_PATTERN = /^prop-item-[a-z]+(-[a-z]+)*\.glb$/;
 /** The file name of the smith, who hammers hot iron on an anvil. */

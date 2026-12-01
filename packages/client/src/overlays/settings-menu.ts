@@ -26,7 +26,8 @@
 
 import { isGameKey } from '../input/player-input.ts';
 import type { MusicSettings } from '../page/background-music.ts';
-import type { LanguageCode } from '../words/language.ts';
+import { LANGUAGES } from '../words/language.ts';
+import type { Language, LanguageCode } from '../words/language.ts';
 
 /**
  * An item of the menu: the help sheet, the language the page speaks, the
@@ -122,8 +123,6 @@ export class SettingsMenu {
   language: LanguageCode;
   /** How the music is played, which the menu changes. */
   readonly #music: MusicSettings;
-  /** The languages the menu offers, in order. */
-  readonly #languages: readonly LanguageCode[];
   #isOpen = false;
   #cursor = 0;
 
@@ -132,17 +131,10 @@ export class SettingsMenu {
    *
    * @param {MusicSettings} music - How the music is played, which the menu
    *   changes as the person at the page sets it.
-   * @param {readonly LanguageCode[]} languages - The languages the menu
-   *   offers, in order.
    * @param {LanguageCode} language - The language the page speaks.
    */
-  constructor(
-    music: MusicSettings,
-    languages: readonly LanguageCode[],
-    language: LanguageCode,
-  ) {
+  constructor(music: MusicSettings, language: LanguageCode) {
     this.#music = music;
-    this.#languages = languages;
     this.language = language;
   }
 
@@ -180,7 +172,7 @@ export class SettingsMenu {
    */
   open(item: SettingsItem = 'help'): void {
     this.#isOpen = true;
-    this.#cursor = Math.max(SETTINGS_ITEMS.indexOf(item), 0);
+    this.#cursor = SETTINGS_ITEMS.indexOf(item);
   }
 
   /** Closes the menu. */
@@ -198,7 +190,7 @@ export class SettingsMenu {
    *   or `null` if not.
    */
   clickItem(index: number): SettingsChoice | null {
-    if (!this.#isOpen || SETTINGS_ITEMS[index] === undefined) {
+    if (!this.#isOpen) {
       return null;
     }
     this.#cursor = index;
@@ -224,12 +216,11 @@ export class SettingsMenu {
    * Takes a key pressed, if it is for the menu.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
-   * @param {boolean} [isRepeat] - Whether the key is held down and
-   *   repeats; not if left out.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats.
    * @returns {SettingsResponse} Whether the menu took the key, and the item
    *   it chose that the menu closed for, if any.
    */
-  pressKey(code: string, isRepeat = false): SettingsResponse {
+  pressKey(code: string, isRepeat: boolean): SettingsResponse {
     if (!this.#isOpen) {
       if (code !== 'Escape') {
         return PASSED;
@@ -303,15 +294,14 @@ export class SettingsMenu {
    * @param {number} steps - How many languages on, negative back.
    */
   #turnLanguage(steps: number): void {
-    const count: number = this.#languages.length;
-    if (count === 0) {
-      return;
-    }
-    const index: number = Math.max(this.#languages.indexOf(this.language), 0);
-    const turned: LanguageCode | undefined =
-      this.#languages[(((index + steps) % count) + count) % count];
+    const count: number = LANGUAGES.length;
+    const index: number = LANGUAGES.findIndex(
+      (language: Language) => language.code === this.language,
+    );
+    const turned: Language | undefined =
+      LANGUAGES[(((index + steps) % count) + count) % count];
     if (turned !== undefined) {
-      this.language = turned;
+      this.language = turned.code;
     }
   }
 

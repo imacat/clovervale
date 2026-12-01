@@ -29,11 +29,7 @@ import {
   measureSpeechDuration,
   wrapText,
 } from '../../src/speech/speech-text.ts';
-
-/** What Nancy says of the wild dogs, in English. */
-const NANCY_DOGS_LINE =
-  'There are wild dogs at the village gate, and no one can go out. What ' +
-  'are we going to do?';
+import { NANCY_DOGS_LINE } from '../helpers/speech.ts';
 
 /** What Nancy says of the wild dogs, in Traditional Chinese. */
 const NANCY_DOGS_LINE_ZH_TW = '村口有野狗，大家都沒辦法出門，怎麼辦？';

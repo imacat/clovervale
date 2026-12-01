@@ -196,6 +196,7 @@ describe('a player who interacts', () => {
     expect(isResting(asked)).toBe(false);
     const slashing: PlayerMotion = stepMotion(asked, 0, 'village', []);
     expect(slashing.action).toBe('Slash');
+    expect(canInteract(slashing)).toBe(false);
     expect(stepTimes(slashing, SLASH_STEPS - 1).action).toBe('Slash');
     const over: PlayerMotion = stepTimes(slashing, SLASH_STEPS);
     expect(over.action).toBe('Idle');
@@ -263,6 +264,26 @@ describe('a player who interacts', () => {
     expect(again.action).toBe('Slash');
     expect(again.actionCount).toBe(3);
   });
+
+  it('idles after the slash if it has stopped wanting to move', () => {
+    const walking: PlayerMotion = stepMotion(
+      applyInput(createMotion({ x: 0, z: 0 }, 0), steer(1, 0)),
+      0,
+      'village',
+      [],
+    );
+    const slashing: PlayerMotion = stepMotion(
+      applyInput(walking, INTERACT),
+      0,
+      'village',
+      [],
+    );
+    const over: PlayerMotion = stepTimes(
+      applyInput(slashing, steer(0, 0)),
+      SLASH_STEPS,
+    );
+    expect(over.action).toBe('Idle');
+  });
 });
 
 describe('a player who interacts by the fountain', () => {
@@ -313,39 +334,6 @@ describe('a player who interacts by the fountain', () => {
     expect(
       stepMotion(applyInput(away, INTERACT), 0, 'village', []).action,
     ).toBe('Slash');
-  });
-
-  it('does not drink while it slashes', () => {
-    const away: PlayerMotion = { ...BY_FOUNTAIN, yaw: 0 };
-    const slashing: PlayerMotion = stepMotion(
-      applyInput(away, INTERACT),
-      0,
-      'village',
-      [],
-    );
-    const turned: PlayerMotion = { ...slashing, yaw: 180 };
-    expect(canInteract(turned)).toBe(false);
-    expect(applyInput(turned, INTERACT)).toEqual(turned);
-  });
-
-  it('does not drink once dead, then or later', () => {
-    const dead: PlayerMotion = killMotion(BY_FOUNTAIN);
-    expect(canInteract(dead)).toBe(false);
-    const asked: PlayerMotion = applyInput(dead, INTERACT);
-    expect(asked).toEqual(dead);
-    expect(stepTimes(asked, SIMULATION_RATE)).toEqual(dead);
-  });
-
-  it('stops drinking when it dies', () => {
-    const drinking: PlayerMotion = stepMotion(
-      applyInput(BY_FOUNTAIN, INTERACT),
-      0,
-      'village',
-      [],
-    );
-    const dead: PlayerMotion = stepTimes(killMotion(drinking), DRINK_STEPS);
-    expect(dead.action).toBe('Die');
-    expect(dead.actionCount).toBe(drinking.actionCount + 1);
   });
 });
 
@@ -400,6 +388,33 @@ describe('a player who interacts by Nancy', () => {
     expect(
       stepMotion(applyInput(away, INTERACT), 0, 'village', []).action,
     ).toBe('Slash');
+  });
+});
+
+describe('the action count of a player', () => {
+  it('stays the same while the player carries on with an action', () => {
+    const start: PlayerMotion = createMotion({ x: 0, z: 0 }, 0);
+    expect(stepTimes(start, 5).actionCount).toBe(start.actionCount);
+    const walking: PlayerMotion = stepMotion(
+      applyInput(start, steer(1, 0)),
+      0,
+      'village',
+      [],
+    );
+    const turned: PlayerMotion = stepTimes(
+      applyInput(walking, steer(0, 1)),
+      5,
+    );
+    expect(turned.actionCount).toBe(walking.actionCount);
+    const slashing: PlayerMotion = stepMotion(
+      applyInput(turned, INTERACT),
+      0,
+      'village',
+      [],
+    );
+    expect(
+      stepTimes(applyInput(slashing, INTERACT), SLASH_STEPS - 1).actionCount,
+    ).toBe(slashing.actionCount);
   });
 });
 
@@ -472,7 +487,7 @@ describe('a player who dies', () => {
     expect(isResting(dead)).toBe(false);
   });
 
-  it('stops slashing', () => {
+  it('stops slashing or drinking', () => {
     const slashing: PlayerMotion = stepMotion(
       applyInput(createMotion({ x: 0, z: 0 }, 0), INTERACT),
       0,
@@ -482,6 +497,15 @@ describe('a player who dies', () => {
     const dead: PlayerMotion = stepTimes(killMotion(slashing), SLASH_STEPS);
     expect(dead.action).toBe('Die');
     expect(dead.actionCount).toBe(slashing.actionCount + 1);
+    const drinking: PlayerMotion = stepMotion(
+      applyInput(BY_FOUNTAIN, INTERACT),
+      0,
+      'village',
+      [],
+    );
+    const fallen: PlayerMotion = stepTimes(killMotion(drinking), DRINK_STEPS);
+    expect(fallen.action).toBe('Die');
+    expect(fallen.actionCount).toBe(drinking.actionCount + 1);
   });
 
   it('neither moves nor turns while it wants to', () => {
@@ -492,11 +516,14 @@ describe('a player who dies', () => {
     expect(after).toMatchObject({ x: 1, z: 2, yaw: 30, action: 'Die' });
   });
 
-  it('does not slash, then or later', () => {
-    const dead: PlayerMotion = killMotion(createMotion({ x: 0, z: 0 }, 0));
-    const asked: PlayerMotion = applyInput(dead, INTERACT);
-    expect(asked).toEqual(dead);
-    expect(stepTimes(asked, SIMULATION_RATE)).toEqual(dead);
+  it('does not slash or drink, then or later', () => {
+    for (const alive of [createMotion({ x: 0, z: 0 }, 0), BY_FOUNTAIN]) {
+      const dead: PlayerMotion = killMotion(alive);
+      expect(canInteract(dead)).toBe(false);
+      const asked: PlayerMotion = applyInput(dead, INTERACT);
+      expect(asked).toEqual(dead);
+      expect(stepTimes(asked, SIMULATION_RATE)).toEqual(dead);
+    }
   });
 
   it('still takes in the way it wants to move', () => {

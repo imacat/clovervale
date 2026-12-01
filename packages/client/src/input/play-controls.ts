@@ -494,15 +494,14 @@ export class PlayControls {
    * Shows what the player of the page carries in the bag, with its health
    * and its silver coins.
    *
-   * @param {(readonly ItemKindId[]) | null} inventory - What it carries, or
-   *   `null` while the server has not told it.
+   * @param {readonly ItemKindId[]} inventory - What it carries.
    * @param {number} health - Its health.
-   * @param {number} [silver] - Its silver coins, none if left out.
+   * @param {number} silver - Its silver coins.
    */
   showBag(
-    inventory: readonly ItemKindId[] | null,
+    inventory: readonly ItemKindId[],
     health: number,
-    silver?: number,
+    silver: number,
   ): void {
     this.#bag.show(inventory, health, silver);
   }

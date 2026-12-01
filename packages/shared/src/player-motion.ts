@@ -33,6 +33,7 @@ import type { MonsterState } from './combat.ts';
 import { findInteraction } from './interaction.ts';
 import {
   SIMULATION_RATE,
+  countSteps,
   findYaw,
   movePosition,
   parseGroundVector,
@@ -56,17 +57,13 @@ import type { MapId } from './world-map.ts';
 const STEP_SECONDS: number = 1 / SIMULATION_RATE;
 
 /** The number of simulation steps a slash lasts. */
-export const SLASH_STEPS: number = Math.round(
-  SLASH_DURATION * SIMULATION_RATE,
-);
+export const SLASH_STEPS: number = countSteps(SLASH_DURATION);
 
 /** The number of simulation steps a drink from the fountain lasts. */
-export const DRINK_STEPS: number = Math.round(
-  DRINK_DURATION * SIMULATION_RATE,
-);
+export const DRINK_STEPS: number = countSteps(DRINK_DURATION);
 
 /** The number of simulation steps a talk to a villager lasts. */
-export const TALK_STEPS: number = Math.round(TALK_DURATION * SIMULATION_RATE);
+export const TALK_STEPS: number = countSteps(TALK_DURATION);
 
 /** The number of simulation steps each interaction lasts. */
 const INTERACTION_STEPS: Readonly<Record<Interaction, number>> = {

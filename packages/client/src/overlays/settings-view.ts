@@ -24,8 +24,7 @@
  */
 
 import type { PlainMessageId } from '../messages/en.ts';
-import { LANGUAGES } from '../words/language.ts';
-import type { Language } from '../words/language.ts';
+import { findLanguage } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
 import { SETTINGS_ITEMS } from './settings-menu.ts';
 import type { SettingsItem, SettingsMenu } from './settings-menu.ts';
@@ -72,6 +71,18 @@ const ITEM_NAMES: Readonly<Record<SettingsItem, PlainMessageId>> = {
   volume: 'settings.volume',
   restart: 'settings.restart',
 };
+
+/** An item of the menu as the page shows it. */
+interface ShownItem {
+  /** The item. */
+  readonly item: SettingsItem;
+  /** The line of the item in the list. */
+  readonly entry: HTMLDivElement;
+  /** Where the name of the item is shown. */
+  readonly name: HTMLSpanElement;
+  /** Where the value of the item is shown. */
+  readonly value: HTMLSpanElement;
+}
 
 /** The number of teeth of the gear on the button. */
 const GEAR_TEETH = 8;
@@ -186,10 +197,14 @@ export function createSettingsView(
   const list: HTMLDivElement = document.createElement('div');
   list.className = 'settings-items';
   list.setAttribute('role', 'menu');
-  const names: HTMLSpanElement[] = [];
-  const values: HTMLSpanElement[] = [];
-  const items: HTMLDivElement[] = SETTINGS_ITEMS.map(
-    (item: SettingsItem, index: number): HTMLDivElement => {
+  const quieter: HTMLDivElement = createClickable('settings-quieter', () => {
+    changeVolume(-1);
+  });
+  const louder: HTMLDivElement = createClickable('settings-louder', () => {
+    changeVolume(1);
+  });
+  const shownItems: readonly ShownItem[] = SETTINGS_ITEMS.map(
+    (item: SettingsItem, index: number): ShownItem => {
       const entry: HTMLDivElement = createClickable(
         `settings-item is-${item}`,
         () => {
@@ -202,25 +217,17 @@ export function createSettingsView(
       );
       const name: HTMLSpanElement = document.createElement('span');
       name.className = 'settings-name';
-      names.push(name);
       const value: HTMLSpanElement = document.createElement('span');
       value.className = 'settings-value';
-      values.push(value);
       entry.append(name, value);
+      if (item === 'volume') {
+        value.before(quieter);
+        value.after(louder);
+      }
       list.append(entry);
-      return entry;
+      return { item, entry, name, value };
     },
   );
-  const quieter: HTMLDivElement = createClickable('settings-quieter', () => {
-    changeVolume(-1);
-  });
-  const louder: HTMLDivElement = createClickable('settings-louder', () => {
-    changeVolume(1);
-  });
-  const volumeValue: HTMLSpanElement | undefined =
-    values[SETTINGS_ITEMS.indexOf('volume')];
-  volumeValue?.before(quieter);
-  volumeValue?.after(louder);
   const hint: HTMLParagraphElement = document.createElement('p');
   hint.className = 'settings-hint';
   frame.append(title, cross, list, hint);
@@ -260,9 +267,7 @@ export function createSettingsView(
     const { isEnabled, volume } = menu.music;
     const shownValues: Readonly<Record<SettingsItem, string>> = {
       help: '',
-      language:
-        LANGUAGES.find((language: Language) => language.code === menu.language)
-          ?.name ?? '',
+      language: findLanguage(menu.language).name,
       look: '',
       music: translator.translate(isEnabled ? 'settings.on' : 'settings.off'),
       volume: translator.translate('settings.percent', {
@@ -270,22 +275,14 @@ export function createSettingsView(
       }),
       restart: '',
     };
-    SETTINGS_ITEMS.forEach((item: SettingsItem, index: number) => {
-      const entry: HTMLDivElement | undefined = items[index];
-      entry?.classList.toggle('is-cursor', item === menu.item);
-      const name: HTMLSpanElement | undefined = names[index];
-      if (name !== undefined) {
-        name.textContent = translator.translate(ITEM_NAMES[item]);
+    for (const { item, entry, name, value } of shownItems) {
+      entry.classList.toggle('is-cursor', item === menu.item);
+      name.textContent = translator.translate(ITEM_NAMES[item]);
+      value.textContent = shownValues[item];
+      if (item === 'music') {
+        entry.setAttribute('aria-checked', String(isEnabled));
       }
-      const value: HTMLSpanElement | undefined = values[index];
-      if (value !== undefined) {
-        value.textContent = shownValues[item];
-      }
-    });
-    items[SETTINGS_ITEMS.indexOf('music')]?.setAttribute(
-      'aria-checked',
-      String(isEnabled),
-    );
+    }
     for (const [arrow, id] of [
       [quieter, 'settings.quieter'],
       [louder, 'settings.louder'],

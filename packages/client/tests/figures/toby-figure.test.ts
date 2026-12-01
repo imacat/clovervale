@@ -54,8 +54,8 @@ const DURATIONS: Readonly<Record<string, number>> = {
 };
 
 /**
- * Makes up a model of Toby with a right hand and every clip of his, whose
- * clips each raise a bone of their own from zero at their start by a
+ * Makes up a model of Toby with a head, a right hand and every clip of his,
+ * whose clips each raise a bone of their own from zero at their start by a
  * meter a second, which tells how far into each clip it is.
  *
  * @returns {{ root: Object3D; hand: Object3D; clips: AnimationClip[] }} The
@@ -69,7 +69,9 @@ function makeModel(): {
   const root = new Object3D();
   const hand = new Object3D();
   hand.name = 'HandR';
-  root.add(hand);
+  const head = new Object3D();
+  head.name = 'Head';
+  root.add(hand, head);
   const clips: AnimationClip[] = Object.keys(DURATIONS).map((name: string) => {
     const bone = new Object3D();
     bone.name = name;

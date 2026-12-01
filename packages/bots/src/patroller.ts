@@ -81,10 +81,7 @@ export interface PatrolSettings {
    * straight walk after another, or `null` if there is none.  The way
    * around the obstacles of the village by default.
    */
-  readonly findPath?: (
-    from: GroundVector,
-    to: GroundVector,
-  ) => GroundVector[] | null;
+  readonly findPath?: PathFinder;
   /**
    * The health at or below which the bot goes to drink from the fountain
    * before it patrols on.  {@link THIRSTY_HEALTH} by default.

@@ -134,8 +134,9 @@ export class LookController implements Overlay {
     if (response.isHandled === null) {
       return null;
     }
-    this.#view.render();
-    if (response.action !== null) {
+    if (response.action === null) {
+      this.#view.render();
+    } else {
       this.#carryOut(response.action);
     }
     return response.isHandled;
@@ -157,19 +158,19 @@ export class LookController implements Overlay {
   }
 
   /**
-   * Opens the picker at the look the player of the page has, unless it is
-   * open, a sheet or a box before it is open, or the server has not told
-   * the look, closing what is open after it and holding the controls of
-   * play.  Once the picker is cancelled, by Esc or its button, it goes back
-   * to where it was opened from, and so it does at once if it cannot open
-   * for want of a look; confirmed, or closed otherwise, as by something
-   * that opens before it, it does not.
+   * Opens the picker at the look the player of the page has, unless a
+   * sheet or a box before it is open or the server has not told the look,
+   * closing what is open after it and holding the controls of play.  Once
+   * the picker is cancelled, by Esc or its button, it goes back to where it
+   * was opened from, and so it does at once if it cannot open for want of a
+   * look; confirmed, or closed otherwise, as by something that opens before
+   * it, it does not.
    *
    * @param {() => void} comeBack - Goes back to where the picker was opened
    *   from, called once it is cancelled.
    */
   open(comeBack: () => void): void {
-    if (this.#picker.isOpen || !this.#host.canOpen(this)) {
+    if (!this.#host.canOpen(this)) {
       return;
     }
     const appearance: number | null = this.#hooks.readLook();

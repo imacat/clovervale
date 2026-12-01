@@ -36,8 +36,8 @@ import type { BidiSession } from './bidi.ts';
 import { tiltCamera, zoomCamera } from './camera.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
   DIALOGUE_HOLD_DURATION,
+  KEYS,
   NIGHT_CLOCK,
   POTION_NOTICE,
   PREVIEW_CONTROL,
@@ -121,8 +121,6 @@ const BASIL_FAREWELL: DialogueShown = {
   replies: [],
   cursor: 0,
 };
-/** The key value WebDriver gives the down arrow. */
-const DOWN_ARROW = '\uE015';
 /** How far the wheel is turned to zoom the camera in close, in pixels. */
 const SHOP_CLOSE_ZOOM = -900;
 /** How much farther the wheel is turned to look at Basil, in pixels. */
@@ -300,7 +298,7 @@ export async function checkApothecary(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'apothecary-offer.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: QuestLook) =>
@@ -316,7 +314,7 @@ export async function checkApothecary(
   await saveView(session, context, 'apothecary-sold.png');
   let isShort = false;
   while (!isShort) {
-    await press(BAG_KEYS.enter);
+    await press(KEYS.enter);
     const paid: number = silver - HEALING_POTION_PRICE;
     isShort = paid < HEALING_POTION_PRICE;
     const next: DialogueShown = isShort ? BASIL_SHORT : BASIL_SOLD;
@@ -350,7 +348,7 @@ export async function checkApothecary(
     );
   }
   await saveView(session, context, 'apothecary-short.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: QuestLook) =>
@@ -369,7 +367,7 @@ export async function checkApothecary(
       `With Basil talked to again, the first page tells ` +
       `${describeQuestLook(seen)}.`,
   );
-  await press(DOWN_ARROW);
+  await press(KEYS.down);
   await waitFor(
     look,
     (seen: QuestLook) => seen.dialogue?.cursor === 1,
@@ -378,7 +376,7 @@ export async function checkApothecary(
       `With the down arrow pressed before Basil, the first page tells ` +
       `${describeQuestLook(seen)}.`,
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: QuestLook) =>
@@ -390,7 +388,7 @@ export async function checkApothecary(
       `With nothing bought from Basil, the first page tells ` +
       `${describeQuestLook(seen)}.`,
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: QuestLook) => seen.dialogue === null,

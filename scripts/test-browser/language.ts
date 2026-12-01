@@ -27,6 +27,7 @@ import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
   EN_NAME,
+  KEYS,
   NANCY_WELCOME,
   PAGE_LANGUAGE,
   SPEECH_TIMEOUT,
@@ -69,15 +70,6 @@ const LANGUAGE_NAMES: readonly string[] = [
   '正體中文',
   '简体中文',
 ];
-/**
- * The key values WebDriver gives the keys that work the settings menu: Esc,
- * the down arrow and the right arrow.
- */
-const MENU_KEYS = {
-  escape: '',
-  down: '',
-  right: '',
-} as const;
 /** The title of the page and of the panel in Traditional Chinese. */
 const ZH_TW_TITLE = '四葉谷';
 /** The title of the folder of the latest snapshot in the panel. */
@@ -228,8 +220,8 @@ async function turnMenuLanguage(
   context: string,
   choice: string,
 ): Promise<string[]> {
-  await tapKey(session, context, MENU_KEYS.escape);
-  await tapKey(session, context, MENU_KEYS.down);
+  await tapKey(session, context, KEYS.escape);
+  await tapKey(session, context, KEYS.down);
   const shown: string[] = [
     await waitFor(
       () => readMenuLanguage(session, context),
@@ -240,7 +232,7 @@ async function turnMenuLanguage(
   ];
   while (shown.at(-1) !== choice && shown.length <= LANGUAGE_NAMES.length) {
     const before: string = shown.at(-1) ?? '';
-    await tapKey(session, context, MENU_KEYS.right);
+    await tapKey(session, context, KEYS.right);
     shown.push(
       await waitFor(
         () => readMenuLanguage(session, context),
@@ -252,7 +244,7 @@ async function turnMenuLanguage(
       ),
     );
   }
-  await tapKey(session, context, MENU_KEYS.escape);
+  await tapKey(session, context, KEYS.escape);
   if (shown.at(-1) !== choice) {
     throw new Error(
       `Turning the language in its settings menu, the page shows ` +

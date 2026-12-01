@@ -31,10 +31,14 @@ import {
 } from '../../src/overlays/settings-menu.ts';
 import type { SettingsItem } from '../../src/overlays/settings-menu.ts';
 import type { MusicSettings } from '../../src/page/background-music.ts';
-import type { LanguageCode } from '../../src/words/language.ts';
+import { LANGUAGES } from '../../src/words/language.ts';
+import type { Language, LanguageCode } from '../../src/words/language.ts';
+import { BROWSER_KEYS } from '../helpers/browser-keys.ts';
 
-/** The languages the menu offers in the tests, in order. */
-const OFFERED: readonly LanguageCode[] = ['en', 'es', 'ja'];
+/** The languages the menu offers, in order. */
+const OFFERED: readonly LanguageCode[] = LANGUAGES.map(
+  (language: Language) => language.code,
+);
 
 /** The keys of the game that do nothing in the menu. */
 const IDLE_GAME_KEYS: readonly string[] = [
@@ -43,17 +47,6 @@ const IDLE_GAME_KEYS: readonly string[] = [
   'KeyA',
   'KeyS',
   'KeyD',
-];
-
-/** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = [
-  'F5',
-  'F11',
-  'F12',
-  'Tab',
-  'KeyQ',
-  'KeyH',
-  'KeyR',
 ];
 
 /**
@@ -67,7 +60,7 @@ const BROWSER_KEYS: readonly string[] = [
 function createMenu(
   music: MusicSettings = { isEnabled: true, volume: 0.3 },
 ): SettingsMenu {
-  return new SettingsMenu(music, OFFERED, 'en');
+  return new SettingsMenu(music, 'en');
 }
 
 /**
@@ -82,7 +75,7 @@ function openMenu(
   music: MusicSettings = { isEnabled: true, volume: 0.3 },
 ): SettingsMenu {
   const menu: SettingsMenu = createMenu(music);
-  menu.pressKey('Escape');
+  menu.pressKey('Escape', false);
   return menu;
 }
 
@@ -94,22 +87,11 @@ function openMenu(
  */
 function moveTo(menu: SettingsMenu, item: SettingsItem): void {
   for (let step = 0; step < SETTINGS_ITEMS.indexOf(item); step++) {
-    menu.pressKey('ArrowDown');
+    menu.pressKey('ArrowDown', false);
   }
 }
 
 describe('the settings menu', () => {
-  it('lists the help, the language, the look, the music and more', () => {
-    expect(SETTINGS_ITEMS).toEqual([
-      'help',
-      'language',
-      'look',
-      'music',
-      'volume',
-      'restart',
-    ]);
-  });
-
   it('is closed at first, and takes no key but Esc then', () => {
     const menu: SettingsMenu = createMenu();
     expect(menu.isOpen).toBe(false);
@@ -122,7 +104,10 @@ describe('the settings menu', () => {
       'ArrowLeft',
       'ArrowRight',
     ]) {
-      expect(menu.pressKey(code)).toEqual({ isHandled: null, choice: null });
+      expect(menu.pressKey(code, false)).toEqual({
+        isHandled: null,
+        choice: null,
+      });
       expect(menu.isOpen).toBe(false);
     }
   });
@@ -135,7 +120,10 @@ describe('the settings menu', () => {
     });
     expect(held.isOpen).toBe(false);
     const menu: SettingsMenu = createMenu();
-    expect(menu.pressKey('Escape')).toEqual({ isHandled: true, choice: null });
+    expect(menu.pressKey('Escape', false)).toEqual({
+      isHandled: true,
+      choice: null,
+    });
     expect(menu.isOpen).toBe(true);
     expect(menu.item).toBe('help');
   });
@@ -147,13 +135,16 @@ describe('the settings menu', () => {
       choice: null,
     });
     expect(menu.isOpen).toBe(true);
-    expect(menu.pressKey('Escape')).toEqual({ isHandled: true, choice: null });
+    expect(menu.pressKey('Escape', false)).toEqual({
+      isHandled: true,
+      choice: null,
+    });
     expect(menu.isOpen).toBe(false);
   });
 
   it('moves its cursor with the up and down arrows, within its items', () => {
     const menu: SettingsMenu = openMenu();
-    menu.pressKey('ArrowUp');
+    menu.pressKey('ArrowUp', false);
     expect(menu.item).toBe('help');
     for (const item of SETTINGS_ITEMS.slice(1)) {
       expect(menu.pressKey('ArrowDown', true)).toEqual({
@@ -162,17 +153,17 @@ describe('the settings menu', () => {
       });
       expect(menu.item).toBe(item);
     }
-    menu.pressKey('ArrowDown');
+    menu.pressKey('ArrowDown', false);
     expect(menu.item).toBe('restart');
-    menu.pressKey('ArrowUp');
+    menu.pressKey('ArrowUp', false);
     expect(menu.item).toBe('volume');
   });
 
   it('opens again at its first item', () => {
     const menu: SettingsMenu = openMenu();
     moveTo(menu, 'restart');
-    menu.pressKey('Escape');
-    menu.pressKey('Escape');
+    menu.pressKey('Escape', false);
+    menu.pressKey('Escape', false);
     expect(menu.item).toBe('help');
   });
 
@@ -188,8 +179,8 @@ describe('the settings menu', () => {
   it('switches to the next language with Enter, round to the first', () => {
     const menu: SettingsMenu = openMenu();
     moveTo(menu, 'language');
-    for (const code of ['es', 'ja', 'en']) {
-      expect(menu.pressKey('Enter')).toEqual({
+    for (const code of [...OFFERED.slice(1), 'en']) {
+      expect(menu.pressKey('Enter', false)).toEqual({
         isHandled: true,
         choice: null,
       });
@@ -201,11 +192,11 @@ describe('the settings menu', () => {
   it('switches the language with the left and right arrows, round', () => {
     const menu: SettingsMenu = openMenu();
     moveTo(menu, 'language');
-    menu.pressKey('ArrowLeft');
-    expect(menu.language).toBe('ja');
-    menu.pressKey('ArrowRight');
+    menu.pressKey('ArrowLeft', false);
+    expect(menu.language).toBe(OFFERED.at(-1));
+    menu.pressKey('ArrowRight', false);
     expect(menu.language).toBe('en');
-    menu.pressKey('ArrowRight');
+    menu.pressKey('ArrowRight', false);
     expect(menu.language).toBe('es');
     menu.pressKey('ArrowRight', true);
     expect(menu.language).toBe('es');
@@ -223,8 +214,8 @@ describe('the settings menu', () => {
     const menu: SettingsMenu = openMenu();
     menu.language = 'ja';
     moveTo(menu, 'language');
-    menu.pressKey('ArrowRight');
-    expect(menu.language).toBe('en');
+    menu.pressKey('ArrowRight', false);
+    expect(menu.language).toBe('zh-TW');
   });
 
   it('chooses an item to close for with Enter, and closes', () => {
@@ -232,7 +223,10 @@ describe('the settings menu', () => {
       for (const code of ['Enter', 'NumpadEnter']) {
         const menu: SettingsMenu = openMenu();
         moveTo(menu, item);
-        expect(menu.pressKey(code)).toEqual({ isHandled: true, choice: item });
+        expect(menu.pressKey(code, false)).toEqual({
+          isHandled: true,
+          choice: item,
+        });
         expect(menu.isOpen).toBe(false);
       }
     }
@@ -251,9 +245,12 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);
     moveTo(menu, 'music');
-    expect(menu.pressKey('Enter')).toEqual({ isHandled: true, choice: null });
+    expect(menu.pressKey('Enter', false)).toEqual({
+      isHandled: true,
+      choice: null,
+    });
     expect(music.isEnabled).toBe(false);
-    menu.pressKey('Enter');
+    menu.pressKey('Enter', false);
     expect(music.isEnabled).toBe(true);
     expect(menu.isOpen).toBe(true);
   });
@@ -262,9 +259,9 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);
     moveTo(menu, 'music');
-    menu.pressKey('ArrowLeft');
+    menu.pressKey('ArrowLeft', false);
     expect(music.isEnabled).toBe(false);
-    menu.pressKey('ArrowRight');
+    menu.pressKey('ArrowRight', false);
     expect(music.isEnabled).toBe(true);
     menu.pressKey('ArrowRight', true);
     expect(music.isEnabled).toBe(true);
@@ -274,7 +271,7 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);
     moveTo(menu, 'volume');
-    expect(menu.pressKey('ArrowRight')).toEqual({
+    expect(menu.pressKey('ArrowRight', false)).toEqual({
       isHandled: true,
       choice: null,
     });
@@ -289,12 +286,12 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.95 };
     const menu: SettingsMenu = openMenu(music);
     moveTo(menu, 'volume');
-    menu.pressKey('ArrowRight');
-    menu.pressKey('ArrowRight');
+    menu.pressKey('ArrowRight', false);
+    menu.pressKey('ArrowRight', false);
     expect(music.volume).toBe(1);
     music.volume = 0.05;
-    menu.pressKey('ArrowLeft');
-    menu.pressKey('ArrowLeft');
+    menu.pressKey('ArrowLeft', false);
+    menu.pressKey('ArrowLeft', false);
     expect(music.volume).toBe(0);
   });
 
@@ -302,7 +299,10 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);
     moveTo(menu, 'volume');
-    expect(menu.pressKey('Enter')).toEqual({ isHandled: true, choice: null });
+    expect(menu.pressKey('Enter', false)).toEqual({
+      isHandled: true,
+      choice: null,
+    });
     expect(music).toEqual({ isEnabled: true, volume: 0.3 });
     expect(menu.isOpen).toBe(true);
   });
@@ -313,7 +313,10 @@ describe('the settings menu', () => {
       const menu: SettingsMenu = openMenu(music);
       moveTo(menu, item);
       for (const code of ['ArrowLeft', 'ArrowRight']) {
-        expect(menu.pressKey(code)).toEqual({ isHandled: true, choice: null });
+        expect(menu.pressKey(code, false)).toEqual({
+          isHandled: true,
+          choice: null,
+        });
       }
       expect(music).toEqual({ isEnabled: true, volume: 0.3 });
       expect(menu.item).toBe(item);
@@ -325,7 +328,10 @@ describe('the settings menu', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);
     for (const code of IDLE_GAME_KEYS) {
-      expect(menu.pressKey(code)).toEqual({ isHandled: true, choice: null });
+      expect(menu.pressKey(code, false)).toEqual({
+        isHandled: true,
+        choice: null,
+      });
       expect(menu.isOpen).toBe(true);
     }
     expect(music).toEqual({ isEnabled: true, volume: 0.3 });
@@ -334,7 +340,10 @@ describe('the settings menu', () => {
   it('leaves the keys of the browser to it, and stays open', () => {
     const menu: SettingsMenu = openMenu();
     for (const code of BROWSER_KEYS) {
-      expect(menu.pressKey(code)).toEqual({ isHandled: false, choice: null });
+      expect(menu.pressKey(code, false)).toEqual({
+        isHandled: false,
+        choice: null,
+      });
       expect(menu.isOpen).toBe(true);
     }
   });

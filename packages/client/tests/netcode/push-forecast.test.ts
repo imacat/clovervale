@@ -67,6 +67,12 @@ import {
   PushForecast,
 } from '../../src/netcode/push-forecast.ts';
 import type { PushForecastSettings } from '../../src/netcode/push-forecast.ts';
+import {
+  OFF_RUN,
+  RUN_WAY,
+  measureApart,
+  measureOffRun,
+} from '../helpers/netcode.ts';
 
 /** The fastest the forecast draws the player pushed, in meters a second. */
 const PUSH_SPEED: number = PUSH_SPEED_RATIO * TOBY_RUN_SPEED;
@@ -134,27 +140,11 @@ const PREDICTED: Readonly<PredictionSettings> = { isEnabled: true };
 /** The latencies the tests play over, each way, in milliseconds. */
 const LATENCIES: readonly number[] = [0, 80, 150, 300];
 
-/** The way Toby runs from the end of his run by the cottage, one meter long. */
-const RUN_WAY: GroundVector = (() => {
-  const [first, second] = TOBY_ENDS;
-  const length: number = Math.hypot(second.x - first.x, second.z - first.z);
-  return {
-    x: (second.x - first.x) / length,
-    z: (second.z - first.z) / length,
-  };
-})();
-
 /** The length of the run of Toby, in meters. */
 const RUN_LENGTH: number = Math.hypot(
   TOBY_ENDS[1].x - TOBY_ENDS[0].x,
   TOBY_ENDS[1].z - TOBY_ENDS[0].z,
 );
-
-/**
- * The way square to his run toward the back of the village, away from the
- * fence, one meter long.
- */
-const OFF_RUN: GroundVector = { x: RUN_WAY.z, z: -RUN_WAY.x };
 
 /** A spawn point by his run, where he pushes a player resting there. */
 const SPAWN_ON_RUN: GroundVector = findSpawnPoint(30);
@@ -359,30 +349,6 @@ function placeByRun(along: number, off: number): GroundVector {
 function measureAlongRun(point: GroundVector): number {
   const [first] = TOBY_ENDS;
   return (point.x - first.x) * RUN_WAY.x + (point.z - first.z) * RUN_WAY.z;
-}
-
-/**
- * Measures how far a point lies from the line of the run of Toby, on the
- * side away from the fence.
- *
- * @param {GroundVector} point - The point.
- * @returns {number} The distance, in meters, negative on the side of the
- *   fence.
- */
-function measureOffRun(point: GroundVector): number {
-  const [first] = TOBY_ENDS;
-  return (point.x - first.x) * OFF_RUN.x + (point.z - first.z) * OFF_RUN.z;
-}
-
-/**
- * Measures how far apart two places are.
- *
- * @param {GroundVector} a - One place.
- * @param {GroundVector} b - The other place.
- * @returns {number} The distance, in meters.
- */
-function measureApart(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
 /**

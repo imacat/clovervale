@@ -202,12 +202,6 @@ export class World extends EventTarget implements QuestWorld {
   readonly #residents: readonly Resident[];
   /** The villagers who deal with the players the quests ask them to. */
   readonly #requestTakers: ReadonlyMap<VillagerId, RequestTaker>;
-  /**
-   * What the slashes of the players can strike: the monsters, and the
-   * villagers who fight as monsters after them, as Martha does in the
-   * village.
-   */
-  readonly #targets: readonly Target[];
   readonly #items: ItemKeeper;
   /** What the players of the world are still to be told. */
   readonly #outbox = new Outbox();
@@ -274,14 +268,17 @@ export class World extends EventTarget implements QuestWorld {
     );
     this.#residents = cast.residents;
     this.#requestTakers = cast.requestTakers;
-    this.#targets = [
+    // What the slashes of the players can strike: the monsters, and the
+    // villagers who fight as monsters after them, as Martha does in the
+    // village.
+    const targets: readonly Target[] = [
       ...this.#monsters,
       ...this.#residents.flatMap((resident: Resident) =>
         resident.target === null ? [] : [resident.target],
       ),
     ];
     this.#referee = new Referee({
-      targets: this.#targets,
+      targets,
       history: this.#history,
       items: this.#items,
       drawRandom,
@@ -344,8 +341,7 @@ export class World extends EventTarget implements QuestWorld {
    * has not answered, but the player keeps the dialogue, as
    * {@link Player.pauseDialogue} tells.  Its quests are taken out of the
    * world with it, which takes back what they asked of the villagers there,
-   * and the villagers take note of it as of a player that leaves the world,
-   * as {@link Resident.release} tells, but do not let go of it.
+   * but the villagers do not let go of it.
    *
    * @param {number} id - The identifier of the player.
    * @returns {Player | null} The player, with everything it has, or `null`
@@ -357,9 +353,6 @@ export class World extends EventTarget implements QuestWorld {
       return null;
     }
     player.pauseDialogue();
-    for (const resident of this.#residents) {
-      resident.release(player);
-    }
     player.book.leave();
     this.#roster.remove(id);
     return player;
@@ -426,14 +419,13 @@ export class World extends EventTarget implements QuestWorld {
    * @param {Pose | null} arrival - Where it is to stand, and which way it
    *   is to face, or `null` for where a new player would, facing the
    *   fountain.
-   * @param {readonly Speech[]} [speeches] - What the villagers of the world
-   *   it left said to it that it has not been told yet, in order, nothing
-   *   by default.
+   * @param {readonly Speech[]} speeches - What the villagers of the world
+   *   it left said to it that it has not been told yet, in order.
    */
   admitPlayer(
     player: Player,
     arrival: Pose | null,
-    speeches: readonly Speech[] = [],
+    speeches: readonly Speech[],
   ): void {
     this.#outbox.takeSayings(player.id);
     for (const speech of speeches) {
@@ -528,8 +520,7 @@ export class World extends EventTarget implements QuestWorld {
    *
    * Every villager of the world then goes about its business again, as
    * {@link Resident.finishStep} tells, with every player of the world as it
-   * stands after the step, once each player that leaves the world at the
-   * step has been taken note of, as {@link Resident.release} tells.
+   * stands after the step.
    *
    * Then the strikes are judged, as {@link Referee} tells.  A slash that
    * starts at the step is judged as {@link Referee.judgeSlash} tells, on
@@ -1054,9 +1045,6 @@ export class World extends EventTarget implements QuestWorld {
   #letLeave(turns: readonly PlayerTurn[]): void {
     for (const { player, isLeaving } of turns) {
       if (isLeaving) {
-        for (const resident of this.#residents) {
-          resident.release(player);
-        }
         player.book.leave();
         this.#roster.remove(player.id);
       }

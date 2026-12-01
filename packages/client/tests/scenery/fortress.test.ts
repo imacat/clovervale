@@ -42,6 +42,11 @@ import { CAMERA_FAR, CAMERA_MAX_DISTANCE } from '../../src/camera/viewport.ts';
 import { createFortress, tintFortress } from '../../src/scenery/fortress.ts';
 import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
+import {
+  listCorners,
+  measureGlow,
+  measureReach,
+} from '../helpers/scenery.ts';
 
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
@@ -178,32 +183,6 @@ function listMeshes(group: Object3D): Mesh[] {
   return group.children.filter(
     (child: Object3D): child is Mesh => child instanceof Mesh,
   );
-}
-
-/**
- * Lists the corners of a mesh, in world space.
- *
- * @param {Mesh} mesh - The mesh, its world matrix up to date.
- * @returns {Vector3[]} The corners.
- */
-function listCorners(mesh: Mesh): Vector3[] {
-  const position = mesh.geometry.getAttribute('position') as BufferAttribute;
-  return Array.from({ length: position.count }, (_, index: number) =>
-    new Vector3()
-      .fromBufferAttribute(position, index)
-      .applyMatrix4(mesh.matrixWorld),
-  );
-}
-
-/**
- * Measures how far a point is from the middle of the boundary along the
- * ground.
- *
- * @param {Vector3} point - The point.
- * @returns {number} The distance, in meters.
- */
-function measureReach(point: Vector3): number {
-  return Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z);
 }
 
 /**
@@ -620,16 +599,6 @@ describe('tintFortress', () => {
     );
     expect(materials).toHaveLength(4);
     return [fortress, materials];
-  }
-
-  /**
-   * Measures the light a material gives off by itself.
-   *
-   * @param {MeshStandardMaterial} material - The material.
-   * @returns {Color} The light.
-   */
-  function measureGlow(material: MeshStandardMaterial): Color {
-    return material.emissive.clone().multiplyScalar(material.emissiveIntensity);
   }
 
   it('hazes the fortress in its own colors when untinted', () => {

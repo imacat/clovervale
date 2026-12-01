@@ -35,7 +35,6 @@ import {
   createShapeGeometry,
   findCorridorMouth,
   isInsideOutline,
-  measureBoundaryReach,
 } from '@clovervale/shared';
 import type {
   Boundary,
@@ -129,8 +128,8 @@ function listOutlinePoints(
 }
 
 /**
- * Lists the corners of the outline of a boundary, the corners of its road
- * among them, if it has one.
+ * Lists the corners of the edge of a boundary: its outline, the corners of
+ * its road among them, if it has one, or else its circle.
  *
  * @param {Boundary} boundary - The boundary.
  * @returns {GroundVector[]} The corners, all on its edge, in order around
@@ -140,38 +139,12 @@ function listBoundaryPoints(boundary: Boundary): GroundVector[] {
   if (boundary.outline !== undefined) {
     return listOutlinePoints(boundary, boundary.outline);
   }
-  let offsets: GroundVector[] = createShapeGeometry({
+  return createShapeGeometry({
     shape: 'circle',
-    x: 0,
-    z: 0,
+    x: boundary.x,
+    z: boundary.z,
     radius: boundary.radius,
   }).listOutline();
-  const corridor: BoundaryCorridor | undefined = boundary.corridor;
-  if (corridor !== undefined) {
-    const right: GroundVector = findCorridorMouth(boundary, 1);
-    const left: GroundVector = findCorridorMouth(boundary, -1);
-    const start: number = Math.atan2(right.x, right.z);
-    const end: number = Math.atan2(left.x, left.z) + 2 * Math.PI;
-    offsets = [
-      { x: corridor.halfWidth, z: corridor.length },
-      right,
-      ...offsets.filter((point: GroundVector) => {
-        const turn: number = Math.atan2(point.x, point.z);
-        const around: number = turn < 0 ? turn + 2 * Math.PI : turn;
-        return around > start && around < end;
-      }),
-      left,
-      { x: -corridor.halfWidth, z: corridor.length },
-    ];
-  }
-  return offsets.map((point: GroundVector) => {
-    const scale: number =
-      measureBoundaryReach(boundary, point) / Math.hypot(point.x, point.z);
-    return {
-      x: boundary.x + point.x * scale,
-      z: boundary.z + point.z * scale,
-    };
-  });
 }
 
 /**

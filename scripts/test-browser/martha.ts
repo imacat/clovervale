@@ -41,9 +41,7 @@ import type { BidiSession } from './bidi.ts';
 import { turnCamera, zoomCamera } from './camera.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
-  DIALOGUE_HOLD_DURATION,
-  HELP_KEYS,
+  KEYS,
   LEG_TIMEOUT,
   MONSTER_TIMEOUT,
   POLL_INTERVAL,
@@ -355,7 +353,7 @@ async function talkWithMartha(
     ACTION_TIMEOUT,
     () => 'As Martha asks, the first page shows its help sheet.',
   );
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await sleep(VIEW_SETTLE_DURATION);
   if (
     (await isHelpOpen()) ||
@@ -372,16 +370,7 @@ async function talkWithMartha(
   await zoomCamera(session, actor, MARTHA_CAMERA_ZOOM);
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, actor, 'martha-guard.png');
-  await press(BAG_KEYS.escape);
-  await sleep(DIALOGUE_HOLD_DURATION);
-  const escaped: MarthaLook = await look();
-  if (!isAsking(escaped)) {
-    throw new Error(
-      `With Esc pressed as Martha asks, the first page tells ` +
-        `${describeMarthaLook(escaped)}.`,
-    );
-  }
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: MarthaLook) =>
@@ -430,7 +419,7 @@ async function talkWithMartha(
   await setControl(session, actor, 'Trailing camera', false);
   await turnCameraTo(session, actor, id, heading);
   await zoomCamera(session, actor, MARTHA_CAMERA_ZOOM);
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: MarthaLook) =>

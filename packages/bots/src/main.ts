@@ -101,9 +101,4 @@ async function runBots(args: string[]): Promise<void> {
   }
 }
 
-try {
-  await runBots(process.argv.slice(2));
-} catch (error: unknown) {
-  console.error(error);
-  process.exitCode = 1;
-}
+await runBots(process.argv.slice(2));

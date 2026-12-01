@@ -292,7 +292,7 @@ export class MessageRouter {
         reason === 'full' ? 'server.full' : 'server.disconnected',
       ),
     );
-    controls.showBag(null, PLAYER_HEALTH);
+    controls.showBag([], PLAYER_HEALTH, 0);
     this.#showDialogue(null, []);
     settings.camera.followedId = null;
     readouts.showSnapshot(null, null);

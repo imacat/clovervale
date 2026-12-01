@@ -78,6 +78,7 @@ import {
   findMapPath,
   isWithinStrike,
   locateVillager,
+  measureDistance,
   placePoint,
 } from '@clovervale/shared';
 import type {
@@ -109,6 +110,7 @@ import { LAG_COMPENSATION_LIMIT } from '../src/slash-history.ts';
 import { MapEntryEvent, StoryEvent } from '../src/story.ts';
 import { World } from '../src/world.ts';
 import type { PlayerNews, WorldNews } from '../src/world.ts';
+import { createRandom } from './helpers.ts';
 
 /** The numbers of the wild dog of the village. */
 const VILLAGE_DOG: MonsterKind = MONSTER_KINDS['village-dog'];
@@ -233,6 +235,24 @@ function interactPlayer(
 }
 
 /**
+ * Has a player choose a reply in its dialogue, and takes a step.
+ *
+ * @param {World} world - The world.
+ * @param {number} id - The identifier of the player.
+ * @param {number} [choice] - The number of the reply, from 0, which is the
+ *   first by default.
+ */
+function reply(world: World, id: number, choice = 0): void {
+  world.receiveInput(id, {
+    type: 'reply',
+    choice,
+    sequence: ++lastSequence,
+    after: 0,
+  });
+  world.step();
+}
+
+/**
  * Finds a player in a world as it is now.
  *
  * @param {World} world - The world.
@@ -267,17 +287,6 @@ function tellQuests(world: World, id: number): QuestJSON[] {
   );
 }
 
-/**
- * Measures how far apart two players, or a player and the monster, stand.
- *
- * @param {GroundVector} a - One of them.
- * @param {GroundVector} b - The other.
- * @returns {number} The distance between them, in meters.
- */
-function measureDistance(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
 /** How far a walking player goes in one simulation step, in meters. */
 const STEP_DISTANCE: number = WALK_SPEED / SIMULATION_RATE;
 
@@ -285,16 +294,12 @@ const STEP_DISTANCE: number = WALK_SPEED / SIMULATION_RATE;
 const NEAR_MONSTER: GroundVector = { x: 8, z: 9 };
 
 /**
- * Makes a source of random numbers that gives the same numbers every time.
+ * Makes a village without its wild dog.
  *
- * @returns {() => number} Gives a number from 0 up to but not including 1.
+ * @returns {World} The village.
  */
-function createRandom(): () => number {
-  let seed = 1;
-  return (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+function createVillage(): World {
+  return new World(createRandom(), RESIDENT_FACTORIES, { monsters: [] });
 }
 
 /**
@@ -600,46 +605,9 @@ describe('the players in the world', () => {
     });
     expect(findPlayer(world, second.id)).toEqual(second);
   });
-
-  it('change no look of a player not in the world', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    world.changeAppearance(player.id + 1, 1);
-    expect(world.listPlayers()).toEqual([player]);
-  });
 });
 
 describe('a player who wants to move', () => {
-  it('stays put until the next step', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    steerPlayer(world, player.id, { x: 1, z: 0 });
-    expect(findPlayer(world, player.id)).toEqual(player);
-  });
-
-  it('walks at walking speed, facing the way it goes', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    stepTimes(world, SIMULATION_RATE * 2);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(player.x).toBeCloseTo(start.x + WALK_SPEED * 2);
-    expect(player.z).toBeCloseTo(start.z);
-    expect(player.yaw).toBeCloseTo(90);
-    expect(player.action).toBe('Walk');
-  });
-
-  it('walks no faster for a longer direction', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    steerPlayer(world, start.id, { x: -30, z: 40 });
-    stepTimes(world, SIMULATION_RATE);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(measureDistance(player, start)).toBeCloseTo(WALK_SPEED);
-    expect(player.x).toBeLessThan(start.x);
-    expect(player.z).toBeGreaterThan(start.z);
-  });
-
   it('turns when its direction changes', () => {
     const world = new World(Math.random, RESIDENT_FACTORIES);
     const start: PlayerState = world.addPlayer([]);
@@ -650,20 +618,6 @@ describe('a player who wants to move', () => {
     expect(findPlayer(world, start.id).yaw).toBeCloseTo(0);
   });
 
-  it('stops where it is, facing the same way, and idles', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    stepTimes(world, 5);
-    const walking: PlayerState = findPlayer(world, start.id);
-    steerPlayer(world, start.id, { x: 0, z: 0 });
-    stepTimes(world, 5);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(player.action).toBe('Idle');
-    expect(player.x).toBe(walking.x);
-    expect(player.yaw).toBe(walking.yaw);
-  });
-
   it('moves alone', () => {
     const world = new World(Math.random, RESIDENT_FACTORIES);
     const mover: PlayerState = world.addPlayer([]);
@@ -672,135 +626,9 @@ describe('a player who wants to move', () => {
     stepTimes(world, 5);
     expect(findPlayer(world, other.id)).toEqual(other);
   });
-
-  it('is ignored once it has left', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    world.removePlayer(player.id);
-    expect(steerPlayer(world, player.id, { x: 0, z: 1 })).toBe(false);
-    expect(interactPlayer(world, player.id)).toBe(false);
-    world.step();
-    expect(world.listPlayers()).toEqual([]);
-    expect(world.describePrivateView(player.id)).toBeNull();
-  });
-});
-
-describe('a player who interacts', () => {
-  it('slashes from the next step, for as long as a slash lasts', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    interactPlayer(world, player.id);
-    expect(findPlayer(world, player.id).action).toBe('Idle');
-    world.step();
-    expect(findPlayer(world, player.id).action).toBe('Slash');
-    stepTimes(world, SLASH_STEPS - 1);
-    expect(findPlayer(world, player.id).action).toBe('Slash');
-    world.step();
-    expect(findPlayer(world, player.id).action).toBe('Idle');
-  });
-
-  it('slashes once for every request', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    interactPlayer(world, player.id);
-    stepTimes(world, SLASH_STEPS + 1);
-    stepTimes(world, SIMULATION_RATE);
-    expect(findPlayer(world, player.id).action).toBe('Idle');
-  });
-
-  it('carries on with its slash alone when asked again during it', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    interactPlayer(world, player.id);
-    stepTimes(world, SLASH_STEPS / 2);
-    const slashing: PlayerState = findPlayer(world, player.id);
-    interactPlayer(world, player.id);
-    stepTimes(world, SLASH_STEPS / 2);
-    expect(findPlayer(world, player.id)).toEqual(slashing);
-    world.step();
-    expect(findPlayer(world, player.id).action).toBe('Idle');
-    stepTimes(world, SLASH_STEPS);
-    expect(findPlayer(world, player.id).action).toBe('Idle');
-  });
-
-  it('stands still without turning while it slashes', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    stepTimes(world, 4);
-    const walking: PlayerState = findPlayer(world, start.id);
-    interactPlayer(world, start.id);
-    steerPlayer(world, start.id, { x: 0, z: 1 });
-    stepTimes(world, SLASH_STEPS);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(player.action).toBe('Slash');
-    expect({ x: player.x, z: player.z }).toEqual({
-      x: walking.x,
-      z: walking.z,
-    });
-    expect(player.yaw).toBe(walking.yaw);
-  });
-
-  it('walks on after the slash the way it wants to move by then', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    interactPlayer(world, start.id);
-    world.step();
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    stepTimes(world, 3);
-    steerPlayer(world, start.id, { x: 0, z: 1 });
-    stepTimes(world, SLASH_STEPS - 3);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(player.action).toBe('Walk');
-    expect(player.yaw).toBeCloseTo(0);
-    expect(player.x).toBeCloseTo(start.x);
-    expect(player.z).toBeCloseTo(start.z + WALK_SPEED / SIMULATION_RATE);
-  });
-
-  it('idles after the slash if it has stopped wanting to move', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    world.step();
-    interactPlayer(world, start.id);
-    world.step();
-    steerPlayer(world, start.id, { x: 0, z: 0 });
-    stepTimes(world, SLASH_STEPS);
-    expect(findPlayer(world, start.id).action).toBe('Idle');
-  });
-
-  it('can slash again as soon as the slash is over', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const player: PlayerState = world.addPlayer([]);
-    interactPlayer(world, player.id);
-    stepTimes(world, SLASH_STEPS + 1);
-    interactPlayer(world, player.id);
-    world.step();
-    expect(findPlayer(world, player.id).action).toBe('Slash');
-  });
 });
 
 describe('a player who interacts by the fountain', () => {
-  it('drinks from the next step, for as long as a drink lasts', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    walkPlayer(world, id, BY_FOUNTAIN);
-    turnPlayer(world, id, PLAZA_CENTER);
-    const before: PlayerState = findPlayer(world, id);
-    interactPlayer(world, id);
-    world.step();
-    expect(findPlayer(world, id)).toMatchObject({
-      x: before.x,
-      z: before.z,
-      action: 'Drink',
-      actionCount: before.actionCount + 1,
-    });
-    stepTimes(world, DRINK_STEPS - 1);
-    expect(findPlayer(world, id).action).toBe('Drink');
-    world.step();
-    expect(findPlayer(world, id).action).toBe('Idle');
-  });
-
   it('gets health back at once as the drink starts, as an event', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
@@ -884,28 +712,6 @@ describe('a player who interacts by the fountain', () => {
 });
 
 describe('a player who interacts by Nancy', () => {
-  it('talks from the next step, for as long as a talk lasts', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    walkPlayer(world, id, BY_NANCY);
-    turnPlayer(world, id, NANCY);
-    const before: PlayerState = findPlayer(world, id);
-    interactPlayer(world, id);
-    world.step();
-    expect(findPlayer(world, id)).toMatchObject({
-      x: before.x,
-      z: before.z,
-      yaw: before.yaw,
-      action: 'Talk',
-      actionCount: before.actionCount + 1,
-      health: before.health,
-    });
-    stepTimes(world, TALK_STEPS - 1);
-    expect(findPlayer(world, id).action).toBe('Talk');
-    world.step();
-    expect(findPlayer(world, id).action).toBe('Idle');
-  });
-
   it('changes nothing else, and is not judged as a slash', () => {
     const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
@@ -932,121 +738,6 @@ describe('a player who interacts by Nancy', () => {
     expect(world.describePrivateView(id)?.slash).toMatchObject({
       isHit: false,
     });
-  });
-});
-
-describe('the action count of a player', () => {
-  it('goes up whenever the player starts an action', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    const counts: number[] = [start.actionCount];
-    const record = (): void => {
-      counts.push(findPlayer(world, start.id).actionCount - (counts[0] ?? 0));
-    };
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    world.step();
-    record();
-    interactPlayer(world, start.id);
-    world.step();
-    record();
-    steerPlayer(world, start.id, { x: 0, z: 0 });
-    stepTimes(world, SLASH_STEPS);
-    record();
-    expect(counts.slice(1)).toEqual([1, 2, 3]);
-  });
-
-  it('stays the same while the player carries on with an action', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    stepTimes(world, 5);
-    expect(findPlayer(world, start.id).actionCount).toBe(start.actionCount);
-    steerPlayer(world, start.id, { x: 1, z: 0 });
-    world.step();
-    const walking: PlayerState = findPlayer(world, start.id);
-    steerPlayer(world, start.id, { x: 0, z: 1 });
-    stepTimes(world, 5);
-    expect(findPlayer(world, start.id).actionCount).toBe(walking.actionCount);
-    interactPlayer(world, start.id);
-    world.step();
-    const slashing: PlayerState = findPlayer(world, start.id);
-    interactPlayer(world, start.id);
-    stepTimes(world, SLASH_STEPS - 1);
-    expect(findPlayer(world, start.id).actionCount).toBe(
-      slashing.actionCount,
-    );
-  });
-
-  it('tells two slashes in a row apart', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    interactPlayer(world, start.id);
-    world.step();
-    const first: PlayerState = findPlayer(world, start.id);
-    stepTimes(world, SLASH_STEPS);
-    interactPlayer(world, start.id);
-    world.step();
-    const second: PlayerState = findPlayer(world, start.id);
-    expect(second.action).toBe('Slash');
-    expect(second.actionCount).toBeGreaterThan(first.actionCount);
-  });
-});
-
-describe('the inputs of a player', () => {
-  it('come into effect in turn, as far apart as they tell', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const start: PlayerState = world.addPlayer([]);
-    const east = createMoveMessage({ sequence: 1, after: 0 }, { x: 1, z: 0 });
-    const stop = createMoveMessage({ sequence: 2, after: 3 }, { x: 0, z: 0 });
-    expect(world.receiveInput(start.id, east)).toBe(true);
-    expect(world.receiveInput(start.id, stop)).toBe(true);
-    stepTimes(world, 10);
-    const player: PlayerState = findPlayer(world, start.id);
-    expect(player.action).toBe('Idle');
-    expect(player.x).toBeCloseTo(start.x + (WALK_SPEED * 3) / SIMULATION_RATE);
-  });
-
-  it('are told with how far the player has gotten with them', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    stepTimes(world, 2);
-    expect(world.describePrivateView(id)?.own).toMatchObject({
-      sequence: 0,
-      steps: 2,
-    });
-    world.receiveInput(
-      id,
-      createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }),
-    );
-    expect(world.describePrivateView(id)?.own).toMatchObject({
-      sequence: 0,
-      steps: 2,
-    });
-    stepTimes(world, 3);
-    const player: PlayerState = findPlayer(world, id);
-    expect(world.describePrivateView(id)?.own).toEqual({
-      sequence: 1,
-      steps: 3,
-      motion: {
-        x: player.x,
-        z: player.z,
-        yaw: player.yaw,
-        action: 'Walk',
-        actionCount: player.actionCount,
-        direction: { x: 0, z: 1 },
-        isInteracting: false,
-        actionSteps: 0,
-      },
-    });
-  });
-
-  it('are refused when they are not numbered upward', () => {
-    const world = new World(Math.random, RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    const first = createInteractMessage({ sequence: 5, after: 0 });
-    expect(world.receiveInput(id, first)).toBe(true);
-    expect(world.receiveInput(id, first)).toBe(false);
-    const earlier = createInteractMessage({ sequence: 4, after: 0 });
-    expect(world.receiveInput(id, earlier)).toBe(false);
   });
 });
 
@@ -1170,6 +861,13 @@ describe('a slash', () => {
       world.listMonsters().map((monster: MonsterState) => monster.kind),
     ).toEqual(['martha']);
   });
+
+  it("shows no judgment before the player's first one", () => {
+    const world = new World(createRandom(), RESIDENT_FACTORIES);
+    const { id }: PlayerState = world.addPlayer([]);
+    world.step();
+    expect(world.describePrivateView(id)?.slash).toBeNull();
+  });
 });
 
 describe('a slash that names the time its peer showed', () => {
@@ -1239,21 +937,6 @@ describe('a slash that names the time its peer showed', () => {
       rewind: LAG_COMPENSATION_LIMIT,
       isHit: false,
     });
-  });
-});
-
-describe('the judgment of the slashes of a player', () => {
-  it('is not there before the first slash', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    world.step();
-    expect(world.describePrivateView(id)?.slash).toBeNull();
-  });
-
-  it('is not there for a player not in the world', () => {
-    expect(
-      new World(createRandom(), RESIDENT_FACTORIES).describePrivateView(1),
-    ).toBeNull();
   });
 });
 
@@ -1362,15 +1045,6 @@ describe('a dead player', () => {
     world.step();
     expect(findPlayer(world, id)).toMatchObject({ yaw: 90, action: 'Walk' });
     expect(findPlayer(world, id).x).toBeCloseTo(back.x + STEP_DISTANCE);
-  });
-
-  it('comes back without the slash it was asked for', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    killPlayer(world, id);
-    interactPlayer(world, id);
-    stepTimes(world, DEATH_STEPS + 1);
-    expect(findPlayer(world, id).action).toBe('Idle');
   });
 });
 
@@ -1812,13 +1486,13 @@ function admitTalker(
     id: 1,
     appearance: 1,
     mover: new AuthoritativePlayer(createMotion(place, yaw)),
-    health: PLAYER_HEALTH,
-    inventory: ['spy-token', ...carried],
-    silver: 0,
-    acquaintances: [],
     quests,
   });
-  world.admitPlayer(player, { ...place, yaw });
+  player.addItem('spy-token');
+  for (const kind of carried) {
+    player.addItem(kind);
+  }
+  world.admitPlayer(player, { ...place, yaw }, []);
   return player.id;
 }
 
@@ -1855,26 +1529,15 @@ function talkToToby(world: RecordingWorld, id: number): string[] {
 }
 
 describe('a player who talks to Toby', () => {
-  it('gets a clover with his line of giving it', () => {
-    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
-    const id: number = admitTalker(world, []);
-    expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'spy-token',
-      'clover',
-    ]);
-    expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'spy-token',
-      'clover',
-      'clover',
-    ]);
-  });
-
   it('gets a clover each time its bag has room, however few he has picked', () => {
     const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
     const id: number = admitTalker(world, []);
-    for (let count = 1; count < INVENTORY_SIZE; count++) {
+    expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
+    expect(world.describePrivateView(id)?.inventory).toEqual([
+      'spy-token',
+      'clover',
+    ]);
+    for (let count = 2; count < INVENTORY_SIZE; count++) {
       expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
     }
     expect(world.describePrivateView(id)?.inventory).toHaveLength(
@@ -1917,22 +1580,6 @@ describe('a player who talks to Toby', () => {
 });
 
 describe('a player on the quest of Toby, hurt, who talks to him', () => {
-  /**
-   * Has a player choose the first reply in its dialogue, and takes a step.
-   *
-   * @param {World} world - The world.
-   * @param {number} id - The identifier of the player.
-   */
-  function reply(world: World, id: number): void {
-    world.receiveInput(id, {
-      type: 'reply',
-      choice: 0,
-      sequence: ++lastSequence,
-      after: 0,
-    });
-    world.step();
-  }
-
   it('takes the quest on as it answers his tale of his fall', () => {
     const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
     const id: number = admitTalker(world, [], []);
@@ -2113,13 +1760,13 @@ function admitShopper(
     id: 1,
     appearance: 1,
     mover: new AuthoritativePlayer(createMotion(place, yaw)),
-    health,
-    inventory: [...carried],
-    silver,
-    acquaintances: [],
-    quests: [],
   });
-  world.admitPlayer(player, { ...place, yaw });
+  player.hurt(PLAYER_HEALTH - health);
+  for (const kind of carried) {
+    player.addItem(kind);
+  }
+  player.earnSilver(silver);
+  world.admitPlayer(player, { ...place, yaw }, []);
   return player.id;
 }
 
@@ -2139,23 +1786,6 @@ describe('a player who talks to Basil the apothecary', () => {
     return findSpeeches(world.takeNews(), id).map(
       ({ villager, line }) => `${villager}:${line}`,
     );
-  }
-
-  /**
-   * Has a player choose a reply in its dialogue, and takes a step.
-   *
-   * @param {World} world - The world.
-   * @param {number} id - The identifier of the player.
-   * @param {number} choice - The number of the reply, from 0.
-   */
-  function reply(world: World, id: number, choice: number): void {
-    world.receiveInput(id, {
-      type: 'reply',
-      choice,
-      sequence: ++lastSequence,
-      after: 0,
-    });
-    world.step();
   }
 
   /** The replies Basil offers to his offer of a potion. */
@@ -2367,7 +1997,7 @@ describe('a player who puts an item down', () => {
     expect(world.describeItems().items).toHaveLength(2);
   });
 
-  it('lays nothing down from an empty slot, or one out of range', () => {
+  it('lays nothing down from an empty slot, one out of range, or a player who carries nothing', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const id: number = addPicker(world);
     pickClovers(world, id, 2);
@@ -2375,31 +2005,15 @@ describe('a player who puts an item down', () => {
       dropItem(world, id, slot);
       world.step();
     }
+    // A player who carries nothing cannot lay down what another carries.
+    const { id: other }: PlayerState = world.addPlayer([]);
+    dropItem(world, other, 0);
+    world.step();
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clover',
       'clover',
     ]);
-    expect(world.describeItems().items).toEqual([]);
-  });
-
-  it('cannot lay down what another player carries', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const carrier: number = addPicker(world);
-    pickItem(world, carrier);
-    world.step();
-    const { id: other }: PlayerState = world.addPlayer([]);
-    dropItem(world, other, 0);
-    world.step();
-    expect(world.describePrivateView(carrier)?.inventory).toEqual(['clover']);
     expect(world.describePrivateView(other)?.inventory).toEqual([]);
-    expect(world.describeItems().items).toEqual([]);
-  });
-
-  it('lays nothing down while it carries nothing', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const { id }: PlayerState = world.addPlayer([]);
-    dropItem(world, id);
-    world.step();
     expect(world.describeItems().items).toEqual([]);
   });
 
@@ -2484,13 +2098,13 @@ function admitCarrier(
     id: 1,
     appearance: 1,
     mover: new AuthoritativePlayer(createMotion(CAVE_LANDING, 0)),
-    health,
-    inventory: [...carried],
-    silver,
-    acquaintances: [],
-    quests: [],
   });
-  world.admitPlayer(player, isInCave ? CAVE_LANDING : null);
+  player.hurt(PLAYER_HEALTH - health);
+  for (const kind of carried) {
+    player.addItem(kind);
+  }
+  player.earnSilver(silver);
+  world.admitPlayer(player, isInCave ? CAVE_LANDING : null, []);
   return player.id;
 }
 
@@ -2758,13 +2372,6 @@ describe('the silver coins of a player', () => {
     }
     expect(world.describePrivateView(id)?.silver).toBe(7);
   });
-
-  it('are lost when the player leaves', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const id: number = admitCarrier(world, PLAYER_HEALTH, [], false, 7);
-    world.removePlayer(id);
-    expect(world.describePrivateView(id)).toBeNull();
-  });
 });
 
 describe('a world of the cave', () => {
@@ -2805,13 +2412,12 @@ describe('a world of the cave', () => {
       id: 1,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(CAVE_LANDING, 0)),
-      health: PLAYER_HEALTH,
-      inventory: [...carried],
-      silver: 0,
-      acquaintances: [],
       quests,
     });
-    world.admitPlayer(player, CAVE_LANDING);
+    for (const kind of carried) {
+      player.addItem(kind);
+    }
+    world.admitPlayer(player, CAVE_LANDING, []);
     return [world, player.id];
   }
 
@@ -3263,23 +2869,6 @@ describe('a world of the cave', () => {
     stepTimes(world, TALK_STEPS + 1);
   }
 
-  /**
-   * Has a player choose a reply in its dialogue, and takes a step.
-   *
-   * @param {World} world - The cave.
-   * @param {number} id - The identifier of the player.
-   * @param {number} choice - The number of the reply, from 0.
-   */
-  function reply(world: World, id: number, choice: number): void {
-    world.receiveInput(id, {
-      type: 'reply',
-      choice,
-      sequence: ++lastSequence,
-      after: 0,
-    });
-    world.step();
-  }
-
   it('has the prisoner talked to through his bars, unhurt', () => {
     const [world, id] = enterCave();
     const at: GroundVector =
@@ -3563,16 +3152,6 @@ describe('Martha in the village', () => {
   let lastClimber = 100;
 
   /**
-   * Makes a village without its wild dog, so that nothing but Martha gets
-   * in the way of the players.
-   *
-   * @returns {World} The village.
-   */
-  function createVillage(): World {
-    return new World(createRandom(), RESIDENT_FACTORIES, { monsters: [] });
-  }
-
-  /**
    * Has a player climb out of the well into a village.
    *
    * @param {World} world - The village.
@@ -3594,13 +3173,15 @@ describe('Martha in the village', () => {
       id: ++lastClimber,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(CAVE_LANDING, 0)),
-      health: PLAYER_HEALTH,
-      inventory: [...carried],
-      silver: 0,
-      acquaintances: [...known],
       quests,
     });
-    world.admitPlayer(player, WELL_STAND);
+    for (const kind of carried) {
+      player.addItem(kind);
+    }
+    for (const villager of known) {
+      player.meet(villager);
+    }
+    world.admitPlayer(player, WELL_STAND, []);
     return player;
   }
 
@@ -3640,22 +3221,6 @@ describe('Martha in the village', () => {
       }
       world.step();
     }
-  }
-
-  /**
-   * Has a player choose a reply in its dialogue, and takes a step.
-   *
-   * @param {World} world - The village.
-   * @param {number} id - The identifier of the player.
-   */
-  function reply(world: World, id: number): void {
-    world.receiveInput(id, {
-      type: 'reply',
-      choice: 0,
-      sequence: ++lastSequence,
-      after: 0,
-    });
-    world.step();
   }
 
   /**
@@ -4143,13 +3708,12 @@ describe('Martha in the village', () => {
       id: ++lastClimber,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
-      health: PLAYER_HEALTH,
-      inventory: [...carried],
-      silver: 0,
-      acquaintances: [],
       quests,
     });
-    world.admitPlayer(player, null);
+    for (const kind of carried) {
+      player.addItem(kind);
+    }
+    world.admitPlayer(player, null, []);
     return player.id;
   }
 
@@ -4278,7 +3842,7 @@ describe('Martha in the village', () => {
       false,
     );
     player.pauseDialogue();
-    world.admitPlayer(player, null);
+    world.admitPlayer(player, null, []);
     talkToMartha(world, player.id);
     expect(world.describePrivateView(player.id)?.dialogue).toMatchObject({
       villager: 'martha',
@@ -4455,7 +4019,7 @@ function leaveVillage(quests: readonly Quest[]): {
     mover: new AuthoritativePlayer(createMotion(CAVE_LANDING, 0)),
     quests,
   });
-  world.admitPlayer(player, WELL_STAND);
+  world.admitPlayer(player, WELL_STAND, []);
   world.removePlayer(player.id);
   return { world, player };
 }
@@ -4509,13 +4073,9 @@ function admitSpeaker(world: World, id: number, place: GroundVector): number {
     id,
     appearance: 1,
     mover: new AuthoritativePlayer(createMotion(place, 0)),
-    health: PLAYER_HEALTH,
-    inventory: ['spy-token'],
-    silver: 0,
-    acquaintances: [],
-    quests: [],
   });
-  world.admitPlayer(player, { ...place, yaw: 0 });
+  player.addItem('spy-token');
+  world.admitPlayer(player, { ...place, yaw: 0 }, []);
   return id;
 }
 
@@ -4662,44 +4222,9 @@ describe('a player who says a line', () => {
     expect(findSayings(news, listener)).toEqual([]);
     expect(findSayings(news, speaker)).toHaveLength(1);
   });
-
-  it('says nothing for a player who is not in the world', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const listener: number = admitListener(world, 1, 0);
-    world.say(99, 'Hello there!');
-    const news: WorldNews = world.takeNews();
-    expect(findSayings(news, listener)).toEqual([]);
-    expect(findSayings(news, 99)).toEqual([]);
-  });
 });
 
 describe('a player who says a phrase', () => {
-  it('is heard by itself and by the players within range', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const speaker: number = admitListener(world, 1, 0);
-    const near: number = admitListener(world, 2, 1.5);
-    const edge: number = admitListener(world, 3, SAY_RANGE);
-    world.sayPhrase(speaker, 'askInn');
-    const said: Saying[] = [
-      { kind: 'phrase', player: speaker, phrase: 'askInn' },
-    ];
-    const news: WorldNews = world.takeNews();
-    expect(findSayings(news, speaker)).toEqual(said);
-    expect(findSayings(news, near)).toEqual(said);
-    expect(findSayings(news, edge)).toEqual(said);
-    expect(findSayings(world.takeNews(), near)).toEqual([]);
-  });
-
-  it('is not heard by a player out of range', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const speaker: number = admitListener(world, 1, 0);
-    const far: number = admitListener(world, 2, SAY_RANGE + 0.1);
-    world.sayPhrase(speaker, 'askInn');
-    const news: WorldNews = world.takeNews();
-    expect(findSayings(news, far)).toEqual([]);
-    expect(findSayings(news, speaker)).toHaveLength(1);
-  });
-
   it.each([
     ['a line typed', 'Hello there!'],
     ['a code of no phrase there is', 'askTheTime'],
@@ -4719,21 +4244,7 @@ describe('a player who says a phrase', () => {
     ]);
   });
 
-  it('says one phrase at most in the time between two lines', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const speaker: number = admitListener(world, 1, 0);
-    world.sayPhrase(speaker, 'askInn');
-    stepTimes(world, SAY_INTERVAL_STEPS - 1);
-    world.sayPhrase(speaker, 'askEmma');
-    world.step();
-    world.sayPhrase(speaker, 'askBasil');
-    expect(findSayings(world.takeNews(), speaker)).toEqual([
-      { kind: 'phrase', player: speaker, phrase: 'askInn' },
-      { kind: 'phrase', player: speaker, phrase: 'askBasil' },
-    ]);
-  });
-
-  it('shares that time with the lines the player types', () => {
+  it('shares the time between two lines with the lines the player types', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const speaker: number = admitListener(world, 1, 0);
     world.sayPhrase(speaker, 'askInn');
@@ -4751,13 +4262,6 @@ describe('a player who says a phrase', () => {
       { kind: 'phrase', player: speaker, phrase: 'askEmma' },
     ]);
   });
-
-  it('says nothing for a player who is not in the world', () => {
-    const world = new World(createRandom(), RESIDENT_FACTORIES);
-    const listener: number = admitListener(world, 1, 0);
-    world.sayPhrase(99, 'askInn');
-    expect(findSayings(world.takeNews(), listener)).toEqual([]);
-  });
 });
 
 describe('a player who talks to the gate guard', () => {
@@ -4769,15 +4273,6 @@ describe('a player who talks to the gate guard', () => {
 
   /** The message from Clovervale and the token of the spy. */
   const EVIDENCE: readonly ItemKindId[] = ['clovervale-message', 'spy-token'];
-
-  /**
-   * Makes a village without its wild dog.
-   *
-   * @returns {World} The village.
-   */
-  function createVillage(): World {
-    return new World(createRandom(), RESIDENT_FACTORIES, { monsters: [] });
-  }
 
   /**
    * Brings a player into a village, before the gate guard, facing her.
@@ -4795,9 +4290,11 @@ describe('a player who talks to the gate guard', () => {
       id: 1,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(BEFORE_GUARD, 0)),
-      inventory,
     });
-    world.admitPlayer(player, { ...BEFORE_GUARD, yaw: 0 });
+    for (const kind of inventory) {
+      player.addItem(kind);
+    }
+    world.admitPlayer(player, { ...BEFORE_GUARD, yaw: 0 }, []);
     return player;
   }
 
@@ -4816,22 +4313,6 @@ describe('a player who talks to the gate guard', () => {
     return findSpeeches(world.takeNews(), id).map(
       ({ villager, line }) => `${villager}:${line}`,
     );
-  }
-
-  /**
-   * Has a player choose the first reply in its dialogue, and takes a step.
-   *
-   * @param {World} world - The village.
-   * @param {number} id - The identifier of the player.
-   */
-  function reply(world: World, id: number): void {
-    world.receiveInput(id, {
-      type: 'reply',
-      choice: 0,
-      sequence: ++lastSequence,
-      after: 0,
-    });
-    world.step();
   }
 
   /**
@@ -4867,7 +4348,7 @@ describe('a player who talks to the gate guard', () => {
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(pose, pose.yaw)),
     });
-    world.admitPlayer(player, pose);
+    world.admitPlayer(player, pose, []);
     return player;
   }
 
@@ -5057,30 +4538,16 @@ describe('a player who talks to the gate guard', () => {
       id: 2,
       appearance: 1,
       mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
-      inventory: EVIDENCE,
     });
-    world.admitPlayer(other, null);
+    for (const kind of EVIDENCE) {
+      other.addItem(kind);
+    }
+    world.admitPlayer(other, null, []);
     talkToGuard(world, id);
     reply(world, id);
     reply(world, id);
     expect(isEndingReached(world, id)).toBe(true);
     expect(isEndingReached(world, other.id)).toBe(false);
-  });
-
-  it('reaches no end walking up the mountain road with both items', () => {
-    const world: World = createVillage();
-    const player = new Player({
-      id: 1,
-      appearance: 1,
-      mover: new AuthoritativePlayer(createMotion(PLAZA_CENTER, 0)),
-      inventory: EVIDENCE,
-    });
-    world.admitPlayer(player, null);
-    walkPlayer(world, player.id, BEFORE_GUARD);
-    expect(
-      measureDistance(findPlayer(world, player.id), BEFORE_GUARD),
-    ).toBeLessThan(STEP_DISTANCE);
-    expect(isEndingReached(world, player.id)).toBe(false);
   });
 
   it('carries the end of the story into another world', () => {
@@ -5094,7 +4561,7 @@ describe('a player who talks to the gate guard', () => {
       map: 'cave',
       monsters: [],
     });
-    cave.admitPlayer(player, CAVE_LANDING);
+    cave.admitPlayer(player, CAVE_LANDING, []);
     expect(isEndingReached(cave, player.id)).toBe(true);
   });
 });

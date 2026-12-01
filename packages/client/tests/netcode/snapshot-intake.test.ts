@@ -60,10 +60,6 @@ describe('findGainedItems', () => {
       findGainedItems(['clover', 'sword'], ['sword', 'leather-armor']),
     ).toEqual(['leather-armor']);
   });
-
-  it('finds nothing once there is no player', () => {
-    expect(findGainedItems(['clover'], null)).toEqual([]);
-  });
 });
 
 describe('findGainedSilver', () => {
@@ -79,9 +75,5 @@ describe('findGainedSilver', () => {
   it('finds none as the count stays or goes down', () => {
     expect(findGainedSilver(4, 4)).toBe(0);
     expect(findGainedSilver(4, 1)).toBe(0);
-  });
-
-  it('finds none once there is no player', () => {
-    expect(findGainedSilver(4, null)).toBe(0);
   });
 });

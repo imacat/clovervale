@@ -184,9 +184,9 @@ export const GATE_TURN = 0;
  * mountain road and the hills that line it the ground in front of the
  * pass, in radians.
  */
-export const LOWLAND_OPENING = 0.26;
+const LOWLAND_OPENING = 0.26;
 /** How far beyond that the low land rises again to its full height. */
-export const LOWLAND_OPENING_SPREAD = 0.34;
+const LOWLAND_OPENING_SPREAD = 0.34;
 
 /**
  * The points the foot of the nearest ridge runs through toward the village
@@ -383,7 +383,7 @@ export function pickInRange([least, most]: Range, share: number): number {
  * @param {number} b - The other direction, in radians.
  * @returns {number} The smaller angle between them, in radians.
  */
-export function measureTurn(a: number, b: number): number {
+function measureTurn(a: number, b: number): number {
   const difference: number = Math.abs(a - b) % (2 * Math.PI);
   return Math.min(difference, 2 * Math.PI - difference);
 }
@@ -401,7 +401,7 @@ export function measureTurn(a: number, b: number): number {
  * @returns {number} 1 where it is wide open, falling smoothly to 0 where
  *   it is not open at all.
  */
-export function measureGateOpening(
+function measureGateOpening(
   turn: number,
   open: number,
   spread: number,
@@ -419,7 +419,7 @@ export function measureGateOpening(
  * @returns {number} 1 where the low land is gone, falling smoothly to 0
  *   where it rises to its full height.
  */
-export function measureLowlandOpening(turn: number): number {
+function measureLowlandOpening(turn: number): number {
   return measureGateOpening(turn, LOWLAND_OPENING, LOWLAND_OPENING_SPREAD);
 }
 

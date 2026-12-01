@@ -50,6 +50,7 @@ import type {
 } from '../../src/netcode/correction-smoothing.ts';
 import { PlayerPrediction } from '../../src/netcode/prediction.ts';
 import type { PredictionSettings } from '../../src/netcode/prediction.ts';
+import { measureApart } from '../helpers/netcode.ts';
 
 /** How long one step of the simulation lasts, in milliseconds. */
 const STEP: number = 1000 / SIMULATION_RATE;
@@ -74,17 +75,6 @@ const BEFORE: PlayerMotion = createMotion({ x: 2, z: -3 }, 180);
 
 /** Where a small correction puts the player of the tests. */
 const AFTER: PlayerMotion = createMotion({ x: 2.3, z: -3 }, 180);
-
-/**
- * Measures how far apart two places are.
- *
- * @param {GroundVector} a - One place.
- * @param {GroundVector} b - The other place.
- * @returns {number} The distance, in meters.
- */
-function measureApart(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
 
 /**
  * Moves a motion to another place, keeping everything else.

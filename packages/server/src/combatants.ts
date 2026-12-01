@@ -22,7 +22,7 @@
  *   slashes can strike, and what strikes at them.
  */
 
-import type { ItemKindId, MonsterState, Pose } from '@clovervale/shared';
+import type { ItemKindId, Pose } from '@clovervale/shared';
 
 import type { Player } from './player.ts';
 
@@ -41,8 +41,6 @@ export interface Spoils {
 export interface Target {
   /** The identifier among the monsters of its world. */
   readonly id: number;
-  /** How it is to be seen now, or `null` once it is gone. */
-  readonly state: MonsterState | null;
   /** Whether a hit has beaten it: killed it, or left it no fight. */
   readonly isBeaten: boolean;
   /** What the player whose hit beats it gets. */

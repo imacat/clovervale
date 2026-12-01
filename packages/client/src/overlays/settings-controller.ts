@@ -24,8 +24,7 @@
 
 import type { GameCommand, InputSource } from '../input/input-device.ts';
 import type { MusicSettings } from '../page/background-music.ts';
-import { LANGUAGES } from '../words/language.ts';
-import type { Language, LanguageCode } from '../words/language.ts';
+import type { LanguageCode } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
 import { SettingsMenu } from './settings-menu.ts';
@@ -120,18 +119,14 @@ export class SettingsController implements Overlay {
     this.#hooks = hooks;
     this.#translator = translator;
     this.#isTouch = isTouch;
-    this.#menu = new SettingsMenu(
-      music,
-      LANGUAGES.map((language: Language) => language.code),
-      translator.language,
-    );
+    this.#menu = new SettingsMenu(music, translator.language);
     this.#view = createSettingsView(
       parent,
       translator,
       this.#menu,
       {
         clickButton: () => {
-          this.#clickButton();
+          this.#open('help');
         },
         clickItem: (index: number) => {
           const choice: SettingsChoice | null = this.#menu.clickItem(index);
@@ -209,18 +204,6 @@ export class SettingsController implements Overlay {
   /** Shows or hides the button of the menu as it is offered now. */
   renderButton(): void {
     this.#view.renderButton();
-  }
-
-  /**
-   * Opens the menu, as a click on its button does, unless a sheet or a box
-   * before it is open, closing what is open after it and holding the
-   * controls of play.
-   */
-  #clickButton(): void {
-    if (this.#menu.isOpen) {
-      return;
-    }
-    this.#open('help');
   }
 
   /**

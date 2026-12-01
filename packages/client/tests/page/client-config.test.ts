@@ -94,6 +94,7 @@ describe('fetchClientConfig', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('reads the settings file next to the page', async () => {
@@ -102,7 +103,8 @@ describe('fetchClientConfig', () => {
       requested.push(url);
       return Promise.resolve(new Response('SERVER_URL=wss://example.com/ws'));
     };
-    expect(await fetchClientConfig('./', fetchFile)).toEqual({
+    vi.stubGlobal('fetch', fetchFile);
+    expect(await fetchClientConfig('./')).toEqual({
       serverUrl: 'wss://example.com/ws',
     });
     expect(requested).toEqual([`./${CLIENT_CONFIG_FILE}`]);
@@ -111,7 +113,8 @@ describe('fetchClientConfig', () => {
   it('does without settings, silently, when there is no file', async () => {
     const fetchFile = (): Promise<Response> =>
       Promise.resolve(new Response('Not Found', { status: 404 }));
-    expect(await fetchClientConfig('./', fetchFile)).toEqual({
+    vi.stubGlobal('fetch', fetchFile);
+    expect(await fetchClientConfig('./')).toEqual({
       serverUrl: null,
     });
     expect(console.warn).not.toHaveBeenCalled();
@@ -120,7 +123,8 @@ describe('fetchClientConfig', () => {
   it('does without settings when the file cannot be fetched', async () => {
     const fetchFile = (): Promise<Response> =>
       Promise.reject(new TypeError('NetworkError'));
-    expect(await fetchClientConfig('./', fetchFile)).toEqual({
+    vi.stubGlobal('fetch', fetchFile);
+    expect(await fetchClientConfig('./')).toEqual({
       serverUrl: null,
     });
   });
@@ -128,7 +132,8 @@ describe('fetchClientConfig', () => {
   it('does without settings when the site refuses the file', async () => {
     const fetchFile = (): Promise<Response> =>
       Promise.resolve(new Response('Forbidden', { status: 403 }));
-    expect(await fetchClientConfig('./', fetchFile)).toEqual({
+    vi.stubGlobal('fetch', fetchFile);
+    expect(await fetchClientConfig('./')).toEqual({
       serverUrl: null,
     });
   });
@@ -136,7 +141,8 @@ describe('fetchClientConfig', () => {
   it('does without settings when the file is malformed', async () => {
     const fetchFile = (): Promise<Response> =>
       Promise.resolve(new Response('<!doctype html>\n<html></html>\n'));
-    expect(await fetchClientConfig('./', fetchFile)).toEqual({
+    vi.stubGlobal('fetch', fetchFile);
+    expect(await fetchClientConfig('./')).toEqual({
       serverUrl: null,
     });
     expect(console.warn).toHaveBeenCalled();

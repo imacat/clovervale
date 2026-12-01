@@ -25,6 +25,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { RestartConfirm } from '../../src/overlays/restart-confirm.ts';
+import { BROWSER_KEYS } from '../helpers/browser-keys.ts';
 
 /** The keys of the game that neither answer nor close the question. */
 const OTHER_GAME_KEYS: readonly string[] = [
@@ -38,17 +39,6 @@ const OTHER_GAME_KEYS: readonly string[] = [
   'ArrowDown',
   'ArrowLeft',
   'ArrowRight',
-];
-
-/** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = [
-  'F5',
-  'F11',
-  'F12',
-  'Tab',
-  'KeyQ',
-  'KeyH',
-  'KeyR',
 ];
 
 /**
@@ -72,7 +62,7 @@ describe('the question whether to start over', () => {
       'Enter',
       'Escape',
     ]) {
-      expect(question.pressKey(code)).toEqual({
+      expect(question.pressKey(code, false)).toEqual({
         isHandled: null,
         isConfirmed: false,
       });
@@ -87,7 +77,7 @@ describe('the question whether to start over', () => {
   it('answers yes with Enter, and closes', () => {
     for (const code of ['Enter', 'NumpadEnter']) {
       const question: RestartConfirm = openQuestion();
-      expect(question.pressKey(code)).toEqual({
+      expect(question.pressKey(code, false)).toEqual({
         isHandled: true,
         isConfirmed: true,
       });
@@ -97,7 +87,7 @@ describe('the question whether to start over', () => {
 
   it('closes without an answer with Esc', () => {
     const question: RestartConfirm = openQuestion();
-    expect(question.pressKey('Escape')).toEqual({
+    expect(question.pressKey('Escape', false)).toEqual({
       isHandled: true,
       isConfirmed: false,
     });
@@ -118,7 +108,7 @@ describe('the question whether to start over', () => {
   it('takes every other key of the game, and stays open', () => {
     const question: RestartConfirm = openQuestion();
     for (const code of OTHER_GAME_KEYS) {
-      expect(question.pressKey(code)).toEqual({
+      expect(question.pressKey(code, false)).toEqual({
         isHandled: true,
         isConfirmed: false,
       });
@@ -129,7 +119,7 @@ describe('the question whether to start over', () => {
   it('leaves the keys of the browser to it, and stays open', () => {
     const question: RestartConfirm = openQuestion();
     for (const code of BROWSER_KEYS) {
-      expect(question.pressKey(code)).toEqual({
+      expect(question.pressKey(code, false)).toEqual({
         isHandled: false,
         isConfirmed: false,
       });

@@ -33,7 +33,12 @@
  */
 
 import { CLOVER_PATCHES } from './items.ts';
-import { SIMULATION_RATE, WALK_SPEED, findYaw } from './movement.ts';
+import {
+  SIMULATION_RATE,
+  WALK_SPEED,
+  findYaw,
+  measureDistance,
+} from './movement.ts';
 import type { GroundVector } from './movement.ts';
 import type { Pusher } from './pusher.ts';
 import { OVERLAP_TOLERANCE, PLAYER_RADIUS } from './terrain.ts';
@@ -128,11 +133,9 @@ const HALF_LOOP_STEPS: number = TOBY_ACTIVITIES.reduce(
 export const TOBY_LOOP_STEPS: number = 2 * HALF_LOOP_STEPS;
 
 /** The distance between the middles of the two patches, in meters. */
-const PATCH_DISTANCE: number = Math.sqrt(
-  (TOBY_CLOVERS[1].x - TOBY_CLOVERS[0].x) *
-    (TOBY_CLOVERS[1].x - TOBY_CLOVERS[0].x) +
-    (TOBY_CLOVERS[1].z - TOBY_CLOVERS[0].z) *
-      (TOBY_CLOVERS[1].z - TOBY_CLOVERS[0].z),
+const PATCH_DISTANCE: number = measureDistance(
+  TOBY_CLOVERS[1],
+  TOBY_CLOVERS[0],
 );
 
 /**
@@ -306,19 +309,6 @@ export function findTobyGrab(step: number): TobyGrab {
 }
 
 /**
- * Measures how far a point is from Toby.
- *
- * @param {GroundVector} point - The point.
- * @param {GroundVector} toby - Where Toby is.
- * @returns {number} The distance between the two, in meters.
- */
-function measureFrom(point: GroundVector, toby: GroundVector): number {
-  const dx: number = point.x - toby.x;
-  const dz: number = point.z - toby.z;
-  return Math.sqrt(dx * dx + dz * dz);
-}
-
-/**
  * Pushes a player out of the way of Toby, if it is in his way.
  *
  * A player that Toby reaches into is pushed straight out to the side it is
@@ -386,11 +376,11 @@ export function resolveWalk(
   terrain: Terrain,
 ): GroundVector {
   const walked: GroundVector = terrain.resolveMove(from, to);
-  const distance: number = measureFrom(walked, toby);
+  const distance: number = measureDistance(walked, toby);
   if (distance >= REACH - OVERLAP_TOLERANCE) {
     return walked;
   }
-  const before: number = measureFrom(from, toby);
+  const before: number = measureDistance(from, toby);
   if (before < REACH - OVERLAP_TOLERANCE) {
     return distance >= before ? walked : from;
   }
@@ -403,7 +393,9 @@ export function resolveWalk(
           z: toby.z + ((walked.z - toby.z) / distance) * REACH,
         };
   const slid: GroundVector = terrain.resolveMove(from, out);
-  return measureFrom(slid, toby) >= REACH - OVERLAP_TOLERANCE ? slid : from;
+  return measureDistance(slid, toby) >= REACH - OVERLAP_TOLERANCE
+    ? slid
+    : from;
 }
 
 /**
@@ -423,7 +415,7 @@ export function measurePushReach(
   span: number,
 ): number {
   const near: number = REACH + ((TOBY_RUN_SPEED + WALK_SPEED) * span) / 1000;
-  return measureFrom(position, findTobyPose(step)) <= near ? REACH : 0;
+  return measureDistance(position, findTobyPose(step)) <= near ? REACH : 0;
 }
 
 /**

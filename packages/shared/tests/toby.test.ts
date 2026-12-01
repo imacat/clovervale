@@ -40,6 +40,7 @@ import {
   findSpawnPoint,
   findTobyGrab,
   findTobyPose,
+  measureDistance,
   measurePushReach,
   placePoint,
   pushAside,
@@ -89,17 +90,6 @@ const COTTAGE: Placement = findPlacement('cottage');
  * one side of the middle, as the model has it.
  */
 const COTTAGE_DOOR: GroundVector = placePoint(COTTAGE, { x: 0.9, z: 2.35 });
-
-/**
- * Measures how far apart two points are.
- *
- * @param {GroundVector} a - One point.
- * @param {GroundVector} b - The other point.
- * @returns {number} The distance, in meters.
- */
-function measureDistance(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
 
 /**
  * Finds the way something faces.

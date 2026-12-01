@@ -22,17 +22,14 @@
  *   its looted containers.
  */
 
-import { Group, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MODEL_FILES } from '@clovervale/models';
 import {
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
   NOON,
   findPhaseTime,
 } from '@clovervale/shared';
-import type { ModelId } from '@clovervale/shared';
 
 import type { MapScene } from '../../src/maps/map-scene.ts';
 import type { LoadedModel } from '../../src/models/model-loader.ts';
@@ -41,6 +38,7 @@ import {
   findMouthLight,
 } from '../../src/scenery/cave-scene.ts';
 import type { CaveScene, MouthLight } from '../../src/scenery/cave-scene.ts';
+import { createModel } from '../helpers/scenery.ts';
 
 /** Midnight, as a time of day. */
 const MIDNIGHT = 0;
@@ -54,18 +52,6 @@ const MIDNIGHT = 0;
 function findBrightest(light: MouthLight): number {
   const { r, g, b } = light.color;
   return Math.max(r, g, b);
-}
-
-/**
- * Creates a model of a single mesh.
- *
- * @param {ModelId} model - The identifier of the model.
- * @returns {LoadedModel} The model, with no animation clips.
- */
-function createModel(model: ModelId): LoadedModel {
-  const root = new Group();
-  root.add(new Mesh());
-  return { file: MODEL_FILES[model], root, clips: [] };
 }
 
 describe('findMouthLight', () => {

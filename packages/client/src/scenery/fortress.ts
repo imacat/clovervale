@@ -160,7 +160,7 @@ interface FortressLook {
  * of the nearest ridge, which hides the foot of its crag, at the foot of
  * the next.
  */
-export const FORTRESS_DISTANCE = 262;
+const FORTRESS_DISTANCE = 262;
 
 /**
  * How the walls look: pale and blue-gray, hazed with the sky as the far

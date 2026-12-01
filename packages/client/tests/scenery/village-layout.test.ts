@@ -29,7 +29,7 @@ import {
   MONSTER_FILE,
   REQUIRED_MODEL_FILES,
 } from '@clovervale/models';
-import { findSpawnPoint } from '@clovervale/shared';
+import { findSpawnPoint, measureDistance } from '@clovervale/shared';
 
 import { layoutVillage } from '../../src/scenery/village-layout.ts';
 import type { Placement } from '../../src/scenery/village-layout.ts';
@@ -42,17 +42,6 @@ const PLAZA_FILES: readonly string[] = [
   'prop-cottage.glb',
   'prop-great-tree.glb',
 ];
-
-/**
- * Measures how far apart two models stand.
- *
- * @param {Placement} a - Where one model stands.
- * @param {Placement} b - Where the other model stands.
- * @returns {number} The distance between them, in meters.
- */
-function measureDistance(a: Placement, b: Placement): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
 
 /**
  * Finds the file name of the model that stands in a place.

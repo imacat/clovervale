@@ -188,7 +188,7 @@ function createDisk(color: string, height: number): Mesh {
  *   the patches first, from 0.
  * @returns {number} The height, in meters.
  */
-export function findEarthHeight(layer: number): number {
+function findEarthHeight(layer: number): number {
   return EARTH_HEIGHT + layer * EARTH_HEIGHT_STEP;
 }
 

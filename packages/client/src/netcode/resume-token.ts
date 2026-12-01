@@ -43,12 +43,8 @@ export const LOCK_WAIT = 1000;
  *   if the browser does not let the page have it.
  */
 export function findTabLocks(): LockManager | null {
-  try {
-    // The browser has no locks for a page that is not served securely.
-    return 'locks' in navigator ? navigator.locks : null;
-  } catch {
-    return null;
-  }
+  // The browser has no locks for a page that is not served securely.
+  return 'locks' in navigator ? navigator.locks : null;
 }
 
 /**
@@ -68,8 +64,6 @@ export class ResumeTokenKeeper {
   readonly #storage: PageStorage | null;
   /** The locks among the pages of the browser, or `null` if none. */
   readonly #locks: LockManager | null;
-  /** How long to wait for the lock of the token kept, in milliseconds. */
-  readonly #wait: number;
   /** Whether the token kept is held by another page, and so dropped. */
   #isDropped = false;
   /** Lets go of the lock the page holds, if it holds one. */
@@ -82,17 +76,10 @@ export class ResumeTokenKeeper {
    *   `null` if nowhere.
    * @param {LockManager | null} locks - The locks among the pages of the
    *   browser, or `null` if there are none.
-   * @param {number} [wait] - How long to wait for the lock of the token
-   *   kept, in milliseconds, {@link LOCK_WAIT} by default.
    */
-  constructor(
-    storage: PageStorage | null,
-    locks: LockManager | null,
-    wait: number = LOCK_WAIT,
-  ) {
+  constructor(storage: PageStorage | null, locks: LockManager | null) {
     this.#storage = storage;
     this.#locks = locks;
-    this.#wait = wait;
   }
 
   /**
@@ -106,7 +93,7 @@ export class ResumeTokenKeeper {
   async start(): Promise<void> {
     const token: string | null = readResumeToken(this.#storage);
     if (token !== null) {
-      this.#isDropped = !(await this.#hold(token, this.#wait));
+      this.#isDropped = !(await this.#hold(token, LOCK_WAIT));
     }
   }
 
@@ -176,29 +163,24 @@ export class ResumeTokenKeeper {
           clearTimeout(timer);
         }
       };
-      try {
-        locks
-          .request(
-            `${LOCK_PREFIX}${token}`,
-            { signal: controller.signal },
-            () =>
-              new Promise<void>((release) => {
-                isGranted = true;
-                stopTimer();
-                this.#release = release;
-                resolve(true);
-              }),
-          )
-          .catch(() => {
-            stopTimer();
-            if (!isGranted) {
-              resolve(!isTimedOut);
-            }
-          });
-      } catch {
-        stopTimer();
-        resolve(true);
-      }
+      locks
+        .request(
+          `${LOCK_PREFIX}${token}`,
+          { signal: controller.signal },
+          () =>
+            new Promise<void>((release) => {
+              isGranted = true;
+              stopTimer();
+              this.#release = release;
+              resolve(true);
+            }),
+        )
+        .catch(() => {
+          stopTimer();
+          if (!isGranted) {
+            resolve(!isTimedOut);
+          }
+        });
     });
   }
 }

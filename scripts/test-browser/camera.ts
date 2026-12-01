@@ -31,7 +31,7 @@ import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
   CAMERA_SETTLE_DURATION,
-  LEFT_ARROW,
+  KEYS,
   SAME_POSITION,
   STANDING_DRIFT,
   WALK_DISTANCE,
@@ -246,7 +246,7 @@ export async function checkCameraKeys(
     const turn: number = (((heading - start) % 360) + 360) % 360;
     return turn > 180 ? turn - 360 : turn;
   };
-  await sendKey(session, context, 'keyDown', LEFT_ARROW);
+  await sendKey(session, context, 'keyDown', KEYS.left);
   try {
     await waitFor(
       readHeading,
@@ -257,7 +257,7 @@ export async function checkCameraKeys(
         `look at ${heading.toFixed(1)} degrees, from ${start.toFixed(1)}.`,
     );
   } finally {
-    await sendKey(session, context, 'keyUp', LEFT_ARROW);
+    await sendKey(session, context, 'keyUp', KEYS.left);
   }
   const after: CameraView = await readCameraView(session, context);
   const was: FigureView | undefined = findOwn(before);

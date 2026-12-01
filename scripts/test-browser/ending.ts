@@ -46,16 +46,14 @@ import type {
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
   CREDITS_PAGE,
   DIALOGUE_HOLD_DURATION,
   ENDING_WORDS,
   EN_NAME,
   GAME_VERSION,
-  HELP_KEYS,
   HELP_PAGE_COUNT,
+  KEYS,
   LANDSCAPE_VIEWPORT,
-  LEFT_ARROW,
   PHONE_PIXEL_RATIO,
   POLL_INTERVAL,
   PORTRAIT_VIEWPORT,
@@ -473,7 +471,7 @@ async function talkToGuard(
       `With the space bar pressed before the gate guard, the first page ` +
       `tells ${describeQuestLook(seen)}.`,
   );
-  await tapKey(session, context, BAG_KEYS.enter);
+  await tapKey(session, context, KEYS.enter);
   await waitFor(
     look,
     (seen: QuestLook) => isShowing(seen, GUARD_PASS),
@@ -500,7 +498,7 @@ async function talkToGuard(
         'the ending over the dialogue.',
     );
   }
-  await tapKey(session, context, BAG_KEYS.enter);
+  await tapKey(session, context, KEYS.enter);
   await expectMoved(
     session,
     context,
@@ -837,11 +835,11 @@ async function checkEndingStory(
   const was: FigureView | undefined = opened.figures.find(
     (figure: FigureView) => figure.id === id,
   );
-  for (const key of ['d', LEFT_ARROW]) {
+  for (const key of ['d', KEYS.left]) {
     await sendKey(session, context, 'keyDown', key);
   }
   await sleep(DIALOGUE_HOLD_DURATION);
-  for (const key of ['d', LEFT_ARROW]) {
+  for (const key of ['d', KEYS.left]) {
     await sendKey(session, context, 'keyUp', key);
   }
   await tapKey(session, context, 'i');
@@ -907,7 +905,7 @@ async function checkEndingCredits(
       seen.content === 'ending' && seen.motion === 'rolling',
     'Space pressed on the end of the story',
   );
-  await tapKey(session, context, HELP_KEYS.escape);
+  await tapKey(session, context, KEYS.escape);
   const turned: readonly string[] = await watchScroll(
     session,
     context,
@@ -1094,8 +1092,8 @@ async function checkHelpCredits(
 ): Promise<void> {
   const readHelp = (): Promise<HelpLook> => readHelpLook(session, context);
   // Esc opens the settings menu, at the help sheet, which Enter opens.
-  await tapKey(session, context, HELP_KEYS.escape);
-  await tapKey(session, context, HELP_KEYS.enter);
+  await tapKey(session, context, KEYS.escape);
+  await tapKey(session, context, KEYS.enter);
   await waitFor(
     readHelp,
     (seen: HelpLook) =>
@@ -1106,7 +1104,7 @@ async function checkHelpCredits(
       `the first page tells ${describeHelpLook(seen)}.`,
   );
   for (let turn = 0; turn <= HELP_PAGE_COUNT; turn++) {
-    await tapKey(session, context, HELP_KEYS.right);
+    await tapKey(session, context, KEYS.right);
   }
   await waitFor(
     readHelp,
@@ -1123,8 +1121,8 @@ async function checkHelpCredits(
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'help-credits.png');
   // Esc leaves the sheet for the settings menu, where Enter opens it again.
-  await tapKey(session, context, HELP_KEYS.escape);
-  await tapKey(session, context, HELP_KEYS.enter);
+  await tapKey(session, context, KEYS.escape);
+  await tapKey(session, context, KEYS.enter);
   await waitFor(
     readHelp,
     (seen: HelpLook) => seen.isOpen && seen.page === 0,
@@ -1133,8 +1131,8 @@ async function checkHelpCredits(
       `With the help sheet chosen again after the credits, the first page ` +
       `tells ${describeHelpLook(seen)}.`,
   );
-  await tapKey(session, context, HELP_KEYS.escape);
-  await tapKey(session, context, HELP_KEYS.escape);
+  await tapKey(session, context, KEYS.escape);
+  await tapKey(session, context, KEYS.escape);
   await waitFor(
     readHelp,
     (seen: HelpLook) => !seen.isOpen && !seen.isMenuOpen,

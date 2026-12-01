@@ -26,12 +26,7 @@ import { Color, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferAttribute, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import {
-  FARM_FIELDS,
-  findPlacement,
-  findTurn,
-  turnVector,
-} from '@clovervale/shared';
+import { FARM_FIELDS, findPlacement } from '@clovervale/shared';
 import type { FarmFieldId, GroundVector, Pose } from '@clovervale/shared';
 
 import {
@@ -45,6 +40,7 @@ import {
   EARTH_COLOR,
   createVillageScene,
 } from '../../src/scenery/village-scene.ts';
+import { findLocal, measureFromLine } from '../helpers/scenery.ts';
 
 /**
  * How high the leaves of a four-leaf clover lying on the ground are, the
@@ -60,58 +56,6 @@ const MOST_BEND = 20;
  * in, where the line bends, in meters.
  */
 const BEND_TOLERANCE = 0.02;
-
-/**
- * Measures how far a point lies from a line through several points.
- *
- * @param {GroundVector} point - The point.
- * @param {readonly GroundVector[]} line - The points of the line.
- * @returns {number} The distance, in meters.
- */
-function measureFromLine(
-  point: GroundVector,
-  line: readonly GroundVector[],
-): number {
-  let least = Infinity;
-  line.forEach((end: GroundVector, index: number) => {
-    const start: GroundVector = line[index - 1] ?? end;
-    const dx: number = end.x - start.x;
-    const dz: number = end.z - start.z;
-    const length: number = dx * dx + dz * dz;
-    const along: number =
-      length === 0
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              ((point.x - start.x) * dx + (point.z - start.z) * dz) / length,
-            ),
-          );
-    least = Math.min(
-      least,
-      Math.hypot(
-        point.x - (start.x + along * dx),
-        point.z - (start.z + along * dz),
-      ),
-    );
-  });
-  return least;
-}
-
-/**
- * Finds where a point lies as a model that stands somewhere has it.
- *
- * @param {Pose} pose - Where the model stands, and which way it faces.
- * @param {GroundVector} point - The point, in the world.
- * @returns {GroundVector} The point, as the model has it.
- */
-function findLocal(pose: Pose, point: GroundVector): GroundVector {
-  return turnVector(
-    { x: point.x - pose.x, z: point.z - pose.z },
-    findTurn(-pose.yaw),
-  );
-}
 
 /**
  * Lists the meshes of bare earth in the village.

@@ -31,7 +31,6 @@ import {
   CLOVER_PATCHES,
   FOUNTAIN_RIM_RADIUS,
   INVENTORY_SIZE,
-  NO_WORLD_ITEMS,
   PLAYER_RADIUS,
   PLAZA_CENTER,
   TOBY_LOOP_STEPS,
@@ -59,43 +58,16 @@ import type {
 import { TALK_REACH } from '../../../shared/src/interaction.ts';
 import { killMotion } from '../../../shared/src/player-motion.ts';
 
-import { findSpaceAction } from '../../src/input/space-action.ts';
-import type {
-  SpaceAction,
-  SpaceContext,
-} from '../../src/input/space-action.ts';
 import {
   describePrompt,
   describeSpaceKey,
 } from '../../src/words/space-words.ts';
 import { Translator } from '../../src/words/translator.ts';
+import { findAction, standBefore } from '../helpers/space-action.ts';
+import { createTranslator } from '../helpers/translator.ts';
 
 /** A translator of the text into English. */
 const EN = new Translator();
-
-/**
- * Works out what the space bar makes a player do, at the first step, with
- * nothing to pick and nothing carried, in the village and without monsters,
- * unless told otherwise.
- *
- * @param {PlayerMotion} motion - The motion of the player.
- * @param {Partial<SpaceContext>} [context] - What differs from that.
- * @returns {SpaceAction} What the player does.
- */
-function findAction(
-  motion: PlayerMotion,
-  context: Partial<SpaceContext> = {},
-): SpaceAction {
-  return findSpaceAction({
-    step: 0,
-    world: NO_WORLD_ITEMS,
-    inventory: [],
-    map: 'village',
-    monsters: [],
-    ...context,
-    motion,
-  });
-}
 
 /** A player against the rim of the fountain, facing it. */
 const BY_FOUNTAIN: PlayerMotion = createMotion(
@@ -156,20 +128,6 @@ function standByMartha(): PlayerMotion {
     { x: martha.x + front.x * 0.8, z: martha.z + front.z * 0.8 },
     martha.yaw + 180,
   );
-}
-
-/**
- * Makes a translator of the text into a language.
- *
- * @param {'zh-TW' | 'zh-CN' | 'ja' | 'es'} code - The language.
- * @returns {Promise<Translator>} The translator.
- */
-async function createTranslator(
-  code: 'zh-TW' | 'zh-CN' | 'ja' | 'es',
-): Promise<Translator> {
-  const translator = new Translator();
-  await translator.choose(code);
-  return translator;
 }
 
 describe('describePrompt', () => {
@@ -804,23 +762,6 @@ describe('describePrompt in the cave', () => {
       throw new Error(`There is no such ${kind}.`);
     }
     return found;
-  }
-
-  /**
-   * Makes a player in front of a container, close by it, facing it.
-   *
-   * @param {CaveContainer} container - The container.
-   * @returns {PlayerMotion} The player.
-   */
-  function standBefore(container: CaveContainer): PlayerMotion {
-    const yaw: number = (container.yaw * Math.PI) / 180;
-    return createMotion(
-      {
-        x: container.x + Math.sin(yaw) * 0.75,
-        z: container.z + Math.cos(yaw) * 0.75,
-      },
-      container.yaw + 180,
-    );
   }
 
   /**

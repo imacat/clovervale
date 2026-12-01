@@ -42,7 +42,6 @@ import type {
 
 import { hearChat, tellSaying } from './chat-channels.ts';
 import type { ChatMessage } from './chat-channels.ts';
-import { describePlayer } from './player.ts';
 import type { Player, Speech } from './player.ts';
 import type { ResidentFactories } from './resident.ts';
 import { ToldMaps } from './told-maps.ts';
@@ -81,7 +80,6 @@ function isMapShared(map: MapId): boolean {
 export class Realm {
   readonly #residents: ResidentFactories;
   readonly #drawRandom: () => number;
-  readonly #isShared: (map: MapId) => boolean;
   /** The world of each shared map, by its map. */
   readonly #sharedWorlds: ReadonlyMap<MapId, World>;
   /** The worlds of the private maps, by their player and then their map. */
@@ -100,23 +98,17 @@ export class Realm {
    * @param {() => number} [drawRandom] - Gives a random number from 0 up to
    *   but not including 1, for what the monsters do.  `Math.random` by
    *   default.
-   * @param {(map: MapId) => boolean} [isShared] - Tells whether every
-   *   player shares a map, rather than every player who goes there having
-   *   one of its own; the home map must be shared.  As
-   *   {@link WorldMap.isShared} tells by default.
    */
   constructor(
     residents: ResidentFactories,
     drawRandom: () => number = Math.random,
-    isShared: (map: MapId) => boolean = isMapShared,
   ) {
     this.#residents = residents;
     this.#drawRandom = drawRandom;
-    this.#isShared = isShared;
     this.#sharedWorlds = new Map(
       Object.values(WORLD_MAPS)
         .map(({ id }: WorldMap) => id)
-        .filter(isShared)
+        .filter(isMapShared)
         .map((map: MapId): [MapId, World] => [
           map,
           new World(drawRandom, residents, { map }),
@@ -191,21 +183,19 @@ export class Realm {
    * Brings a player whose peer has dropped back for a new peer, into the
    * world it was taken out of, as {@link World.restorePlayer} tells, with a
    * private world going on from where it stood still, as
-   * {@link World.skipTo} tells.
+   * {@link World.skipTo} tells.  Nothing happens if no player of the
+   * identifier is away.
    *
    * @param {number} id - The identifier of the player.
-   * @returns {PlayerState | null} The player, back, or `null` if no player
-   *   of the identifier is away.
    */
-  resumePlayer(id: number): PlayerState | null {
+  resumePlayer(id: number): void {
     const parked: ParkedPlayer | undefined = this.#parked.get(id);
     if (parked === undefined) {
-      return null;
+      return;
     }
     this.#parked.delete(id);
     parked.world.skipTo(this.#stepCount);
     parked.world.restorePlayer(parked.player);
-    return describePlayer(parked.player);
   }
 
   /**
@@ -295,10 +285,10 @@ export class Realm {
     }
     for (const [origin, departure] of departures) {
       const { player, destination, arrival, speeches } = departure;
-      if (!this.#isShared(origin)) {
+      if (!isMapShared(origin)) {
         this.#deletePrivateWorld(player.id, origin);
       }
-      if (this.#isShared(destination)) {
+      if (isMapShared(destination)) {
         this.#findSharedWorld(destination).admitPlayer(
           player,
           arrival,

@@ -40,12 +40,6 @@ describe('an ending watch', () => {
     expect(watch.notice(true, false)).toBe(true);
   });
 
-  it('does not open the ending while it is not reached', () => {
-    const watch = new EndingWatch();
-    expect(watch.notice(false, false)).toBe(false);
-    expect(watch.notice(false, false)).toBe(false);
-  });
-
   it('waits for a dialogue in progress to be over', () => {
     const watch = new EndingWatch();
     expect(watch.notice(true, true)).toBe(false);

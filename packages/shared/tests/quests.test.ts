@@ -134,9 +134,9 @@ describe('the main plot', () => {
 
   it('asks Martha to fight the player she has confronted until beaten', () => {
     const quest = new ClovervaleQuest();
-    expect(quest.isConfronted).toBe(false);
+    expect(quest.toJSON().isConfronted).toBe(false);
     expect(quest.advance(PLAYER_CONFRONTED)).toBe(true);
-    expect(quest.isConfronted).toBe(true);
+    expect(quest.toJSON().isConfronted).toBe(true);
     expect(quest.stage).toBe('entered');
     expect(quest.awaits).toEqual([MESSAGE_GIVEN, MARTHA_BEATEN]);
     expect(quest.advance(PLAYER_CONFRONTED)).toBe(false);
@@ -146,7 +146,7 @@ describe('the main plot', () => {
     expect(quest.request).toEqual(fight);
     expect(quest.advance(MARTHA_BEATEN)).toBe(true);
     expect(quest.stage).toBe('done');
-    expect(quest.isConfronted).toBe(true);
+    expect(quest.toJSON().isConfronted).toBe(true);
     expect(quest.request).toBeNull();
   });
 });

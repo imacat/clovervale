@@ -53,12 +53,6 @@ const PUSH_PASSES = 4;
 const BOUNDARY_PATH_STEP = 0.25;
 
 /**
- * The number of halvings that find where the road of a boundary leaves its
- * circle.
- */
-const MOUTH_HALVINGS = 60;
-
-/**
  * A straight road that leads out of a boundary toward +Z, square with the
  * Z axis, from the middle of the boundary to its end, where players walk on
  * beyond its edge.
@@ -75,7 +69,7 @@ export interface BoundaryCorridor {
 
 /**
  * The edge on the ground around a middle that players cannot leave: a
- * circle, or an outline round the middle, with or without a straight road
+ * circle, or an outline round the middle with or without a straight road
  * that leads out of it toward +Z.
  */
 export interface Boundary {
@@ -94,7 +88,10 @@ export interface Boundary {
    * from the middle along a straight line that stays within it.
    */
   readonly outline?: readonly GroundVector[];
-  /** The road that leads out of the circle or the outline, if any. */
+  /**
+   * The road that leads out of the outline, if any: a boundary with a road
+   * has an outline.
+   */
   readonly corridor?: BoundaryCorridor;
   /**
    * The ground beyond the circle or the outline that players walk on as
@@ -164,8 +161,8 @@ function measureFromBounds(
  * @param {Boundary} boundary - The boundary.
  * @param {GroundVector} direction - The direction, of any length but zero.
  * @returns {number} The distance from the middle to the edge, in meters,
- *   the radius of the boundary in any direction if it has neither an
- *   outline nor a road, or for a direction of zero length.
+ *   the radius of the boundary in any direction if it has no outline, or
+ *   for a direction of zero length.
  */
 export function measureBoundaryReach(
   boundary: Boundary,
@@ -304,16 +301,16 @@ function isInAnnex(
 }
 
 /**
- * Finds the corner where the circle or the outline of a boundary meets a
- * side of its road, at the mouth of the road: for an outline, the
- * farthest out along the road that it crosses that side.
+ * Finds the corner where the outline of a boundary meets a side of its
+ * road, at the mouth of the road: the farthest out along the road that the
+ * outline crosses that side.
  *
- * @param {Boundary} boundary - The boundary, with a road.
+ * @param {Boundary} boundary - The boundary, with an outline and a road.
  * @param {number} side - The side of the road: 1 for the side toward +X,
  *   or -1 for the side toward -X.
  * @returns {GroundVector} The corner, as an offset from the middle of the
  *   boundary, on the side of the road.
- * @throws {Error} If the boundary has no road.
+ * @throws {Error} If the boundary has no road, or no outline.
  */
 export function findCorridorMouth(
   boundary: Boundary,
@@ -324,42 +321,22 @@ export function findCorridorMouth(
     throw new Error('The boundary has no road.');
   }
   const outline: readonly GroundVector[] | undefined = boundary.outline;
-  if (outline !== undefined) {
-    const across: number = side * corridor.halfWidth;
-    let mouth = -Infinity;
-    outline.forEach((start: GroundVector, index: number) => {
-      const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
-      const from: number = start.x - boundary.x - across;
-      const to: number = end.x - boundary.x - across;
-      if (from === to || (from > 0 && to > 0) || (from < 0 && to < 0)) {
-        return;
-      }
-      const share: number = from / (from - to);
-      mouth = Math.max(
-        mouth,
-        start.z + (end.z - start.z) * share - boundary.z,
-      );
-    });
-    return { x: across, z: mouth };
+  if (outline === undefined) {
+    throw new Error('The boundary has a road but no outline.');
   }
-  const findDirection = (turn: number): GroundVector => ({
-    x: side * Math.sin(turn),
-    z: Math.cos(turn),
-  });
-  let near = 0;
-  let far: number = Math.PI / 2;
-  for (let step = 0; step < MOUTH_HALVINGS; step++) {
-    const middle: number = (near + far) / 2;
-    const across: number =
-      measureEdgeReach(boundary, findDirection(middle)) * Math.sin(middle);
-    if (across > corridor.halfWidth) {
-      far = middle;
-    } else {
-      near = middle;
+  const across: number = side * corridor.halfWidth;
+  let mouth = -Infinity;
+  outline.forEach((start: GroundVector, index: number) => {
+    const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
+    const from: number = start.x - boundary.x - across;
+    const to: number = end.x - boundary.x - across;
+    if (from === to || (from > 0 && to > 0) || (from < 0 && to < 0)) {
+      return;
     }
-  }
-  const reach: number = measureEdgeReach(boundary, findDirection(far));
-  return { x: side * corridor.halfWidth, z: reach * Math.cos(far) };
+    const share: number = from / (from - to);
+    mouth = Math.max(mouth, start.z + (end.z - start.z) * share - boundary.z);
+  });
+  return { x: across, z: mouth };
 }
 
 /**
@@ -701,8 +678,8 @@ function isPathWithinOutline(
  *   the boundary, in meters.
  * @returns {boolean} Whether it keeps that room at both ends; between two
  *   points within an outline, all the way from it; and otherwise, within a
- *   boundary with an outline, a road or ground beyond its edge, at every
- *   point along the walk a quarter of a meter or less from the next.
+ *   boundary with an outline or ground beyond its edge, at every point
+ *   along the walk a quarter of a meter or less from the next.
  */
 function isPathWithin(
   from: GroundVector,
@@ -715,11 +692,7 @@ function isPathWithin(
   }
   const outline: readonly GroundVector[] | undefined = boundary.outline;
   // A walk between two points within a circle stays within it.
-  if (
-    outline === undefined &&
-    boundary.corridor === undefined &&
-    boundary.annex === undefined
-  ) {
+  if (outline === undefined && boundary.annex === undefined) {
     return true;
   }
   if (

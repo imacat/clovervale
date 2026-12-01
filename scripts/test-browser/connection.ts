@@ -38,7 +38,7 @@ import type { ClientServer } from './client-server.ts';
 import {
   ACTION_TIMEOUT,
   HELD_TIME,
-  HELP_KEYS,
+  KEYS,
   NIGHT_CLOCK,
   PAGE_TIMEOUT,
   POLL_INTERVAL,
@@ -76,8 +76,8 @@ const LOST_NOTICE_TEXT = 'Lost connection. Reconnecting…';
  * connection: Esc, Enter, the space bar and I.
  */
 const NOTICE_KEYS: readonly string[] = [
-  HELP_KEYS.escape,
-  HELP_KEYS.enter,
+  KEYS.escape,
+  KEYS.enter,
   ' ',
   'i',
 ];

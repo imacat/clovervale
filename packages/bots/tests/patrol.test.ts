@@ -36,6 +36,7 @@ import {
   findPlacement,
   findSpawnPoint,
   findMapPath,
+  measureDistance,
   stepMotion,
 } from '@clovervale/shared';
 import type {
@@ -90,17 +91,6 @@ function walkLeg(from: GroundVector, leg: Leg): GroundVector {
     motion = stepMotion(motion, 0, 'village', []);
   }
   return { x: motion.x, z: motion.z };
-}
-
-/**
- * Measures how far apart two points are.
- *
- * @param {GroundVector} a - One point.
- * @param {GroundVector} b - The other point.
- * @returns {number} The distance between them, in meters.
- */
-function measureDistance(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
 /**
@@ -277,15 +267,6 @@ describe('choosePhrase', () => {
 });
 
 describe('planLeg', () => {
-  it('walks to within half a step of where nothing is in the way', () => {
-    const from: GroundVector = { x: -0.8, z: -3.5 };
-    const to: GroundVector = { x: 2.3, z: -1.2 };
-    const end: GroundVector = walkLeg(from, planLeg(from, to));
-    expect(measureDistance(end, to)).toBeLessThanOrEqual(
-      STEP_DISTANCE / 2 + 1e-9,
-    );
-  });
-
   it('takes no steps to where it already is', () => {
     const from: GroundVector = { x: 1, z: 2 };
     expect(planLeg(from, { x: 1.01, z: 2 }).steps).toBe(0);

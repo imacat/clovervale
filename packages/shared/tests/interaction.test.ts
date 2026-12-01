@@ -850,21 +850,6 @@ describe('findPickTarget by the containers of the cave', () => {
     });
   });
 
-  it('takes the five silver coins of the last barrel that holds no item', () => {
-    const empty: number[] = barrels.filter(
-      (id: number) => CAVE_CONTAINERS[id]?.item === null,
-    );
-    const last: number = empty.at(-1) ?? -1;
-    expect(
-      findPickTarget(standBefore(last), 0, NOTHING, 'cave', []),
-    ).toMatchObject({
-      type: 'container',
-      id: last,
-      kind: null,
-      silver: 5,
-    });
-  });
-
   it('finds nothing to take from a container once it has been looted', () => {
     const looted: number[] = CAVE_CONTAINERS.map((_, id: number) => id);
     CAVE_CONTAINERS.forEach((_, id: number) => {

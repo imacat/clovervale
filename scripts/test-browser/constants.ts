@@ -48,10 +48,14 @@ export const POLL_INTERVAL = 100;
 export const WALK_DISTANCE = 2;
 /** The most two positions differ by when they are the same, in meters. */
 export const SAME_POSITION = 1e-9;
-/** The key value WebDriver gives the left arrow. */
-export const LEFT_ARROW = '\uE012';
-/** The key value WebDriver gives the down arrow. */
-export const DOWN_ARROW = '\uE015';
+/** The key values WebDriver gives the keys the checks press, by their names. */
+export const KEYS = {
+  enter: '\uE007',
+  escape: '\uE00C',
+  left: '\uE012',
+  right: '\uE014',
+  down: '\uE015',
+} as const;
 /** The farthest a player standing still may seem to move, in meters. */
 export const STANDING_DRIFT = 0.01;
 
@@ -98,13 +102,6 @@ export const TALK_PROMPT = 'Press Space to talk to Nancy';
 export const NANCY_WELCOME =
   'Welcome to Clovervale! If you need anything, go see the village ' +
   'chief. She lives in the biggest house, right at the back.';
-/** The key values WebDriver gives the keys the bag takes, by their names. */
-export const BAG_KEYS = {
-  enter: '\uE007',
-  escape: '\uE00C',
-  left: '\uE012',
-  right: '\uE014',
-} as const;
 /**
  * How far from the feet of a player an item it puts down may be shown, in
  * meters.
@@ -156,16 +153,6 @@ export const HELP_PAGE_COUNT = 3;
 export const CREDITS_PAGE = 3;
 /** How many controls the help sheet lists on the page of the keyboard. */
 export const KEYBOARD_CONTROL_COUNT = 8;
-/**
- * The key values WebDriver gives the keys the help sheet and the settings
- * menu take.
- */
-export const HELP_KEYS = {
-  enter: '\uE007',
-  escape: '\uE00C',
-  left: '\uE012',
-  right: '\uE014',
-} as const;
 /** The version of the game, as its package tells. */
 export const GAME_VERSION: string = (
   JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8')) as {

@@ -169,33 +169,6 @@ export function findShadowCenter(
 }
 
 /**
- * Finds how far a point takes the near shadows rather than the far ones:
- * the near ones alone well inside the near square, the far ones alone
- * beyond it, and a smooth blend of the two short of its edge.
- *
- * @param {Vector3} point - The point.
- * @param {Vector3} center - What the light of the near shadows is aimed
- *   at, as {@link findShadowCenter} finds it.
- * @param {Vector3} direction - The direction toward the light, of unit
- *   length.
- * @returns {number} The share of the near shadows, from 0 for the far
- *   shadows alone to 1 for the near shadows alone.
- */
-export function findNearShare(
-  point: Vector3,
-  center: Vector3,
-  direction: Vector3,
-): number {
-  const [across, up] = findLightAxes(direction);
-  const offset: Vector3 = point.clone().sub(center);
-  const distance: number = Math.max(
-    Math.abs(offset.dot(across)),
-    Math.abs(offset.dot(up)),
-  );
-  return 1 - MathUtils.smoothstep(distance, BLEND_START, BLEND_END);
-}
-
-/**
  * Makes an object, and everything in it, cast the far shadows, besides the
  * near ones it casts if it casts shadows at all.
  *

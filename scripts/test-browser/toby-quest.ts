@@ -31,10 +31,10 @@ import type { BidiSession } from './bidi.ts';
 import { zoomCamera } from './camera.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
   BY_TOBY,
   DIALOGUE_HOLD_DURATION,
   ITEM_NEARNESS,
+  KEYS,
   MONSTER_TIMEOUT,
   NETWORK_DELAY,
   PAGE_TIMEOUT,
@@ -345,7 +345,7 @@ export async function checkTobyQuest(
     );
   }
   await saveView(session, context, 'quest-toby-hurt.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForEnd('the promise to ask the village chief chosen');
   await talkToToby(
     session,
@@ -398,7 +398,7 @@ export async function checkTobyQuest(
     );
     await sleep(VIEW_SETTLE_DURATION);
     await saveView(session, context, 'quest-martha-welcome.png');
-    await press(BAG_KEYS.enter);
+    await press(KEYS.enter);
     await waitForDialogue(
       MARTHA_OINTMENT,
       'the medicine for Toby asked for',
@@ -434,7 +434,7 @@ export async function checkTobyQuest(
     await turnCameraTo(session, context, id, heading);
     // The panel of the reloaded page holds the messages back no more.
     await setControl(session, context, 'Net delay (ms)', NETWORK_DELAY);
-    await press(BAG_KEYS.enter);
+    await press(KEYS.enter);
     await waitForEnd(
       'Enter pressed as Martha gives her ointment',
       (seen: QuestLook) =>
@@ -479,7 +479,7 @@ export async function checkTobyQuest(
     );
     await sleep(VIEW_SETTLE_DURATION);
     await saveView(session, context, 'quest-ointment-bag.png');
-    await press(BAG_KEYS.enter);
+    await press(KEYS.enter);
     await waitFor(
       look,
       (seen: QuestLook) =>
@@ -495,7 +495,7 @@ export async function checkTobyQuest(
         `With the ointment dropped, the first page tells ` +
         `${describeQuestLook(seen)}.`,
     );
-    await press(BAG_KEYS.escape);
+    await press(KEYS.escape);
     await waitFor(
       look,
       (seen: QuestLook) => !seen.isBagOpen && seen.prompt === OINTMENT_PROMPT,
@@ -557,13 +557,13 @@ export async function checkTobyQuest(
   await press(' ');
   await waitForDialogue(MARTHA_WONDER, 'Martha talked to without her jar');
   await saveView(session, context, 'quest-martha-wonder.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForDialogue(
     MARTHA_REPLACE,
     'the jar told lost',
     (seen: QuestLook) => !seen.slots.includes('martha-ointment'),
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForEnd(
     'Enter pressed as Martha gives another jar',
     (seen: QuestLook) => listCarried(seen).at(-1) === 'martha-ointment',
@@ -580,7 +580,7 @@ export async function checkTobyQuest(
     'Toby moaning to the player who brings the ointment',
   );
   await saveView(session, context, 'quest-toby-ache.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForDialogue(
     TOBY_THANKS,
     'the ointment put on Toby',
@@ -589,7 +589,7 @@ export async function checkTobyQuest(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'quest-toby-thanks.png');
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForEnd(
     'Enter pressed as Toby thanks the player',
     (seen: QuestLook) =>

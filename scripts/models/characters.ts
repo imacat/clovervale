@@ -183,7 +183,7 @@ const HEAD_RADII: Triple = [0.3, 0.285, 0.285];
 export const SKINS = { light: '#f7cfa4', tan: '#e0a877', brown: '#a56a43' };
 
 /** Where the joints of the arms of most grown-up NPCs are. */
-export const NPC_ARM: NpcArm = {
+const NPC_ARM: NpcArm = {
   x: 0.25,
   shoulder: 0.9,
   elbow: 0.73,

@@ -585,8 +585,6 @@ export function createHelpView(
   const [keyboardPage, keyboardLabels] = drawPage(CONTROL_ROWS.map(drawCaps));
   const [padPage, padLabels] = drawPage(PAD_ROWS.map(drawBadges));
   const [touchPage, touchLabels] = drawPage(TOUCH_ROWS.map(drawTouchBadge));
-  keyboardPage.classList.add('is-keyboard-page');
-  padPage.classList.add('is-pad-page');
   touchPage.classList.add('is-touch-page');
   const credits: CreditsView = drawCredits(translator);
   const creditsPage: HTMLDivElement = document.createElement('div');

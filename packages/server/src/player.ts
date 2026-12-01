@@ -44,7 +44,7 @@ import { QuestBook } from './quest-book.ts';
 /** The number of simulation steps a dead player lies where it fell. */
 const DEATH_STEPS: number = countSteps(DEATH_DURATION);
 
-/** Who a player is as it comes in, and what it has then. */
+/** Who a player is as it comes in, and the quests it has opened. */
 export interface PlayerSetup {
   /** The identifier of the player. */
   readonly id: number;
@@ -52,17 +52,6 @@ export interface PlayerSetup {
   readonly appearance: number;
   /** The player as the inputs of its peer move it. */
   readonly mover: AuthoritativePlayer;
-  /** The health of the player, {@link PLAYER_HEALTH} by default. */
-  readonly health?: number;
-  /** The items the player carries, in order, none by default. */
-  readonly inventory?: readonly ItemKindId[];
-  /** The number of silver coins the player has, none by default. */
-  readonly silver?: number;
-  /**
-   * The villagers who have told the player who they are, in the order they
-   * did, none by default.
-   */
-  readonly acquaintances?: readonly VillagerId[];
   /**
    * The quests the player has opened, in the order it opened them, each at
    * the stage it has gotten to, none by default.
@@ -97,15 +86,15 @@ export class Player {
    * phrase, or `null` if it has said neither.
    */
   saidStep: number | null = null;
-  #health: number;
+  #health: number = PLAYER_HEALTH;
   /**
    * The number of steps the player is still to lie dead for, or 0 while it
    * is alive.
    */
   #deathSteps = 0;
-  readonly #inventory: ItemKindId[];
-  #silver: number;
-  readonly #acquaintances: VillagerId[];
+  readonly #inventory: ItemKindId[] = [];
+  #silver = 0;
+  readonly #acquaintances: VillagerId[] = [];
   #dialogue: Dialogue | null = null;
   /** The talk the player keeps to go on with, if any. */
   #keptTalk: Dialogue | null = null;
@@ -117,28 +106,17 @@ export class Player {
   #turnCount = 0;
 
   /**
-   * Starts a player alive, in no dialogue, having said nothing, short of
-   * the end of the story.
+   * Starts a player alive at full health, carrying nothing, with no silver
+   * coins, having met no villager, in no dialogue, having said nothing,
+   * short of the end of the story.
    *
-   * @param {PlayerSetup} setup - Who the player is, and what it has.
+   * @param {PlayerSetup} setup - Who the player is, and the quests it has
+   *   opened.
    */
-  constructor({
-    id,
-    appearance,
-    mover,
-    health = PLAYER_HEALTH,
-    inventory = [],
-    silver = 0,
-    acquaintances = [],
-    quests = [],
-  }: PlayerSetup) {
+  constructor({ id, appearance, mover, quests = [] }: PlayerSetup) {
     this.id = id;
     this.appearance = appearance;
     this.mover = mover;
-    this.#health = health;
-    this.#inventory = [...inventory];
-    this.#silver = silver;
-    this.#acquaintances = [...acquaintances];
     this.book = new QuestBook(id, quests);
   }
 
@@ -228,18 +206,9 @@ export class Player {
     return this.#isEndingReached;
   }
 
-  /**
-   * Has the player reach the end of the story, if it has not reached it
-   * yet.
-   *
-   * @returns {boolean} Whether it reached it now.
-   */
-  reachEnding(): boolean {
-    if (this.#isEndingReached) {
-      return false;
-    }
+  /** Has the player reach the end of the story. */
+  reachEnding(): void {
     this.#isEndingReached = true;
-    return true;
   }
 
   /**
@@ -297,10 +266,7 @@ export class Player {
    * @returns {number} The health it gained, which is none at full health.
    */
   heal(amount: number): number {
-    const gained: number = Math.max(
-      Math.min(amount, PLAYER_HEALTH - this.#health),
-      0,
-    );
+    const gained: number = Math.min(amount, PLAYER_HEALTH - this.#health);
     this.#health += gained;
     return gained;
   }

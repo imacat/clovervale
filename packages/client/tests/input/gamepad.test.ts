@@ -135,7 +135,6 @@ describe('reading the buttons of the gamepads', () => {
         'y',
         'lb',
         'rb',
-        'back',
         'start',
         'dpadUp',
         'dpadDown',
@@ -143,16 +142,7 @@ describe('reading the buttons of the gamepads', () => {
         'dpadRight',
       ],
     });
-    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'back', 'start']);
-  });
-
-  it('ignores the D-pad', () => {
-    const pads = new Gamepads();
-    expect(
-      readHold(pads, {
-        buttons: ['dpadUp', 'dpadDown', 'dpadLeft', 'dpadRight'],
-      }),
-    ).toEqual([]);
+    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'start']);
   });
 
   it('does not repeat a button held', () => {
@@ -422,7 +412,6 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('start', 'play')).toBe('Escape');
     for (const button of [
       'b',
-      'back',
       'lb',
       'rb',
       'up',
@@ -439,7 +428,6 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('b', 'choice')).toBe('Escape');
     expect(findPadKey('start', 'choice')).toBe('Escape');
     expect(findPadKey('y', 'choice')).toBe('KeyI');
-    expect(findPadKey('back', 'choice')).toBeNull();
     expect(findPadKey('up', 'choice')).toBe('ArrowUp');
     expect(findPadKey('down', 'choice')).toBe('ArrowDown');
     expect(findPadKey('left', 'choice')).toBe('ArrowLeft');
@@ -454,7 +442,7 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('b', 'help')).toBe('Escape');
     expect(findPadKey('start', 'help')).toBe('Escape');
     expect(findPadKey('a', 'help')).toBe('Enter');
-    for (const button of ['back', 'up', 'down', 'left', 'right'] as const) {
+    for (const button of ['up', 'down', 'left', 'right'] as const) {
       expect(findPadKey(button, 'help')).toBeNull();
     }
   });

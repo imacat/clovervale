@@ -59,20 +59,16 @@ import type { SaidView } from '../../src/speech/speech-bubble.ts';
 import type { SpeechWords } from '../../src/speech/speech-lines.ts';
 import { measureSpeechDuration } from '../../src/speech/speech-text.ts';
 import { Translator } from '../../src/words/translator.ts';
-
-/** Nancy the villager. */
-const NANCY: Villager = getVillager('nancy');
-
-/** Martha the village chief, who has two lines. */
-const MARTHA: Villager = getVillager('martha');
-
-/** What Martha says, in English, in order. */
-const MARTHA_LINES: readonly string[] = [
-  "Welcome to Clovervale. I'm Martha, the village chief. If you need " +
-    'anything, just come see me.',
-  'That well dried up long ago, so I boarded it up to keep the children ' +
-    'from falling in.',
-];
+import {
+  MARTHA,
+  MARTHA_LINES,
+  NANCY,
+  NANCY_DOGS_LINE,
+  NANCY_WELCOME,
+  NANCY_WELCOME_ZH_TW,
+  createSequence,
+} from '../helpers/speech.ts';
+import { createTranslator } from '../helpers/translator.ts';
 
 /** What Martha says, in Traditional Chinese, in order. */
 const MARTHA_LINES_ZH_TW: readonly string[] = [
@@ -82,20 +78,6 @@ const MARTHA_LINES_ZH_TW: readonly string[] = [
 
 /** Toby, the child who runs around by the gate, who has three lines. */
 const TOBY: Villager = getVillager('toby');
-
-/** What Nancy says first, to welcome a player, in English. */
-const NANCY_WELCOME =
-  'Welcome to Clovervale! If you need anything, go see the village ' +
-  'chief. She lives in the biggest house, right at the back.';
-
-/** What Nancy says first, to welcome a player, in Traditional Chinese. */
-const NANCY_WELCOME_ZH_TW =
-  '歡迎來到四葉谷！有事可以找村長，她住在後面最大的那間房子。';
-
-/** What Nancy says of the wild dogs, in English. */
-const NANCY_DOGS_LINE =
-  'There are wild dogs at the village gate, and no one can go out. What ' +
-  'are we going to do?';
 
 /** Where Nancy stands. */
 const SPOT: Placement = findPlacement('nancy');
@@ -181,32 +163,6 @@ function createBubble(
   return { parent, bubble, painted };
 }
 
-/**
- * Makes a source of random numbers that gives the same numbers, in turn,
- * over and over.
- *
- * @param {readonly number[]} numbers - The numbers, each in [0, 1).
- * @returns {() => number} The source.
- */
-function createSequence(numbers: readonly number[]): () => number {
-  let index = 0;
-  return (): number => numbers[index++ % numbers.length] ?? 0;
-}
-
-/**
- * Makes a translator of the text into a language.
- *
- * @param {'zh-TW' | 'zh-CN' | 'ja' | 'es'} code - The language.
- * @returns {Promise<Translator>} The translator.
- */
-async function createTranslator(
-  code: 'zh-TW' | 'zh-CN' | 'ja' | 'es',
-): Promise<Translator> {
-  const translator = new Translator();
-  await translator.choose(code);
-  return translator;
-}
-
 describe('SpeechBubble', () => {
   it('shows nothing at first', () => {
     const { parent, bubble } = createBubble();
@@ -266,6 +222,20 @@ describe('SpeechBubble', () => {
     expect(parent.children).toEqual([]);
   });
 
+  it('keeps to the line shown when shown in another language', async () => {
+    const translator = new Translator();
+    const { bubble } = createBubble(translator, createSequence([0.99]));
+    bubble.say(MARTHA, HEAD);
+    const index: number = MARTHA_LINES.indexOf(bubble.describe()?.line ?? '');
+    expect(index).toBeGreaterThanOrEqual(0);
+    await translator.choose('zh-TW');
+    bubble.relabel();
+    expect(bubble.describe()).toMatchObject({
+      name: '村長瑪莎',
+      line: MARTHA_LINES_ZH_TW[index],
+    });
+  });
+
   it('has nothing to show in another language without a bubble', () => {
     const { bubble, painted } = createBubble();
     bubble.relabel();
@@ -295,22 +265,6 @@ describe('SpeechBubble', () => {
     bubble.update(0.2);
     expect(bubble.describe()).toBeNull();
     expect(parent.children).toEqual([]);
-  });
-});
-
-describe('SpeechBubble with a villager who has several lines', () => {
-  it('keeps to the line shown when shown in another language', async () => {
-    const translator = new Translator();
-    const { bubble } = createBubble(translator, createSequence([0.99]));
-    bubble.say(MARTHA, HEAD);
-    const index: number = MARTHA_LINES.indexOf(bubble.describe()?.line ?? '');
-    expect(index).toBeGreaterThanOrEqual(0);
-    await translator.choose('zh-TW');
-    bubble.relabel();
-    expect(bubble.describe()).toMatchObject({
-      name: '村長瑪莎',
-      line: MARTHA_LINES_ZH_TW[index],
-    });
   });
 });
 
@@ -681,16 +635,21 @@ describe('SpeechBubble on the screen', () => {
   };
 
   it('is no wider than most of the view of a phone held upright', () => {
-    const { bubble, widths } = createWideBubble();
-    bubble.say(NANCY, HEAD);
-    const widest: number | undefined = widths[0];
-    bubble.fitView(DESKTOP.width, DESKTOP.height, FIELD_OF_VIEW);
-    bubble.say(NANCY, HEAD);
-    expect(widths[1]).toBe(widest);
     const drawn: DrawnBubble = showAt(PORTRAIT, PORTRAIT.width / 2, 400);
     const width: number = drawn.right - drawn.left;
     expect(width).toBeLessThanOrEqual(PORTRAIT.width * 0.9);
     expect(width).toBeGreaterThanOrEqual(PORTRAIT.width * 0.75);
+  });
+
+  it('keeps its full width in the view of a desktop', () => {
+    const desktop = createWideBubble();
+    desktop.bubble.fitView(DESKTOP.width, DESKTOP.height, FIELD_OF_VIEW);
+    desktop.bubble.say(NANCY, HEAD);
+    const wide = createWideBubble();
+    wide.bubble.fitView(DESKTOP.width * 2, DESKTOP.height, FIELD_OF_VIEW);
+    wide.bubble.say(NANCY, HEAD);
+    expect(desktop.widths).toHaveLength(1);
+    expect(desktop.widths).toEqual(wide.widths);
   });
 
   it('is drawn again narrower once the view narrows', () => {
@@ -858,14 +817,6 @@ describe('SpeechBubble with players who speak', () => {
     bubble.sayAs(createTyped(7, 'One.'), PLAYER_HEAD);
     bubble.sayAs(createPhrased(7, 'swordPrice'), PLAYER_HEAD);
     expect(listLines(bubble)).toEqual([[7, 'How much for this sword?']]);
-    bubble.sayAs(createTyped(7, 'Two.'), PLAYER_HEAD);
-    expect(listLines(bubble)).toEqual([[7, 'Two.']]);
-    expect(parent.children).toHaveLength(1);
-  });
-
-  it('replaces the line of a player with its next one', () => {
-    const { parent, bubble } = createBubble();
-    bubble.sayAs(createTyped(7, 'One.'), PLAYER_HEAD);
     bubble.sayAs(createTyped(7, 'Two.'), PLAYER_HEAD);
     expect(listLines(bubble)).toEqual([[7, 'Two.']]);
     expect(parent.children).toHaveLength(1);

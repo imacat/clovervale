@@ -28,6 +28,7 @@ import { APPEARANCE_COUNT } from '@clovervale/shared';
 import type { PlayerState } from '@clovervale/shared';
 
 import { LOOK_HOLD, LookPicker } from '../../src/overlays/look-picker.ts';
+import { BROWSER_KEYS } from '../helpers/browser-keys.ts';
 
 /** The keys of the game that do nothing in the picker. */
 const IDLE_GAME_KEYS: readonly string[] = [
@@ -40,9 +41,6 @@ const IDLE_GAME_KEYS: readonly string[] = [
   'ArrowUp',
   'ArrowDown',
 ];
-
-/** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = ['F5', 'F11', 'F12', 'Tab', 'KeyQ'];
 
 /** The player of the page. */
 const OWN: PlayerState = {
@@ -92,7 +90,7 @@ describe('the picker of the look', () => {
       'Enter',
       'Escape',
     ]) {
-      expect(picker.pressKey(code)).toEqual({
+      expect(picker.pressKey(code, false)).toEqual({
         isHandled: null,
         action: null,
       });
@@ -109,18 +107,18 @@ describe('the picker of the look', () => {
   it('goes through every look with the side arrows, round', () => {
     const picker = new LookPicker();
     picker.open(1);
-    expect(picker.pressKey('ArrowLeft')).toEqual({
+    expect(picker.pressKey('ArrowLeft', false)).toEqual({
       isHandled: true,
       action: null,
     });
     expect(picker.appearance).toBe(APPEARANCE_COUNT);
-    picker.pressKey('ArrowRight');
+    picker.pressKey('ArrowRight', false);
     expect(picker.appearance).toBe(1);
     for (let look = 2; look <= APPEARANCE_COUNT; look++) {
       picker.pressKey('ArrowRight', true);
       expect(picker.appearance).toBe(look);
     }
-    picker.pressKey('ArrowRight');
+    picker.pressKey('ArrowRight', false);
     expect(picker.appearance).toBe(1);
   });
 
@@ -137,12 +135,12 @@ describe('the picker of the look', () => {
 
   it('confirms with Enter, and cancels with Esc', () => {
     for (const code of ['Enter', 'NumpadEnter']) {
-      expect(openPicker().pressKey(code)).toEqual({
+      expect(openPicker().pressKey(code, false)).toEqual({
         isHandled: true,
         action: 'confirm',
       });
     }
-    expect(openPicker().pressKey('Escape')).toEqual({
+    expect(openPicker().pressKey('Escape', false)).toEqual({
       isHandled: true,
       action: 'cancel',
     });
@@ -160,10 +158,13 @@ describe('the picker of the look', () => {
   it('takes the other keys of the game, leaving the browser its own', () => {
     const picker: LookPicker = openPicker();
     for (const code of IDLE_GAME_KEYS) {
-      expect(picker.pressKey(code)).toEqual({ isHandled: true, action: null });
+      expect(picker.pressKey(code, false)).toEqual({
+        isHandled: true,
+        action: null,
+      });
     }
     for (const code of BROWSER_KEYS) {
-      expect(picker.pressKey(code)).toEqual({
+      expect(picker.pressKey(code, false)).toEqual({
         isHandled: false,
         action: null,
       });

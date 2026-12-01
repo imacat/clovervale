@@ -27,12 +27,9 @@ import {
   MONSTER_KINDS,
   SIMULATION_RATE,
   VILLAGE_TERRAIN,
+  measureDistance,
 } from '@clovervale/shared';
-import type {
-  GroundVector,
-  MonsterKind,
-  MonsterState,
-} from '@clovervale/shared';
+import type { MonsterKind, MonsterState } from '@clovervale/shared';
 
 import { MONSTER_STRIKE_DELAY } from '../src/monster-body.ts';
 import {
@@ -42,6 +39,7 @@ import {
   Monster,
 } from '../src/monster.ts';
 import type { MonsterSpawn, Quarry } from '../src/monster.ts';
+import { createRandom } from './helpers.ts';
 
 /** The numbers of the wild dog of the village. */
 const DOG: MonsterKind = MONSTER_KINDS['village-dog'];
@@ -61,19 +59,6 @@ const NEAR_PLAYER: Quarry = { id: 5, x: 8, z: 9 };
 
 /** A player on the plaza, far from the home of the monster. */
 const FAR_PLAYER: Quarry = { id: 5, x: 0, z: -3.5 };
-
-/**
- * Makes a source of random numbers that gives the same numbers every time.
- *
- * @returns {() => number} Gives a number from 0 up to but not including 1.
- */
-function createRandom(): () => number {
-  let seed = 1;
-  return (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
 
 /**
  * Brings the wild dog of the village to life, as the village has it.
@@ -102,17 +87,6 @@ function readState(monster: Monster): MonsterState {
     throw new Error('The monster is gone.');
   }
   return state;
-}
-
-/**
- * Measures how far apart two points are.
- *
- * @param {GroundVector} a - One point.
- * @param {GroundVector} b - The other point.
- * @returns {number} The distance between them, in meters.
- */
-function measureDistance(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
 /**

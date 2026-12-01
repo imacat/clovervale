@@ -24,46 +24,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { PageStorage } from '../../src/page/page-storage.ts';
 import {
   chooseLanguage,
   matchLanguage,
   readSavedLanguage,
   saveLanguage,
 } from '../../src/words/language.ts';
-
-/** A storage that refuses every access, as a browser may. */
-const REFUSING_STORAGE: PageStorage = {
-  getItem: (): string | null => {
-    throw new Error('The storage is not available.');
-  },
-  setItem: (): void => {
-    throw new Error('The storage is not available.');
-  },
-  removeItem: (): void => {
-    throw new Error('The storage is not available.');
-  },
-};
-
-/**
- * Makes a storage that keeps its items in memory.
- *
- * @returns {PageStorage & { items: Map<string, string> }} The storage, with
- *   its items.
- */
-function createStorage(): PageStorage & { items: Map<string, string> } {
-  const items = new Map<string, string>();
-  return {
-    items,
-    getItem: (key: string): string | null => items.get(key) ?? null,
-    setItem: (key: string, value: string): void => {
-      items.set(key, value);
-    },
-    removeItem: (key: string): void => {
-      items.delete(key);
-    },
-  };
-}
+import { REFUSING_STORAGE, createStorage } from '../helpers/page-storage.ts';
 
 describe('matchLanguage', () => {
   it('takes the Chinese of Taiwan, Hong Kong and Macau as Traditional', () => {

@@ -212,11 +212,10 @@ const SOCKET_FILE_MODE = 0o660;
  *   free port, or the path of the Unix socket file to listen on.
  * @param {DayCycle} day - How the time of day goes, counted from step 0
  *   of the simulation.
- * @param {PeerLimits} [limits] - How long the server bears with its peers,
- *   and keeps the players of those that drop, or as long as a server on
- *   the Internet does by default.
- * @param {number} [maxConnections] - The most players the server holds at
- *   once, or {@link DEFAULT_MAX_CONNECTIONS}; 0 turns every peer away.
+ * @param {PeerLimits} limits - How long the server bears with its peers,
+ *   and keeps the players of those that drop.
+ * @param {number} maxConnections - The most players the server holds at
+ *   once; 0 turns every peer away.
  * @returns {Promise<RunningServer>} The running server.
  * @throws {Error} If the server cannot listen there: the port is taken,
  *   another server is listening on the socket file, or the path of the
@@ -225,8 +224,8 @@ const SOCKET_FILE_MODE = 0o660;
 export async function startServer(
   target: number | string,
   day: DayCycle,
-  limits: PeerLimits = DEFAULT_PEER_LIMITS,
-  maxConnections: number = DEFAULT_MAX_CONNECTIONS,
+  limits: PeerLimits,
+  maxConnections: number,
 ): Promise<RunningServer> {
   if (typeof target === 'string') {
     await removeStaleSocket(target);
@@ -274,11 +273,9 @@ export async function startServer(
           other.close(NORMAL_CLOSURE, 'The player is played elsewhere.');
         }
       }
+      realm.resumePlayer(resumed);
     }
-    const playerId: number =
-      resumed !== null && realm.resumePlayer(resumed) !== null
-        ? resumed
-        : realm.addPlayer().id;
+    const playerId: number = resumed ?? realm.addPlayer().id;
     playerIds.set(socket, playerId);
     let earned: number = limits.messageBurst;
     let earnedTime: number = performance.now();
@@ -347,7 +344,7 @@ export async function startServer(
   );
   const stopSimulation: () => void = runSimulation(
     realm,
-    { playerIds },
+    playerIds,
     limits.unsentLimit,
   );
   const address = listener.address();
@@ -513,12 +510,6 @@ function keepHeartbeat(
   };
 }
 
-/** The connected peers, as far as sending them their messages goes. */
-interface Peers {
-  /** The identifiers of their players, by their connections. */
-  readonly playerIds: ReadonlyMap<WebSocket, number>;
-}
-
 /**
  * Keeps the simulation of the worlds going at its fixed rate, and sends
  * every peer what the realm composes for its player at the snapshot rate,
@@ -528,14 +519,15 @@ interface Peers {
  * instead.
  *
  * @param {Realm} realm - The worlds to simulate.
- * @param {Peers} peers - The connected peers.
+ * @param {ReadonlyMap<WebSocket, number>} playerIds - The identifiers of
+ *   the players of the connected peers, by their connections.
  * @param {number} unsentLimit - The most bytes that may wait to be sent to
  *   a peer.
  * @returns {() => void} Stops the simulation and the snapshots.
  */
 function runSimulation(
   realm: Realm,
-  peers: Peers,
+  playerIds: ReadonlyMap<WebSocket, number>,
   unsentLimit: number,
 ): () => void {
   const startTime: number = performance.now();
@@ -550,7 +542,7 @@ function runSimulation(
       isSnapshotDue ||= realm.stepCount % STEPS_PER_SNAPSHOT === 0;
     }
     if (isSnapshotDue) {
-      sendSnapshots(realm, peers, unsentLimit);
+      sendSnapshots(realm, playerIds, unsentLimit);
     }
     const nextTime: number =
       startTime + (realm.stepCount + 1) * STEP_MILLISECONDS;
@@ -569,13 +561,14 @@ function runSimulation(
  * to be sent is dropped instead.
  *
  * @param {Realm} realm - The worlds whose snapshots to send.
- * @param {Peers} peers - The connected peers.
+ * @param {ReadonlyMap<WebSocket, number>} playerIds - The identifiers of
+ *   the players of the connected peers, by their connections.
  * @param {number} unsentLimit - The most bytes that may wait to be sent to
  *   a peer.
  */
 function sendSnapshots(
   realm: Realm,
-  { playerIds }: Peers,
+  playerIds: ReadonlyMap<WebSocket, number>,
   unsentLimit: number,
 ): void {
   const composed: Map<number, ServerMessage[]> = realm.composeMessages();

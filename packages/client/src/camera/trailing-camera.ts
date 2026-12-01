@@ -151,7 +151,7 @@ export class TrailingCamera {
     }
     const last: GroundVector | null = this.#focus;
     this.#focus = focus;
-    if (last === null || Number.isNaN(seconds) || seconds <= 0) {
+    if (last === null || seconds <= 0) {
       return heading;
     }
     this.#trackTravel(last, focus, seconds);

@@ -92,12 +92,11 @@ export class RestartConfirm {
    * Takes a key pressed, if it is for the question.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
-   * @param {boolean} [isRepeat] - Whether the key is held down and
-   *   repeats; not if left out.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats.
    * @returns {RestartResponse} Whether the question took the key, and
    *   whether the key answered yes.
    */
-  pressKey(code: string, isRepeat = false): RestartResponse {
+  pressKey(code: string, isRepeat: boolean): RestartResponse {
     if (!this.#isOpen) {
       return PASSED;
     }

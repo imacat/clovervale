@@ -27,6 +27,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ConnectionNotice } from '../../src/overlays/connection-notice.ts';
 import type { NoticeReason } from '../../src/overlays/connection-notice.ts';
+import { BROWSER_KEYS } from '../helpers/browser-keys.ts';
 
 /** The keys the game uses. */
 const GAME_KEYS: readonly string[] = [
@@ -43,17 +44,6 @@ const GAME_KEYS: readonly string[] = [
   'ArrowDown',
   'ArrowLeft',
   'ArrowRight',
-];
-
-/** Keys of the browser, which the game does not use. */
-const BROWSER_KEYS: readonly string[] = [
-  'F5',
-  'F11',
-  'F12',
-  'Tab',
-  'KeyQ',
-  'KeyH',
-  'KeyR',
 ];
 
 /** Every reason the notice opens for. */

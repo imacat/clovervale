@@ -23,19 +23,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { PLAZA_CENTER, findSpawnPoint } from '../src/index.ts';
+import {
+  PLAZA_CENTER,
+  findSpawnPoint,
+  measureDistance,
+} from '../src/index.ts';
 import type { GroundVector } from '../src/index.ts';
-
-/**
- * Measures how far apart two points are.
- *
- * @param {GroundVector} a - One point.
- * @param {GroundVector} b - The other point.
- * @returns {number} The distance between them, in meters.
- */
-function measureDistance(a: GroundVector, b: GroundVector): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
 
 describe('findSpawnPoint', () => {
   const points: GroundVector[] = Array.from(

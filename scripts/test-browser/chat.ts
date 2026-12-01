@@ -27,7 +27,7 @@ import type { SaidView } from '@clovervale/client/debug-contract';
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
+  KEYS,
   SPEECH_LEAST_HEIGHT,
   SPEECH_TIMEOUT,
   STANDING_DRIFT,
@@ -108,7 +108,7 @@ export async function checkChat(
       STANDING_DRIFT;
 
   const before: ChatLook = await look();
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await expectLook(
     (seen: ChatLook) => seen.isOpen && seen.isFocused && seen.typed === '',
     'Enter pressed in play',
@@ -120,7 +120,7 @@ export async function checkChat(
     (seen: ChatLook) => seen.isOpen && seen.typed === CHAT_LINE,
     `"${CHAT_LINE}" typed in the box of the chat`,
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   const said: ChatLook = await expectLook(
     (seen: ChatLook) =>
       !seen.isOpen &&

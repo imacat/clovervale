@@ -138,13 +138,6 @@ export interface Resident extends StoryTeller {
    * @param {number} player - The identifier of the player.
    */
   forget(player: number): void;
-
-  /**
-   * Takes note of a player that leaves the world at a step.
-   *
-   * @param {Player} player - The player.
-   */
-  release(player: Player): void;
 }
 
 /**
@@ -276,13 +269,6 @@ export abstract class BaseResident extends EventTarget implements Resident {
   abstract forget(player: number): void;
 
   /**
-   * Takes note of a player that leaves the world at a step.
-   *
-   * @param {Player} player - The player.
-   */
-  abstract release(player: Player): void;
-
-  /**
    * Starts a talk of a player to the villager, as {@link Talks.start}
    * tells.
    *
@@ -352,10 +338,5 @@ export class StandingVillager extends BaseResident {
   /** Holds nothing of a player that has left the game. */
   override forget(): void {
     // A villager who stands where it stands holds nothing of anybody.
-  }
-
-  /** Pays no heed to a player that leaves the world. */
-  override release(): void {
-    // A villager who stands where it stands lets the player go.
   }
 }

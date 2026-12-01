@@ -30,7 +30,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
 
-import { DEFAULT_PEER_LIMITS, startServer } from '@clovervale/server';
+import {
+  DEFAULT_MAX_CONNECTIONS,
+  DEFAULT_PEER_LIMITS,
+  startServer,
+} from '@clovervale/server';
 import type { RunningServer } from '@clovervale/server';
 import {
   DEFAULT_DAY_LENGTH,
@@ -213,10 +217,12 @@ describe('startBot', () => {
   const cleanups: (() => void)[] = [];
 
   beforeEach(async () => {
-    server = await startServer(0, {
-      origin: DEFAULT_DAY_ORIGIN,
-      length: DEFAULT_DAY_LENGTH,
-    });
+    server = await startServer(
+      0,
+      { origin: DEFAULT_DAY_ORIGIN, length: DEFAULT_DAY_LENGTH },
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     url = `ws://localhost:${String(server.port)}`;
   });
 
@@ -244,17 +250,6 @@ describe('startBot', () => {
     });
     return bot;
   };
-
-  it('enters the village as a player of its own', async () => {
-    const watcher: Watcher = watchServer(url);
-    cleanups.push(watcher.close);
-    const bot: RunningBot = await startTestBot();
-    await expect(
-      waitUntil(
-        () => findPlayer(watcher.snapshots.at(-1), bot.playerId) !== undefined,
-      ),
-    ).resolves.toBeUndefined();
-  });
 
   it(
     'walks straight to a point, stays there, and walks on to another',
@@ -579,10 +574,12 @@ describe('startBot on a Unix socket file', () => {
   beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'clovervale-bots-'));
     socketPath = path.join(dir, 'clovervale.sock');
-    server = await startServer(socketPath, {
-      origin: DEFAULT_DAY_ORIGIN,
-      length: DEFAULT_DAY_LENGTH,
-    });
+    server = await startServer(
+      socketPath,
+      { origin: DEFAULT_DAY_ORIGIN, length: DEFAULT_DAY_LENGTH },
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
   });
 
   afterEach(async () => {

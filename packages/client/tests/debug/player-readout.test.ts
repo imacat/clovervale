@@ -42,6 +42,7 @@ import {
 } from '../../src/debug/player-readout.ts';
 import type { PlayersView } from '../../src/netcode/snapshot-timeline.ts';
 import { Translator } from '../../src/words/translator.ts';
+import { createTranslator } from '../helpers/translator.ts';
 
 /** A translator of the text into English. */
 const EN = new Translator();
@@ -56,20 +57,6 @@ const PLAYERS: readonly PlayerState[] = [
 
 /** A view that shows nobody, to show players with. */
 const EMPTY: PlayersView = { players: [], monsters: [], lag: 0, time: null };
-
-/**
- * Makes a translator of the text into a language.
- *
- * @param {'zh-TW' | 'zh-CN' | 'ja'} code - The language.
- * @returns {Promise<Translator>} The translator.
- */
-async function createTranslator(
-  code: 'zh-TW' | 'zh-CN' | 'ja',
-): Promise<Translator> {
-  const translator = new Translator();
-  await translator.choose(code);
-  return translator;
-}
 
 describe('describeSnapshot', () => {
   it('tells nothing before the server has said anything', () => {

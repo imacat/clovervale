@@ -21,28 +21,16 @@
  * @module client/tests/scenery/village-scene Tests for building the village.
  */
 
-import { DirectionalLight, Group, Mesh } from 'three';
+import { DirectionalLight } from 'three';
 import type { Layers, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { MODEL_FILES } from '@clovervale/models';
 import { CAVE_CONTAINERS } from '@clovervale/shared';
 import type { ModelId } from '@clovervale/shared';
 
 import type { LoadedModel } from '../../src/models/model-loader.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
-
-/**
- * Creates a model of a single mesh.
- *
- * @param {ModelId} model - The identifier of the model.
- * @returns {LoadedModel} The model, with no animation clips.
- */
-function createModel(model: ModelId): LoadedModel {
-  const root = new Group();
-  root.add(new Mesh());
-  return { file: MODEL_FILES[model], root, clips: [] };
-}
+import { createModel } from '../helpers/scenery.ts';
 
 describe('createVillageScene', () => {
   it('casts the far shadows of the large models and villagers alone', () => {

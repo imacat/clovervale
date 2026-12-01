@@ -31,15 +31,12 @@ import {
   FARM_FIELDS,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
-  findTurn,
-  turnVector,
 } from '@clovervale/shared';
 import type {
   Boundary,
   FarmField,
   GroundVector,
   ModelId,
-  Pose,
 } from '@clovervale/shared';
 
 import {
@@ -56,6 +53,7 @@ import {
 import type { CloverSpot } from '../../src/scenery/clover-cover.ts';
 import { FAR_SHADOW_LAYER } from '../../src/scenery/shadow-layers.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
+import { findLocal, measureFromLine } from '../helpers/scenery.ts';
 
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
@@ -81,58 +79,6 @@ const SPOTS: CloverSpot[] = scatterCloverCover();
  */
 function measureReach(spot: CloverSpot): number {
   return CLOVER_REACH * spot.size;
-}
-
-/**
- * Finds where a point lies as a model that stands somewhere has it.
- *
- * @param {Pose} pose - Where the model stands, and which way it faces.
- * @param {GroundVector} point - The point, in the world.
- * @returns {GroundVector} The point, as the model has it.
- */
-function findLocal(pose: Pose, point: GroundVector): GroundVector {
-  return turnVector(
-    { x: point.x - pose.x, z: point.z - pose.z },
-    findTurn(-pose.yaw),
-  );
-}
-
-/**
- * Measures how far a point lies from a line through several points.
- *
- * @param {GroundVector} point - The point.
- * @param {readonly GroundVector[]} line - The points of the line.
- * @returns {number} The distance, in meters.
- */
-function measureFromLine(
-  point: GroundVector,
-  line: readonly GroundVector[],
-): number {
-  let least = Infinity;
-  line.forEach((end: GroundVector, index: number) => {
-    const start: GroundVector = line[index - 1] ?? end;
-    const dx: number = end.x - start.x;
-    const dz: number = end.z - start.z;
-    const length: number = dx * dx + dz * dz;
-    const along: number =
-      length === 0
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              ((point.x - start.x) * dx + (point.z - start.z) * dz) / length,
-            ),
-          );
-    least = Math.min(
-      least,
-      Math.hypot(
-        point.x - (start.x + along * dx),
-        point.z - (start.z + along * dz),
-      ),
-    );
-  });
-  return least;
 }
 
 /**

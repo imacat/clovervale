@@ -402,14 +402,6 @@ export class Martha
   }
 
   /**
-   * Pays no heed to a player that leaves her map, whose quests take back
-   * what they asked of her as it leaves.
-   */
-  override release(): void {
-    // What she is to do with a player comes only from its quests.
-  }
-
-  /**
    * Has Martha go about her business for one step, with every player of
    * her map as it stands now, once the players and the monsters have moved
    * at the step.
@@ -524,9 +516,7 @@ export class Martha
     this.#refreshQueue(players);
     if (this.#body.mode === 'sit') {
       if (--this.#sitSteps <= 0) {
-        this.#body.restoreHealth();
         this.#isArmed = true;
-        this.#targetId = null;
         this.#body.startAction('Idle');
         this.#serveNext(players);
       }

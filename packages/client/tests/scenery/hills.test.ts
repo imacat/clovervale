@@ -33,7 +33,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three';
-import type { BufferAttribute, Object3D, Scene } from 'three';
+import type { Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -56,6 +56,7 @@ import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
 import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
 import type { Range } from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
+import { listCorners, measureReach } from '../helpers/scenery.ts';
 
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
@@ -284,23 +285,6 @@ function splitHills(hills: Object3D): [Mesh, InstancedMesh] {
 }
 
 /**
- * Lists the corners of the slopes, in world space.
- *
- * @param {Mesh} slopes - The slopes.
- * @returns {Vector3[]} The corners.
- */
-function listCorners(slopes: Mesh): Vector3[] {
-  const position = slopes.geometry.getAttribute(
-    'position',
-  ) as BufferAttribute;
-  return Array.from({ length: position.count }, (_, index: number) =>
-    new Vector3()
-      .fromBufferAttribute(position, index)
-      .applyMatrix4(slopes.matrixWorld),
-  );
-}
-
-/**
  * Lists where the pine trees stand, in world space.
  *
  * @param {InstancedMesh} trees - The trees.
@@ -336,17 +320,6 @@ function findRoadSpan(): [number, number] {
     throw new Error('The village has no path of bare earth.');
   }
   return [BOUNDARY.z + mouth, end.z];
-}
-
-/**
- * Measures how far a point is from the middle of the boundary along the
- * ground.
- *
- * @param {Vector3} point - The point.
- * @returns {number} The distance, in meters.
- */
-function measureReach(point: Vector3): number {
-  return Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z);
 }
 
 /**

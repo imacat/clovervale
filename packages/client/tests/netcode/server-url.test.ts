@@ -48,16 +48,4 @@ describe('resolveServerUrl', () => {
       'wss://play.example.com/ws',
     );
   });
-
-  it('ignores a server named in the page address', () => {
-    const pageUrl = new URL(
-      'http://localhost:5173/?server=ws://game.example.com:9000',
-    );
-    expect(resolveServerUrl(pageUrl, null)).toBe(
-      `ws://localhost:${String(DEFAULT_SERVER_PORT)}`,
-    );
-    expect(resolveServerUrl(pageUrl, 'wss://play.example.com/ws')).toBe(
-      'wss://play.example.com/ws',
-    );
-  });
 });

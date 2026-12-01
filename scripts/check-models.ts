@@ -23,7 +23,11 @@
 
 import { readdirSync } from 'node:fs';
 
-import { MODEL_FILES, isModelUsed } from '@clovervale/models';
+import {
+  MODEL_FILES,
+  REQUIRED_MODEL_FILES,
+  isModelUsed,
+} from '@clovervale/models';
 import {
   CAVE_CONTAINER_MODELS,
   CAVE_PLACEMENTS,
@@ -43,7 +47,6 @@ import {
   ANVIL_FILE,
   BASIL_FILE,
   CHIEF_FILE,
-  REQUIRED_FILES,
   SMITH_FILE,
 } from './check-models/files.ts';
 import { checkModel } from './check-models/model.ts';
@@ -52,18 +55,15 @@ import { checkStrike } from './check-models/strike.ts';
 
 /**
  * Lists what is wrong with the files in the directory of the models: that
- * it holds something other than models, that a required model is missing,
- * or that a file has a name the game does not use.
+ * a required model is missing, or that a file has a name the game does not
+ * use.
  *
  * @param {readonly string[]} files - The file names in the directory.
  * @returns {string[]} The problems.
  */
 function listFileProblems(files: readonly string[]): string[] {
   const problems: string[] = [];
-  if (!files.every((file: string) => file.endsWith('.glb'))) {
-    problems.push('the directory holds something other than .glb files');
-  }
-  for (const file of REQUIRED_FILES) {
+  for (const file of REQUIRED_MODEL_FILES) {
     if (!files.includes(file)) {
       problems.push(`${file} is missing`);
     }

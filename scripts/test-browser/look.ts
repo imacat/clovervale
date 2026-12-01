@@ -30,8 +30,7 @@ import type { FigureView } from '@clovervale/client/debug-contract';
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
-  DOWN_ARROW,
-  HELP_KEYS,
+  KEYS,
   VIEW_SETTLE_DURATION,
   YAW_TOLERANCE,
 } from './constants.ts';
@@ -240,21 +239,21 @@ export async function checkLook(
 
   // Chosen with the keys, the look opens at the look the player has, and
   // brings the camera close.
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectLook('Esc pressed', (seen: LookLook) => seen.isMenuOpen);
-  await press(DOWN_ARROW);
-  await press(DOWN_ARROW);
+  await press(KEYS.down);
+  await press(KEYS.down);
   await expectLook(
     'the down arrow pressed twice in the menu',
     (seen: LookLook) => seen.isLookMarked,
   );
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await expectLook('Enter pressed on the look in the menu', (seen: LookLook) =>
     isClose(seen, original),
   );
   // The look turns on the first page alone.
   const next: number = turnLook(original, 1);
-  await press(HELP_KEYS.right);
+  await press(KEYS.right);
   await expectLook('the right arrow pressed on the look', (seen: LookLook) =>
     isClose(seen, next),
   );
@@ -269,7 +268,7 @@ export async function checkLook(
   }
   // Esc puts the look back, takes the camera back, and goes back to the
   // menu.
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectLook(
     'Esc pressed on the look',
     (seen: LookLook) =>
@@ -286,11 +285,11 @@ export async function checkLook(
     isClose(seen, original),
   );
   const previous: number = turnLook(original, -1);
-  await press(HELP_KEYS.left);
+  await press(KEYS.left);
   await expectLook('the left arrow pressed on the look', (seen: LookLook) =>
     isClose(seen, previous),
   );
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await expectLook(
     'Enter pressed on the look',
     (seen: LookLook) =>
@@ -302,7 +301,7 @@ export async function checkLook(
   await expectOther('a look confirmed with Enter', previous);
 
   // The button that cancels goes back to the menu, with nothing changed.
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await click('.settings-item.is-look');
   await click('.look-next');
   await expectLook('the arrow to the next look clicked', (seen: LookLook) =>

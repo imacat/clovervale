@@ -970,20 +970,13 @@ describe('the server message codec', () => {
     expect(() => decodeServerMessage(data)).toThrow();
   });
 
-  it('decodes a snapshot message that tells the ending is reached', () => {
+  it.each([
+    ['reached', { isEndingReached: true, isEndingSeen: false }],
+    ['seen', { isEndingReached: true, isEndingSeen: true }],
+  ])('decodes a snapshot message that tells the ending is %s', (_, ending) => {
     const message: SnapshotMessage = {
       ...createPlainSnapshot(4, [PLAYER], [], OWN),
-      isEndingReached: true,
-    };
-    const decoded = decodeServerMessage(encodeServerMessage(message));
-    expect(decoded).toEqual(message);
-  });
-
-  it('decodes a snapshot message that tells the ending is seen', () => {
-    const message: SnapshotMessage = {
-      ...createPlainSnapshot(4, [PLAYER], [], OWN),
-      isEndingReached: true,
-      isEndingSeen: true,
+      ...ending,
     };
     const decoded = decodeServerMessage(encodeServerMessage(message));
     expect(decoded).toEqual(message);

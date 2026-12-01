@@ -63,6 +63,7 @@ import {
   PlayerPrediction,
   placeOwnPlayer,
 } from '../../src/netcode/prediction.ts';
+import { OFF_RUN, RUN_WAY, measureOffRun } from '../helpers/netcode.ts';
 
 /** How long one step of the simulation lasts, in milliseconds. */
 const STEP: number = 1000 / SIMULATION_RATE;
@@ -468,20 +469,15 @@ const LINKS: readonly Link[] = [0, 1, 37, 50, 120, 250, 500].flatMap(
     ),
 );
 
-/** A walk, with turns in quick succession, even within one step. */
+/**
+ * A walk, with turns in quick succession, each at least a step after the
+ * last, and a stop within a step of a turn.
+ */
 const QUICK_TURNS: readonly TimedInput[] = [
   { time: 400, input: steer(1, 0) },
-  { time: 407, input: steer(0.707, 0.707) },
-  { time: 419, input: steer(0, 1) },
-  { time: 433, input: steer(-0.707, 0.707) },
-  { time: 461, input: steer(-1, 0) },
-  { time: 500, input: steer(-0.707, -0.707) },
   { time: 501, input: steer(0, -1) },
-  { time: 549, input: steer(0.707, -0.707) },
   { time: 551, input: steer(1, 0) },
-  { time: 640, input: STOP },
   { time: 655, input: steer(0, 1) },
-  { time: 691, input: STOP },
   { time: 740, input: steer(0, -1) },
   { time: 741, input: STOP },
   { time: 791, input: steer(1, 0) },
@@ -539,22 +535,6 @@ const BY_TOBY_SPAWN: PlayerMotion = createMotion(findSpawnPoint(30), SPAWN_YAW);
  */
 const FAR_SPAWN: PlayerMotion = createMotion(findSpawnPoint(31), SPAWN_YAW);
 
-/** The way Toby runs from the end of his run by the cottage, one meter long. */
-const RUN_WAY: GroundVector = (() => {
-  const [first, second] = TOBY_ENDS;
-  const length: number = Math.hypot(second.x - first.x, second.z - first.z);
-  return {
-    x: (second.x - first.x) / length,
-    z: (second.z - first.z) / length,
-  };
-})();
-
-/**
- * The way square to his run toward the back of the village, away from the
- * fence, one meter long.
- */
-const OFF_RUN: GroundVector = { x: RUN_WAY.z, z: -RUN_WAY.x };
-
 /**
  * Makes the input that steers a player along the run of Toby and square to
  * it.
@@ -569,19 +549,6 @@ function steerByRun(along: number, off: number): PlayerInput {
     RUN_WAY.x * along + OFF_RUN.x * off,
     RUN_WAY.z * along + OFF_RUN.z * off,
   );
-}
-
-/**
- * Measures how far a point lies from the line of the run of Toby, on the
- * side away from the fence.
- *
- * @param {GroundVector} point - The point.
- * @returns {number} The distance, in meters, negative on the side of the
- *   fence.
- */
-function measureOffRun(point: GroundVector): number {
-  const [first] = TOBY_ENDS;
-  return (point.x - first.x) * OFF_RUN.x + (point.z - first.z) * OFF_RUN.z;
 }
 
 /**

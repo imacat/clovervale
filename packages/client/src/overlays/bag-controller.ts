@@ -144,16 +144,11 @@ export class BagController implements Overlay {
    * Shows what the player of the page carries in the bag, with its health
    * and its silver coins.
    *
-   * @param {(readonly ItemKindId[]) | null} inventory - What it carries, or
-   *   `null` while the server has not told it.
+   * @param {readonly ItemKindId[]} inventory - What it carries.
    * @param {number} health - Its health.
-   * @param {number} [silver] - Its silver coins, none if left out.
+   * @param {number} silver - Its silver coins.
    */
-  show(
-    inventory: readonly ItemKindId[] | null,
-    health: number,
-    silver?: number,
-  ): void {
+  show(inventory: readonly ItemKindId[], health: number, silver: number): void {
     this.#view.show(inventory, health, silver);
   }
 

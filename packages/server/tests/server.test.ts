@@ -80,7 +80,11 @@ import type {
 import { SLASH_DURATION } from '../../shared/src/actions.ts';
 import type { WelcomeMessage } from '../../shared/src/protocol.ts';
 
-import { DEFAULT_PEER_LIMITS, startServer } from '../src/server.ts';
+import {
+  DEFAULT_MAX_CONNECTIONS,
+  DEFAULT_PEER_LIMITS,
+  startServer,
+} from '../src/server.ts';
 import type { RunningServer } from '../src/server.ts';
 
 /** How long the server may take to send an awaited message, in ms. */
@@ -418,7 +422,12 @@ describe('the game server', () => {
    *   identifier of its player.
    */
   async function connectPeer(): Promise<[Peer, number]> {
-    server ??= await startServer(0, DAY);
+    server ??= await startServer(
+      0,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const peer = new Peer(server.port ?? 0);
     peers.push(peer);
     return [peer, (await peer.receiveWelcome()).playerId];
@@ -443,7 +452,12 @@ describe('the game server', () => {
   });
 
   it('welcomes a peer with its protocol version and its player', async () => {
-    server = await startServer(0, DAY);
+    server = await startServer(
+      0,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const peer = new Peer(server.port ?? 0);
     peers.push(peer);
     const welcome: WelcomeMessage = await peer.receiveWelcome();
@@ -453,7 +467,12 @@ describe('the game server', () => {
 
   it('tells a peer how the day goes on the server', async () => {
     const day: DayCycle = { origin: 0.75, length: 60_000 };
-    server = await startServer(0, day);
+    server = await startServer(
+      0,
+      day,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const peer = new Peer(server.port ?? 0);
     peers.push(peer);
     expect((await peer.receiveWelcome()).day).toEqual(day);
@@ -461,7 +480,12 @@ describe('the game server', () => {
 
   it('shows a late peer the time of day the others see', async () => {
     const day: DayCycle = { origin: 0.2, length: 4000 };
-    server = await startServer(0, day);
+    server = await startServer(
+      0,
+      day,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const early = new Peer(server.port ?? 0);
     peers.push(early);
     const earlyDay: DayCycle | null = (await early.receiveWelcome()).day;
@@ -750,21 +774,7 @@ describe('the game server', () => {
     expect(speaker.isClosed).toBe(false);
   });
 
-  it('tells the peers nearby the phrase a player says, and who', async () => {
-    const [speaker, speakerId] = await connectPeer();
-    const [listener] = await connectPeer();
-    await speaker.receiveSnapshotWhere(isPair);
-    speaker.send(createPhraseMessage('askInn'));
-    const phrased: PhrasedMessage = {
-      type: 'phrased',
-      player: speakerId,
-      code: 'askInn',
-    };
-    expect(await listener.receiveSpoken()).toEqual(phrased);
-    expect(await speaker.receiveSpoken()).toEqual(phrased);
-  });
-
-  it('drops a phrase no player can say, and keeps the peer', async () => {
+  it('drops a phrase no player can say, passes on one a player can say to the nearby peers and the speaker, and keeps the peer', async () => {
     const [speaker, speakerId] = await connectPeer();
     const [listener] = await connectPeer();
     await speaker.receiveSnapshotWhere(isPair);
@@ -777,6 +787,7 @@ describe('the game server', () => {
       code: 'askEmma',
     };
     expect(await listener.receiveSpoken()).toEqual(phrased);
+    expect(await speaker.receiveSpoken()).toEqual(phrased);
     expect(speaker.isClosed).toBe(false);
   });
 
@@ -943,10 +954,12 @@ describe('the game server', () => {
 
   it('drops a peer that stops answering, and keeps the others', async () => {
     const heartbeatInterval = 300;
-    server = await startServer(0, DAY, {
-      ...DEFAULT_PEER_LIMITS,
-      heartbeatInterval,
-    });
+    server = await startServer(
+      0,
+      DAY,
+      { ...DEFAULT_PEER_LIMITS, heartbeatInterval },
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const [watcher, watcherId] = await connectPeer();
     const silent: Socket = await openRawPeer(server.port ?? 0);
     await watcher.receiveSnapshotWhere(isPair);
@@ -996,7 +1009,12 @@ describe('the game server', () => {
   async function connectWith(
     resumeToken?: string,
   ): Promise<[Peer, WelcomeMessage]> {
-    server ??= await startServer(0, DAY);
+    server ??= await startServer(
+      0,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const peer = new Peer(server.port ?? 0, resumeToken);
     peers.push(peer);
     return [peer, await peer.receiveWelcome()];
@@ -1090,10 +1108,12 @@ describe('the game server', () => {
   });
 
   it('lets a dropped player go once it has been away too long', async () => {
-    server = await startServer(0, DAY, {
-      ...DEFAULT_PEER_LIMITS,
-      resumeWindow: 300,
-    });
+    server = await startServer(
+      0,
+      DAY,
+      { ...DEFAULT_PEER_LIMITS, resumeWindow: 300 },
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const [leaver, welcome] = await connectWith();
     leaver.leave();
     await leaver.waitUntilClosed();
@@ -1257,7 +1277,12 @@ describe('the game server on a Unix socket file', () => {
   });
 
   it('serves the peers that connect to the socket file', async () => {
-    server = await startServer(socketPath, DAY);
+    server = await startServer(
+      socketPath,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     expect(server.socketPath).toBe(socketPath);
     expect(server.port).toBeNull();
     const [welcome, snapshot] = await receiveFirstMessages(socketPath);
@@ -1292,12 +1317,22 @@ describe('the game server on a Unix socket file', () => {
   );
 
   it('lets the owner and the group of the socket file connect', async () => {
-    server = await startServer(socketPath, DAY);
+    server = await startServer(
+      socketPath,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     expect(statSync(socketPath).mode & 0o777).toBe(0o660);
   });
 
   it('removes the socket file when it stops', async () => {
-    server = await startServer(socketPath, DAY);
+    server = await startServer(
+      socketPath,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     await server.stop();
     server = undefined;
     expect(existsSync(socketPath)).toBe(false);
@@ -1311,7 +1346,12 @@ describe('the game server on a Unix socket file', () => {
     await stopListening(crashed);
     expect(statSync(socketPath).isSocket()).toBe(true);
 
-    server = await startServer(socketPath, DAY);
+    server = await startServer(
+      socketPath,
+      DAY,
+      DEFAULT_PEER_LIMITS,
+      DEFAULT_MAX_CONNECTIONS,
+    );
     const [welcome] = await receiveFirstMessages(socketPath);
     expect(welcome?.type).toBe('welcome');
   });
@@ -1319,7 +1359,14 @@ describe('the game server on a Unix socket file', () => {
   it('leaves a socket file that something listens on alone', async () => {
     const other: Server = await listenOnFile(socketPath);
     try {
-      await expect(startServer(socketPath, DAY)).rejects.toThrow(socketPath);
+      await expect(
+        startServer(
+          socketPath,
+          DAY,
+          DEFAULT_PEER_LIMITS,
+          DEFAULT_MAX_CONNECTIONS,
+        ),
+      ).rejects.toThrow(socketPath);
       expect(statSync(socketPath).isSocket()).toBe(true);
       expect(other.listening).toBe(true);
     } finally {
@@ -1329,7 +1376,14 @@ describe('the game server on a Unix socket file', () => {
 
   it('leaves a file that is not a socket alone', async () => {
     writeFileSync(socketPath, 'Not a socket.');
-    await expect(startServer(socketPath, DAY)).rejects.toThrow(socketPath);
+    await expect(
+      startServer(
+        socketPath,
+        DAY,
+        DEFAULT_PEER_LIMITS,
+        DEFAULT_MAX_CONNECTIONS,
+      ),
+    ).rejects.toThrow(socketPath);
     expect(readFileSync(socketPath, 'utf8')).toBe('Not a socket.');
   });
 });

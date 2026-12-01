@@ -54,8 +54,8 @@ export function findHeadTop(
 ): Vector3 {
   const { x, z } = locateVillager(villager, step, monsters);
   const top: number =
-    root === null ? Number.NaN : new Box3().setFromObject(root).max.y;
-  return new Vector3(x, Number.isFinite(top) ? top : DEFAULT_HEAD_TOP, z);
+    root === null ? DEFAULT_HEAD_TOP : new Box3().setFromObject(root).max.y;
+  return new Vector3(x, top, z);
 }
 
 /**

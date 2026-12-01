@@ -32,7 +32,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three';
-import type { BufferAttribute, Object3D, Scene } from 'three';
+import type { Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { VILLAGE_TERRAIN, measureBoundaryReach } from '@clovervale/shared';
@@ -45,6 +45,7 @@ import {
 } from '../../src/camera/viewport.ts';
 import { tintMountains } from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
+import { listCorners, measureReach } from '../helpers/scenery.ts';
 
 /** The boundary the players cannot leave. */
 const BOUNDARY: Boundary = VILLAGE_TERRAIN.boundary;
@@ -150,32 +151,6 @@ function findRidges(scene: Scene): Mesh[] {
   return ridges.toSorted(
     (a: Mesh, b: Mesh) => measureMeanReach(a) - measureMeanReach(b),
   );
-}
-
-/**
- * Lists the corners of a ridge, in world space.
- *
- * @param {Mesh} ridge - The ridge.
- * @returns {Vector3[]} The corners.
- */
-function listCorners(ridge: Mesh): Vector3[] {
-  const position = ridge.geometry.getAttribute('position') as BufferAttribute;
-  return Array.from({ length: position.count }, (_, index: number) =>
-    new Vector3().fromBufferAttribute(position, index).applyMatrix4(
-      ridge.matrixWorld,
-    ),
-  );
-}
-
-/**
- * Measures how far a point is from the middle of the boundary along the
- * ground.
- *
- * @param {Vector3} point - The point.
- * @returns {number} The distance, in meters.
- */
-function measureReach(point: Vector3): number {
-  return Math.hypot(point.x - BOUNDARY.x, point.z - BOUNDARY.z);
 }
 
 /**

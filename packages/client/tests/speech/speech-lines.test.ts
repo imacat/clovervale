@@ -29,34 +29,15 @@ import type { Villager } from '@clovervale/shared';
 
 import { SpeechLines } from '../../src/speech/speech-lines.ts';
 import { Translator } from '../../src/words/translator.ts';
-
-/** Nancy the villager. */
-const NANCY: Villager = getVillager('nancy');
-
-/** Martha the village chief, who has two lines. */
-const MARTHA: Villager = getVillager('martha');
-
-/** What Martha says, in English, in order. */
-const MARTHA_LINES: readonly string[] = [
-  "Welcome to Clovervale. I'm Martha, the village chief. If you need " +
-    'anything, just come see me.',
-  'That well dried up long ago, so I boarded it up to keep the children ' +
-    'from falling in.',
-];
-
-/** What Nancy says first, to welcome a player, in English. */
-const NANCY_WELCOME =
-  'Welcome to Clovervale! If you need anything, go see the village ' +
-  'chief. She lives in the biggest house, right at the back.';
-
-/** What Nancy says first, to welcome a player, in Traditional Chinese. */
-const NANCY_WELCOME_ZH_TW =
-  '歡迎來到四葉谷！有事可以找村長，她住在後面最大的那間房子。';
-
-/** What Nancy says of the wild dogs, in English. */
-const NANCY_DOGS_LINE =
-  'There are wild dogs at the village gate, and no one can go out. What ' +
-  'are we going to do?';
+import {
+  MARTHA,
+  MARTHA_LINES,
+  NANCY,
+  NANCY_DOGS_LINE,
+  NANCY_WELCOME,
+  NANCY_WELCOME_ZH_TW,
+  createSequence,
+} from '../helpers/speech.ts';
 
 /** The guard at the palisade gate, who has a single line. */
 const GUARD: Villager = getVillager('guard');
@@ -69,18 +50,6 @@ const GUARD_LINE_ZH_TW = '不好意思喔，這是國王的命令，誰都不能
 
 /** Numbers in [0, 1) spread over the whole of it, in no order. */
 const SPREAD: readonly number[] = [0, 0.99, 0.5, 0.25, 0.75, 0.1, 0.9];
-
-/**
- * Makes a source of random numbers that gives the same numbers, in turn,
- * over and over.
- *
- * @param {readonly number[]} numbers - The numbers, each in [0, 1).
- * @returns {() => number} The source.
- */
-function createSequence(numbers: readonly number[]): () => number {
-  let index = 0;
-  return (): number => numbers[index++ % numbers.length] ?? 0;
-}
 
 /**
  * Makes the words of the bubbles in English, which pick lines by a source

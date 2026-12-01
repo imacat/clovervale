@@ -46,19 +46,18 @@ import {
 export interface BagView {
   /**
    * Takes in what the player carries now, its health and its silver coins,
-   * or that there is no player, and shows the bag so.
+   * and shows the bag so.
    *
-   * @param {(readonly ItemKindId[]) | null} inventory - The items, in the
-   *   order of the slots they fill, or `null` while there is no player.
+   * @param {readonly ItemKindId[]} inventory - The items, in the order of
+   *   the slots they fill.
    * @param {number} health - The health of the player, which tells
    *   whether an item can be used.
-   * @param {number} [silver] - The number of silver coins the player has,
-   *   none by default.
+   * @param {number} silver - The number of silver coins the player has.
    */
   readonly show: (
-    inventory: readonly ItemKindId[] | null,
+    inventory: readonly ItemKindId[],
     health: number,
-    silver?: number,
+    silver: number,
   ) => void;
   /** Shows the bag as it is now, after a key has changed it. */
   readonly render: () => void;
@@ -418,7 +417,7 @@ export function createBagView(
   isPad: () => boolean,
   isOffered: () => boolean,
 ): BagView {
-  let shown: readonly ItemKindId[] | null = null;
+  let shown: readonly ItemKindId[] = [];
   let shownHealth: number | null = null;
   let shownSilver = 0;
   const root: HTMLDivElement = document.createElement('div');
@@ -528,7 +527,7 @@ export function createBagView(
     const kind: ItemKindId | null = bag.cursorItem;
     itemName.textContent =
       kind === null ? '' : nameItem(translator, kind, 'plain');
-    describeSlots(translator, shown ?? []).forEach(
+    describeSlots(translator, shown).forEach(
       (view: SlotView, index: number) => {
         const slot: HTMLDivElement | undefined = slots[index];
         if (slot === undefined) {
@@ -572,9 +571,9 @@ export function createBagView(
   translator.addListener(render);
   return {
     show: (
-      inventory: readonly ItemKindId[] | null,
+      inventory: readonly ItemKindId[],
       health: number,
-      coins = 0,
+      coins: number,
     ): void => {
       if (
         JSON.stringify(inventory) === JSON.stringify(shown) &&
@@ -583,11 +582,11 @@ export function createBagView(
       ) {
         return;
       }
-      shown = inventory === null ? null : [...inventory];
+      shown = [...inventory];
       shownHealth = health;
       shownSilver = coins;
       bag.noticeHealth(health);
-      bag.noticeInventory(shown ?? []);
+      bag.noticeInventory(shown);
       render();
     },
     render,

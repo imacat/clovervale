@@ -52,11 +52,11 @@ import type { BidiSession } from './bidi.ts';
 import { tiltCamera, turnCamera, zoomCamera } from './camera.ts';
 import {
   ACTION_TIMEOUT,
-  BAG_KEYS,
   CAMERA_SETTLE_DURATION,
   DIALOGUE_HOLD_DURATION,
   EN_NAME,
   FULL_HEALTH,
+  KEYS,
   LEG_TIMEOUT,
   MONSTER_TIMEOUT,
   NIGHT_CLOCK,
@@ -727,7 +727,7 @@ async function talkToEdwin(
     );
   const waitForEnd = async (
     after: string,
-    isAlso: (seen: CaveLook) => boolean = () => true,
+    isAlso: (seen: CaveLook) => boolean,
   ): Promise<CaveLook> =>
     await waitFor(
       look,
@@ -775,7 +775,7 @@ async function talkToEdwin(
     EDWIN_PLEA,
     `"${EN_NAME}" chosen again while the prisoner pleads`,
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForDialogue(EDWIN_IDENTITY, 'the reply to the plea chosen');
   const heading = Number(
     await evaluateInPage(
@@ -807,7 +807,7 @@ async function talkToEdwin(
   // by default.
   await setControl(session, context, 'Trailing camera', false);
   await turnCameraTo(session, context, id, heading);
-  await press(BAG_KEYS.escape);
+  await press(KEYS.escape);
   await sleep(DIALOGUE_HOLD_DURATION);
   const escaped: CaveLook = await look();
   if (!isShowing(escaped, EDWIN_IDENTITY)) {
@@ -816,7 +816,7 @@ async function talkToEdwin(
         `${describeCaveLook(escaped)}.`,
     );
   }
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: CaveLook) =>
@@ -827,7 +827,7 @@ async function talkToEdwin(
       `With the key to Edwin's cell offered, the first page tells ` +
       `${describeCaveLook(seen)}.`,
   );
-  await press(BAG_KEYS.enter);
+  await press(KEYS.enter);
   await waitForEnd(
     'Enter pressed as Edwin gives his message',
     (seen: CaveLook) =>
@@ -1123,7 +1123,7 @@ async function checkLootInBag(
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'cave-bag.png');
   await evaluateInPage(session, context, SWORD_SLOT_CLICK_EXPRESSION);
-  await tapKey(session, context, BAG_KEYS.escape);
+  await tapKey(session, context, KEYS.escape);
   await waitFor(
     look,
     (seen: CaveLook) => seen.isBagOpen && seen.bagItemName === ZH_TW_SWORD,
@@ -1176,7 +1176,7 @@ async function checkPotionUse(
   );
   await sleep(VIEW_SETTLE_DURATION);
   await saveView(session, context, 'potion-menu.png');
-  await tapKey(session, context, BAG_KEYS.enter);
+  await tapKey(session, context, KEYS.enter);
   if (isHurt) {
     const healed: number = Math.min(health + POTION_HEALING, FULL_HEALTH);
     await waitFor(

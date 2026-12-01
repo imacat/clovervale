@@ -27,20 +27,7 @@ import { describe, expect, it } from 'vitest';
 import { HEALING_POTION_PRICE } from '@clovervale/shared';
 
 import { wordDialogueText } from '../../src/words/dialogue-words.ts';
-import type { LanguageCode } from '../../src/words/language.ts';
-import { Translator } from '../../src/words/translator.ts';
-
-/**
- * Makes a translator that speaks a language.
- *
- * @param {LanguageCode} code - The language.
- * @returns {Promise<Translator>} The translator.
- */
-async function createTranslator(code: LanguageCode): Promise<Translator> {
-  const translator = new Translator();
-  await translator.choose(code);
-  return translator;
-}
+import { createTranslator } from '../helpers/translator.ts';
 
 describe('wordDialogueText', () => {
   it('words the price of a potion into the offer of Basil', async () => {

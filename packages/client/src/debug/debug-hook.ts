@@ -35,7 +35,7 @@ import type { PlayControls } from '../input/play-controls.ts';
 import type { MapStage } from '../maps/map-stage.ts';
 import type { CaveScene } from '../scenery/cave-scene.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
-import { LANGUAGES } from '../words/language.ts';
+import { findLanguage, LANGUAGES } from '../words/language.ts';
 import type { Language, LanguageCode } from '../words/language.ts';
 import type { DebugHook, TimeOfDayView } from './debug-contract.ts';
 
@@ -79,20 +79,6 @@ export interface DebugParts {
 }
 
 /**
- * Finds the name of a language, in the language itself.
- *
- * @param {LanguageCode} code - The language.
- * @returns {string} The name, or `missing` for a language the page does not
- *   speak.
- */
-function nameLanguage(code: LanguageCode): string {
-  return (
-    LANGUAGES.find((language: Language) => language.code === code)?.name ??
-    'missing'
-  );
-}
-
-/**
  * Lays out on `window.clovervale` what the page shows, and the latest
  * snapshot it shows that from, as {@link DebugHook} tells, for looking at
  * from the console of the browser.
@@ -125,7 +111,7 @@ export function exposeDebugHook(parts: DebugParts): void {
       if (chosen !== undefined) {
         await parts.switchLanguage(chosen.code);
       }
-      return nameLanguage(parts.readLanguage());
+      return findLanguage(parts.readLanguage()).name;
     },
   };
   Object.defineProperty(window, 'clovervale', { value: hook });

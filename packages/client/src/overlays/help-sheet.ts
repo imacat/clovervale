@@ -157,13 +157,12 @@ export class HelpSheet {
    * Takes a key pressed while the sheet is open, if it is one for it.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
-   * @param {boolean} [isRepeat] - Whether the key is held down and
-   *   repeats, which neither moves on from the welcome nor closes the
-   *   sheet; not if left out.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats,
+   *   which neither moves on from the welcome nor closes the sheet.
    * @returns {boolean} Whether the sheet took the key, which is then for
    *   nothing else on the page; a key the game does not use is not taken.
    */
-  pressKey(code: string, isRepeat = false): boolean {
+  pressKey(code: string, isRepeat: boolean): boolean {
     if (this.isWelcoming) {
       if (!isRepeat) {
         this.moveOn();

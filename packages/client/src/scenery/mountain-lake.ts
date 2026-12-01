@@ -294,7 +294,7 @@ function traceShore(): GroundVector[] {
  * The shore of the lake, a smooth curve once round it through the points
  * of its near and far shores, in the world.
  */
-export const MOUNTAIN_LAKE_SHORE: readonly GroundVector[] = traceShore();
+const MOUNTAIN_LAKE_SHORE: readonly GroundVector[] = traceShore();
 
 /**
  * The direction of the ferry crossing, from the near landing to the far

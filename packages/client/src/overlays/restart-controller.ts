@@ -126,8 +126,8 @@ export class RestartController implements Overlay {
   }
 
   /**
-   * Opens the question, unless it is open or a sheet or a box before it is
-   * open, closing what is open after it and holding the controls of play.
+   * Opens the question, unless a sheet or a box before it is open, closing
+   * what is open after it and holding the controls of play.
    * Once the question is answered no, by Esc or its button, it goes back to
    * where it was opened from; closed otherwise, as by something that opens
    * before it, it does not.
@@ -136,7 +136,7 @@ export class RestartController implements Overlay {
    *   opened from, called once it is answered no.
    */
   open(comeBack: () => void): void {
-    if (this.#question.isOpen || !this.#host.canOpen(this)) {
+    if (!this.#host.canOpen(this)) {
       return;
     }
     this.#question.open();

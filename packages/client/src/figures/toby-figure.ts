@@ -131,8 +131,8 @@ export class TobyModel {
   readonly #root: Object3D;
   readonly #clips: ReadonlyMap<string, AnimationClip>;
   readonly #mixer: AnimationMixer;
-  readonly #head: Object3D | null;
-  readonly #headRise: number | null;
+  readonly #head: Object3D;
+  readonly #headRise: number;
   readonly #clover: Object3D;
   #action: AnimationAction | null = null;
   #view: TobyView | null = null;
@@ -145,7 +145,7 @@ export class TobyModel {
    * @param {readonly AnimationClip[]} clips - The clips of the model.
    * @param {Object3D} clover - The four-leaf clover he holds as he
    *   finds one, which is put in the right hand of the model, hidden.
-   * @throws {Error} If the model has no right hand.
+   * @throws {Error} If the model has no head or no right hand.
    */
   constructor(
     root: Object3D,
@@ -158,13 +158,14 @@ export class TobyModel {
       clips.map((clip: AnimationClip) => [clip.name, clip]),
     );
     this.#mixer = new AnimationMixer(root);
-    this.#head = root.getObjectByName(HEAD_BONE) ?? null;
+    const head: Object3D | undefined = root.getObjectByName(HEAD_BONE);
+    if (head === undefined) {
+      throw new Error('The model of Toby has no head.');
+    }
+    this.#head = head;
     root.updateMatrixWorld(true);
     const top: number = new Box3().setFromObject(root).max.y;
-    this.#headRise =
-      this.#head === null || !Number.isFinite(top)
-        ? null
-        : top - this.#head.getWorldPosition(new Vector3()).y;
+    this.#headRise = top - head.getWorldPosition(new Vector3()).y;
     this.#clover = clover;
     clover.visible = false;
     const hand: Object3D | undefined = root.getObjectByName(HAND_BONE);
@@ -231,10 +232,10 @@ export class TobyModel {
    *
    * @returns {Vector3 | null} The point above where he stands, at the
    *   height of the top of his head, or `null` before he has been shown at
-   *   any step, or if the model has no head bone, or nothing to show.
+   *   any step.
    */
   findHeadTop(): Vector3 | null {
-    if (this.#view === null || this.#head === null || this.#headRise === null) {
+    if (this.#view === null) {
       return null;
     }
     const head: Vector3 = this.#head.getWorldPosition(new Vector3());

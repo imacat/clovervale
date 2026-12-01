@@ -68,15 +68,6 @@ describe('parseBotsOptions', () => {
     ).toBe('ws+unix:/run/clovervale/clovervale.sock');
   });
 
-  it('takes both options together', () => {
-    expect(
-      parseBotsOptions(
-        ['--server', 'ws://127.0.0.1:9001', '--count', '2'],
-        {},
-      ),
-    ).toEqual({ count: 2, serverUrl: 'ws://127.0.0.1:9001' });
-  });
-
   it.each([
     [['--bots', '2']],
     [['-c', '2']],

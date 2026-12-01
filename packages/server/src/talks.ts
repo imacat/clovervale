@@ -144,7 +144,7 @@ export class Talks {
       this.#bringAbout(player, villager, node);
       return;
     }
-    this.#reachNode(player, villager, opening, OPENING, false);
+    player.enterDialogue(villager, opening, OPENING, false);
   }
 
   /**
@@ -187,7 +187,7 @@ export class Talks {
     }
     const approach: string | null = findApproach(villager, player);
     if (approach !== null) {
-      this.#reachNode(player, villager, approach, APPROACH, true);
+      player.enterDialogue(villager, approach, APPROACH, true);
     }
   }
 
@@ -222,8 +222,7 @@ export class Talks {
     if (next === null) {
       player.leaveDialogue();
     } else if (next !== undefined) {
-      this.#reachNode(
-        player,
+      player.enterDialogue(
         villager,
         next,
         { type: 'reply', node: dialogue.node, choice },
@@ -262,30 +261,8 @@ export class Talks {
     if (typeof next !== 'string') {
       return 'lost';
     }
-    this.#reachNode(player, villager, next, origin, isApproach);
+    player.enterDialogue(villager, next, origin, isApproach);
     return 'resumed';
-  }
-
-  /**
-   * Has a villager say a line of a dialogue to a player, of which nothing
-   * comes until the player answers it.
-   *
-   * @param {Player} player - The player.
-   * @param {VillagerId} villager - The villager.
-   * @param {string} name - The name of the node of the line, whose condition
-   *   holds of the player.
-   * @param {DialogueOrigin} origin - What the line comes of.
-   * @param {boolean} isApproach - Whether the villager opened the dialogue
-   *   by coming up to the player.
-   */
-  #reachNode(
-    player: Player,
-    villager: VillagerId,
-    name: string,
-    origin: DialogueOrigin,
-    isApproach: boolean,
-  ): void {
-    player.enterDialogue(villager, name, origin, isApproach);
   }
 
   /**

@@ -22,37 +22,23 @@
  *   page has its player back with.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  LOCK_WAIT,
   ResumeTokenKeeper,
   forgetResumeToken,
   readResumeToken,
   saveResumeToken,
 } from '../../src/netcode/resume-token.ts';
 import type { PageStorage } from '../../src/page/page-storage.ts';
+import { REFUSING_STORAGE } from '../helpers/page-storage.ts';
 
 /** A token as the server makes one. */
 const TOKEN = 'q2Xv-7fZ0_bN4kLm9PwR3sYt8uVc1dHe6gJiAoBnKxE';
 
 /** Another token as the server makes one. */
 const OTHER_TOKEN = 'r2Xv-7fZ0_bN4kLm9PwR3sYt8uVc1dHe6gJiAoBnKxE';
-
-/** How long a keeper of the tests waits for a lock, in milliseconds. */
-const WAIT = 30;
-
-/** A storage that refuses every access, as a browser may. */
-const REFUSING_STORAGE: PageStorage = {
-  getItem: (): string | null => {
-    throw new Error('The storage is not available.');
-  },
-  setItem: (): void => {
-    throw new Error('The storage is not available.');
-  },
-  removeItem: (): void => {
-    throw new Error('The storage is not available.');
-  },
-};
 
 /**
  * Makes a storage that keeps its items in memory.
@@ -150,11 +136,10 @@ class SharedLocks {
   }
 }
 
-/** A lock manager whose every request throws, as a browser's may. */
-const THROWING_LOCKS = {
-  request: (): Promise<void> => {
-    throw new Error('Locks are not available.');
-  },
+/** A lock manager whose every request fails, as a browser's may. */
+const FAILING_LOCKS = {
+  request: (): Promise<void> =>
+    Promise.reject(new Error('Locks are not available.')),
 } as unknown as LockManager;
 
 /**
@@ -198,31 +183,35 @@ describe('the token the page has its player back with', () => {
 });
 
 describe('a keeper of the token of a page', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('connects with the token kept when no other page holds it', async () => {
     const locks = new SharedLocks();
     const keeper = new ResumeTokenKeeper(
       createStorage(TOKEN),
       locks.createManager(),
-      WAIT,
     );
     await keeper.start();
     expect(keeper.read()).toBe(TOKEN);
   });
 
   it('drops a token another page holds, as a copied tab does', async () => {
+    vi.useFakeTimers();
     const locks = new SharedLocks();
     const first = new ResumeTokenKeeper(
       createStorage(TOKEN),
       locks.createManager(),
-      WAIT,
     );
     await first.start();
     const copy = new ResumeTokenKeeper(
       createStorage(TOKEN),
       locks.createManager(),
-      WAIT,
     );
-    await copy.start();
+    const started: Promise<void> = copy.start();
+    await vi.advanceTimersByTimeAsync(LOCK_WAIT);
+    await started;
     expect(first.read()).toBe(TOKEN);
     expect(copy.read()).toBeNull();
     copy.save(OTHER_TOKEN);
@@ -230,6 +219,7 @@ describe('a keeper of the token of a page', () => {
   });
 
   it('takes a token another page lets go of soon, as on reload', async () => {
+    vi.useFakeTimers();
     const locks = new SharedLocks();
     const manager: LockManager = locks.createManager();
     let release: () => void = () => undefined;
@@ -244,10 +234,9 @@ describe('a keeper of the token of a page', () => {
     const reloaded = new ResumeTokenKeeper(
       createStorage(TOKEN),
       locks.createManager(),
-      WAIT * 10,
     );
     const started: Promise<void> = reloaded.start();
-    await sleep(WAIT);
+    await vi.advanceTimersByTimeAsync(LOCK_WAIT - 1);
     release();
     await started;
     expect(reloaded.read()).toBe(TOKEN);
@@ -258,7 +247,6 @@ describe('a keeper of the token of a page', () => {
     const keeper = new ResumeTokenKeeper(
       createStorage(TOKEN),
       locks.createManager(),
-      WAIT,
     );
     await keeper.start();
     keeper.save(OTHER_TOKEN);
@@ -269,12 +257,8 @@ describe('a keeper of the token of a page', () => {
   });
 
   it('keeps the token as it is without locks to hold', async () => {
-    for (const manager of [null, THROWING_LOCKS]) {
-      const keeper = new ResumeTokenKeeper(
-        createStorage(TOKEN),
-        manager,
-        WAIT,
-      );
+    for (const manager of [null, FAILING_LOCKS]) {
+      const keeper = new ResumeTokenKeeper(createStorage(TOKEN), manager);
       await keeper.start();
       expect(keeper.read()).toBe(TOKEN);
       keeper.save(OTHER_TOKEN);
@@ -285,11 +269,7 @@ describe('a keeper of the token of a page', () => {
   it('forgets its token and lets go of its lock', async () => {
     const locks = new SharedLocks();
     const storage: PageStorage = createStorage(TOKEN);
-    const keeper = new ResumeTokenKeeper(
-      storage,
-      locks.createManager(),
-      WAIT,
-    );
+    const keeper = new ResumeTokenKeeper(storage, locks.createManager());
     await keeper.start();
     keeper.forget();
     await sleep(0);
@@ -302,7 +282,6 @@ describe('a keeper of the token of a page', () => {
     const keeper = new ResumeTokenKeeper(
       createStorage(),
       new SharedLocks().createManager(),
-      WAIT,
     );
     await keeper.start();
     expect(keeper.read()).toBeNull();

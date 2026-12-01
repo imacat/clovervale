@@ -45,7 +45,7 @@ export interface StrikeResult {
 export type Check = (ok: boolean, message: string) => void;
 
 /** The root directory of the project. */
-export const rootDir: string = path.resolve(import.meta.dirname, '../..');
+const rootDir: string = path.resolve(import.meta.dirname, '../..');
 /** The directory of the models of the client. */
 export const modelsDir: string = path.join(
   rootDir,

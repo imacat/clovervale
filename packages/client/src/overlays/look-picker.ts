@@ -171,12 +171,11 @@ export class LookPicker {
    * Takes a key pressed, if it is for the picker.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
-   * @param {boolean} [isRepeat] - Whether the key is held down and
-   *   repeats; not if left out.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats.
    * @returns {LookResponse} Whether the picker took the key, and whether it
    *   asks to confirm or to cancel.
    */
-  pressKey(code: string, isRepeat = false): LookResponse {
+  pressKey(code: string, isRepeat: boolean): LookResponse {
     if (!this.#isOpen) {
       return PASSED;
     }

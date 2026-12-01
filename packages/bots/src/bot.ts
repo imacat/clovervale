@@ -248,7 +248,7 @@ function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
         return;
       }
       if (message.type === 'snapshot') {
-        if (playerId !== null && !isStopping) {
+        if (playerId !== null) {
           patroller.observe(
             message.own,
             findOwnHealth(message, playerId),

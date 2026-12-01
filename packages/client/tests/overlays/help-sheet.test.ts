@@ -33,38 +33,7 @@ import {
   openHelpOnFirstVisit,
 } from '../../src/overlays/help-sheet.ts';
 import type { PageStorage } from '../../src/page/page-storage.ts';
-
-/**
- * Makes a storage that keeps its items in memory, as the local storage of
- * a browser does.
- *
- * @returns {PageStorage} The storage.
- */
-function createStorage(): PageStorage {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key: string): string | null => items.get(key) ?? null,
-    setItem: (key: string, value: string): void => {
-      items.set(key, value);
-    },
-    removeItem: (key: string): void => {
-      items.delete(key);
-    },
-  };
-}
-
-/** A storage the browser does not let the page read or write. */
-const BROKEN_STORAGE: PageStorage = {
-  getItem: (): string | null => {
-    throw new Error('The storage is not allowed.');
-  },
-  setItem: (): void => {
-    throw new Error('The storage is not allowed.');
-  },
-  removeItem: (): void => {
-    throw new Error('The storage is not allowed.');
-  },
-};
+import { REFUSING_STORAGE, createStorage } from '../helpers/page-storage.ts';
 
 /**
  * Opens a help sheet.
@@ -85,7 +54,7 @@ describe('a help sheet', () => {
   it('closes with Esc or Enter', () => {
     for (const code of ['Escape', 'Enter', 'NumpadEnter']) {
       const sheet: HelpSheet = openSheet();
-      expect(sheet.pressKey(code)).toBe(true);
+      expect(sheet.pressKey(code, false)).toBe(true);
       expect(sheet.isOpen).toBe(false);
     }
   });
@@ -98,16 +67,10 @@ describe('a help sheet', () => {
     }
   });
 
-  it('leaves the H key to the browser, and stays open', () => {
-    const sheet: HelpSheet = openSheet();
-    expect(sheet.pressKey('KeyH')).toBe(false);
-    expect(sheet.isOpen).toBe(true);
-  });
-
   it('takes the other keys of the game while it is open, and stays open', () => {
     const sheet: HelpSheet = openSheet();
     for (const code of ['KeyW', 'KeyD', 'Space', 'ArrowLeft', 'KeyI']) {
-      expect(sheet.pressKey(code)).toBe(true);
+      expect(sheet.pressKey(code, false)).toBe(true);
     }
     expect(sheet.isOpen).toBe(true);
   });
@@ -115,7 +78,7 @@ describe('a help sheet', () => {
   it('leaves the keys the game does not use to the browser while open', () => {
     const sheet: HelpSheet = openSheet();
     for (const code of ['F5', 'F11', 'F12', 'Tab', 'KeyQ']) {
-      expect(sheet.pressKey(code)).toBe(false);
+      expect(sheet.pressKey(code, false)).toBe(false);
     }
     expect(sheet.isOpen).toBe(true);
   });
@@ -137,27 +100,27 @@ describe('a help sheet', () => {
 
   it('turns its pages with the left and right arrows, within its pages', () => {
     const sheet: HelpSheet = openSheet();
-    expect(sheet.pressKey('ArrowLeft')).toBe(true);
+    expect(sheet.pressKey('ArrowLeft', false)).toBe(true);
     expect(sheet.page).toBe(KEYBOARD_PAGE);
-    expect(sheet.pressKey('ArrowRight')).toBe(true);
+    expect(sheet.pressKey('ArrowRight', false)).toBe(true);
     expect(sheet.page).toBe(GAMEPAD_PAGE);
-    expect(sheet.pressKey('ArrowRight')).toBe(true);
+    expect(sheet.pressKey('ArrowRight', false)).toBe(true);
     expect(sheet.page).toBe(TOUCH_PAGE);
-    expect(sheet.pressKey('ArrowRight')).toBe(true);
+    expect(sheet.pressKey('ArrowRight', false)).toBe(true);
     expect(sheet.page).toBe(TOUCH_PAGE);
-    expect(sheet.pressKey('ArrowLeft')).toBe(true);
+    expect(sheet.pressKey('ArrowLeft', false)).toBe(true);
     expect(sheet.page).toBe(GAMEPAD_PAGE);
-    expect(sheet.pressKey('ArrowLeft')).toBe(true);
+    expect(sheet.pressKey('ArrowLeft', false)).toBe(true);
     expect(sheet.page).toBe(KEYBOARD_PAGE);
     expect(sheet.isOpen).toBe(true);
   });
 
   it('does not turn its pages with the up and down arrows', () => {
     const sheet: HelpSheet = openSheet();
-    sheet.pressKey('ArrowDown');
+    sheet.pressKey('ArrowDown', false);
     expect(sheet.page).toBe(KEYBOARD_PAGE);
     sheet.turnToPage(GAMEPAD_PAGE);
-    sheet.pressKey('ArrowUp');
+    sheet.pressKey('ArrowUp', false);
     expect(sheet.page).toBe(GAMEPAD_PAGE);
   });
 
@@ -184,7 +147,7 @@ describe('the page of the credits on the help sheet', () => {
     expect(sheet.hasCredits).toBe(false);
     expect(sheet.pageCount).toBe(HELP_PAGE_COUNT);
     sheet.turnToPage(TOUCH_PAGE);
-    sheet.pressKey('ArrowRight');
+    sheet.pressKey('ArrowRight', false);
     expect(sheet.page).toBe(TOUCH_PAGE);
     sheet.turnToPage(HELP_PAGE_COUNT);
     expect(sheet.page).toBe(TOUCH_PAGE);
@@ -195,11 +158,11 @@ describe('the page of the credits on the help sheet', () => {
     sheet.hasCredits = true;
     expect(sheet.pageCount).toBe(HELP_PAGE_COUNT + 1);
     sheet.turnToPage(TOUCH_PAGE);
-    sheet.pressKey('ArrowRight');
+    sheet.pressKey('ArrowRight', false);
     expect(sheet.page).toBe(HELP_PAGE_COUNT);
-    sheet.pressKey('ArrowRight');
+    sheet.pressKey('ArrowRight', false);
     expect(sheet.page).toBe(HELP_PAGE_COUNT);
-    sheet.pressKey('ArrowLeft');
+    sheet.pressKey('ArrowLeft', false);
     expect(sheet.page).toBe(TOUCH_PAGE);
   });
 });
@@ -235,7 +198,7 @@ describe('the welcome before the help sheet', () => {
   it('moves on to the help with any key, the sheet staying open', () => {
     for (const code of ['Escape', 'Enter', 'KeyH', 'ArrowRight', 'KeyQ']) {
       const sheet: HelpSheet = welcomeSheet(TOUCH_PAGE);
-      sheet.pressKey(code);
+      sheet.pressKey(code, false);
       expect(sheet.isOpen).toBe(true);
       expect(sheet.isWelcoming).toBe(false);
       expect(sheet.page).toBe(TOUCH_PAGE);
@@ -243,8 +206,8 @@ describe('the welcome before the help sheet', () => {
   });
 
   it('takes the keys of the game, and leaves the others to the browser', () => {
-    expect(welcomeSheet(KEYBOARD_PAGE).pressKey('Space')).toBe(true);
-    expect(welcomeSheet(KEYBOARD_PAGE).pressKey('F5')).toBe(false);
+    expect(welcomeSheet(KEYBOARD_PAGE).pressKey('Space', false)).toBe(true);
+    expect(welcomeSheet(KEYBOARD_PAGE).pressKey('F5', false)).toBe(false);
   });
 
   it('does not move on with a key that repeats', () => {
@@ -290,7 +253,7 @@ describe('opening the help sheet on the first visit', () => {
   });
 
   it('opens it on every visit without a storage', () => {
-    for (const storage of [null, BROKEN_STORAGE]) {
+    for (const storage of [null, REFUSING_STORAGE]) {
       for (let visit = 0; visit < 2; visit++) {
         const sheet = new HelpSheet();
         openHelpOnFirstVisit(sheet, storage, KEYBOARD_PAGE);

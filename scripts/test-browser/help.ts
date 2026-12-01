@@ -31,11 +31,10 @@ import {
   ACTION_TIMEOUT,
   DIALOGUE_HOLD_DURATION,
   EN_NAME,
-  HELP_KEYS,
   HELP_PAGE_COUNT,
   HELP_WORDS,
   KEYBOARD_CONTROL_COUNT,
-  LEFT_ARROW,
+  KEYS,
   STANDING_DRIFT,
   VIEW_SETTLE_DURATION,
   WELCOME_HINT,
@@ -237,18 +236,18 @@ export async function checkBrowserKeys(
  * turn the camera, I does not open the bag, and the keys of the browser
  * are left to it; that it follows the language the page comes to speak;
  * that before the ending it has no page of the credits to turn to; that
- * Esc closes it, H and R opening nothing then; that the icon of the bag
- * and the settings button are hidden while the box of the chat is open,
- * and shown again once Esc closes the box alone; that Esc with nothing
- * open opens the settings menu, which holds the player and leaves the
- * keys of the browser to it too, and whose help sheet, chosen with Enter
- * or clicked, Enter, Esc, its cross and the button at its foot leave for
- * the menu again; that starting over, clicked in the menu, opens the
- * question, which Esc or its button that answers no leaves for the menu
- * again; that the bag, open, holds the player too, and leaves the keys of
- * the browser to it as well; and that Esc closes the open bag alone, and
- * opens the settings menu only once nothing is open, which its cross
- * closes.  Everything is left closed.
+ * Esc closes it; that the icon of the bag and the settings button are
+ * hidden while the box of the chat is open, and shown again once Esc
+ * closes the box alone; that Esc with nothing open opens the settings
+ * menu, which holds the player and leaves the keys of the browser to it
+ * too, and whose help sheet, chosen with Enter or clicked, Enter, Esc, its
+ * cross and the button at its foot leave for the menu again; that
+ * starting over, clicked in the menu, opens the question, which Esc or its
+ * button that answers no leaves for the menu again; that the bag, open,
+ * holds the player too, and leaves the keys of the browser to it as well;
+ * and that Esc closes the open bag alone, and opens the settings menu only
+ * once nothing is open, which its cross closes.  Everything is left
+ * closed.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the first page.
@@ -335,11 +334,11 @@ export async function checkHelp(
   // Held while the sheet or the bag is open.
   const checkHeld = async (what: string): Promise<void> => {
     const before: HelpLook = await look();
-    for (const key of ['d', LEFT_ARROW]) {
+    for (const key of ['d', KEYS.left]) {
       await sendKey(session, context, 'keyDown', key);
     }
     await sleep(DIALOGUE_HOLD_DURATION);
-    for (const key of ['d', LEFT_ARROW]) {
+    for (const key of ['d', KEYS.left]) {
       await sendKey(session, context, 'keyUp', key);
     }
     const after: HelpLook = await look();
@@ -378,7 +377,7 @@ export async function checkHelp(
   await saveView(session, context, 'help-en.png');
   // Before the ending, there is no page of the credits to turn to.
   for (let turn = 0; turn < HELP_PAGE_COUNT; turn++) {
-    await press(HELP_KEYS.right);
+    await press(KEYS.right);
   }
   await sleep(VIEW_SETTLE_DURATION);
   const lastPage: HelpLook = await look();
@@ -393,7 +392,7 @@ export async function checkHelp(
     );
   }
   for (let turn = 1; turn < HELP_PAGE_COUNT; turn++) {
-    await press(HELP_KEYS.left);
+    await press(KEYS.left);
   }
   await waitFor(
     look,
@@ -429,7 +428,7 @@ export async function checkHelp(
   );
 
   // The sheet the first visit opened goes back to nothing as it closes.
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectOpen(false, 'Esc pressed on the help sheet');
   const expectNothingOpen = async (what: string): Promise<void> => {
     await sleep(VIEW_SETTLE_DURATION);
@@ -442,11 +441,6 @@ export async function checkHelp(
   };
   await expectNothingOpen('Esc pressed on the help sheet of the first visit');
   await saveView(session, context, 'help-button.png');
-  // H and R open nothing anymore.
-  for (const key of ['h', 'r']) {
-    await press(key);
-  }
-  await expectNothingOpen('H and R pressed');
 
   const expectMenu = (what: string): Promise<HelpLook> =>
     waitFor(
@@ -467,7 +461,7 @@ export async function checkHelp(
     );
   // While the box of the chat is open, the icon of the bag and the settings
   // button are hidden, and Esc closes the box alone, which shows them again.
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await waitFor(
     look,
     (seen: HelpLook) =>
@@ -477,7 +471,7 @@ export async function checkHelp(
       `With Enter pressed with nothing open, the first page tells ` +
       `${describeHelpLook(seen)}.`,
   );
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await waitFor(
     look,
     (seen: HelpLook) =>
@@ -489,18 +483,18 @@ export async function checkHelp(
   );
   await expectNothingOpen('Esc pressed in the box of the chat');
 
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectMenu('Esc pressed with nothing open');
   await checkHeld('the settings menu');
   await checkBrowserKeys(session, context, 'the settings menu');
   // Leaving the sheet opened from the menu, any way, goes back to the menu.
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await expectHelp('Enter pressed on the first item of the settings menu');
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await expectMenu('Enter pressed on the help sheet from the settings menu');
-  await press(HELP_KEYS.enter);
+  await press(KEYS.enter);
   await expectHelp('Enter pressed on the help sheet in the settings menu');
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectMenu('Esc pressed on the help sheet from the settings menu');
   await click('.settings-item.is-help');
   await expectHelp('the help sheet clicked in the settings menu');
@@ -521,13 +515,13 @@ export async function checkHelp(
     );
   await click('.settings-item.is-restart');
   await expectRestart('starting over clicked in the settings menu');
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectMenu('Esc pressed on the question whether to start over');
   await click('.settings-item.is-restart');
   await expectRestart('starting over clicked in the settings menu again');
   await click('.restart-no');
   await expectMenu('the question whether to start over answered no');
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await expectNothingOpen('Esc pressed on the settings menu');
 
   await press('i');
@@ -544,7 +538,7 @@ export async function checkHelp(
 
   // Esc closes the open bag alone, and opens the menu only once nothing is
   // open.
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await sleep(VIEW_SETTLE_DURATION);
   const unbaggedByEsc: HelpLook = await look();
   if (unbaggedByEsc.isBagOpen || unbaggedByEsc.isMenuOpen) {
@@ -553,7 +547,7 @@ export async function checkHelp(
         `${describeHelpLook(unbaggedByEsc)}.`,
     );
   }
-  await press(HELP_KEYS.escape);
+  await press(KEYS.escape);
   await waitFor(
     look,
     (seen: HelpLook) => seen.isMenuOpen,

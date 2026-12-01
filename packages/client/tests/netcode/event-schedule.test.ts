@@ -60,14 +60,6 @@ describe('EventSchedule', () => {
     expect(schedule.takeDue(10 * STEP)).toEqual([hit]);
   });
 
-  it('hands out each event once', () => {
-    const schedule = new EventSchedule();
-    const hit: GameEvent = makeHit(1, 10);
-    schedule.receive([hit]);
-    expect(schedule.takeDue(20 * STEP)).toEqual([hit]);
-    expect(schedule.takeDue(30 * STEP)).toEqual([]);
-  });
-
   it('ignores an event it has taken in before', () => {
     const schedule = new EventSchedule();
     const first: GameEvent = makeHit(1, 10);

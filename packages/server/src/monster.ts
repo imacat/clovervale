@@ -192,23 +192,14 @@ export class Monster implements Target, Striker {
   }
 
   /**
-   * The most silver coins the monster gives the player whose strike kills
-   * it.
-   *
-   * @returns {number} The number of coins.
-   */
-  get maxSilver(): number {
-    return this.#kind.maxSilver;
-  }
-
-  /**
    * What the player whose strike kills the monster gets: as many silver
-   * coins as {@link Monster.maxSilver} at most, and nothing else.
+   * coins as {@link MonsterKind.maxSilver} of its kind at most, and nothing
+   * else.
    *
    * @returns {Spoils} The spoils.
    */
   get spoils(): Spoils {
-    return { maxSilver: this.maxSilver, prize: null };
+    return { maxSilver: this.#kind.maxSilver, prize: null };
   }
 
   /**

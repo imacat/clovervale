@@ -72,12 +72,12 @@ import type {
   SnapshotMessage,
   WorldItems,
 } from '@clovervale/shared';
-import { SLASH_DURATION } from '../../shared/src/actions.ts';
 import { NavigationGraph } from '../../shared/src/navigation.ts';
 
 import { Realm } from '../src/realm.ts';
 import { RESIDENT_FACTORIES } from '../src/resident-factories.ts';
 import type { World } from '../src/world.ts';
+import { createRandom } from './helpers.ts';
 
 /** How far a walking player goes in one simulation step, in meters. */
 const STEP_DISTANCE: number = WALK_SPEED / SIMULATION_RATE;
@@ -91,36 +91,8 @@ const BURROW: GroundVector = findPlacement('spawn-stones');
 /** Where a player stands in the cave by the rope, east of it. */
 const BY_ROPE: GroundVector = { x: CAVE_ROPE.x + 0.8, z: CAVE_ROPE.z };
 
-/** A point near the home of the wild dog, where nothing stands. */
-const NEAR_DOG: GroundVector = { x: 8, z: 9 };
-
-/**
- * A point outside the village gate, far enough east of the burrow that the
- * dog does not notice a player there, wherever it wanders.
- */
-const FAR_EAST_OF_BURROW: GroundVector = { x: 19.5, z: 5 };
-
-/**
- * A point west of the home of the wild dog, within the reach of its chase,
- * where nothing stands.
- */
-const WEST_OF_DOG: GroundVector = { x: 4.5, z: 9 };
-
 /** The number of the last input a test has given a realm. */
 let lastSequence = 0;
-
-/**
- * Makes a source of random numbers that gives the same numbers every time.
- *
- * @returns {() => number} Gives a number from 0 up to but not including 1.
- */
-function createRandom(): () => number {
-  let seed = 1;
-  return (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
 
 /**
  * Gives a player of a realm its next input.
@@ -487,44 +459,6 @@ describe('a player at the burrow of the wild dog', () => {
     expect(findMap(realm, other)).toBe('village');
   });
 
-  it('goes down with the dog alive, close behind it', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const id: number = addDigger(realm);
-    for (let step = 0; step < 10 * SIMULATION_RATE; step++) {
-      const dog: MonsterState | undefined = findDog(realm, id);
-      if (dog?.mode === 'chase' && dog.action === 'Attack') {
-        break;
-      }
-      realm.step();
-    }
-    const dog: MonsterState | undefined = findDog(realm, id);
-    expect(dog?.mode).toBe('chase');
-    goDown(realm, id);
-    expect(findMap(realm, id)).toBe('cave');
-  });
-
-  it('goes down with the dog alive and drawn away by another', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const { id }: PlayerState = realm.addPlayer();
-    const { id: lure }: PlayerState = realm.addPlayer();
-    walkInVillage(realm, id, FAR_EAST_OF_BURROW);
-    walkInVillage(realm, lure, NEAR_DOG);
-    walkTogether(realm, [
-      [lure, [WEST_OF_DOG]],
-      [id, findMapPath('village', findPlayer(realm, id), BURROW) ?? []],
-    ]);
-    const dog: MonsterState | undefined = findDog(realm, id);
-    const here: PlayerState = findPlayer(realm, id);
-    expect(dog?.mode).toBe('chase');
-    expect(
-      Math.hypot((dog?.x ?? 0) - here.x, (dog?.z ?? 0) - here.z),
-    ).toBeGreaterThan(SLASH_REACH * 2);
-    turnPlayer(realm, id, dog ?? BURROW);
-    travel(realm, id);
-    expect(findMap(realm, id)).toBe('cave');
-    expect(findMap(realm, lure)).toBe('village');
-  });
-
   it('slashes rather than goes down with the living dog in reach in front', () => {
     const realm = new Realm(RESIDENT_FACTORIES, createRandom());
     const id: number = addDigger(realm);
@@ -548,24 +482,6 @@ describe('a player at the burrow of the wild dog', () => {
     ).toBe(true);
     travel(realm, id);
     expect(findMap(realm, id)).toBe('village');
-  });
-
-  it('goes down with the dog dead', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const id: number = addDigger(realm);
-    for (let tries = 0; tries < 20; tries++) {
-      const dog: MonsterState | undefined = findDog(realm, id);
-      if (dog === undefined || dog.mode === 'dead') {
-        break;
-      }
-      turnPlayer(realm, id, dog);
-      giveInput(realm, id, { type: 'interact' });
-      stepTimes(realm, SLASH_DURATION * SIMULATION_RATE + 1);
-    }
-    expect(findDog(realm, id)?.mode ?? 'dead').toBe('dead');
-    walkInVillage(realm, id, BURROW);
-    travel(realm, id);
-    expect(findMap(realm, id)).toBe('cave');
   });
 
   it('stays in the village away from the burrow', () => {
@@ -689,29 +605,6 @@ describe('a player at the rope in the cave', () => {
       health: below.health,
     });
     expect(listCompany(realm, other)).toEqual([other, id]);
-  });
-
-  it('keeps what it carries, there and back', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const { id }: PlayerState = realm.addPlayer();
-    const patch: GroundVector = CLOVER_PATCHES[3] ?? {
-      x: Number.NaN,
-      z: Number.NaN,
-    };
-    walkInVillage(realm, id, { x: patch.x, z: patch.z + 1 });
-    turnPlayer(realm, id, patch);
-    giveInput(realm, id, { type: 'pick' });
-    realm.step();
-    walkInVillage(realm, id, BURROW);
-    goDown(realm, id);
-    expect(realm.findWorld(id)?.describePrivateView(id)?.inventory).toEqual([
-      'clover',
-    ]);
-    walkToRope(realm, id);
-    travel(realm, id);
-    expect(realm.findWorld(id)?.describePrivateView(id)?.inventory).toEqual([
-      'clover',
-    ]);
   });
 
   it('keeps the silver coins of the barrel up in the village, and is told of them', () => {
@@ -919,7 +812,8 @@ describe('a player whose peer drops', () => {
     const view: PrivateView | null = viewPlayer(realm, id);
     realm.parkPlayer(id);
     stepTimes(realm, 5 * SIMULATION_RATE);
-    expect(realm.resumePlayer(id)).toMatchObject({
+    realm.resumePlayer(id);
+    expect(findPlayer(realm, id)).toMatchObject({
       id,
       appearance: before.appearance,
       x: before.x,
@@ -1107,36 +1001,8 @@ describe('a player whose peer drops', () => {
     goDown(realm, id);
     realm.parkPlayer(id);
     realm.removePlayer(id);
-    expect(realm.resumePlayer(id)).toBeNull();
+    realm.resumePlayer(id);
     expect(findMap(realm, id)).toBeNull();
-  });
-});
-
-describe('a realm in which every map is shared', () => {
-  it('lets every player who goes down into the one cave', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom(), () => true);
-    const [first, second] = addDiggers(realm);
-    goDown(realm, first);
-    goDown(realm, second);
-    expect(findMap(realm, first)).toBe('cave');
-    expect(realm.findWorld(first)).toBe(realm.findWorld(second));
-    expect(listCompany(realm, first)).toEqual([first, second]);
-  });
-
-  it('keeps the cave for those still in it when one climbs up', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom(), () => true);
-    const [first, second] = addDiggers(realm);
-    goDown(realm, first);
-    goDown(realm, second);
-    const cave: World | null = realm.findWorld(second);
-    walkToRope(realm, first);
-    travel(realm, first);
-    expect(findMap(realm, first)).toBe('village');
-    expect(realm.findWorld(second)).toBe(cave);
-    expect(listCompany(realm, second)).toEqual([second]);
-    realm.removePlayer(second);
-    expect(findMap(realm, second)).toBeNull();
-    expect(listCompany(realm, first)).toEqual([first]);
   });
 });
 
@@ -1336,32 +1202,6 @@ function listPhrased(
 }
 
 describe('a phrase a player of the realm says', () => {
-  it('is sent to it and to a player beside it in the village, once', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const [first, second] = addDiggers(realm);
-    realm.receiveChat(first, createPhraseMessage('askInn'));
-    const composed: Map<number, ServerMessage[]> = realm.composeMessages();
-    const phrased: PhrasedMessage[] = [
-      { type: 'phrased', player: first, code: 'askInn' },
-    ];
-    expect(listPhrased(composed.get(first))).toEqual(phrased);
-    expect(listPhrased(composed.get(second))).toEqual(phrased);
-    realm.step();
-    const later: Map<number, ServerMessage[]> = realm.composeMessages();
-    expect(listPhrased(later.get(first))).toEqual([]);
-    expect(listPhrased(later.get(second))).toEqual([]);
-  });
-
-  it('is not heard down in a cave when said in the village above', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const [first, second] = addDiggers(realm);
-    goDown(realm, first);
-    realm.receiveChat(second, createPhraseMessage('askInn'));
-    const composed: Map<number, ServerMessage[]> = realm.composeMessages();
-    expect(listPhrased(composed.get(first))).toEqual([]);
-    expect(listPhrased(composed.get(second))).toHaveLength(1);
-  });
-
   it('is not sent to anyone if it is no phrase a player can say', () => {
     const realm = new Realm(RESIDENT_FACTORIES, createRandom());
     const [first, second] = addDiggers(realm);

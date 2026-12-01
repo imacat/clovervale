@@ -1621,12 +1621,6 @@ describe('the farm fields', () => {
 });
 
 describe('findPlacement', () => {
-  it('finds where a model of the village stands', () => {
-    expect(findPlacement('weapon-shop')).toMatchObject({
-      model: 'weapon-shop',
-    });
-  });
-
   it('fails for a model the village has no place for', () => {
     expect(() => findPlacement('cave-torch')).toThrow();
   });

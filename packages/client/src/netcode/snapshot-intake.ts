@@ -107,17 +107,17 @@ export function applySnapshot(
  *
  * @param {(readonly ItemKindId[]) | null} before - The items as the server
  *   last told, or `null` if it has not told them since the page joined.
- * @param {(readonly ItemKindId[]) | null} after - The items as the server
- *   tells now, or `null` while there is no player.
+ * @param {readonly ItemKindId[]} after - The items as the server tells
+ *   now.
  * @returns {ItemKindId[]} One kind for each item there is more of than
- *   before, in the order of the slots; none while either inventory is not
- *   known.
+ *   before, in the order of the slots; none while the inventory before is
+ *   not known.
  */
 export function findGainedItems(
   before: readonly ItemKindId[] | null,
-  after: readonly ItemKindId[] | null,
+  after: readonly ItemKindId[],
 ): ItemKindId[] {
-  if (before === null || after === null) {
+  if (before === null) {
     return [];
   }
   const left: ItemKindId[] = [...before];
@@ -137,16 +137,15 @@ export function findGainedItems(
  *
  * @param {number | null} before - The count as the server last told, or
  *   `null` if it has not told it since the page joined.
- * @param {number | null} after - The count as the server tells now, or
- *   `null` while there is no player.
+ * @param {number} after - The count as the server tells now.
  * @returns {number} How many more coins there are than before, which is
- *   none while there are no more, or while either count is not known.
+ *   none while there are no more, or while the count before is not known.
  */
 export function findGainedSilver(
   before: number | null,
-  after: number | null,
+  after: number,
 ): number {
-  if (before === null || after === null) {
+  if (before === null) {
     return 0;
   }
   return Math.max(after - before, 0);

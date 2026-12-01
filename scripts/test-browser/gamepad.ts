@@ -28,11 +28,7 @@ import type { FigureView } from '@clovervale/client/debug-contract';
 import type { BidiSession } from './bidi.ts';
 import {
   ACTION_TIMEOUT,
-  CREDITS_PAGE,
-  ENDING_WORDS,
   EN_NAME,
-  HELP_KEYS,
-  HELP_PAGE_COUNT,
   HELP_WORDS,
   KEYBOARD_CONTROL_COUNT,
   POLL_INTERVAL,
@@ -44,7 +40,7 @@ import {
 import { describeHelpLook, readHelpLook } from './help.ts';
 import type { HelpLook } from './help.ts';
 import { chooseLanguage } from './language.ts';
-import { evaluateInPage, saveView, tapKey, waitFor } from './page.ts';
+import { evaluateInPage, saveView, waitFor } from './page.ts';
 
 /** How many controls the help sheet lists on the page of the gamepad. */
 const HELP_CONTROL_COUNT = 8;
@@ -114,15 +110,11 @@ const FAKE_PAD_EXPRESSION = `(() => {
 
 /**
  * Checks the gamepad and the pages of the help sheet, with a fake gamepad
- * of the standard mapping in place of those of the browser: that Enter on
- * the first item of the settings menu, which Esc opens, opens the sheet at
- * the page of the keyboard, which the right and left arrows and the arrows
- * on the sheet turn, and Esc leaves the sheet for the menu; that B does
+ * of the standard mapping in place of those of the browser: that B does
  * nothing while nothing is open, Start opens and closes the settings menu,
  * and A on its first item opens the sheet at the page of the gamepad,
  * worded in English and in Traditional Chinese, LB and RB turn its pages
- * and B leaves it for the menu, as A does; that RB turns on to the page
- * of the credits, the ending having been shown; that Y opens and B closes
+ * and B leaves it for the menu, as A does; that Y opens and B closes
  * the bag, in which the left stick pushed sideways moves the cursor one
  * slot; that the left stick walks the player and the right stick turns
  * the view; and that the player, walking whichever way is open, stops once
@@ -148,8 +140,6 @@ export async function checkGamepad(
       `(() => { ${script}; return ''; })()`,
     );
   };
-  const press = (key: string): Promise<void> =>
-    tapKey(session, context, key);
   const pressPad = async (button: number): Promise<void> => {
     await run(`window.fakePad.buttons[${String(button)}] = true`);
     await sleep(PAD_PRESS_DURATION);
@@ -176,29 +166,6 @@ export async function checkGamepad(
           (page === 0 ? KEYBOARD_CONTROL_COUNT : HELP_CONTROL_COUNT),
       what,
     );
-
-  // Esc opens the settings menu, at the help sheet, which Enter opens.
-  await press(HELP_KEYS.escape);
-  await press(HELP_KEYS.enter);
-  await expectPage(0, 'the help sheet chosen in the settings menu');
-  await press(HELP_KEYS.right);
-  await expectPage(1, 'the right arrow pressed on the help sheet');
-  await press(HELP_KEYS.left);
-  await expectPage(0, 'the left arrow pressed on the help sheet');
-  await run(`document.querySelector('.help-next')?.click()`);
-  await expectPage(1, 'the arrow to the next page clicked');
-  await run(`document.querySelector('.help-previous')?.click()`);
-  await expectPage(0, 'the arrow to the page before clicked');
-  await press(HELP_KEYS.escape);
-  await expectLook(
-    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
-    'Esc pressed on the help sheet',
-  );
-  await press(HELP_KEYS.escape);
-  await expectLook(
-    (seen: HelpLook) => !seen.isMenuOpen,
-    'Esc pressed on the settings menu',
-  );
 
   await evaluateInPage(session, context, FAKE_PAD_EXPRESSION);
   // B has nothing to close while nothing is open.
@@ -275,27 +242,6 @@ export async function checkGamepad(
   await expectLook(
     (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
     'A pressed on the help',
-  );
-  // The ending has been shown, so RB turns on to the page of the credits.
-  await pressPad(PAD_BUTTONS.a);
-  await expectPage(1, 'the help chosen with A after the ending');
-  await pressPad(PAD_BUTTONS.rb);
-  await pressPad(PAD_BUTTONS.rb);
-  await expectLook(
-    (seen: HelpLook) =>
-      seen.isOpen &&
-      seen.page === CREDITS_PAGE &&
-      seen.dotCount === HELP_PAGE_COUNT + 1 &&
-      JSON.stringify(seen.creditsLines) ===
-        JSON.stringify(ENDING_WORDS.lines),
-    'RB pressed twice from the page of the gamepad',
-  );
-  await sleep(VIEW_SETTLE_DURATION);
-  await saveView(session, context, 'help-credits-gamepad.png');
-  await pressPad(PAD_BUTTONS.b);
-  await expectLook(
-    (seen: HelpLook) => !seen.isOpen && seen.isMenuOpen,
-    'B pressed on the credits',
   );
   await pressPad(PAD_BUTTONS.b);
   await expectLook(

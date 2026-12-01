@@ -367,7 +367,6 @@ export function prepareViewport(
       if (home !== null) {
         placeCamera(home);
       }
-      controls.enabled = true;
       controls.maxPolarAngle =
         Math.PI / 2 - MathUtils.degToRad(leastElevation);
       const distance: number = camera.position.distanceTo(controls.target);

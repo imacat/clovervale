@@ -28,6 +28,7 @@ import { SLASH_REACH, isFighting, isWithinStrike } from './combat.ts';
 import type { MonsterState } from './combat.ts';
 import { CLOVER_KIND, NO_WORLD_ITEMS } from './items.ts';
 import type { GroundItem, ItemKindId, WorldItems } from './items.ts';
+import { measureDistance } from './movement.ts';
 import type { GroundVector } from './movement.ts';
 import type { Pose } from './terrain.ts';
 import { VILLAGERS, isVillagerFree, locateVillager } from './villagers.ts';
@@ -469,9 +470,7 @@ function choosePickTarget(
     let found: PickTarget | undefined;
     let nearest = Infinity;
     for (const target of targets) {
-      const dx: number = target.center.x - pose.x;
-      const dz: number = target.center.z - pose.z;
-      const distance: number = Math.sqrt(dx * dx + dz * dz);
+      const distance: number = measureDistance(target.center, pose);
       const isHeld: boolean = target.kind !== null || target.silver > 0;
       if (isHeld === isFull && distance < nearest) {
         found = target;

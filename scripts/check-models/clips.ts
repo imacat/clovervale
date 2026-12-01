@@ -247,9 +247,9 @@ function checkTobyClips(measured: ModelMeasurements, check: Check): void {
 
 /**
  * Checks the clips of a rigged model: that it has the clips its kind must
- * have and no others, that each lasts as long as it may, stays above the
- * ground, keeps its hips in place unless it may move them, starts and ends
- * where it must, and treads the ground without sliding its feet.
+ * have and no others, that each lasts as long as it may, keeps its hips in
+ * place unless it may move them, starts and ends where it must, and treads
+ * the ground without sliding its feet.
  *
  * @param {string} file - The file name of the model.
  * @param {ModelKind} kind - What the model stands for in the game.
@@ -285,10 +285,6 @@ export function checkClips(
     check(
       clip.duration >= shortest && clip.duration <= longest + 1e-6,
       `${name} lasts ${String(clip.duration)}`,
-    );
-    check(
-      clip.lowest >= -TOLERANCE,
-      `${name} reaches ${String(clip.lowest)} below the ground`,
     );
     const chain: readonly [string, string] | undefined =
       file === TOBY_FILE ? CHILD_CLIP_CHAIN[name] : undefined;

@@ -472,15 +472,6 @@ export class ClovervaleQuest extends StagedQuest<ClovervaleStage> {
   }
 
   /**
-   * Whether Martha has confronted the player.
-   *
-   * @returns {boolean} Whether she has.
-   */
-  get isConfronted(): boolean {
-    return this.#isConfronted;
-  }
-
-  /**
    * The events the quest waits for: Edwin giving his message, until he
    * has; Martha confronting the player, until she has, or until she has
    * been beaten; and Martha being beaten, until she has been.

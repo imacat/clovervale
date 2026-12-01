@@ -37,7 +37,6 @@ import {
   locateVillager,
 } from '@clovervale/shared';
 import type {
-  CaveContainer,
   GroundVector,
   MonsterState,
   PlayerMotion,
@@ -49,38 +48,10 @@ import {
   chooseSpaceInput,
   findKeyCommand,
 } from '../../src/input/player-input.ts';
-import { findSpaceAction } from '../../src/input/space-action.ts';
-import type {
-  SpaceAction,
-  SpaceContext,
-} from '../../src/input/space-action.ts';
+import { findAction, standBefore } from '../helpers/space-action.ts';
 
 /** The heading of a camera that looks toward -Z, in degrees. */
 const NORTHWARD = 180;
-
-/**
- * Works out what the space bar makes a player do, at the first step, with
- * nothing to pick and nothing carried, in the village and without monsters,
- * unless told otherwise.
- *
- * @param {PlayerMotion} motion - The motion of the player.
- * @param {Partial<SpaceContext>} [context] - What differs from that.
- * @returns {SpaceAction} What the player does.
- */
-function findAction(
-  motion: PlayerMotion,
-  context: Partial<SpaceContext> = {},
-): SpaceAction {
-  return findSpaceAction({
-    step: 0,
-    world: NO_WORLD_ITEMS,
-    inventory: [],
-    map: 'village',
-    monsters: [],
-    ...context,
-    motion,
-  });
-}
 
 /**
  * Resolves the direction a set of keys moves the player in.
@@ -322,23 +293,6 @@ describe('MoveKeys', () => {
 });
 
 describe('chooseSpaceInput in the cave', () => {
-  /**
-   * Makes a player in front of a container, close by it, facing it.
-   *
-   * @param {CaveContainer} container - The container.
-   * @returns {PlayerMotion} The player.
-   */
-  function standBefore(container: CaveContainer): PlayerMotion {
-    const yaw: number = (container.yaw * Math.PI) / 180;
-    return createMotion(
-      {
-        x: container.x + Math.sin(yaw) * 0.75,
-        z: container.z + Math.cos(yaw) * 0.75,
-      },
-      container.yaw + 180,
-    );
-  }
-
   it('interacts before the prisoner, to talk to him through his bars', () => {
     const edwin = VILLAGERS.find(({ id }) => id === 'edwin');
     const at: GroundVector =

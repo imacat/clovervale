@@ -32,6 +32,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { WindowGlow } from '../../src/scenery/window-glow.ts';
+import { measureGlow } from '../helpers/scenery.ts';
 
 /**
  * Creates a village of two houses, each with its glass and its plaster,
@@ -53,16 +54,6 @@ function createVillage(): [
   const village = new Object3D();
   village.add(house, house.clone());
   return [village, glass, plaster];
-}
-
-/**
- * Measures how brightly a material glows.
- *
- * @param {MeshStandardMaterial} material - The material.
- * @returns {Color} The light it gives off by itself.
- */
-function measureGlow(material: MeshStandardMaterial): Color {
-  return material.emissive.clone().multiplyScalar(material.emissiveIntensity);
 }
 
 describe('WindowGlow', () => {
