@@ -28,7 +28,7 @@ import type { DialogueView, VillagerId } from '@clovervale/shared';
 import { wordDialogueText } from '../words/dialogue-words.ts';
 import type { Translator } from '../words/translator.ts';
 import { describeVillager } from '../words/villager-words.ts';
-import type { DialogueBox, DialogueRequest } from './dialogue-box.ts';
+import type { DialogueBox } from './dialogue-box.ts';
 
 /**
  * The name of the property of the root of the page that tells how far up
@@ -40,18 +40,13 @@ const TOP_PROPERTY = '--dialogue-top';
 /** The dialogue box, as the page shows it. */
 export interface DialogueBoxView {
   /**
-   * Takes in the dialogue the player is in now, as the server tells, and
-   * the villagers who have told the player who they are, and shows the box
-   * so.
+   * Shows the box as it is now, with the villagers called by the names they
+   * go by once they have told the player who they are.
    *
-   * @param {DialogueView | null} dialogue - The dialogue, or `null` while
-   *   the player is in none.
-   * @param {readonly VillagerId[]} acquaintances - The villagers.
+   * @param {readonly VillagerId[]} acquaintances - The villagers who have
+   *   told the player who they are.
    */
-  readonly show: (
-    dialogue: DialogueView | null,
-    acquaintances: readonly VillagerId[],
-  ) => void;
+  readonly show: (acquaintances: readonly VillagerId[]) => void;
   /** Shows the box as it is now, after a key has changed it. */
   readonly render: () => void;
   /**
@@ -61,6 +56,17 @@ export interface DialogueBoxView {
    *   closed.
    */
   readonly describe: () => DialogueShown | null;
+}
+
+/** What the dialogue box calls as the player clicks or taps on it. */
+export interface DialogueActions {
+  /**
+   * Called when a reply is clicked, or, on a touch device, when the box is
+   * tapped while the dialogue offers no reply, as the reply at 0.
+   *
+   * @param {number} index - The place of the reply, from 0.
+   */
+  readonly clickReply: (index: number) => void;
 }
 
 /** What the dialogue box shows. */
@@ -81,20 +87,20 @@ export interface DialogueShown {
  * the name of the villager on top, by the name it goes by once it has told
  * the player who it is, then what it has just said, then the replies with
  * the cursor on one, and a line that tells the keys, or what to tap on a
- * touch device.  A click on a reply answers with it, as {@link DialogueBox}
- * tells, and on a touch device a tap on the box ends a dialogue that offers
- * no reply; no click on the box reaches the game underneath.  What the box
- * shows is worded again in each language the page comes to speak.
+ * touch device.  The caller is told when a reply is clicked, and, on a
+ * touch device, when the box is tapped while the dialogue offers no reply;
+ * no click on the box reaches the game underneath.  What the box shows is
+ * worded again in each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the box is added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {DialogueBox} box - The dialogue box.
- * @param {(request: DialogueRequest) => void} answer - Sends what the
- *   player answers.
+ * @param {DialogueActions} actions - What the box calls as the player
+ *   clicks or taps on it.
  * @param {() => boolean} isTouch - Tells whether the page is used by
  *   touch, so that the line at the foot of the box tells what to tap
- *   rather than the keys, and a tap on the box ends a dialogue that offers
- *   no reply.
+ *   rather than the keys, and the caller is told when the box is tapped
+ *   while the dialogue offers no reply.
  * @param {() => boolean} isPad - Tells whether the page is played with a
  *   gamepad, so that the line at the foot of the box tells of its buttons
  *   rather than the keys, unless the page is used by touch.
@@ -104,10 +110,11 @@ export function createDialogueView(
   parent: HTMLElement,
   translator: Translator,
   box: DialogueBox,
-  answer: (request: DialogueRequest) => void,
+  actions: DialogueActions,
   isTouch: () => boolean,
   isPad: () => boolean,
 ): DialogueBoxView {
+  const { clickReply }: DialogueActions = actions;
   let acquaintances: readonly VillagerId[] = [];
   const root: HTMLDivElement = document.createElement('div');
   root.className = 'dialogue';
@@ -121,11 +128,7 @@ export function createDialogueView(
     // On a touch device, a tap anywhere on the box ends a dialogue that
     // offers no reply to tap.
     if (isTouch() && box.dialogue?.replies.length === 0) {
-      const request: DialogueRequest | null = box.clickReply(0);
-      if (request !== null) {
-        answer(request);
-      }
-      render();
+      clickReply(0);
     }
   });
   root.addEventListener('wheel', (event: WheelEvent) => {
@@ -148,11 +151,7 @@ export function createDialogueView(
         if (event.button !== 0) {
           return;
         }
-        const request: DialogueRequest | null = box.clickReply(index);
-        if (request !== null) {
-          answer(request);
-        }
-        render();
+        clickReply(index);
       });
       return reply;
     },
@@ -223,18 +222,8 @@ export function createDialogueView(
   render();
   translator.addListener(render);
   return {
-    show: (
-      dialogue: DialogueView | null,
-      known: readonly VillagerId[],
-    ): void => {
-      const isSame: boolean =
-        JSON.stringify(dialogue) === JSON.stringify(box.dialogue) &&
-        JSON.stringify(known) === JSON.stringify(acquaintances);
-      if (isSame) {
-        return;
-      }
+    show: (known: readonly VillagerId[]): void => {
       acquaintances = [...known];
-      box.noticeDialogue(dialogue);
       render();
     },
     render,

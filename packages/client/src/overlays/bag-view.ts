@@ -31,7 +31,7 @@ import { nameItem } from '../words/item-words.ts';
 import type { Translator } from '../words/translator.ts';
 import { drawBag } from './icons.ts';
 import { BAG_COLUMNS, ITEM_ACTIONS } from './inventory-bag.ts';
-import type { InventoryBag, ItemRequest, MenuEntry } from './inventory-bag.ts';
+import type { InventoryBag, MenuEntry } from './inventory-bag.ts';
 import {
   createClickable,
   createSvgElement,
@@ -42,24 +42,35 @@ import type { ButtonCues } from './view-elements.ts';
 /** The bag as the page shows it. */
 export interface BagView {
   /**
-   * Takes in what the player carries now, its health and its silver coins,
-   * and shows the bag so.
+   * Shows the bag with what the player carries now and its silver coins.
    *
    * @param {readonly ItemKindId[]} inventory - The items, in the order of
    *   the slots they fill.
-   * @param {number} health - The health of the player, which tells
-   *   whether an item can be used.
    * @param {number} silver - The number of silver coins the player has.
    */
-  readonly show: (
-    inventory: readonly ItemKindId[],
-    health: number,
-    silver: number,
-  ) => void;
+  readonly show: (inventory: readonly ItemKindId[], silver: number) => void;
   /** Shows the bag as it is now, after a key has changed it. */
   readonly render: () => void;
   /** Shows or hides the icon as it is offered now. */
   readonly renderIcon: () => void;
+}
+
+/** What the bag calls as the player clicks or taps on it. */
+export interface BagActions {
+  /** Called when the icon is clicked. */
+  readonly clickIcon: () => void;
+  /**
+   * Called when a slot is clicked.
+   *
+   * @param {number} slot - The place of the slot, from 0.
+   */
+  readonly clickSlot: (slot: number) => void;
+  /**
+   * Called when an action of the menu of an item is clicked.
+   *
+   * @param {number} index - The place of the action in the menu, from 0.
+   */
+  readonly clickAction: (index: number) => void;
 }
 
 /** A slot of the inventory, as it is shown. */
@@ -393,8 +404,7 @@ export function describeSlots(
  * open, with the actions that cannot be chosen now grayed out, a line
  * under the slots that names the item the cursor is on, blank for an empty
  * slot, and a line that tells the keys, or what to tap on a touch device.
- * A click on a slot or an action of the menu does to the bag what
- * {@link InventoryBag} tells, and a click on the icon is left to the
+ * A click on the icon, a slot or an action of the menu is left to the
  * caller; no click on any part of the bag reaches the game underneath.
  * What the bag shows is worded again in each language the page comes to
  * speak.
@@ -402,9 +412,8 @@ export function describeSlots(
  * @param {HTMLElement} parent - What the bag is added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {InventoryBag} bag - The bag.
- * @param {(request: ItemRequest) => void} carryOut - Carries out an action
- *   chosen in the menu of an item.
- * @param {() => void} clickIcon - Called when the icon is clicked.
+ * @param {BagActions} actions - What the bag calls as the player clicks or
+ *   taps on it.
  * @param {ButtonCues} cues - Tell whether the page is used by touch, so
  *   that the line under the slots tells what to tap rather than the keys;
  *   whether it is played with a gamepad, so that the line under the slots
@@ -417,13 +426,12 @@ export function createBagView(
   parent: HTMLElement,
   translator: Translator,
   bag: InventoryBag,
-  carryOut: (request: ItemRequest) => void,
-  clickIcon: () => void,
+  actions: BagActions,
   cues: ButtonCues,
 ): BagView {
+  const { clickIcon, clickSlot, clickAction }: BagActions = actions;
   const { isTouch, isPad, isOffered }: ButtonCues = cues;
   let shown: readonly ItemKindId[] = [];
-  let shownHealth: number | null = null;
   let shownSilver = 0;
   const root: HTMLDivElement = document.createElement('div');
   root.className = 'bag';
@@ -460,8 +468,7 @@ export function createBagView(
     { length: INVENTORY_SIZE },
     (_, index: number) => {
       const slot: HTMLDivElement = createClickable('bag-slot', () => {
-        bag.clickSlot(index);
-        render();
+        clickSlot(index);
       });
       grid.append(slot);
       return slot;
@@ -473,11 +480,7 @@ export function createBagView(
   const entries: HTMLDivElement[] = ITEM_ACTIONS.map(
     (_, index: number): HTMLDivElement => {
       const entry: HTMLDivElement = createClickable('bag-action', () => {
-        const request: ItemRequest | null = bag.clickAction(index);
-        if (request !== null) {
-          carryOut(request);
-        }
-        render();
+        clickAction(index);
       });
       entry.setAttribute('role', 'menuitem');
       return entry;
@@ -575,23 +578,9 @@ export function createBagView(
   render();
   translator.addListener(render);
   return {
-    show: (
-      inventory: readonly ItemKindId[],
-      health: number,
-      coins: number,
-    ): void => {
-      if (
-        JSON.stringify(inventory) === JSON.stringify(shown) &&
-        health === shownHealth &&
-        coins === shownSilver
-      ) {
-        return;
-      }
+    show: (inventory: readonly ItemKindId[], coins: number): void => {
       shown = [...inventory];
-      shownHealth = health;
       shownSilver = coins;
-      bag.noticeHealth(health);
-      bag.noticeInventory(shown);
       render();
     },
     render,

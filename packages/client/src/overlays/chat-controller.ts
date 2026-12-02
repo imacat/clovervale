@@ -24,6 +24,7 @@
 
 import type { Translator } from '../words/translator.ts';
 import { ChatBox } from './chat-box.ts';
+import type { ChatKey, ChatResponse } from './chat-box.ts';
 import { createChatView } from './chat-view.ts';
 import type { ChatView } from './chat-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
@@ -40,6 +41,8 @@ export class ChatController implements Overlay {
   readonly #host: OverlayHost;
   /** Tells whether the page has a player. */
   readonly #hasPlayer: () => boolean;
+  /** Has the player of the page say a line. */
+  readonly #sayLine: (line: string) => void;
 
   /**
    * Shows the box on the page, closed, with its button.
@@ -63,14 +66,34 @@ export class ChatController implements Overlay {
   ) {
     this.#host = host;
     this.#hasPlayer = hasPlayer;
+    this.#sayLine = sayLine;
     this.#view = createChatView(
       parent,
       translator,
       this.#box,
-      () => {
-        this.#clickButton();
+      {
+        clickButton: () => {
+          this.#clickButton();
+        },
+        send: (text: string) => {
+          this.#finish(this.#box.send(text));
+        },
+        cancel: () => {
+          this.#box.close();
+          this.#finish(null);
+        },
+        pressKey: (pressed: ChatKey, text: string): boolean => {
+          const response: ChatResponse = this.#box.pressKey(pressed, text);
+          if (response.isHandled !== true) {
+            return false;
+          }
+          this.#finish(response.line);
+          return true;
+        },
+        leave: () => {
+          this.dismiss();
+        },
       },
-      sayLine,
       isOffered,
     );
   }
@@ -133,6 +156,18 @@ export class ChatController implements Overlay {
   dismiss(): void {
     this.#box.close();
     this.#view.render();
+  }
+
+  /**
+   * Shows the box closed and has the player say the line sent, if any.
+   *
+   * @param {string | null} line - The line sent, or `null` if none.
+   */
+  #finish(line: string | null): void {
+    this.#view.render();
+    if (line !== null) {
+      this.#sayLine(line);
+    }
   }
 
   /**

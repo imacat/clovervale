@@ -55,6 +55,12 @@ export interface HelpActions {
   readonly close: () => void;
   /** Called when the page is clicked while the sheet shows the welcome. */
   readonly moveOn: () => void;
+  /**
+   * Called when an arrow is clicked.
+   *
+   * @param {number} steps - -1 for the page before, 1 for the one after.
+   */
+  readonly turn: (steps: number) => void;
 }
 
 /** A control of the game, as the sheet lists it. */
@@ -533,7 +539,7 @@ export function createHelpView(
   isTouch: () => boolean,
   isPad: () => boolean,
 ): HelpView {
-  const { close, moveOn }: HelpActions = actions;
+  const { close, moveOn, turn }: HelpActions = actions;
   const { veil, frame }: Modal = createModal(
     parent,
     'help',
@@ -587,15 +593,11 @@ export function createHelpView(
     touchPage,
     creditsPage,
   ];
-  const turnBy = (step: number): void => {
-    sheet.turnToPage(sheet.page + step);
-    render();
-  };
   const previous: HTMLDivElement = createClickable('help-previous', () => {
-    turnBy(-1);
+    turn(-1);
   });
   const next: HTMLDivElement = createClickable('help-next', () => {
-    turnBy(1);
+    turn(1);
   });
   const dots: HTMLDivElement = document.createElement('div');
   dots.className = 'help-dots';

@@ -45,6 +45,12 @@ export class BagController implements Overlay {
   readonly #host: OverlayHost;
   /** Carries out an action chosen in the menu of an item. */
   readonly #carryOut: (request: ItemRequest) => void;
+  /** What the player carries, as the bag last showed it. */
+  #shown: readonly ItemKindId[] = [];
+  /** The health of the player, as the bag last took it in, if ever. */
+  #shownHealth: number | null = null;
+  /** The silver coins of the player, as the bag last showed them. */
+  #shownSilver = 0;
 
   /**
    * Shows the bag on the page, closed.
@@ -71,9 +77,21 @@ export class BagController implements Overlay {
       parent,
       translator,
       this.#bag,
-      carryOut,
-      () => {
-        this.#clickIcon();
+      {
+        clickIcon: () => {
+          this.#clickIcon();
+        },
+        clickSlot: (slot: number) => {
+          this.#bag.clickSlot(slot);
+          this.#view.render();
+        },
+        clickAction: (index: number) => {
+          const request: ItemRequest | null = this.#bag.clickAction(index);
+          if (request !== null) {
+            this.#carryOut(request);
+          }
+          this.#view.render();
+        },
       },
       cues,
     );
@@ -140,7 +158,19 @@ export class BagController implements Overlay {
    * @param {number} silver - Its silver coins.
    */
   show(inventory: readonly ItemKindId[], health: number, silver: number): void {
-    this.#view.show(inventory, health, silver);
+    if (
+      JSON.stringify(inventory) === JSON.stringify(this.#shown) &&
+      health === this.#shownHealth &&
+      silver === this.#shownSilver
+    ) {
+      return;
+    }
+    this.#shown = [...inventory];
+    this.#shownHealth = health;
+    this.#shownSilver = silver;
+    this.#bag.noticeHealth(health);
+    this.#bag.noticeInventory(this.#shown);
+    this.#view.show(this.#shown, silver);
   }
 
   /**

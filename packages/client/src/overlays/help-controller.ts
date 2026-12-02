@@ -99,6 +99,10 @@ export class HelpController implements Overlay {
           this.#sheet.moveOn();
           this.#view.render();
         },
+        turn: (steps: number) => {
+          this.#sheet.turnToPage(this.#sheet.page + steps);
+          this.#view.render();
+        },
       },
       isTouch,
       isPad,

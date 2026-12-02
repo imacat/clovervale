@@ -63,9 +63,11 @@ export class EndingController implements Overlay {
   ) {
     this.#host = host;
     this.#noteSeen = noteSeen;
-    this.#view = createEndingView(parent, translator, this.#sheet, () => {
-      this.#sheet.advance(performance.now());
-      this.#view.render();
+    this.#view = createEndingView(parent, translator, this.#sheet, {
+      advance: () => {
+        this.#sheet.advance(performance.now());
+        this.#view.render();
+      },
     });
   }
 

@@ -44,6 +44,8 @@ export class DialogueController implements Overlay {
   readonly #host: OverlayHost;
   /** Gives the player of the page an input. */
   readonly #sendInput: (input: PlayerInput) => boolean;
+  /** The villagers who have told the player who they are, as last shown. */
+  #acquaintances: readonly VillagerId[] = [];
 
   /**
    * Shows the dialogue box on the page, closed.
@@ -72,8 +74,14 @@ export class DialogueController implements Overlay {
       parent,
       translator,
       this.#box,
-      (request: DialogueRequest) => {
-        sendInput(request);
+      {
+        clickReply: (index: number) => {
+          const request: DialogueRequest | null = this.#box.clickReply(index);
+          if (request !== null) {
+            sendInput(request);
+          }
+          this.#view.render();
+        },
       },
       isTouch,
       isPad,
@@ -148,7 +156,14 @@ export class DialogueController implements Overlay {
    */
   show(dialogue: DialogueView | null, known: readonly VillagerId[]): boolean {
     const wasOpen: boolean = this.#box.isOpen;
-    this.#view.show(dialogue, known);
+    const isSame: boolean =
+      JSON.stringify(dialogue) === JSON.stringify(this.#box.dialogue) &&
+      JSON.stringify(known) === JSON.stringify(this.#acquaintances);
+    if (!isSame) {
+      this.#acquaintances = [...known];
+      this.#box.noticeDialogue(dialogue);
+      this.#view.show(this.#acquaintances);
+    }
     if (!this.#box.isOpen || wasOpen) {
       return false;
     }

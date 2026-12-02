@@ -26,7 +26,7 @@
 import { SAY_LENGTH_LIMIT } from '@clovervale/shared';
 
 import type { Translator } from '../words/translator.ts';
-import type { ChatBox, ChatResponse } from './chat-box.ts';
+import type { ChatBox, ChatKey } from './chat-box.ts';
 import { drawChatIcon } from './icons.ts';
 import { createClickable, keepPointerFromGame } from './view-elements.ts';
 
@@ -37,6 +37,31 @@ export interface ChatView {
    * typed in, and its button while the chat is offered.
    */
   readonly render: () => void;
+}
+
+/** What the chat calls as the player types in it or clicks on it. */
+export interface ChatActions {
+  /** Called when the button is clicked. */
+  readonly clickButton: () => void;
+  /**
+   * Called when the button that sends the line is clicked.
+   *
+   * @param {string} text - What was typed in the box.
+   */
+  readonly send: (text: string) => void;
+  /** Called when the cross that closes the box is clicked. */
+  readonly cancel: () => void;
+  /**
+   * Called when a key is pressed in the box, but for a key held down.
+   *
+   * @param {ChatKey} pressed - The key.
+   * @param {string} text - What was typed in the box so far.
+   * @returns {boolean} Whether the box took the key, which is then left to
+   *   nothing else, the browser included.
+   */
+  readonly pressKey: (pressed: ChatKey, text: string) => boolean;
+  /** Called when the keyboard is taken from the box to something else. */
+  readonly leave: () => void;
 }
 
 /** The class of the line of the box, which is typed in. */
@@ -58,24 +83,23 @@ const COMPOSING_ECHO = 50;
  * keyboard.  The button is shown only while the chat is offered.
  *
  * As the box opens, it is empty and takes the keyboard, so that a touch
- * device shows its own.  In the box, a plain Enter sends what was typed
- * and a plain Esc closes the box, as {@link ChatBox} tells; every other
- * key, and every key pressed with a modifier or while an input method
- * composes text, is left to the browser and the input method untouched,
- * and what is typed is never changed while the box is open, though the
- * browser lets no more be typed or pasted than a line may hold; it is
- * selected, copied, cut and pasted as in any line of text, by the menu of
- * the browser too.  The box
- * closes without sending once the keyboard is taken to something else on
- * the page.  No click on the box or the button reaches the game underneath.
- * What the chat shows is worded again in each language the page comes to
- * speak.
+ * device shows its own.  Every key pressed in the box, but one held down,
+ * is left to the caller, with whether it is pressed with a modifier or
+ * while an input method composes text; a key the caller does not take is
+ * left to the browser and the input method untouched, and what is typed is
+ * never changed while the box is open, though the browser lets no more be
+ * typed or pasted than a line may hold; it is selected, copied, cut and
+ * pasted as in any line of text, by the menu of the browser too.  The
+ * caller is told once the keyboard is taken from the open box to something
+ * else on the page.  No click on the box or the button reaches the game
+ * underneath.  What the chat shows is worded again in each language the
+ * page comes to speak.
  *
  * @param {HTMLElement} parent - What the chat is added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {ChatBox} box - The box.
- * @param {() => void} clickButton - Called when the button is clicked.
- * @param {(line: string) => void} say - Called with a line that is sent.
+ * @param {ChatActions} actions - What the chat calls as the player types
+ *   in it or clicks on it.
  * @param {() => boolean} isOffered - Tells whether the button is to be
  *   shown now.
  * @returns {ChatView} The chat as shown.
@@ -84,10 +108,10 @@ export function createChatView(
   parent: HTMLElement,
   translator: Translator,
   box: ChatBox,
-  clickButton: () => void,
-  say: (line: string) => void,
+  actions: ChatActions,
   isOffered: () => boolean,
 ): ChatView {
+  const { clickButton, send, cancel, pressKey, leave }: ChatActions = actions;
   const button: HTMLDivElement = createClickable('chat-button', clickButton);
   const key: HTMLSpanElement = document.createElement('span');
   key.className = 'chat-key';
@@ -125,20 +149,11 @@ export function createChatView(
       input.blur();
     }
   };
-  const finish = (line: string | null): void => {
-    render();
-    if (line !== null) {
-      say(line);
-    }
-  };
-  const send: HTMLDivElement = createClickable('chat-send', () => {
-    finish(box.send(input.value));
+  const sendButton: HTMLDivElement = createClickable('chat-send', () => {
+    send(input.value);
   });
-  const cross: HTMLDivElement = createClickable('chat-cancel', () => {
-    box.close();
-    finish(null);
-  });
-  frame.append(input, send, cross);
+  const cross: HTMLDivElement = createClickable('chat-cancel', cancel);
+  frame.append(input, sendButton, cross);
   keepPointerFromGame(frame, ['pointerdown', 'click', 'wheel'], []);
 
   // The input method is only listened to, never interfered with.
@@ -156,7 +171,7 @@ export function createChatView(
     if (event.repeat) {
       return;
     }
-    const response: ChatResponse = box.pressKey(
+    const isHandled: boolean = pressKey(
       {
         key: event.key,
         hasModifier:
@@ -169,18 +184,16 @@ export function createChatView(
       input.value,
     );
     // Every key the box does not take is left exactly as it is.
-    if (!response.isHandled) {
+    if (!isHandled) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    finish(response.line);
   });
   input.addEventListener('blur', () => {
     // A window that loses the keyboard leaves it with the box.
     if (box.isOpen && document.activeElement !== input) {
-      box.close();
-      render();
+      leave();
     }
   });
   parent.append(button, frame);
@@ -193,7 +206,7 @@ export function createChatView(
     input.placeholder = hint;
     input.setAttribute('aria-label', hint);
     for (const [element, id] of [
-      [send, 'chat.send'],
+      [sendButton, 'chat.send'],
       [cross, 'chat.cancel'],
     ] as const) {
       const text: string = translator.translate(id);

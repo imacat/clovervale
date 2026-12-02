@@ -54,6 +54,12 @@ export interface EndingView {
   readonly scroll: (way: number) => void;
 }
 
+/** What the ending sheet calls as the player clicks or taps on it. */
+export interface EndingActions {
+  /** Called when a click advances the sheet. */
+  readonly advance: () => void;
+}
+
 /**
  * Tells whether the person at the page asks for as little motion as can
  * be.
@@ -97,15 +103,17 @@ export function prefersReducedMotion(): boolean {
  * @param {HTMLElement} parent - What the sheet is added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {EndingSheet} sheet - The ending sheet.
- * @param {() => void} advance - Called when a click advances the sheet.
+ * @param {EndingActions} actions - What the sheet calls as the player
+ *   clicks or taps on it.
  * @returns {EndingView} The sheet as shown.
  */
 export function createEndingView(
   parent: HTMLElement,
   translator: Translator,
   sheet: EndingSheet,
-  advance: () => void,
+  actions: EndingActions,
 ): EndingView {
+  const { advance }: EndingActions = actions;
   const modal: Modal = createModal(
     parent,
     'ending',
