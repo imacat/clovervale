@@ -29,6 +29,7 @@ import type { ItemKindId } from '@clovervale/shared';
 import type { PlainMessageId } from '../messages/en.ts';
 import { nameItem } from '../words/item-words.ts';
 import type { Translator } from '../words/translator.ts';
+import { drawBag } from './icons.ts';
 import { BAG_COLUMNS, ITEM_ACTIONS } from './inventory-bag.ts';
 import type { InventoryBag, ItemRequest, MenuEntry } from './inventory-bag.ts';
 import {
@@ -75,13 +76,6 @@ export interface SlotView {
 const LEAFLET_PATH =
   'M32 34 C27 31 18 27 18 19 C18 11 28 8 32 18 C36 8 46 11 46 19 ' +
   'C46 27 37 31 32 34Z';
-
-/** The outline of the body of the bag on its icon. */
-const BAG_BODY_PATH =
-  'M24 22 C14 30 10 44 14 52 C17 58 47 58 50 52 C54 44 50 30 40 22Z';
-
-/** The outline of the neck of the bag on its icon, tied up. */
-const BAG_NECK_PATH = 'M22 12 L42 12 L38 22 L26 22Z';
 
 /**
  * Draws a small four-leaf clover.
@@ -363,19 +357,6 @@ function drawSilverCoin(): SVGElement {
       d: 'M15 24 C18 17 24 12 31 10',
       class: 'bag-coin-gleam',
     }),
-  ]);
-}
-
-/**
- * Draws a small bag, tied at its neck, as on the icon of the bag.
- *
- * @returns {SVGElement} The bag.
- */
-export function drawBag(): SVGElement {
-  return drawPicture([
-    createSvgElement('path', { d: BAG_BODY_PATH, class: 'bag-icon-body' }),
-    createSvgElement('path', { d: BAG_NECK_PATH, class: 'bag-icon-neck' }),
-    createSvgElement('path', { d: 'M24 22 L40 22', class: 'bag-icon-tie' }),
   ]);
 }
 

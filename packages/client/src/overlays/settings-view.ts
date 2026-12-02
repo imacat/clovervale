@@ -26,14 +26,10 @@
 import type { PlainMessageId } from '../messages/en.ts';
 import { findLanguage } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
+import { drawGear } from './icons.ts';
 import { SETTINGS_ITEMS } from './settings-menu.ts';
 import type { SettingsItem, SettingsMenu } from './settings-menu.ts';
-import {
-  createClickable,
-  createSvgElement,
-  drawPicture,
-  keepPointerFromGame,
-} from './view-elements.ts';
+import { createClickable, keepPointerFromGame } from './view-elements.ts';
 
 /** The settings menu as the page shows it. */
 export interface SettingsView {
@@ -83,50 +79,6 @@ interface ShownItem {
   readonly name: HTMLSpanElement;
   /** Where the value of the item is shown. */
   readonly value: HTMLSpanElement;
-}
-
-/** The number of teeth of the gear on the button. */
-const GEAR_TEETH = 8;
-
-/**
- * The outline of a tooth of the gear on the button, as the distance of
- * each corner from the middle and its turn from the middle of the tooth,
- * in radians.
- */
-const GEAR_TOOTH: readonly (readonly [number, number])[] = [
-  [20, -0.32],
-  [27, -0.18],
-  [27, 0.18],
-  [20, 0.32],
-];
-
-/**
- * Draws a gear of brass with a hole in the middle.
- *
- * @returns {SVGElement} The gear.
- */
-export function drawGear(): SVGElement {
-  const corners: string[] = [];
-  for (let tooth = 0; tooth < GEAR_TEETH; tooth++) {
-    const middle: number = (tooth / GEAR_TEETH) * 2 * Math.PI;
-    for (const [radius, turn] of GEAR_TOOTH) {
-      const x: number = 32 + radius * Math.sin(middle + turn);
-      const y: number = 32 - radius * Math.cos(middle + turn);
-      corners.push(`${x.toFixed(2)} ${y.toFixed(2)}`);
-    }
-  }
-  return drawPicture([
-    createSvgElement('path', {
-      d: `M${corners.join(' L')}Z`,
-      class: 'settings-icon-gear',
-    }),
-    createSvgElement('circle', {
-      cx: '32',
-      cy: '32',
-      r: '8',
-      class: 'settings-icon-hub',
-    }),
-  ]);
 }
 
 /**

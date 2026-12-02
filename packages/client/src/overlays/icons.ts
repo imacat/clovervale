@@ -1,0 +1,154 @@
+// The Clovervale project.
+// Copyright 2026 imacat.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Authors:
+//   imacat@mail.imacat.idv.tw (imacat), 2026/12/2
+// AI assistance: Claude Code (Anthropic)
+
+/**
+ * @module client/overlays/icons The icons on the buttons of the page, drawn
+ *   wherever they are shown: on the buttons themselves and on the help sheet.
+ */
+
+import { createSvgElement, drawPicture } from './view-elements.ts';
+
+/** The outline of the body of the bag on its icon. */
+const BAG_BODY_PATH =
+  'M24 22 C14 30 10 44 14 52 C17 58 47 58 50 52 C54 44 50 30 40 22Z';
+
+/** The outline of the neck of the bag on its icon, tied up. */
+const BAG_NECK_PATH = 'M22 12 L42 12 L38 22 L26 22Z';
+
+/** The number of teeth of the gear on the button. */
+const GEAR_TEETH = 8;
+
+/**
+ * The outline of a tooth of the gear on the button, as the distance of
+ * each corner from the middle and its turn from the middle of the tooth,
+ * in radians.
+ */
+const GEAR_TOOTH: readonly (readonly [number, number])[] = [
+  [20, -0.32],
+  [27, -0.18],
+  [27, 0.18],
+  [20, 0.32],
+];
+
+/**
+ * Draws a small bag, tied at its neck, as on the icon of the bag.
+ *
+ * @returns {SVGElement} The bag.
+ */
+export function drawBag(): SVGElement {
+  return drawPicture([
+    createSvgElement('path', { d: BAG_BODY_PATH, class: 'bag-icon-body' }),
+    createSvgElement('path', { d: BAG_NECK_PATH, class: 'bag-icon-neck' }),
+    createSvgElement('path', { d: 'M24 22 L40 22', class: 'bag-icon-tie' }),
+  ]);
+}
+
+/**
+ * Draws a speech bubble with three dots in it, 64 units square, as on the
+ * button of the chat.
+ *
+ * @returns {SVGElement} The speech bubble.
+ */
+export function drawChatIcon(): SVGElement {
+  return drawPicture([
+    createSvgElement('path', {
+      d:
+        'M14 10 L50 10 C55 10 58 13 58 18 L58 36 C58 41 55 44 50 44 ' +
+        'L30 44 L18 56 L20 44 L14 44 C9 44 6 41 6 36 L6 18 C6 13 9 10 14 10Z',
+      class: 'chat-icon-bubble',
+    }),
+    ...[20, 32, 44].map((x: number) =>
+      createSvgElement('circle', {
+        cx: String(x),
+        cy: '27',
+        r: '3.5',
+        class: 'chat-icon-dot',
+      }),
+    ),
+  ]);
+}
+
+/**
+ * Draws a gear of brass with a hole in the middle.
+ *
+ * @returns {SVGElement} The gear.
+ */
+export function drawGear(): SVGElement {
+  const corners: string[] = [];
+  for (let tooth = 0; tooth < GEAR_TEETH; tooth++) {
+    const middle: number = (tooth / GEAR_TEETH) * 2 * Math.PI;
+    for (const [radius, turn] of GEAR_TOOTH) {
+      const x: number = 32 + radius * Math.sin(middle + turn);
+      const y: number = 32 - radius * Math.cos(middle + turn);
+      corners.push(`${x.toFixed(2)} ${y.toFixed(2)}`);
+    }
+  }
+  return drawPicture([
+    createSvgElement('path', {
+      d: `M${corners.join(' L')}Z`,
+      class: 'settings-icon-gear',
+    }),
+    createSvgElement('circle', {
+      cx: '32',
+      cy: '32',
+      r: '8',
+      class: 'settings-icon-hub',
+    }),
+  ]);
+}
+
+/**
+ * Draws an open hand, its fingers up, 64 units square, as on the action
+ * button.
+ *
+ * @returns {SVGElement} The hand.
+ */
+export function drawHand(): SVGElement {
+  const fingers: readonly (readonly [number, number, number, number])[] = [
+    [21, 10, 8, 30],
+    [30, 6, 8, 34],
+    [39, 9, 8, 31],
+    [48, 16, 7, 26],
+  ];
+  return drawPicture([
+    ...fingers.map(([x, y, width, height]) =>
+      createSvgElement('rect', {
+        x: String(x),
+        y: String(y),
+        width: String(width),
+        height: String(height),
+        rx: String(width / 2),
+        class: 'touch-hand',
+      }),
+    ),
+    createSvgElement('rect', {
+      x: '8',
+      y: '30',
+      width: '8',
+      height: '22',
+      rx: '4',
+      transform: 'rotate(-38 12 41)',
+      class: 'touch-hand',
+    }),
+    createSvgElement('path', {
+      d: 'M21 32 L55 32 L55 44 C55 54 48 60 38 60 C28 60 21 54 21 46Z',
+      class: 'touch-hand',
+    }),
+  ]);
+}

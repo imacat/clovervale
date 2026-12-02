@@ -25,15 +25,12 @@
  *   it may show before them.
  */
 
-import { drawHand } from '../input/touch-view.ts';
 import type { PlainMessageId } from '../messages/en.ts';
 import type { Translator } from '../words/translator.ts';
-import { drawBag } from './bag-view.ts';
-import { drawChatIcon } from './chat-view.ts';
 import { drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import type { HelpSheet } from './help-sheet.ts';
-import { drawGear } from './settings-view.ts';
+import { drawBag, drawChatIcon, drawGear, drawHand } from './icons.ts';
 import {
   createClickable,
   createSvgElement,

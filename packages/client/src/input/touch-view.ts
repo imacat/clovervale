@@ -24,7 +24,7 @@
  */
 
 import { CHAT_INPUT_CLASS } from '../overlays/chat-view.ts';
-import { createSvgElement, drawPicture } from '../overlays/view-elements.ts';
+import { drawHand } from '../overlays/icons.ts';
 import type { Translator } from '../words/translator.ts';
 import { noticePointerType } from './touch-controls.ts';
 import type { StickPlace, StickPush, TouchControls } from './touch-controls.ts';
@@ -45,46 +45,6 @@ export interface TouchView {
    * the knob of the stick where it is pushed.
    */
   readonly render: () => void;
-}
-
-/**
- * Draws an open hand, its fingers up, 64 units square, as on the action
- * button.
- *
- * @returns {SVGElement} The hand.
- */
-export function drawHand(): SVGElement {
-  const fingers: readonly (readonly [number, number, number, number])[] = [
-    [21, 10, 8, 30],
-    [30, 6, 8, 34],
-    [39, 9, 8, 31],
-    [48, 16, 7, 26],
-  ];
-  return drawPicture([
-    ...fingers.map(([x, y, width, height]) =>
-      createSvgElement('rect', {
-        x: String(x),
-        y: String(y),
-        width: String(width),
-        height: String(height),
-        rx: String(width / 2),
-        class: 'touch-hand',
-      }),
-    ),
-    createSvgElement('rect', {
-      x: '8',
-      y: '30',
-      width: '8',
-      height: '22',
-      rx: '4',
-      transform: 'rotate(-38 12 41)',
-      class: 'touch-hand',
-    }),
-    createSvgElement('path', {
-      d: 'M21 32 L55 32 L55 44 C55 54 48 60 38 60 C28 60 21 54 21 46Z',
-      class: 'touch-hand',
-    }),
-  ]);
 }
 
 /**

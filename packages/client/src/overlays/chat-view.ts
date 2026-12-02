@@ -27,12 +27,8 @@ import { SAY_LENGTH_LIMIT } from '@clovervale/shared';
 
 import type { Translator } from '../words/translator.ts';
 import type { ChatBox, ChatResponse } from './chat-box.ts';
-import {
-  createClickable,
-  createSvgElement,
-  drawPicture,
-  keepPointerFromGame,
-} from './view-elements.ts';
+import { drawChatIcon } from './icons.ts';
+import { createClickable, keepPointerFromGame } from './view-elements.ts';
 
 /** The chat as the page shows it. */
 export interface ChatView {
@@ -52,31 +48,6 @@ export const CHAT_INPUT_CLASS = 'chat-input';
  * composing only afterward, as a key of its own.
  */
 const COMPOSING_ECHO = 50;
-
-/**
- * Draws a speech bubble with three dots in it, 64 units square, as on the
- * button of the chat.
- *
- * @returns {SVGElement} The speech bubble.
- */
-export function drawChatIcon(): SVGElement {
-  return drawPicture([
-    createSvgElement('path', {
-      d:
-        'M14 10 L50 10 C55 10 58 13 58 18 L58 36 C58 41 55 44 50 44 ' +
-        'L30 44 L18 56 L20 44 L14 44 C9 44 6 41 6 36 L6 18 C6 13 9 10 14 10Z',
-      class: 'chat-icon-bubble',
-    }),
-    ...[20, 32, 44].map((x: number) =>
-      createSvgElement('circle', {
-        cx: String(x),
-        cy: '27',
-        r: '3.5',
-        class: 'chat-icon-dot',
-      }),
-    ),
-  ]);
-}
 
 /**
  * Creates the chat of the page: its button right of that of the help
