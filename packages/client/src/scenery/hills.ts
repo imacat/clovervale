@@ -46,6 +46,7 @@ import {
   MOUNTAIN_LAKE_NEAR_SHORE,
   PALISADE_GATE_POSE,
   PLAZA_CENTER,
+  VALLEY_MOUTH_WEST_REACH,
   VILLAGE_TERRAIN,
   measureBoundaryReach,
 } from '@clovervale/shared';
@@ -215,8 +216,9 @@ const MAIN_RIDGE_ON: readonly CrestPoint[] = [
  * The points the crest of the spur on the west side of the valley runs
  * through, from the junction with the main ridge behind the head of the
  * valley, where the two meet in a Y, straight down to the side of the
- * valley, along it, past the palisade gate, and out into the mountain
- * lake, where it falls into the water.
+ * valley, along it, standing back from the stream down the valley from the
+ * village as far as the floor widens there, past the palisade gate, and
+ * out into the mountain lake, where it falls into the water.
  */
 const WEST_SPUR: readonly CrestPoint[] = [
   [1, -89, 10.5],
@@ -226,13 +228,13 @@ const WEST_SPUR: readonly CrestPoint[] = [
   [-60, -30, 6.9],
   [-66, -10, 6.75],
   [-64, 10, 6.6],
-  [-56, 28, 6.4],
-  [-45, 43, 6.2],
-  [-36, 53, 6],
-  [-30, 60, 8],
-  [-26, 66, 10.5],
-  [-25, 77, 11.5],
-  [-24, 89, 9],
+  [-61, 28, 6.4],
+  [-51.2, 43, 6.2],
+  [-44.1, 53, 6],
+  [-38.6, 60, 8],
+  [-33, 66, 10.5],
+  [-29.5, 77, 11.5],
+  [-26, 89, 9],
   [-23, 100, 7],
 ];
 
@@ -247,6 +249,17 @@ const CREST_SAMPLES = 2;
  * mountain road beyond the palisade gate lie, in meters.
  */
 const ROAD_FOOT_STEP = 6;
+
+/**
+ * How far out from the west side of the mountain road beyond the palisade
+ * gate the foot of the spur lies, in meters: as far as the floor of the
+ * valley reaches west at its mouth, so that the spur runs on out to the
+ * lake with no step at the gate, and stands well back from the stream,
+ * which runs out through the gorge there, with flat ground between.  On
+ * the east side, the main ridge rises right from the side of the road.
+ */
+const WEST_ROAD_FOOT_SETBACK: number =
+  VALLEY_MOUTH_WEST_REACH - ROAD.halfWidth;
 
 /**
  * How far out along the mountain road from the middle of the boundary the
@@ -609,22 +622,25 @@ function findAlong(
 
 /**
  * Lists the points of the foot of the ridges along a side of the mountain
- * road, from the palisade gate out past the near shore of the mountain
- * lake.
+ * road, from a step past the palisade gate out past the near shore of
+ * the mountain lake: the foot runs on from the end of the floor of the
+ * valley at the gate, on that side, to there.
  *
  * @param {number} side - The side of the road: 1 toward +X, or -1 toward
  *   -X.
+ * @param {number} setback - How far out from the side of the road the
+ *   foot lies, in meters.
  * @returns {GroundVector[]} The points, from the middle of the boundary,
  *   from the gate out.
  */
-function listRoadFeet(side: number): GroundVector[] {
+function listRoadFeet(side: number, setback: number): GroundVector[] {
   const feet: GroundVector[] = [];
   for (
-    let along: number = GATE_ALONG;
+    let along: number = GATE_ALONG + ROAD_FOOT_STEP;
     along <= ROAD_FOOT_END;
     along += ROAD_FOOT_STEP
   ) {
-    feet.push({ x: side * ROAD.halfWidth, z: along });
+    feet.push({ x: side * (ROAD.halfWidth + setback), z: along });
   }
   return feet;
 }
@@ -634,8 +650,8 @@ function listRoadFeet(side: number): GroundVector[] {
  * rising from the east side of the mountain road, from the lake in to the
  * palisade gate, and from the east side of the floor of the valley round
  * to the point of its head; and the spur, rising from the west side of the
- * floor, from the point of the head round to the gate, and from the west
- * side of the road out to the lake.
+ * floor, from the point of the head round to the gate, and from beyond the
+ * stream on the west side of the road out to the lake.
  *
  * @returns {RidgeStretch[]} The stretches, the main ridge first.
  */
@@ -647,11 +663,17 @@ function findRidgeStretches(): RidgeStretch[] {
   );
   return [
     {
-      feet: [...listRoadFeet(1).toReversed(), ...FLOOR_EDGE.slice(0, head + 1)],
+      feet: [
+        ...listRoadFeet(1, 0).toReversed(),
+        ...FLOOR_EDGE.slice(0, head + 1),
+      ],
       crest: traceCrest(MAIN_RIDGE),
     },
     {
-      feet: [...FLOOR_EDGE.slice(head), ...listRoadFeet(-1)],
+      feet: [
+        ...FLOOR_EDGE.slice(head),
+        ...listRoadFeet(-1, WEST_ROAD_FOOT_SETBACK),
+      ],
       crest: traceCrest(WEST_SPUR),
     },
   ];
@@ -1324,17 +1346,19 @@ export function createPineTrees(
 }
 
 /**
- * Creates the ridges that flank the valley, rising from the ground right
- * at the boundary that the players cannot leave, so that the players stop
- * at their foot, in few, large, irregular facets.  The main ridge on the
- * east side climbs on from behind the head of the valley to the
- * mountains, into the crest of the nearest ridge; the spur on the west
- * side joins it in a Y behind the head of the valley.  Both run on past the
- * palisade gate on either side of the mountain road, fall smoothly into
- * the mountain lake that ends the road, and end under its water.  A forest
- * of pine trees covers the slopes that face the village and the road, up
- * to short of the crests, every tree below the far mountains on the sky
- * seen from the floor of the valley.  They are the same every time.
+ * Creates the ridges that flank the valley, rising from the ground right at
+ * the boundary that the players cannot leave, so that the players stop at
+ * their foot, but for the gorge west of the road beyond the palisade gate,
+ * where the spur stands back past the stream, in few, large, irregular
+ * facets.  The main ridge on the east side climbs on from behind the head
+ * of the valley to the mountains, into the crest of the nearest ridge; the
+ * spur on the west side joins it in a Y behind the head of the valley.
+ * Both run on past the palisade gate on either side of the mountain road,
+ * fall smoothly into the mountain lake that ends the road, and end under
+ * its water.  A forest of pine trees covers the slopes that face the
+ * village and the road, up to short of the crests, every tree below the far
+ * mountains on the sky seen from the floor of the valley.  They are the
+ * same every time.
  *
  * @param {Object3D} mountains - The mountains behind the hills, standing
  *   around the origin of the world.

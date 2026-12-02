@@ -56,6 +56,7 @@ import { listEarthGround } from './bare-earth.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import { listStreamBanks } from './stream.ts';
 
 /**
  * Where a patch of the clover cover lies on the ground, which way it is
@@ -164,12 +165,14 @@ function findSpread(placement: Placement): Shape[] {
 
 /**
  * The ground the clover cover keeps off: whatever stands in the village,
- * with the ground it spreads over, the farm fields, the bare earth, and
- * beyond the boundary, where the hills rise.
+ * with the ground it spreads over, the farm fields, the bare earth, the
+ * stream with its wet banks, and beyond the boundary, where the hills
+ * rise.
  */
 const KEPT_OFF: Terrain = new Terrain(
   [
     ...VILLAGE_TERRAIN.shapes,
+    ...listStreamBanks(),
     ...VILLAGE_PLACEMENTS.flatMap(findFieldGround),
     ...VILLAGE_PLACEMENTS.flatMap(findSpread),
     ...listEarthGround(),

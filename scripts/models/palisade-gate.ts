@@ -19,8 +19,16 @@
 
 /**
  * @module scripts/models/palisade-gate The wooden palisade gate across the
- *   mountain road.
+ *   mountain road, with the low wattle water fence the stream runs out
+ *   through.
  */
+
+import {
+  PALISADE_GATE_POSE,
+  STREAM_GAP,
+  VALLEY_MOUTH_EAST_REACH,
+  VALLEY_MOUTH_WEST_REACH,
+} from '@clovervale/shared';
 
 import {
   createBlock,
@@ -34,11 +42,56 @@ import { Model } from './model.ts';
 import type { BuiltModel } from './rig.ts';
 
 /**
- * How far out from the middle the palisade reaches on either side, to the
- * middle of its last stake, in meters: well past the sides of the road, on
- * into the slopes.
+ * How far past the edge of the floor of the valley the palisade runs on
+ * into the slope on either side, to the middle of its last stake, in
+ * meters.
  */
-const WING_REACH = 7;
+const WING_RUN_ON = 2.5;
+
+/**
+ * Where the middle of the water fence stands along X, as the model has it:
+ * the gate faces the village, so that its +X runs west.
+ */
+const STREAM_GAP_ALONG: number = PALISADE_GATE_POSE.x - STREAM_GAP.x;
+
+/** The radius of a stake of the water fence, in meters. */
+const WATTLE_STAKE_RADIUS = 0.05;
+
+/** How far apart the stakes of the water fence stand, about, in meters. */
+const WATTLE_STAKE_SPACING = 0.4;
+
+/**
+ * How tall a stake of the water fence is, at least, in meters: knee high,
+ * far below the palisade, as a low village fence.
+ */
+const WATTLE_STAKE_HEIGHT = 0.6;
+
+/** How much taller than that a stake of the water fence may be, in meters. */
+const WATTLE_STAKE_HEIGHT_SPREAD = 0.25;
+
+/**
+ * How far a stake of the water fence leans from upright, at most, in
+ * degrees.
+ */
+const WATTLE_LEAN = 4;
+
+/**
+ * The heights of the rows of withies woven between the stakes of the water
+ * fence, in meters.
+ */
+const WITHY_HEIGHTS: readonly number[] = [0.14, 0.28, 0.42, 0.54];
+
+/** How thick a withy is, in meters. */
+const WITHY_SIZE = 0.045;
+
+/**
+ * How far in front of or behind the stakes a withy passes, in meters, in
+ * and out from one stake to the next.
+ */
+const WITHY_WEAVE = 0.035;
+
+/** How far a withy tilts from level, at most, in degrees. */
+const WITHY_TILT = 3;
 
 /**
  * How far out from the middle each post of the gate stands, to its middle,
@@ -70,8 +123,45 @@ const STAKE_HEIGHT_SPREAD = 0.45;
 /** How long the point of a stake is, in meters. */
 const STAKE_POINT = 0.32;
 
-/** The heights of the rails that bind the stakes together, in meters. */
-const RAIL_HEIGHTS: readonly number[] = [0.7, 1.95];
+/**
+ * The heights of the rails that bind the stakes together, in meters, each
+ * level, as high at its start as at its end.
+ */
+const RAIL_HEIGHTS: readonly (readonly [number, number])[] = [
+  [0.7, 0.7],
+  [1.95, 1.95],
+];
+
+/**
+ * How far apart the stakes of the palisade beyond the stream stand, in
+ * meters: from beside the stream, out to the hill, wider and wider apart,
+ * a light, casual fence rather than a wall.
+ */
+const FAR_STAKE_SPACING: readonly [number, number] = [0.9, 1.9];
+
+/**
+ * How tall a stake of the palisade beyond the stream is to its point, at
+ * least, in meters: from beside the stream, out to the hill, lower and
+ * lower.
+ */
+const FAR_STAKE_HEIGHT: readonly [number, number] = [1.7, 1];
+
+/**
+ * How much taller than that a stake of the palisade beyond the stream may
+ * be, at most, in meters.
+ */
+const FAR_STAKE_HEIGHT_SPREAD = 0.2;
+
+/**
+ * The heights of the rails that bind the stakes of the palisade beyond the
+ * stream together, in meters, at their start beside the stream and at
+ * their end by the hill: the lower one level, and the upper one falling
+ * with the stakes.
+ */
+const FAR_RAIL_HEIGHTS: readonly (readonly [number, number])[] = [
+  [0.45, 0.45],
+  [1.25, 0.75],
+];
 
 /** The number of planks in a leaf of the gate. */
 const PLANKS = 6;
@@ -108,37 +198,225 @@ function createStake(height: number): Shape {
 }
 
 /**
- * Adds a wing of the palisade, from beside a post of the gate out into the
- * slope on that side: a row of pointed stakes of uneven heights, each
- * turned its own way, bound by rails along their back.
+ * Adds a row of pointed stakes of uneven heights, each turned its own way,
+ * evenly from one place along X to another, both ends included.
  *
  * @param {Model} model - The model, with its materials defined.
- * @param {number} side - The side: 1 toward +X, or -1 toward -X.
+ * @param {number} from - Where the first stake stands along X, in meters.
+ * @param {number} to - Where the last stake stands along X, in meters.
  * @param {() => number} random - The source of numbers that seem random.
  */
-function addWing(model: Model, side: number, random: () => number): void {
-  const first: number = POST_REACH + POST_SIZE / 2 + STAKE_RADIUS;
+function addStakes(
+  model: Model,
+  from: number,
+  to: number,
+  random: () => number,
+): void {
   const count: number =
-    Math.round((WING_REACH - first) / STAKE_SPACING) + 1;
+    Math.max(Math.round(Math.abs(to - from) / STAKE_SPACING), 1) + 1;
   for (let index = 0; index < count; index++) {
     const height: number = STAKE_HEIGHT + random() * STAKE_HEIGHT_SPREAD;
     model.add(
       index % 2 === 0 ? 'stake' : 'stakeDark',
       place(createStake(height), {
-        pos: [side * (first + index * STAKE_SPACING), 0, 0],
+        pos: [from + ((to - from) * index) / (count - 1), 0, 0],
         rot: [0, random() * 72, 0],
       }),
     );
   }
-  const length: number = WING_REACH - POST_REACH;
-  for (const height of RAIL_HEIGHTS) {
+}
+
+/**
+ * Adds a row of pointed stakes of uneven heights, each turned its own way,
+ * from one place along X to another, both ends included, standing wider
+ * and wider apart, and lower and lower, from the first to the last, as
+ * {@link FAR_STAKE_SPACING} and {@link FAR_STAKE_HEIGHT} tell.
+ *
+ * @param {Model} model - The model, with its materials defined.
+ * @param {number} from - Where the first stake stands along X, in meters.
+ * @param {number} to - Where the last stake stands along X, in meters.
+ * @param {() => number} random - The source of numbers that seem random.
+ */
+function addThinningStakes(
+  model: Model,
+  from: number,
+  to: number,
+  random: () => number,
+): void {
+  const length: number = Math.abs(to - from);
+  const way: number = Math.sign(to - from);
+  const [near, far] = FAR_STAKE_SPACING;
+  const along: number[] = [0];
+  for (;;) {
+    const last: number = along.at(-1) ?? 0;
+    const next: number = last + near + ((far - near) * last) / length;
+    // The last stake stands at the end, the gap before it no narrower
+    // than half the gap there should be.
+    if (next > length - far / 2) {
+      along.push(length);
+      break;
+    }
+    along.push(next);
+  }
+  const [tall, low] = FAR_STAKE_HEIGHT;
+  along.forEach((at: number, index: number) => {
+    const share: number = at / length;
+    const height: number =
+      tall + (low - tall) * share + random() * FAR_STAKE_HEIGHT_SPREAD;
+    model.add(
+      index % 2 === 0 ? 'stake' : 'stakeDark',
+      place(createStake(height), {
+        pos: [from + way * at, 0, 0],
+        rot: [0, random() * 72, 0],
+      }),
+    );
+  });
+}
+
+/**
+ * Adds a wing of the palisade, from beside a post of the gate out into the
+ * slope on that side: a row of pointed stakes of uneven heights, each
+ * turned its own way, bound by rails along their back, with the low water
+ * fence across the stream in it on the side of the stream, and beyond the
+ * stream, out to the hill, the stakes wider and wider apart, and lower and
+ * lower, closing off no more than the easy way out of the valley.
+ *
+ * @param {Model} model - The model, with its materials defined.
+ * @param {number} side - The side: 1 toward +X, or -1 toward -X.
+ * @param {number} reach - How far out from the middle it reaches, to the
+ *   middle of its last stake, in meters.
+ * @param {() => number} random - The source of numbers that seem random.
+ */
+function addWing(
+  model: Model,
+  side: number,
+  reach: number,
+  random: () => number,
+): void {
+  const first: number = POST_REACH + POST_SIZE / 2 + STAKE_RADIUS;
+  const gate: number = STREAM_GAP_ALONG * side;
+  if (gate > first && gate < reach) {
+    const gap: number = STREAM_GAP.halfWidth + STAKE_RADIUS;
+    addStakes(model, side * first, side * (gate - gap), random);
+    addRails(model, side, POST_REACH, gate - gap, RAIL_HEIGHTS);
+    addWaterFence(model, side * gate, random);
+    addThinningStakes(model, side * (gate + gap), side * reach, random);
+    addRails(model, side, gate + gap, reach, FAR_RAIL_HEIGHTS);
+  } else {
+    addStakes(model, side * first, side * reach, random);
+    addRails(model, side, POST_REACH, reach, RAIL_HEIGHTS);
+  }
+}
+
+/**
+ * Adds rails along the back of a run of the stakes of the palisade, each
+ * straight from one height at its start to another at its end.
+ *
+ * @param {Model} model - The model, with its materials defined.
+ * @param {number} side - The side: 1 toward +X, or -1 toward -X.
+ * @param {number} start - How far out from the middle the rails start, in
+ *   meters.
+ * @param {number} end - How far out from the middle the rails end, in
+ *   meters.
+ * @param {readonly (readonly [number, number])[]} heights - The heights of
+ *   each rail at its start and at its end, in meters.
+ */
+function addRails(
+  model: Model,
+  side: number,
+  start: number,
+  end: number,
+  heights: readonly (readonly [number, number])[],
+): void {
+  const run: number = end - start;
+  for (const [from, to] of heights) {
+    const rise: number = to - from;
+    const angle: number = (Math.atan2(rise, run) * 180) / Math.PI;
     model.add(
       'beam',
-      place(createBox(length, 0.12, 0.08), {
-        pos: [side * (POST_REACH + length / 2), height, -STAKE_RADIUS - 0.04],
+      place(createBox(Math.hypot(run, rise), 0.12, 0.08), {
+        pos: [
+          side * (start + run / 2),
+          (from + to) / 2,
+          -STAKE_RADIUS - 0.04,
+        ],
+        rot: [0, 0, side * angle],
       }),
     );
   }
+}
+
+/**
+ * Adds the water fence, where the palisade crosses the stream, which lets
+ * the water through and nobody else: a low wattle of thin stakes driven
+ * into the bed of the stream, of uneven heights, each leaning a little its
+ * own way, with rows of withies woven between them, in front of one stake
+ * and behind the next.
+ *
+ * @param {Model} model - The model, with its materials defined.
+ * @param {number} middle - Where its middle stands along X, in meters.
+ * @param {() => number} random - The source of numbers that seem random.
+ */
+function addWaterFence(
+  model: Model,
+  middle: number,
+  random: () => number,
+): void {
+  const half: number = STREAM_GAP.halfWidth;
+  const gaps: number = Math.max(
+    Math.round((2 * half) / WATTLE_STAKE_SPACING),
+    1,
+  );
+  const spacing: number = (2 * half) / gaps;
+  const stakes: number[] = [];
+  for (let index = 0; index <= gaps; index++) {
+    const wobble: number =
+      index === 0 || index === gaps ? 0 : (random() - 0.5) * spacing * 0.3;
+    stakes.push(middle - half + spacing * index + wobble);
+  }
+  stakes.forEach((x: number, index: number) => {
+    const height: number =
+      WATTLE_STAKE_HEIGHT + random() * WATTLE_STAKE_HEIGHT_SPREAD;
+    model.add(
+      index % 2 === 0 ? 'stake' : 'stakeDark',
+      place(
+        createLathe(
+          [
+            [0, 0],
+            [WATTLE_STAKE_RADIUS, 0],
+            [WATTLE_STAKE_RADIUS * 0.8, height],
+            [0, height],
+          ],
+          5,
+        ),
+        {
+          pos: [x, 0, 0],
+          rot: [
+            (random() * 2 - 1) * WATTLE_LEAN,
+            random() * 72,
+            (random() * 2 - 1) * WATTLE_LEAN,
+          ],
+        },
+      ),
+    );
+  });
+  WITHY_HEIGHTS.forEach((height: number, row: number) => {
+    stakes.slice(1).forEach((to: number, index: number) => {
+      const from: number = stakes[index] ?? to;
+      const weave: number = (index + row) % 2 === 0 ? 1 : -1;
+      model.add(
+        'withy',
+        place(createBox(to - from + 0.1, WITHY_SIZE, WITHY_SIZE), {
+          pos: [
+            (from + to) / 2,
+            height + (random() - 0.5) * 0.06,
+            weave * WITHY_WEAVE,
+          ],
+          rot: [0, 0, (random() * 2 - 1) * WITHY_TILT],
+        }),
+      );
+    });
+  });
 }
 
 /**
@@ -184,11 +462,15 @@ function addLeaf(model: Model, side: number): void {
 
 /**
  * Builds the wooden palisade gate that closes the mountain road out of the
- * village: a gate of two closed leaves of upright planks
- * between two stout posts, with a beam across their tops, and on either
- * side a palisade of pointed stakes of uneven heights, bound by rails along
- * their back, reaching well past the sides of the road, on into the slopes.
- * It runs along X, its front, with the battens of the leaves, toward +Z.
+ * village: a gate of two closed leaves of upright planks between two
+ * stout posts, with a beam across their tops, and on either side a
+ * palisade of pointed stakes of uneven heights, bound by rails along their
+ * back, reaching across the mouth of the valley, on into the slopes, with
+ * a low wattle fence where it crosses the stream, which runs out through
+ * it.  It runs along X, its front, with the battens of the leaves, toward
+ * +Z, and the middle of the gate stands on the origin, the palisade
+ * reaching farther on its +X side, which runs west, where the mouth of the
+ * valley is wider.
  *
  * @returns {BuiltModel} The model.
  */
@@ -200,6 +482,7 @@ export function buildPalisadeGate(): BuiltModel {
   model.setMaterial('beam', '#7a4f2c');
   model.setMaterial('plank', '#b07a48');
   model.setMaterial('plankDark', '#a06c3e');
+  model.setMaterial('withy', '#8c7444');
   const random: () => number = createRandom(SEED);
   for (const side of [-1, 1]) {
     model.add(
@@ -209,7 +492,13 @@ export function buildPalisadeGate(): BuiltModel {
       }),
     );
     addLeaf(model, side);
-    addWing(model, side, random);
+    addWing(
+      model,
+      side,
+      (side > 0 ? VALLEY_MOUTH_WEST_REACH : VALLEY_MOUTH_EAST_REACH) +
+        WING_RUN_ON,
+      random,
+    );
   }
   model.add(
     'post',
@@ -222,6 +511,8 @@ export function buildPalisadeGate(): BuiltModel {
       { pos: [0, POST_HEIGHT - LINTEL_SIZE / 2, 0] },
     ),
   );
-  model.centerFootprint();
+  // Centered from front to back alone, so that the middle of the gate
+  // stays on the origin across the road.
+  model.centerFootprint(true);
   return { model };
 }

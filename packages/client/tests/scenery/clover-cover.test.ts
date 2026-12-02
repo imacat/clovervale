@@ -31,12 +31,14 @@ import {
   FARM_FIELDS,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
+  createShapeGeometry,
 } from '@clovervale/shared';
 import type {
   Boundary,
   FarmField,
   GroundVector,
   ModelId,
+  ShapeGeometry,
 } from '@clovervale/shared';
 
 import { FAR_SHADOW_LAYER } from '../../src/models/shadow-layers.ts';
@@ -52,6 +54,7 @@ import {
   scatterCloverCover,
 } from '../../src/scenery/clover-cover.ts';
 import type { CloverSpot } from '../../src/scenery/clover-cover.ts';
+import { listStreamBanks } from '../../src/scenery/stream.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { findLocal, measureFromLine } from '../helpers/scenery.ts';
 
@@ -165,6 +168,17 @@ describe('the clover cover', () => {
       for (const spot of SPOTS) {
         expect(measureFromLine(spot, line)).toBeGreaterThan(
           path.width / 2 + measureReach(spot),
+        );
+      }
+    }
+  });
+
+  it('keeps off the stream and its wet banks', () => {
+    for (const bank of listStreamBanks()) {
+      const geometry: ShapeGeometry = createShapeGeometry(bank);
+      for (const spot of SPOTS) {
+        expect(geometry.measureFromPoint(spot)).toBeGreaterThan(
+          measureReach(spot),
         );
       }
     }

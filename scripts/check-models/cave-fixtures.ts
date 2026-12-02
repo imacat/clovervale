@@ -33,7 +33,7 @@ import {
   CAVE_CONTAINER_MODELS,
   CAVE_FIXTURE_FOOTPRINTS,
   CAVE_PLACEMENTS,
-  placePoint,
+  createShapeGeometry,
   placeShape,
 } from '@clovervale/shared';
 import type {
@@ -104,14 +104,7 @@ function measureShapes(
             { x: shape.x - shape.radius, z: shape.z - shape.radius },
             { x: shape.x + shape.radius, z: shape.z + shape.radius },
           ]
-        : [-1, 1].flatMap((u: number) =>
-            [-1, 1].map((v: number) =>
-              placePoint(shape, {
-                x: u * shape.halfWidth,
-                z: v * shape.halfDepth,
-              }),
-            ),
-          );
+        : createShapeGeometry(shape).listOutline();
     for (const { x, z } of corners) {
       [minX, maxX] = [Math.min(minX, x), Math.max(maxX, x)];
       [minZ, maxZ] = [Math.min(minZ, z), Math.max(maxZ, z)];

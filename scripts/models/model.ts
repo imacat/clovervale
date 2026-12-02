@@ -687,9 +687,12 @@ export class Model {
    * Moves the model so that its footprint is centered on the origin and its
    * lowest point rests on the ground.
    *
+   * @param {boolean} [isXKept] - Whether to leave it where it is along the
+   *   X axis, and center its footprint along the Z axis alone; by default,
+   *   it is centered along both.
    * @returns {this} This model.
    */
-  centerFootprint(): this {
+  centerFootprint(isXKept = false): this {
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     const corners: Corner[] = this.listCorners();
@@ -699,7 +702,11 @@ export class Model {
     }
     this.#shiftCorners(
       corners,
-      new Vector3(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2),
+      new Vector3(
+        isXKept ? 0 : -(min.x + max.x) / 2,
+        -min.y,
+        -(min.z + max.z) / 2,
+      ),
     );
     return this;
   }

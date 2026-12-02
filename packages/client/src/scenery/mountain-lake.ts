@@ -443,7 +443,7 @@ export const MOUNTAIN_LAKE: RidgeLake = {
  * @param {number} margin - How far out to widen it, in meters.
  * @returns {GroundVector[]} The widened outline.
  */
-function widenOutline(
+export function widenOutline(
   outline: readonly GroundVector[],
   margin: number,
 ): GroundVector[] {

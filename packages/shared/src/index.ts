@@ -237,7 +237,7 @@ export type {
   SnapshotMessage,
 } from './protocol.ts';
 export type { Pusher } from './pusher.ts';
-export { createShapeGeometry } from './shapes.ts';
+export { createBand, createShapeGeometry } from './shapes.ts';
 export type { ShapeGeometry } from './shapes.ts';
 export {
   OVERLAP_TOLERANCE,
@@ -251,7 +251,14 @@ export {
   placeShape,
   turnVector,
 } from './terrain.ts';
-export type { Boundary, BoundaryCorridor, Pose, Shape } from './terrain.ts';
+export type {
+  BandPoint,
+  BandShape,
+  Boundary,
+  BoundaryCorridor,
+  Pose,
+  Shape,
+} from './terrain.ts';
 export {
   TOBY_ACTIVITIES,
   TOBY_ACTIVITY_STEPS,
@@ -286,7 +293,8 @@ export {
   PALISADE_GATE_HALF_DEPTH,
   PALISADE_GATE_POSE,
   SPAWN_STONES_POSE,
-  VALLEY_MOUTH_HALF_WIDTH,
+  VALLEY_MOUTH_EAST_REACH,
+  VALLEY_MOUTH_WEST_REACH,
   VILLAGE_BOUNDARY,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
@@ -301,6 +309,16 @@ export type {
   FieldBed,
   Placement,
 } from './village-layout.ts';
+export {
+  BROOK,
+  MAIN_STREAM,
+  ROAD_BRIDGE,
+  STREAM_FOOTPRINTS,
+  STREAM_GAP,
+  STREAM_SPRINGS,
+  WADING_HALF_WIDTH,
+} from './village-stream.ts';
+export type { RoadBridge, StreamGap } from './village-stream.ts';
 export {
   PLAZA_CENTER,
   SPAWN_POINT_COUNT,

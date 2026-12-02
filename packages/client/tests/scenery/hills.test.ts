@@ -37,24 +37,41 @@ import type { Object3D, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BROOK,
+  MAIN_STREAM,
   MOUNTAIN_LAKE_NEAR_SHORE,
   MOUNTAIN_ROAD_HALF_WIDTH,
   NOON,
   PALISADE_GATE_POSE,
   PLAYER_RADIUS,
   PLAZA_CENTER,
+  STREAM_FOOTPRINTS,
   Terrain,
+  VALLEY_MOUTH_EAST_REACH,
+  VALLEY_MOUTH_WEST_REACH,
   VILLAGE_TERRAIN,
+  createShapeGeometry,
   findCorridorMouth,
+  findFootprints,
+  findPlacement,
   measureBoundaryReach,
 } from '@clovervale/shared';
-import type { Boundary, GroundVector } from '@clovervale/shared';
+import type {
+  BandPoint,
+  Boundary,
+  GroundVector,
+  Shape,
+} from '@clovervale/shared';
 
 import { EARTH_PATHS } from '../../src/scenery/bare-earth.ts';
 import { createHills, tintHills } from '../../src/scenery/hills.ts';
 import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
 import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
 import type { Range } from '../../src/scenery/ranges.ts';
+import {
+  BANK_WIDTH as STREAM_BANK_WIDTH,
+  MOUTH_FAN,
+} from '../../src/scenery/stream.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { listCorners, measureReach } from '../helpers/scenery.ts';
 
@@ -238,6 +255,17 @@ const WATER_SETBACK = 1.5;
  * gate the ground just past it is looked at, in meters.
  */
 const EDGE_STEP = 0.25;
+/**
+ * How far from the water of the stream the ground walked on beyond the
+ * palisade gate may stop on its west side, at most, in meters: the stream
+ * lies between it and the hills there.
+ */
+const STREAM_SETBACK = 2.5;
+/**
+ * How far along the valley, along Z, the stream is looked at beside a
+ * point, in meters.
+ */
+const STREAM_SPAN = 1;
 /** The least number of pine trees on the hills. */
 const LEAST_TREES = 100;
 /** How far a pine tree may sink into the slope, at most, in meters. */
@@ -320,6 +348,49 @@ function findRoadSpan(): [number, number] {
     throw new Error('The village has no path of bare earth.');
   }
   return [BOUNDARY.z + mouth, end.z];
+}
+
+/**
+ * Finds where the west edge of the main course of the stream lies beside a
+ * point along the valley: the farthest west of its water near there.
+ *
+ * @param {number} z - Where the point lies along Z, in meters.
+ * @returns {number} Where the edge lies along X, in meters.
+ */
+function findStreamWest(z: number): number {
+  return Math.min(
+    ...MAIN_STREAM.filter(
+      (point: BandPoint) => Math.abs(point.z - z) <= STREAM_SPAN,
+    ).map((point: BandPoint) => point.x - point.halfWidth),
+  );
+}
+
+/**
+ * Measures how far a point lies from the water of the stream.
+ *
+ * @param {GroundVector} point - The point.
+ * @returns {number} The distance, in meters, negative in the water.
+ */
+function measureFromStream(point: GroundVector): number {
+  return Math.min(
+    ...STREAM_FOOTPRINTS.map((shape: Shape) =>
+      createShapeGeometry(shape).measureFromPoint(point),
+    ),
+  );
+}
+
+/**
+ * Tells whether a point lies under the palisade, its gate or the low fence
+ * across the stream, which stand in the way there in plain sight.
+ *
+ * @param {GroundVector} point - The point.
+ * @returns {boolean} True if the point lies under the palisade, or false
+ *   otherwise.
+ */
+function isUnderPalisade(point: GroundVector): boolean {
+  return findFootprints(findPlacement('palisade-gate')).some(
+    (shape: Shape) => createShapeGeometry(shape).measureFromPoint(point) <= 0,
+  );
 }
 
 /**
@@ -588,21 +659,40 @@ describe('the hills around the valley', () => {
     }
   });
 
-  it('rise right from either side of the road, from its gate out', () => {
+  it('rise from the road, or well back from the stream, past the gate', () => {
     const down = new Vector3(0, -1, 0);
     const [mouth] = findRoadSpan();
     expect(mouth).toBeCloseTo(PALISADE_GATE_POSE.z, 9);
     const beyond: number = PALISADE_GATE_POSE.z + PAST_GATE;
+    const spurFoot: number = BOUNDARY.x - VALLEY_MOUTH_WEST_REACH;
     for (let z: number = mouth + 2 * FOOT_STEP; z <= beyond; z += ROAD_STEP) {
-      for (const side of [-1, 1]) {
-        const x: number =
-          BOUNDARY.x + side * (MOUNTAIN_ROAD_HALF_WIDTH + FOOT_STEP);
+      // East of the road, the main ridge rises from beside it, no farther
+      // out than the floor of the valley reaches at its mouth; west of it,
+      // the spur rises as far out as that, with flat ground between it
+      // and the stream.
+      const feet: [number, number][] = [
+        [1, BOUNDARY.x + VALLEY_MOUTH_EAST_REACH + FOOT_STEP],
+        [-1, spurFoot - FOOT_STEP],
+      ];
+      for (const [side, x] of feet) {
         const [foot] = new Raycaster(
           new Vector3(x, 100, z),
           down,
         ).intersectObject(slopes);
         expect(foot?.point.y, `${String(side)}, ${String(z)}`)
           .toBeGreaterThan(0);
+      }
+      for (
+        let x: number = findStreamWest(z) - STREAM_BANK_WIDTH;
+        x >= spurFoot;
+        x -= FOOT_STEP
+      ) {
+        const [flat] = new Raycaster(
+          new Vector3(x, 100, z),
+          down,
+        ).intersectObject(slopes);
+        expect(flat?.point.y ?? -Infinity, `${String(x)}, ${String(z)}`)
+          .toBeLessThanOrEqual(0);
       }
     }
   });
@@ -682,14 +772,20 @@ describe('the hills around the valley', () => {
           x: start.x + (end.x - start.x) * share + out.x * PAST_EDGE,
           z: start.z + (end.z - start.z) * share + out.z * PAST_EDGE,
         };
-        // Still on the ground walked on, by the road or the gate.
-        if (bare.isClear(past, -PLAYER_RADIUS)) {
+        // Still on the ground walked on, by the road or the gate, or,
+        // west of the road, by the stream, which lies between it and the
+        // hills.
+        if (
+          bare.isClear(past, -PLAYER_RADIUS) ||
+          measureFromStream(past) < STREAM_SETBACK
+        ) {
           continue;
         }
         const above = new Vector3(past.x, 100, past.z);
         const [hit] = new Raycaster(above, down).intersectObject(slopes);
         expect(
           (hit?.point.y ?? -Infinity) > 0 ||
+            isUnderPalisade(past) ||
             MOUNTAIN_LAKE.isInside(past) ||
             MOUNTAIN_LAKE.measureShoreDistance(past) < WATER_SETBACK,
           `${String(past.x)}, ${String(past.z)}`,
@@ -713,6 +809,18 @@ describe('the hills around the valley', () => {
       const [hit] = new Raycaster(above, down).intersectObject(slopes);
       expect(hit?.point.y ?? -Infinity, `${String(x)}, ${String(z)}`)
         .toBeGreaterThan(0);
+    }
+  });
+
+  it('leave the stream open, from its springs to its fan at the lake', () => {
+    const down = new Vector3(0, -1, 0);
+    for (const point of [...MAIN_STREAM, ...BROOK, ...MOUTH_FAN]) {
+      const above = new Vector3(point.x, 100, point.z);
+      const [hit] = new Raycaster(above, down).intersectObject(slopes);
+      expect(
+        hit?.point.y ?? -Infinity,
+        `${String(point.x)}, ${String(point.z)}`,
+      ).toBeLessThanOrEqual(0);
     }
   });
 

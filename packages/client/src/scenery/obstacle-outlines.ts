@@ -265,8 +265,8 @@ function listUnionEdge(
  * Lists the corners of the outline of a shape.
  *
  * @param {Shape} shape - The shape.
- * @returns {GroundVector[]} The corners, the four corners of a box or
- *   points on a circle.
+ * @returns {GroundVector[]} The corners, the four corners of a box,
+ *   points on a circle, or points around a band.
  */
 function listShapePoints(shape: Shape): GroundVector[] {
   return createShapeGeometry(shape).listOutline();

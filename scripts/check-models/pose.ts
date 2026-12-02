@@ -32,7 +32,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
 import { MODEL_FILES } from '@clovervale/models';
-import { findFootprints, findTurn, turnVector } from '@clovervale/shared';
+import { createShapeGeometry, findFootprints } from '@clovervale/shared';
 import type { GroundVector, Placement, Shape } from '@clovervale/shared';
 
 import { getItem } from '../models/items.ts';
@@ -190,20 +190,7 @@ export function listMaterialVertices(
  * @returns {number} How far, in meters, or zero if it lies within.
  */
 export function measureOutside(point: GroundVector, shape: Shape): number {
-  if (shape.shape === 'circle') {
-    return Math.max(
-      Math.hypot(point.x - shape.x, point.z - shape.z) - shape.radius,
-      0,
-    );
-  }
-  const local: GroundVector = turnVector(
-    { x: point.x - shape.x, z: point.z - shape.z },
-    findTurn(-shape.yaw),
-  );
-  return Math.hypot(
-    Math.max(Math.abs(local.x) - shape.halfWidth, 0),
-    Math.max(Math.abs(local.z) - shape.halfDepth, 0),
-  );
+  return Math.max(createShapeGeometry(shape).measureFromPoint(point), 0);
 }
 
 /**

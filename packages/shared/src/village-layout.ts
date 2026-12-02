@@ -22,6 +22,7 @@
  *   the ground they take up.
  */
 
+import { blendCurve } from './curves.ts';
 import type { FarmFieldId, ModelId } from './models.ts';
 import type { GroundVector } from './movement.ts';
 import {
@@ -31,7 +32,12 @@ import {
   placeShape,
   turnVector,
 } from './terrain.ts';
-import type { Boundary, Pose, Shape } from './terrain.ts';
+import type { BandPoint, Boundary, Pose, Shape } from './terrain.ts';
+import {
+  MAIN_STREAM,
+  STREAM_FOOTPRINTS,
+  STREAM_GAP,
+} from './village-stream.ts';
 import { PLAZA_CENTER } from './village.ts';
 
 /** Where a model stands on the ground, and which way it faces. */
@@ -342,10 +348,20 @@ const BOUNDARY_MIDDLE: GroundVector = { x: 0, z: -5 };
 export const MOUNTAIN_ROAD_HALF_WIDTH = 3;
 
 /**
- * Half the width of the floor of the valley at its mouth, where the
- * palisade and its gate stand across it, in meters.
+ * How far east of the middle of the mountain road the floor of the valley
+ * reaches at its mouth, where the palisade and its gate stand across it,
+ * in meters.
  */
-export const VALLEY_MOUTH_HALF_WIDTH = 4.5;
+export const VALLEY_MOUTH_EAST_REACH = 4.5;
+
+/**
+ * How far west of the middle of the mountain road the floor of the valley
+ * reaches at its mouth, where the palisade and its gate stand across it,
+ * in meters: farther than to the east, the spur on the west side standing
+ * back to make room for the stream, which runs out of the valley through
+ * a gap in the palisade there.
+ */
+export const VALLEY_MOUTH_WEST_REACH = 11.5;
 
 /**
  * Where the palisade gate stands across the mountain road, and which way it
@@ -865,13 +881,14 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
     const { x, z } = turnVector({ x: 0, z: 1.75 }, findTurn(index * 72 + 36));
     return makeCircle(x, z, 0.35);
   }),
-  // The palisade and its gate, across the whole width of the mouth of the
-  // valley, and not the stakes that run on into the slopes on either side,
-  // beyond the boundary.
+  // The palisade, its gate and the low fence across the stream, across the
+  // whole width of the mouth of the valley, and not the stakes that run on
+  // into the slopes on either side, beyond the boundary.  The gate faces
+  // the village, so that its +X runs west.
   'palisade-gate': [
     makeBox(
-      -VALLEY_MOUTH_HALF_WIDTH + PALISADE_GATE_SIDE_GAP,
-      VALLEY_MOUTH_HALF_WIDTH - PALISADE_GATE_SIDE_GAP,
+      -VALLEY_MOUTH_EAST_REACH + PALISADE_GATE_SIDE_GAP,
+      VALLEY_MOUTH_WEST_REACH - PALISADE_GATE_SIDE_GAP,
       -PALISADE_GATE_HALF_DEPTH,
       PALISADE_GATE_HALF_DEPTH,
     ),
@@ -935,7 +952,7 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
  * middle of the road, and hollow along its tail.
  */
 const FLOOR_EAST: readonly GroundVector[] = [
-  { x: VALLEY_MOUTH_HALF_WIDTH, z: PALISADE_GATE_POSE.z },
+  { x: VALLEY_MOUTH_EAST_REACH, z: PALISADE_GATE_POSE.z },
   { x: 6.5, z: 56 },
   { x: 8, z: 46 },
   { x: 11, z: 36 },
@@ -956,7 +973,9 @@ const FLOOR_EAST: readonly GroundVector[] = [
 /**
  * The points the west side of the floor of the valley runs through, toward
  * -X, from the point of its head down to the west end of the palisade
- * gate: fuller, at its widest about 34 meters from the middle of the road.
+ * gate: fuller, at its widest about 34 meters from the middle of the road,
+ * and, down the valley from the village, standing back far enough that
+ * the stream runs along about the middle of the floor.
  */
 const FLOOR_WEST: readonly GroundVector[] = [
   { x: 2.5, z: -46.5 },
@@ -970,12 +989,12 @@ const FLOOR_WEST: readonly GroundVector[] = [
   { x: -34.2, z: -4 },
   { x: -33.2, z: 4.5 },
   { x: -26.8, z: 13 },
-  { x: -21.8, z: 22 },
-  { x: -17.5, z: 32 },
-  { x: -14, z: 41 },
-  { x: -10.5, z: 50 },
-  { x: -7.5, z: 58 },
-  { x: -VALLEY_MOUTH_HALF_WIDTH, z: PALISADE_GATE_POSE.z },
+  { x: -25.7, z: 22 },
+  { x: -23.2, z: 32 },
+  { x: -19.9, z: 41 },
+  { x: -17.9, z: 50 },
+  { x: -16.7, z: 58 },
+  { x: -VALLEY_MOUTH_WEST_REACH, z: PALISADE_GATE_POSE.z },
 ];
 
 /**
@@ -983,36 +1002,6 @@ const FLOOR_WEST: readonly GroundVector[] = [
  * point it runs through to the next.
  */
 const FLOOR_SAMPLES = 8;
-
-/**
- * Finds a number on a Catmull-Rom curve between two of the points it runs
- * through, from the numbers of the points on either side of them, alike to
- * the last bit in every JavaScript engine.
- *
- * @param {number} a - The number of the point before the two.
- * @param {number} b - The number of the first of the two points.
- * @param {number} c - The number of the second of the two points.
- * @param {number} d - The number of the point after the two.
- * @param {number} share - How far from the first of the two points to the
- *   second, from 0 to 1.
- * @returns {number} The number on the curve.
- */
-function blendCurve(
-  a: number,
-  b: number,
-  c: number,
-  d: number,
-  share: number,
-): number {
-  const square: number = share * share;
-  return (
-    0.5 *
-    (2 * b +
-      (c - a) * share +
-      (2 * a - 5 * b + 4 * c - d) * square +
-      (3 * b - a - 3 * c + d) * square * share)
-  );
-}
 
 /**
  * Traces a side of the floor of the valley: a smooth Catmull-Rom curve
@@ -1062,33 +1051,41 @@ const FLOOR_OUTLINE: readonly GroundVector[] = [
 ];
 
 /**
+ * How far along the Z axis the ground beyond the palisade gate that the
+ * players walk on runs along the middle of the main course of the stream,
+ * in meters: to a little short of the mountain lake, from where its edge
+ * turns back east to a little way back from the water of the lake.
+ */
+const STREAM_MIDDLE_END = 85.8;
+
+/**
  * The ground beyond the palisade gate that the players walk on: the corners
  * of a polygon in the world, in order around it, from the back of the gate
- * out along the mountain road, with all the flat ground on either side of
- * it that joins it, out to where the hills start to rise from it, and to a
- * little way back from the water of the mountain lake, as
- * {@link LAKE_SETBACK} tells.  By the gate, where the hills rise right from
- * the sides of the road, it is the road alone.
+ * out along the mountain road, with the flat ground on either side of it
+ * that joins it, out to where the hills start to rise from it on the east,
+ * and out under the water of the main course of the stream on the west,
+ * along the middle of it, so that the stream stops the players at its bank
+ * and cuts off the ground beyond it, and to a little way back from the
+ * water of the mountain lake, as {@link LAKE_SETBACK} tells.  At the gate,
+ * it runs from as far east as the floor of the valley reaches at its mouth,
+ * narrowing in to the east side of the road a step beyond, to the water
+ * gate.
  */
 const GROUND_BEYOND_GATE: readonly GroundVector[] = [
   {
-    x: MOUNTAIN_ROAD_HALF_WIDTH,
+    x: VALLEY_MOUTH_EAST_REACH,
     z: PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH,
   },
   {
-    x: -MOUNTAIN_ROAD_HALF_WIDTH,
+    x: STREAM_GAP.x,
     z: PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH,
   },
-  { x: -3.02, z: 72.05 },
-  { x: -4, z: 77.76 },
-  { x: -11.6, z: 81.76 },
-  { x: -13.52, z: 83.85 },
-  { x: -13.4, z: 83.94 },
-  { x: -12, z: 84.24 },
-  { x: -10, z: 84.79 },
-  { x: -8.38, z: 85.45 },
-  { x: -7, z: 86.16 },
-  { x: -4.8, z: 87.43 },
+  ...MAIN_STREAM.filter(
+    ({ z }: BandPoint) =>
+      z > PALISADE_GATE_POSE.z + PALISADE_GATE_HALF_DEPTH &&
+      z < STREAM_MIDDLE_END,
+  ).map(({ x, z }: BandPoint): GroundVector => ({ x, z })),
+  { x: -4.3, z: 87.8 },
   { x: -2.8, z: 88.92 },
   { x: -2.6, z: 88.95 },
   { x: 2.6, z: 88.95 },
@@ -1137,11 +1134,12 @@ export const VILLAGE_BOUNDARY: Boundary = {
 };
 
 /**
- * The ground of the village: what stands where it is placed, and the
- * boundary.  Only the models the village has a place for stand in the way.
+ * The ground of the village: what stands where it is placed, the water of
+ * the stream, and the boundary.  Only the models the village has a place
+ * for and the stream stand in the way.
  */
 export const VILLAGE_TERRAIN: Terrain = new Terrain(
-  VILLAGE_PLACEMENTS.flatMap(findFootprints),
+  [...VILLAGE_PLACEMENTS.flatMap(findFootprints), ...STREAM_FOOTPRINTS],
   VILLAGE_BOUNDARY,
 );
 

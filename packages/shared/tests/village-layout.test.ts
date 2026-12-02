@@ -41,12 +41,15 @@ import {
   PLAYER_RADIUS,
   PLAZA_CENTER,
   SPAWN_POINT_COUNT,
+  STREAM_FOOTPRINTS,
   TOBY_ENDS,
   TOBY_RADIUS,
   Terrain,
-  VALLEY_MOUTH_HALF_WIDTH,
+  VALLEY_MOUTH_EAST_REACH,
+  VALLEY_MOUTH_WEST_REACH,
   VILLAGE_PLACEMENTS,
   VILLAGE_TERRAIN,
+  createShapeGeometry,
   findFootprints,
   findInteraction,
   findPlacement,
@@ -144,20 +147,7 @@ function findGate(): Gate {
  * @returns {number} The gap, in meters, negative where they overlap.
  */
 function measureGap(circle: CircleShape, other: Shape): number {
-  if (other.shape === 'circle') {
-    return (
-      Math.hypot(circle.x - other.x, circle.z - other.z) -
-      circle.radius -
-      other.radius
-    );
-  }
-  const local: GroundVector = turnVector(
-    { x: circle.x - other.x, z: circle.z - other.z },
-    findTurn(-other.yaw),
-  );
-  const outX: number = Math.max(Math.abs(local.x) - other.halfWidth, 0);
-  const outZ: number = Math.max(Math.abs(local.z) - other.halfDepth, 0);
-  return Math.hypot(outX, outZ) - circle.radius;
+  return createShapeGeometry(other).measureFromPoint(circle) - circle.radius;
 }
 
 /** A point of a square of points on the ground, and how a walk found it. */
@@ -577,27 +567,28 @@ describe('the mountain road', () => {
   });
 
   it('ends at the palisade gate, which stops players all across it', () => {
-    const side: number = VALLEY_MOUTH_HALF_WIDTH - PLAYER_RADIUS;
+    const west: number = -VALLEY_MOUTH_WEST_REACH + PLAYER_RADIUS;
+    const east: number = VALLEY_MOUTH_EAST_REACH - PLAYER_RADIUS;
     // Facing the village, the gate stands within the end of the road, and
     // leaves no room to stand beside it.
     expect(gate.yaw).toBe(180);
     expect(
       measureFromEdge({ x: gate.x, z: gate.z + PALISADE_GATE_HALF_DEPTH }),
     ).toBeGreaterThan(0);
-    for (const x of [-side, side]) {
+    for (const x of [west, east]) {
       expect(VILLAGE_TERRAIN.isClear({ x: gate.x + x, z: gate.z })).toBe(
         false,
       );
     }
     // Without the guard in front of it, which stops those who walk into
-    // her first.
+    // her first, or the stream, which stops those who walk into it first.
     const unguarded = new Terrain(
       VILLAGE_PLACEMENTS.filter(
         (placement: Placement) => placement.model !== 'guard',
       ).flatMap(findFootprints),
       VILLAGE_BOUNDARY,
     );
-    for (let x: number = -side; x <= side + 1e-9; x += ROAD_STEP) {
+    for (let x: number = west; x <= east + 1e-9; x += ROAD_STEP) {
       let at: GroundVector = { x: gate.x + x, z: gate.z - 20 };
       for (let step = 0; step < 300; step++) {
         at = unguarded.resolveMove(at, { x: at.x, z: at.z + 0.1 });
@@ -675,7 +666,8 @@ describe('the mountain road', () => {
 
   it('lets a player beyond its gate step off it onto either side', () => {
     const along: number = gate.z + 14;
-    for (const aside of [-6, 8]) {
+    // On the west, the stream runs a little way off the road.
+    for (const aside of [-3.6, 8]) {
       const target: GroundVector = { x: gate.x + aside, z: along };
       let at: GroundVector = { x: gate.x, z: along };
       for (let step = 0; step < 100; step++) {
@@ -691,6 +683,26 @@ describe('the mountain road', () => {
         VILLAGE_TERRAIN.isPathClear({ x: gate.x, z: along }, target),
         String(aside),
       ).toBe(true);
+    }
+  });
+
+  it('lets a player beyond its gate walk west up to the stream', () => {
+    const [main] = STREAM_FOOTPRINTS;
+    if (main === undefined) {
+      throw new Error('The stream has no water.');
+    }
+    const water = createShapeGeometry(main);
+    for (let along: number = gate.z + 2; along <= gate.z + 18; along += 2) {
+      let at: GroundVector = { x: gate.x, z: along };
+      for (let step = 0; step < 150; step++) {
+        at = VILLAGE_TERRAIN.resolveMove(at, { x: at.x - 0.1, z: at.z });
+      }
+      // Stopped by the water itself, right at its edge, well off the road.
+      expect(at.x, String(along)).toBeLessThan(-MOUNTAIN_ROAD_HALF_WIDTH - 1);
+      expect(water.measureFromPoint(at), String(along)).toBeCloseTo(
+        PLAYER_RADIUS,
+        6,
+      );
     }
   });
 

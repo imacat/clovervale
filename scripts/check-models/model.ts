@@ -35,6 +35,8 @@ import {
   FIELD_FLOOR_HEIGHT,
   MOUNTAIN_ROAD_HALF_WIDTH,
   PALISADE_GATE_HALF_DEPTH,
+  VALLEY_MOUTH_EAST_REACH,
+  VALLEY_MOUTH_WEST_REACH,
 } from '@clovervale/shared';
 import type { FarmFieldId } from '@clovervale/shared';
 
@@ -124,8 +126,12 @@ function checkStaticSize(
   const { min, max } = measured.rest;
   const size: Vector3 = measured.rest.getSize(new Vector3());
   const height: number = max.y;
+  // The palisade gate stands with the middle of its gate on its origin,
+  // its palisade reaching farther to one side, as its reach tells.
+  const isOffCenterAcross: boolean = file === MODEL_FILES['palisade-gate'];
   check(
-    Math.abs(min.x + max.x) < 2e-3 && Math.abs(min.z + max.z) < 2e-3,
+    (isOffCenterAcross || Math.abs(min.x + max.x) < 2e-3) &&
+      Math.abs(min.z + max.z) < 2e-3,
     'origin is not the center of the footprint',
   );
   switch (file) {
@@ -145,12 +151,20 @@ function checkStaticSize(
       check(height >= 1.5 && height <= 1.9, `height ${String(height)}`);
       break;
     case MODEL_FILES['palisade-gate']:
-      // It closes the whole mountain road and runs on well into the slopes
-      // on either side, a meter or more past each side of the road, and it
-      // stands well above a player, yet not so high as to tower.
+      // It closes the whole mountain road and the mouth of the valley, and
+      // runs on into the slopes on either side, a meter or more past each
+      // side of the road and no more than a few meters past each end of
+      // the mouth, and it stands well above a player, yet not so high as
+      // to tower.
       check(
-        size.x >= 2 * MOUNTAIN_ROAD_HALF_WIDTH + 2 && size.x <= 16,
+        size.x >= 2 * MOUNTAIN_ROAD_HALF_WIDTH + 2 &&
+          size.x <= VALLEY_MOUTH_EAST_REACH + VALLEY_MOUTH_WEST_REACH + 6,
         `width ${String(size.x)}`,
+      );
+      check(
+        Math.abs(max.x - VALLEY_MOUTH_WEST_REACH) < 3 &&
+          Math.abs(-min.x - VALLEY_MOUTH_EAST_REACH) < 3,
+        `reach ${String(min.x)} to ${String(max.x)}`,
       );
       check(
         size.z <= 2 * PALISADE_GATE_HALF_DEPTH,

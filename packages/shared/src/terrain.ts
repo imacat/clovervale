@@ -30,8 +30,16 @@ import type { GroundVector } from './movement.ts';
 import { createShapeGeometry, measureFromSegment } from './shapes.ts';
 import type { Pose, Shape, ShapeGeometry } from './shapes.ts';
 
-export { findTurn, placePoint, turnVector } from './shapes.ts';
-export type { BoxShape, CircleShape, Pose, Shape, Turn } from './shapes.ts';
+export { createBand, findTurn, placePoint, turnVector } from './shapes.ts';
+export type {
+  BandPoint,
+  BandShape,
+  BoxShape,
+  CircleShape,
+  Pose,
+  Shape,
+  Turn,
+} from './shapes.ts';
 
 /** The radius of the body of a player on the ground, in meters. */
 export const PLAYER_RADIUS = 0.3;

@@ -67,6 +67,7 @@ import {
   tintMountainLake,
 } from './mountain-lake.ts';
 import { createMountains, tintMountains } from './mountains.ts';
+import { createStream } from './stream.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 
@@ -239,14 +240,16 @@ function createStrip(strip: EarthStrip, height: number): Mesh {
 }
 
 /**
- * Creates the village without its models: the ground, the low hills with
- * pine trees just outside it, open only for the mountain road out through
- * its gate, which they line on either side, the mountain lake with its
- * ferry crossing that ends that road beyond the palisade gate, the
- * mountains beyond them, which come down to its far shore, with pine trees
- * beyond it, the border fortress that guards the pass far off along that
- * road, and the sky, the fog and the light, as at noon until told the
- * time.  The water of the lake darkens at night with the hills around it.
+ * Creates the village without its models: the ground, the stream that runs
+ * down the valley under the road bridge and out through the palisade, the
+ * low hills with pine trees just outside it, open only for the mountain
+ * road out through its gate, which they line on either side, the mountain
+ * lake with its ferry crossing that ends that road beyond the palisade
+ * gate, the mountains beyond them, which come down to its far shore, with
+ * pine trees beyond it, the border fortress that guards the pass far off
+ * along that road, and the sky, the fog and the light, as at noon until
+ * told the time.  The water of the lake darkens at night with the hills
+ * around it.
  *
  * @returns {VillageScene} The village.
  */
@@ -281,7 +284,7 @@ export function createVillageScene(): VillageScene {
   const lake: Object3D = createMountainLake();
   const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
   const fortress: Object3D = createFortress();
-  scene.add(mountains, hills, lake, shoreTrees, fortress);
+  scene.add(mountains, hills, lake, shoreTrees, fortress, createStream());
   const daylight = new Daylight(scene, fog, [
     {
       tint: (sky: Color, share: number): void => {

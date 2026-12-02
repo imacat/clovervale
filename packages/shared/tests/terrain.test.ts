@@ -24,7 +24,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { PLAYER_RADIUS, Terrain, placePoint } from '../src/index.ts';
+import {
+  PLAYER_RADIUS,
+  Terrain,
+  createBand,
+  placePoint,
+} from '../src/index.ts';
 import type { Boundary, GroundVector, Shape } from '../src/index.ts';
 import {
   findCorridorMouth,
@@ -71,6 +76,17 @@ const WALL: Shape = {
 
 /** A post with a radius of one meter, at the origin. */
 const POST: Shape = { shape: 'circle', x: 0, z: 0, radius: 1 };
+
+/**
+ * A band like a stream: a meter wide along the X axis from four meters
+ * toward -X to the origin, then turning toward +Z, and widening evenly to
+ * two meters wide over the next stretch.
+ */
+const BAND: Shape = createBand([
+  { x: -4, z: 0, halfWidth: 0.5 },
+  { x: 0, z: 0, halfWidth: 0.5 },
+  { x: 4, z: 2, halfWidth: 1 },
+]);
 
 /**
  * Walks a player from a point in a direction for a number of steps of a
@@ -458,5 +474,119 @@ describe('Terrain.isPathClear', () => {
     expect(
       terrain.isPathClear({ x: 0.5, z: 1 }, { x: 2.5, z: -1 }),
     ).toBe(false);
+  });
+});
+
+describe('a band', () => {
+  it('stops a player that walks straight into it', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    const end: GroundVector = walk(
+      terrain,
+      { x: -2, z: 3 },
+      { x: 0, z: -1 },
+      40,
+    );
+    expect(end.x).toBe(-2);
+    expect(end.z).toBeCloseTo(0.5 + PLAYER_RADIUS, 12);
+  });
+
+  it('slides a player along it when walked into at an angle', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    const end: GroundVector = walk(
+      terrain,
+      { x: -3, z: 1 },
+      { x: 0.6, z: -0.8 },
+      10,
+    );
+    expect(end.z).toBeCloseTo(0.5 + PLAYER_RADIUS, 12);
+    expect(end.x).toBeCloseTo(-2.4, 12);
+  });
+
+  it('widens evenly from one point to the next', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    const length: number = Math.hypot(4, 2);
+    const left: GroundVector = { x: -2 / length, z: 4 / length };
+    const middle: GroundVector = { x: 2, z: 1 };
+    const halfWidth = 0.75;
+    for (const [room, isClear] of [
+      [0.01, true],
+      [-0.01, false],
+    ] as const) {
+      const reach: number = halfWidth + PLAYER_RADIUS + room;
+      for (const side of [-1, 1]) {
+        expect(
+          terrain.isClear({
+            x: middle.x + left.x * reach * side,
+            z: middle.z + left.z * reach * side,
+          }),
+          `${String(side)} ${String(room)}`,
+        ).toBe(isClear);
+      }
+    }
+  });
+
+  it('is round at either end', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    for (const [room, isClear] of [
+      [0.01, true],
+      [-0.01, false],
+    ] as const) {
+      const start: number = 0.5 + PLAYER_RADIUS + room;
+      const end: number = 1 + PLAYER_RADIUS + room;
+      const turn: number = Math.SQRT1_2;
+      expect(terrain.isClear({ x: -4 - start, z: 0 })).toBe(isClear);
+      expect(
+        terrain.isClear({ x: -4 - start * turn, z: start * turn }),
+      ).toBe(isClear);
+      const length: number = Math.hypot(4, 2);
+      const way: GroundVector = { x: 4 / length, z: 2 / length };
+      expect(
+        terrain.isClear({ x: 4 + way.x * end, z: 2 + way.z * end }),
+      ).toBe(isClear);
+    }
+  });
+
+  it('pushes a player standing in it out to its nearer side', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    expect(terrain.resolveMove({ x: -2, z: 2 }, { x: -2, z: 0.2 })).toEqual({
+      x: -2,
+      z: 0.5 + PLAYER_RADIUS,
+    });
+    expect(terrain.resolveMove({ x: -2, z: -2 }, { x: -2, z: -0.2 })).toEqual(
+      { x: -2, z: -0.5 - PLAYER_RADIUS },
+    );
+  });
+
+  it('sees a walk across it, and none beside it', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    expect(terrain.isPathClear({ x: -2, z: 2 }, { x: -2, z: -2 })).toBe(false);
+    expect(terrain.isPathClear({ x: -4, z: 1 }, { x: -1, z: 1 })).toBe(true);
+    expect(terrain.isPathClear({ x: -6, z: 2 }, { x: -6, z: -2 })).toBe(true);
+  });
+
+  it('sees a walk beside it clear where it widens, and only there', () => {
+    const terrain = new Terrain([BAND], WIDE);
+    const length: number = Math.hypot(4, 2);
+    const left: GroundVector = { x: -2 / length, z: 4 / length };
+    // A quarter of the way along the widening stretch, half a meter wide.
+    const middle: GroundVector = { x: 1, z: 0.5 };
+    const halfWidth = 0.625;
+    for (const [room, isClear] of [
+      [0.01, true],
+      [-0.01, false],
+    ] as const) {
+      const reach: number = halfWidth + PLAYER_RADIUS + room;
+      const near: GroundVector = {
+        x: middle.x + left.x * reach,
+        z: middle.z + left.z * reach,
+      };
+      // A short step straight away from the band.
+      const far: GroundVector = {
+        x: near.x + left.x * 0.1,
+        z: near.z + left.z * 0.1,
+      };
+      expect(terrain.isPathClear(near, far), String(room)).toBe(isClear);
+      expect(terrain.isPathClear(far, near), String(room)).toBe(isClear);
+    }
   });
 });

@@ -52,11 +52,12 @@ const STEPS = 400;
 const HEADINGS = 36;
 /**
  * Where the players start walking from beyond the palisade gate: on the
- * road, and on the ground on either side of it.
+ * road, and on the ground on either side of it, on the west short of the
+ * stream.
  */
 const STARTS: readonly GroundVector[] = [
   { x: GATE_OUTSIDE_STAND.x, z: GATE_OUTSIDE_STAND.z + 12 },
-  { x: GATE_OUTSIDE_STAND.x - 6, z: GATE_OUTSIDE_STAND.z + 13 },
+  { x: GATE_OUTSIDE_STAND.x - 3.6, z: GATE_OUTSIDE_STAND.z + 13 },
   { x: GATE_OUTSIDE_STAND.x + 8, z: GATE_OUTSIDE_STAND.z + 13 },
 ];
 
