@@ -397,9 +397,11 @@ export async function checkFullServer(
     'the page that came later on a server that takes one player',
     'the notice that the village is full',
   );
-  for (const context of contexts) {
-    await session.send('browsingContext.close', { context });
-  }
+  await Promise.all(
+    contexts.map((context: string) =>
+      session.send('browsingContext.close', { context }),
+    ),
+  );
 }
 
 /**
