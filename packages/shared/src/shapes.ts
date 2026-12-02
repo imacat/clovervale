@@ -933,9 +933,7 @@ class BandGeometry implements ShapeGeometry {
           x: (before?.along.x ?? 0) + (after?.along.x ?? 0),
           z: (before?.along.z ?? 0) + (after?.along.z ?? 0),
         };
-        const length: number = Math.sqrt(
-          along.x * along.x + along.z * along.z,
-        );
+        const length: number = Math.hypot(along.x, along.z);
         return length > 0
           ? { x: along.x / length, z: along.z / length }
           : { x: 0, z: 1 };
