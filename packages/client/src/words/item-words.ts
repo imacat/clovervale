@@ -22,7 +22,7 @@
  *   the page.
  */
 
-import { assertNever, findItemKind } from '@clovervale/shared';
+import { assertNever } from '@clovervale/shared';
 import type { ItemKindId } from '@clovervale/shared';
 
 import type { Translator } from './translator.ts';
@@ -47,14 +47,13 @@ export function nameItem(
   kind: ItemKindId,
   wording: ItemWording,
 ): string {
-  const found: ReturnType<typeof findItemKind> = findItemKind(kind);
   switch (wording) {
     case 'plain':
-      return translator.translate(found.nameKey);
+      return translator.translate(`item.${kind}`);
     case 'specific':
-      return translator.translate(found.specificNameKey);
+      return translator.translate(`item.${kind}.specific`);
     case 'received':
-      return translator.translate(found.receivedNameKey);
+      return translator.translate(`item.${kind}.received`);
     default:
       return assertNever(wording);
   }
