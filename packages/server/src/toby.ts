@@ -29,7 +29,8 @@ import {
 } from '@clovervale/shared';
 import type { Pose, TobyGrab } from '@clovervale/shared';
 
-import { StandingVillager } from './resident.ts';
+import type { Strike, Target } from './combatants.ts';
+import { BaseResident } from './resident.ts';
 import type { ResidentView } from './resident.ts';
 
 /**
@@ -40,7 +41,10 @@ import type { ResidentView } from './resident.ts';
  * {@link TOBY_FOUND_LINE} in passing as he does, which every player of the
  * world within hearing of him then hears, and nobody else.
  */
-export class Toby extends StandingVillager {
+export class Toby extends BaseResident {
+  /** What the slashes of the players can strike of Toby: nothing. */
+  override readonly target: Target | null = null;
+
   /**
    * The number of the latest step at which Toby took a four-leaf clover,
    * or `null` if he has taken none.
@@ -78,5 +82,19 @@ export class Toby extends StandingVillager {
    */
   override describe(): ResidentView {
     return { monster: null, items: { tobyFind: this.#find } };
+  }
+
+  /**
+   * Does nothing once the players and the monsters have moved at a step.
+   *
+   * @returns {Strike[]} No strikes.
+   */
+  override finishStep(): Strike[] {
+    return [];
+  }
+
+  /** Holds nothing of a player that has left the game. */
+  override forget(): void {
+    // Toby holds nothing of anybody.
   }
 }
