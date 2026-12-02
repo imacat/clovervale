@@ -34,6 +34,7 @@ import {
   createLathe,
   createTube,
   computeFaceNormal,
+  findEllipsoidPoint,
   mirrorShape,
   place,
 } from './geometry.ts';
@@ -275,16 +276,7 @@ export function findHeadPoint(
   down: number,
   factor: number,
 ): Triple {
-  const direction: Triple = [
-    Math.sin(yaw * DEG) * Math.cos(down * DEG),
-    -Math.sin(down * DEG),
-    Math.cos(yaw * DEG) * Math.cos(down * DEG),
-  ];
-  return [
-    HEAD_CENTER[0] + direction[0] * HEAD_RADII[0] * factor,
-    HEAD_CENTER[1] + direction[1] * HEAD_RADII[1] * factor,
-    HEAD_CENTER[2] + direction[2] * HEAD_RADII[2] * factor,
-  ];
+  return findEllipsoidPoint(HEAD_CENTER, HEAD_RADII, yaw, down, factor);
 }
 
 /**

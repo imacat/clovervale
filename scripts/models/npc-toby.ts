@@ -620,6 +620,22 @@ function animateBody(model: Model): Rig {
       yaw: 2 * x,
     };
   };
+  // A foot the given share of the way from one place to another, lifted
+  // by the given height.
+  const moveFoot = (
+    start: FootPlace,
+    end: FootPlace,
+    weight: number,
+    raise: number,
+  ): FootPlace => ({
+    ankle: [
+      start.ankle[0] + (end.ankle[0] - start.ankle[0]) * weight,
+      start.ankle[1] + (end.ankle[1] - start.ankle[1]) * weight + raise,
+      start.ankle[2] + (end.ankle[2] - start.ankle[2]) * weight,
+    ],
+    pitch: start.pitch + (end.pitch - start.pitch) * weight,
+    yaw: start.yaw + (end.yaw - start.yaw) * weight,
+  });
 
   // Idling: he breathes, swings his arms a little and looks around.
   const poseIdle = (t: number): Pose => {
@@ -781,26 +797,14 @@ function animateBody(model: Model): Rig {
       );
     }
     const weight: number = easeProgress(share / 0.7);
-    const moveFoot = (
-      start: FootPlace,
-      end: FootPlace,
-      raise: number,
-    ): FootPlace => ({
-      ankle: [
-        start.ankle[0] + (end.ankle[0] - start.ankle[0]) * weight,
-        start.ankle[1] + (end.ankle[1] - start.ankle[1]) * weight + raise,
-        start.ankle[2] + (end.ankle[2] - start.ankle[2]) * weight,
-      ],
-      pitch: start.pitch + (end.pitch - start.pitch) * weight,
-      yaw: start.yaw + (end.yaw - start.yaw) * weight,
-    });
     return {
       pose: placeFeet(
         body,
-        moveFoot(runFoot(1, 0), squatFoot(1), 0),
+        moveFoot(runFoot(1, 0), squatFoot(1), weight, 0),
         moveFoot(
           runFoot(-1, 0.5),
           squatFoot(-1),
+          weight,
           0.05 * Math.sin(Math.PI * weight),
         ),
       ),
@@ -832,19 +836,9 @@ function animateBody(model: Model): Rig {
         : pushing.blend(idleStart, easeProgress((share - 0.45) / 0.55));
     // He steps each foot in under him in turn as he comes up.
     const stepIn = (x: number, from: number): FootPlace => {
-      const start: FootPlace = squatFoot(x);
-      const end: FootPlace = standFoot(x);
       const weight: number = easeProgress((share - from) / 0.35);
       const raise: number = 0.025 * Math.sin(Math.PI * weight);
-      return {
-        ankle: [
-          start.ankle[0] + (end.ankle[0] - start.ankle[0]) * weight,
-          start.ankle[1] + raise,
-          start.ankle[2] + (end.ankle[2] - start.ankle[2]) * weight,
-        ],
-        pitch: 0,
-        yaw: start.yaw + (end.yaw - start.yaw) * weight,
-      };
+      return moveFoot(squatFoot(x), standFoot(x), weight, raise);
     };
     return { pose: placeFeet(body, stepIn(1, 0.25), stepIn(-1, 0.55)) };
   });
@@ -866,18 +860,9 @@ function animateBody(model: Model): Rig {
       from: number,
       to: number,
     ): FootPlace => {
-      const start: FootPlace = standFoot(x);
       const weight: number = easeProgress((share - from) / (to - from));
       const raise: number = 0.045 * Math.sin(Math.PI * weight);
-      return {
-        ankle: [
-          start.ankle[0] + (end.ankle[0] - start.ankle[0]) * weight,
-          start.ankle[1] + (end.ankle[1] - start.ankle[1]) * weight + raise,
-          start.ankle[2] + (end.ankle[2] - start.ankle[2]) * weight,
-        ],
-        pitch: start.pitch + (end.pitch - start.pitch) * weight,
-        yaw: start.yaw + (end.yaw - start.yaw) * weight,
-      };
+      return moveFoot(standFoot(x), end, weight, raise);
     };
     // The right foot lifts last, into the swing it starts his run with.
     const left: FootPlace = stepFoot(1, runFoot(1, 0), 0.05, 0.6);

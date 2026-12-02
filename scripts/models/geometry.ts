@@ -665,3 +665,33 @@ export function createCone(
 export function createEllipsoid(radii: Triple, detail: number): Shape {
   return place(createIcosphere(detail), { scale: radii });
 }
+
+/**
+ * Finds a point on the surface of an ellipsoid facing +Z.
+ *
+ * @param {Triple} center - The center of the ellipsoid.
+ * @param {Triple} radii - The X, Y and Z radii.
+ * @param {number} yaw - The angle from the front toward the left, in
+ *   degrees.
+ * @param {number} down - The angle below the equator, in degrees.
+ * @param {number} factor - The distance from the center, in radii.
+ * @returns {Triple} The point.
+ */
+export function findEllipsoidPoint(
+  center: Triple,
+  radii: Triple,
+  yaw: number,
+  down: number,
+  factor: number,
+): Triple {
+  const direction: Triple = [
+    Math.sin(yaw * DEG) * Math.cos(down * DEG),
+    -Math.sin(down * DEG),
+    Math.cos(yaw * DEG) * Math.cos(down * DEG),
+  ];
+  return [
+    center[0] + direction[0] * radii[0] * factor,
+    center[1] + direction[1] * radii[1] * factor,
+    center[2] + direction[2] * radii[2] * factor,
+  ];
+}

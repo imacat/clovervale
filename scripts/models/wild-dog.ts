@@ -30,6 +30,7 @@ import {
   createEllipsoid,
   createExtrusion,
   createTube,
+  findEllipsoidPoint,
   place,
 } from './geometry.ts';
 import type { Pair, Placement, Shape, Triple } from './geometry.ts';
@@ -59,8 +60,6 @@ interface Leg {
   readonly phase: number;
 }
 
-/** One degree, in radians. */
-const DEG: number = Math.PI / 180;
 /** The X of the front paws. */
 const FRONT_X = 0.14;
 /** The X of the hind paws. */
@@ -134,16 +133,7 @@ const LEGS: readonly Leg[] = SIDES.flatMap(
  * @returns {Triple} The point in model space.
  */
 function findHeadPoint(yaw: number, down: number, factor: number): Triple {
-  const direction: Triple = [
-    Math.sin(yaw * DEG) * Math.cos(down * DEG),
-    -Math.sin(down * DEG),
-    Math.cos(yaw * DEG) * Math.cos(down * DEG),
-  ];
-  return [
-    HEAD_CENTER[0] + direction[0] * HEAD_RADII[0] * factor,
-    HEAD_CENTER[1] + direction[1] * HEAD_RADII[1] * factor,
-    HEAD_CENTER[2] + direction[2] * HEAD_RADII[2] * factor,
-  ];
+  return findEllipsoidPoint(HEAD_CENTER, HEAD_RADII, yaw, down, factor);
 }
 
 /**
