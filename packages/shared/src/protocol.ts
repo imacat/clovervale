@@ -71,7 +71,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 40;
+export const PROTOCOL_VERSION = 41;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -229,13 +229,13 @@ export interface SnapshotMessage extends PrivateView {
    */
   readonly looted: readonly number[];
   /**
-   * The number of the latest step at which Toby took the four-leaf
-   * clover of a patch of clover, or `null` if he has taken none, as he
-   * never has outside the village.  Every snapshot tells it again, so that
-   * a peer learns of each clover he takes from any snapshot taken after,
-   * until he takes the next.
+   * The number of the latest step at which a villager took the four-leaf
+   * clover of a patch of clover, or `null` if none has taken any, as none
+   * ever has outside the village.  Every snapshot tells it again, so that
+   * a peer learns of each clover a villager takes from any snapshot taken
+   * after, until one takes the next.
    */
-  readonly tobyFind: number | null;
+  readonly villagerFind: number | null;
 }
 
 /** What a snapshot message for one peer is made from. */
@@ -248,7 +248,7 @@ export interface SnapshotContents {
   readonly monsters: readonly MonsterState[];
   /**
    * What there is to pick in the world, which containers have been looted
-   * there, and when Toby last took a four-leaf clover there.
+   * there, and when a villager last took a four-leaf clover there.
    */
   readonly world: WorldItems;
   /** What the peer alone is told of its own player. */
@@ -553,7 +553,7 @@ export function createSnapshotMessage({
   world,
   view,
 }: SnapshotContents): SnapshotMessage {
-  const { clovers, items, looted = [], tobyFind = null } = world;
+  const { clovers, items, looted = [], villagerFind = null } = world;
   const {
     own,
     slash,
@@ -575,7 +575,7 @@ export function createSnapshotMessage({
     clovers,
     items,
     looted,
-    tobyFind,
+    villagerFind,
     inventory,
     silver,
     dialogue,
@@ -1017,7 +1017,7 @@ function parseSnapshotMessage(
     clovers: parseNumberList(value.clovers, MOST_CLOVER_PATCHES),
     items: parseList(value.items, parseGroundItem),
     looted: parseNumberList(value.looted, MOST_CONTAINERS),
-    tobyFind: parseNullable(value.tobyFind, parseInteger),
+    villagerFind: parseNullable(value.villagerFind, parseInteger),
     inventory: parseInventory(value.inventory),
     silver: parseCount(value.silver),
     dialogue: parseNullable(value.dialogue, parseDialogueView),

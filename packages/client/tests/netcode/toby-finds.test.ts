@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/figures/toby-finds Tests for what the page makes of the
+ * @module client/tests/netcode/toby-finds Tests for what the page makes of the
  *   four-leaf clovers Toby takes.
  */
 
@@ -27,8 +27,8 @@ import { describe, expect, it } from 'vitest';
 import { TOBY_LOOP_STEPS, findTobyGrab } from '@clovervale/shared';
 import type { TobyGrab, WorldItems } from '@clovervale/shared';
 
-import { findShownItems, hasTobyFound } from '../../src/figures/toby-finds.ts';
-import type { WorldNews } from '../../src/figures/toby-finds.ts';
+import type { WorldNews } from '../../src/netcode/item-forecast.ts';
+import { TOBY_FORECAST, hasTobyFound } from '../../src/netcode/toby-finds.ts';
 
 /** A grab of Toby's, some loops in. */
 const GRAB: TobyGrab = findTobyGrab(5 * TOBY_LOOP_STEPS);
@@ -44,15 +44,15 @@ const FULL: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
  *
  * @param {number} step - The step of the snapshot.
  * @param {readonly number[]} clovers - The patches that have their clover.
- * @param {number | null} tobyFind - The latest step he took a clover at.
+ * @param {number | null} villagerFind - The latest step he took a clover at.
  * @returns {WorldNews} What the page heard.
  */
 function hear(
   step: number,
   clovers: readonly number[],
-  tobyFind: number | null,
+  villagerFind: number | null,
 ): WorldNews {
-  return { step, items: { clovers, items: [], looted: [], tobyFind } };
+  return { step, items: { clovers, items: [], looted: [], villagerFind } };
 }
 
 /**
@@ -94,14 +94,18 @@ describe('hasTobyFound', () => {
   });
 });
 
-describe('findShownItems', () => {
+describe('TOBY_FORECAST.findItems', () => {
   it('takes the clover from the patch as his hand grabs, ahead of the news', () => {
     const news: WorldNews = hear(GRAB.step - 6, FULL, null);
-    expect(findShownItems(news, GRAB.step - 0.5).clovers).toEqual(FULL);
-    expect(findShownItems(news, GRAB.step).clovers).toEqual(
+    expect(TOBY_FORECAST.findItems(news, GRAB.step - 0.5).clovers).toEqual(
+      FULL,
+    );
+    expect(TOBY_FORECAST.findItems(news, GRAB.step).clovers).toEqual(
       without(GRAB.patch),
     );
-    expect(findShownItems(news, GRAB.step + 3).tobyFind).toBeNull();
+    expect(
+      TOBY_FORECAST.findItems(news, GRAB.step + 3).villagerFind,
+    ).toBeNull();
   });
 
   it('leaves the clover to the news once it tells of the grab', () => {
@@ -110,12 +114,12 @@ describe('findShownItems', () => {
       without(GRAB.patch),
       GRAB.step,
     );
-    expect(findShownItems(taken, GRAB.step + 4).clovers).toEqual(
+    expect(TOBY_FORECAST.findItems(taken, GRAB.step + 4).clovers).toEqual(
       without(GRAB.patch),
     );
     // Someone else took it, not he.
     const gone: WorldNews = hear(GRAB.step + 2, without(GRAB.patch), null);
-    expect(findShownItems(gone, GRAB.step + 4).clovers).toEqual(
+    expect(TOBY_FORECAST.findItems(gone, GRAB.step + 4).clovers).toEqual(
       without(GRAB.patch),
     );
   });
@@ -126,13 +130,15 @@ describe('findShownItems', () => {
       without(NEXT.patch),
       NEXT.step,
     );
-    expect(findShownItems(news, NEXT.step - 2).clovers).toEqual(FULL);
-    expect(findShownItems(news, NEXT.step).clovers).toEqual(
+    expect(TOBY_FORECAST.findItems(news, NEXT.step - 2).clovers).toEqual(
+      FULL,
+    );
+    expect(TOBY_FORECAST.findItems(news, NEXT.step).clovers).toEqual(
       without(NEXT.patch),
     );
     // A patch he did not take from stays as the news tells.
     const other: WorldNews = hear(NEXT.step + 3, without(NEXT.patch), null);
-    expect(findShownItems(other, NEXT.step - 2).clovers).toEqual(
+    expect(TOBY_FORECAST.findItems(other, NEXT.step - 2).clovers).toEqual(
       without(NEXT.patch),
     );
   });
@@ -142,10 +148,13 @@ describe('findShownItems', () => {
       clovers: FULL,
       items: [{ id: 3, kind: 'sword', x: 1, z: 2 }],
       looted: [],
-      tobyFind: null,
+      villagerFind: null,
     };
     expect(
-      findShownItems({ step: GRAB.step - 6, items: world }, GRAB.step),
+      TOBY_FORECAST.findItems(
+        { step: GRAB.step - 6, items: world },
+        GRAB.step,
+      ),
     ).toEqual({ ...world, clovers: without(GRAB.patch) });
   });
 });

@@ -1027,8 +1027,8 @@ describe('what the realm has sent to each player', () => {
       .findWorld(other)
       ?.describeItems();
     expect(snapshot?.clovers).toEqual(village?.clovers);
-    expect(snapshot?.tobyFind).toBe(village?.tobyFind);
-    expect(village?.tobyFind).not.toBeUndefined();
+    expect(snapshot?.villagerFind).toBe(village?.villagerFind);
+    expect(village?.villagerFind).not.toBeUndefined();
     expect(snapshot?.step).toBe(realm.stepCount);
   });
 

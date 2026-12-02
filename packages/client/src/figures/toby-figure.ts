@@ -48,11 +48,11 @@ import type {
 } from '@clovervale/shared';
 
 import { isOnScreen } from '../camera/on-screen.ts';
+import { hasTobyFound } from '../netcode/toby-finds.ts';
 import { createVillagerFigure } from './figure-copies.ts';
 import type { FigureFrame } from './figure-set.ts';
 import { createHeldClover } from './item-figures.ts';
 import type { Figure } from './player-figures.ts';
-import { hasTobyFound } from './toby-finds.ts';
 import { findStandingHead } from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
 

@@ -168,11 +168,11 @@ export interface WorldItems {
    */
   readonly looted?: readonly number[];
   /**
-   * The number of the latest step at which Toby took the four-leaf
-   * clover of a patch of clover, or `null` if he has taken none, which he
-   * has not if left out.
+   * The number of the latest step at which a villager took the four-leaf
+   * clover of a patch of clover, or `null` if none has taken any, which
+   * none has if left out.
    */
-  readonly tobyFind?: number | null;
+  readonly villagerFind?: number | null;
 }
 
 /** A world with nothing to pick. */

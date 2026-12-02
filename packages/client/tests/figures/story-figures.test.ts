@@ -111,7 +111,7 @@ const CONTEXT: FigureContext = {
     },
     describe: () => null,
   },
-  record: new PlayerRecord(),
+  record: new PlayerRecord([]),
   readViewport: (): Viewport => {
     throw new Error('No view is shown.');
   },

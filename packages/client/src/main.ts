@@ -73,6 +73,7 @@ import { Reconnection } from './netcode/reconnection.ts';
 import { ResumeTokenKeeper, findTabLocks } from './netcode/resume-token.ts';
 import { ServerLink } from './netcode/server-link.ts';
 import { resolveServerUrl } from './netcode/server-url.ts';
+import { TOBY_FORECAST } from './netcode/toby-finds.ts';
 import type { NoticeReason } from './overlays/connection-notice.ts';
 import { createItemNotices } from './overlays/item-notices.ts';
 import type { ItemNotices } from './overlays/item-notices.ts';
@@ -126,7 +127,7 @@ await translator.choose(
 );
 
 /** What the server has told the page of its player and of the world. */
-const record = new PlayerRecord();
+const record = new PlayerRecord([TOBY_FORECAST]);
 /** The models the page shows, once they have been loaded. */
 const models = new ModelLibrary();
 /** The time of day of the world, as the page reckons it. */

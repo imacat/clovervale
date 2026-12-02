@@ -32,8 +32,8 @@ import type {
   WorldItems,
 } from '@clovervale/shared';
 
-import { findShownItems } from '../figures/toby-finds.ts';
-import type { WorldNews } from '../figures/toby-finds.ts';
+import { forecastItems } from './item-forecast.ts';
+import type { ItemForecast, WorldNews } from './item-forecast.ts';
 
 /**
  * What the server last told the page of its player: who it is, what it
@@ -43,6 +43,8 @@ import type { WorldNews } from '../figures/toby-finds.ts';
  * and what there is to pick in the world.
  */
 export class PlayerRecord {
+  /** How each villager changes what there is to pick in the world. */
+  readonly #forecasts: readonly ItemForecast[];
   /** The identifier of the player of the page, once the server has told it. */
   #playerId: number | null = null;
   /** How the server judged the latest slash of the player of the page. */
@@ -64,6 +66,16 @@ export class PlayerRecord {
   #isEndingReached = false;
   /** Whether the player of the page has seen the ending through. */
   #isEndingSeen = false;
+
+  /**
+   * Sets the record up, with nothing told yet.
+   *
+   * @param {readonly ItemForecast[]} forecasts - How each villager changes
+   *   what there is to pick in the world over time.
+   */
+  constructor(forecasts: readonly ItemForecast[]) {
+    this.#forecasts = forecasts;
+  }
 
   /**
    * The identifier of the player of the page, or `null` while the server
@@ -179,7 +191,7 @@ export class PlayerRecord {
         clovers: message.clovers,
         items: message.items,
         looted: message.looted,
-        tobyFind: message.tobyFind,
+        villagerFind: message.villagerFind,
       },
     };
     this.#inventory = message.inventory;
@@ -204,8 +216,9 @@ export class PlayerRecord {
   }
 
   /**
-   * Finds what there is to pick in the world at a step, as
-   * {@link findShownItems} tells from what the server last told.
+   * Finds what there is to pick in the world at a step, as the villagers
+   * change it, as {@link ItemForecast.findItems} tells, from what the
+   * server last told.
    *
    * @param {number} step - The step, which may fall between two.
    * @returns {WorldItems} What there is to pick, or nothing while no
@@ -214,6 +227,6 @@ export class PlayerRecord {
   findWorldItems(step: number): WorldItems {
     return this.#worldNews === null
       ? NO_WORLD_ITEMS
-      : findShownItems(this.#worldNews, step);
+      : forecastItems(this.#forecasts, this.#worldNews, step);
   }
 }

@@ -763,7 +763,7 @@ export class World extends EventTarget implements QuestWorld {
    * @returns {WorldItems} The patches of clover that have their clover, the
    *   items on the ground, in the order they were put down, the
    *   containers that have been looted, in ascending order, and, in the
-   *   village, the latest step at which Toby took a four-leaf clover.
+   *   village, the latest step at which a villager took a four-leaf clover.
    */
   describeItems(): WorldItems {
     return this.#residents.reduce(

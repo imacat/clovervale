@@ -81,7 +81,7 @@ export class Toby extends BaseResident {
    *   none.
    */
   override describe(): ResidentView {
-    return { monster: null, items: { tobyFind: this.#find } };
+    return { monster: null, items: { villagerFind: this.#find } };
   }
 
   /**

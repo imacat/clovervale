@@ -36,12 +36,11 @@ import type {
 import type { Viewport } from './camera/viewport.ts';
 import type { PanelReadouts } from './debug/panel-readouts.ts';
 import type { FigureFrame } from './figures/figure-set.ts';
-import { findShownItems } from './figures/toby-finds.ts';
-import type { WorldNews } from './figures/toby-finds.ts';
 import type { PlayControls } from './input/play-controls.ts';
 import type { SpaceAction } from './input/space-action.ts';
 import type { MapScene } from './maps/map-scene.ts';
 import type { DrawnPusherStep } from './netcode/drawn-pusher-step.ts';
+import type { WorldNews } from './netcode/item-forecast.ts';
 import type { OwnPlayer } from './netcode/own-player.ts';
 import type { PlayerRecord } from './netcode/player-record.ts';
 import { placeOwnPlayer } from './netcode/prediction.ts';
@@ -128,6 +127,7 @@ export interface PresenterParts {
     | 'isEndingReached'
     | 'isEndingSeen'
     | 'worldNews'
+    | 'findWorldItems'
     | 'acquaintances'
   >;
   /** The player of the page as the page draws it. */
@@ -327,7 +327,9 @@ export class FramePresenter {
       latestMonsters: stage.latestMonsters,
       shownStep,
       items:
-        news === null ? null : findShownItems(news, shownStep ?? news.step),
+        news === null
+          ? null
+          : record.findWorldItems(shownStep ?? news.step),
       ownMotion: prediction?.motion ?? null,
       ownStep: prediction?.step ?? 0,
       areMonstersPaused: areMonstersPaused(stage.map, controls.isInDialogue),

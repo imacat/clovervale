@@ -1314,14 +1314,14 @@ describe('Toby picking at a patch of clover', () => {
   it('takes its four-leaf clover as his hand grabs, until it regrows', () => {
     const world = new RecordingWorld(createRandom(), RESIDENT_FACTORIES);
     const [patch] = TOBY_PATCHES;
-    expect(world.describeItems().tobyFind).toBeNull();
+    expect(world.describeItems().villagerFind).toBeNull();
     const grab: number = stepToGrab(world, patch);
     world.step();
     expect(world.describeItems().clovers).not.toContain(patch);
     expect(world.describeItems().clovers).toHaveLength(
       CLOVER_PATCHES.length - 1,
     );
-    expect(world.describeItems().tobyFind).toBe(grab);
+    expect(world.describeItems().villagerFind).toBe(grab);
     stepTimes(world, REGROW_STEPS - 1);
     expect(world.describeItems().clovers).not.toContain(patch);
     world.step();
@@ -1339,7 +1339,7 @@ describe('Toby picking at a patch of clover', () => {
     stepTimes(world, again - 1 - world.stepCount);
     world.step();
     expect(findTobyGrab(world.stepCount)).toEqual({ step: again, patch });
-    expect(world.describeItems().tobyFind).not.toBe(again);
+    expect(world.describeItems().villagerFind).not.toBe(again);
   });
 
   it('leaves the clover to a player who picks it a step before him', () => {
@@ -1351,7 +1351,7 @@ describe('Toby picking at a patch of clover', () => {
     world.step();
     expect(world.stepCount).toBe(grab);
     expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
-    expect(world.describeItems().tobyFind).not.toBe(grab);
+    expect(world.describeItems().villagerFind).not.toBe(grab);
   });
 
   it('takes the clover before a player who picks it as his hand grabs', () => {
@@ -1362,7 +1362,7 @@ describe('Toby picking at a patch of clover', () => {
     world.step();
     expect(world.stepCount).toBe(grab);
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
-    expect(world.describeItems().tobyFind).toBe(grab);
+    expect(world.describeItems().villagerFind).toBe(grab);
   });
 
   it('picks nothing in a cave', () => {
@@ -1370,7 +1370,7 @@ describe('Toby picking at a patch of clover', () => {
       map: 'cave',
     });
     stepTimes(world, TOBY_LOOP_STEPS);
-    expect(world.describeItems().tobyFind).toBeUndefined();
+    expect(world.describeItems().villagerFind).toBeUndefined();
   });
 });
 

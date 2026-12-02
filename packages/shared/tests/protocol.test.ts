@@ -140,7 +140,7 @@ const NOTHING_TO_PICK = {
   clovers: [],
   items: [],
   looted: [],
-  tobyFind: null,
+  villagerFind: null,
   inventory: [],
   silver: 0,
   dialogue: null,
@@ -686,7 +686,7 @@ describe('the server message codec', () => {
       clovers: [0, 3, 10],
       items: [ITEM, second],
       looted: [],
-      tobyFind: null,
+      villagerFind: null,
       inventory: ['clover', 'clover'],
       silver: 0,
       dialogue: null,
@@ -766,12 +766,12 @@ describe('the server message codec', () => {
     });
   });
 
-  it('decodes a snapshot message that tells when Toby last took a clover', () => {
+  it('decodes a snapshot message that tells when a villager last took a clover', () => {
     const message = createSnapshotMessage({
       step: 342,
       players: [PLAYER],
       monsters: [],
-      world: { clovers: [0, 3], items: [], tobyFind: 197 },
+      world: { clovers: [0, 3], items: [], villagerFind: 197 },
       view: {
         own: OWN,
         slash: null,
@@ -784,19 +784,19 @@ describe('the server message codec', () => {
         isEndingSeen: false,
       },
     });
-    expect(message.tobyFind).toBe(197);
+    expect(message.villagerFind).toBe(197);
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
       type: 'snapshot',
       clovers: [0, 3],
-      tobyFind: 197,
+      villagerFind: 197,
     });
   });
 
   it.each([
-    ['is missing', { tobyFind: undefined }],
-    ['is no whole number', { tobyFind: 19.5 }],
-    ['is not a number', { tobyFind: '197' }],
-  ])('rejects a snapshot whose step of the clover Toby took %s', (_, flaw) => {
+    ['is missing', { villagerFind: undefined }],
+    ['is no whole number', { villagerFind: 19.5 }],
+    ['is not a number', { villagerFind: '197' }],
+  ])('rejects a snapshot whose step of the clover a villager took %s', (_, flaw) => {
     const data = JSON.stringify({
       type: 'snapshot',
       step: 4,
