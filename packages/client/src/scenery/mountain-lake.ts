@@ -47,6 +47,7 @@ import { createSheet, widenOutline } from './flat-pieces.ts';
 import type { RidgeLake } from './mountains.ts';
 import type { Range } from './ranges.ts';
 import { tintTowardSky } from './sky-tint.ts';
+import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
 
 /** A corner of a shape, across, up and along, in meters. */
 type Corner = readonly [x: number, y: number, z: number];
@@ -164,17 +165,6 @@ export const FAR_LANDING: GroundVector = { x: 10, z: 119.5 };
 
 /** How high the still water lies above the ground, in meters. */
 const WATER_HEIGHT = 0.06;
-/** The color of the water. */
-const WATER_COLOR = '#4f93b0';
-/** How rough the water is. */
-const WATER_ROUGHNESS = 0.35;
-/**
- * How bright the water of the lake, and of the stream that runs into it,
- * is when it takes on the color of the sky, as a share of the brightness of
- * the sky: as dark as the slopes of the hills around it, so that it darkens
- * at night with them.
- */
-export const WATER_SKY_SHADE = 0.5;
 /** How wide the bare bank along the shore is, in meters. */
 const BANK_WIDTH = 1.2;
 /**
@@ -454,9 +444,10 @@ function createWater(): Mesh {
   const water: Mesh = createSheetMesh(
     MOUNTAIN_LAKE_SHORE,
     WATER_HEIGHT,
-    WATER_COLOR,
+    MOUNTAIN_WATER.color,
   );
-  (water.material as MeshStandardMaterial).roughness = WATER_ROUGHNESS;
+  (water.material as MeshStandardMaterial).roughness =
+    MOUNTAIN_WATER.roughness;
   return water;
 }
 
@@ -790,15 +781,12 @@ export function tintMountainLake(
   share: number,
 ): void {
   const [water, bank] = lake.children;
-  const looks: [Object3D | undefined, string, number][] = [
-    [water, WATER_COLOR, WATER_SKY_SHADE],
-    [bank, BANK_COLOR, BANK_SKY_SHADE],
-  ];
-  for (const [part, color, skyShade] of looks) {
-    if (!(part instanceof Mesh)) {
-      continue;
-    }
-    const material = part.material as MeshStandardMaterial;
-    tintTowardSky(material, color, sky, share, skyShade * share);
+  if (water instanceof Mesh) {
+    const material = water.material as MeshStandardMaterial;
+    tintWater(material, MOUNTAIN_WATER, sky, share);
+  }
+  if (bank instanceof Mesh) {
+    const material = bank.material as MeshStandardMaterial;
+    tintTowardSky(material, BANK_COLOR, sky, share, BANK_SKY_SHADE * share);
   }
 }

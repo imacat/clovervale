@@ -59,11 +59,11 @@ import {
   orientUp,
   widenOutline,
 } from './flat-pieces.ts';
-import { WATER_SKY_SHADE } from './mountain-lake.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
-import { tintTowardSky } from './sky-tint.ts';
+import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
+import type { WaterBody } from './water-body.ts';
 
 /** A pool of the stream, where the water lies deeper. */
 interface Pool {
@@ -79,14 +79,13 @@ interface Pool {
 
 /** How high the water of the stream lies above the ground, in meters. */
 const WATER_HEIGHT = 0.05;
-/** The color of the water. */
-const WATER_COLOR = '#4f93b0';
-/** How rough the water is. */
-const WATER_ROUGHNESS = 0.35;
 /** How high the deeper water of a pool lies above the ground, in meters. */
 const POOL_HEIGHT = 0.054;
-/** The color of the deeper water of a pool. */
-const POOL_COLOR = '#3c7c99';
+/**
+ * The deeper water of a pool: the water of the stream, only of a darker
+ * color.
+ */
+const POOL_WATER: WaterBody = { ...MOUNTAIN_WATER, color: '#3c7c99' };
 /** The number of corners of the outline of a pool. */
 const POOL_CORNERS = 7;
 /** How far the corners of a pool wander in or out, as a share of it. */
@@ -678,11 +677,11 @@ export function createStream(): Group {
       ),
       createSheet(MOUTH_FAN, WATER_HEIGHT),
     ],
-    createMaterial(WATER_COLOR, WATER_ROUGHNESS),
+    createMaterial(MOUNTAIN_WATER.color, MOUNTAIN_WATER.roughness),
   );
   const pools: Mesh = createFlat(
     POOLS.map((pool: Pool) => createPatch(pool, POOL_HEIGHT, random)),
-    createMaterial(POOL_COLOR, WATER_ROUGHNESS),
+    createMaterial(POOL_WATER.color, POOL_WATER.roughness),
   );
   const stones: InstancedMesh = createScattered(
     createStoneShape(),
@@ -719,15 +718,14 @@ export function createStream(): Group {
  */
 export function tintStream(stream: Object3D, sky: Color, share: number): void {
   const [, water, pools] = stream.children;
-  const looks: [Object3D | undefined, string][] = [
-    [water, WATER_COLOR],
-    [pools, POOL_COLOR],
+  const looks: [Object3D | undefined, WaterBody][] = [
+    [water, MOUNTAIN_WATER],
+    [pools, POOL_WATER],
   ];
-  for (const [part, color] of looks) {
+  for (const [part, body] of looks) {
     if (!(part instanceof Mesh)) {
       continue;
     }
-    const material = part.material as MeshStandardMaterial;
-    tintTowardSky(material, color, sky, share, WATER_SKY_SHADE * share);
+    tintWater(part.material as MeshStandardMaterial, body, sky, share);
   }
 }
