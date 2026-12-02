@@ -57,6 +57,7 @@ import {
   findMapPath,
   findVillager,
   isBeyondGate,
+  isInsideOutline,
   placePoint,
   placeShape,
 } from '../src/index.ts';
@@ -1407,7 +1408,6 @@ function listPointsWithin(shape: Shape): GroundVector[] {
  */
 function measureFromEdge(point: GroundVector): number {
   const outline: readonly GroundVector[] = VILLAGE_BOUNDARY.outline ?? [];
-  let isInside = false;
   let nearest = Infinity;
   for (const [index, start] of outline.entries()) {
     const end: GroundVector = outline[(index + 1) % outline.length] ?? start;
@@ -1415,14 +1415,8 @@ function measureFromEdge(point: GroundVector): number {
       nearest,
       measureFromSegment(point.x, point.z, start, end),
     );
-    if (
-      start.z > point.z !== end.z > point.z &&
-      point.x <
-        start.x + ((end.x - start.x) * (point.z - start.z)) / (end.z - start.z)
-    ) {
-      isInside = !isInside;
-    }
   }
+  const isInside: boolean = isInsideOutline(point, outline);
   const offset: GroundVector = {
     x: point.x - VILLAGE_BOUNDARY.x,
     z: point.z - VILLAGE_BOUNDARY.z,
