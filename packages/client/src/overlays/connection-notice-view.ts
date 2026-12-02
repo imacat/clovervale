@@ -27,7 +27,8 @@ import type { PlainMessageId } from '../messages/en.ts';
 import type { NoticeReason } from '../netcode/reconnection.ts';
 import type { Translator } from '../words/translator.ts';
 import type { ConnectionNotice } from './connection-notice.ts';
-import { keepPointerFromGame } from './view-elements.ts';
+import { createModal } from './view-elements.ts';
+import type { Modal } from './view-elements.ts';
 
 /** What the notice tells for each reason it opens for. */
 const NOTICE_TEXTS: Readonly<Record<NoticeReason, PlainMessageId>> = {
@@ -60,25 +61,21 @@ export function createConnectionNoticeView(
   translator: Translator,
   notice: ConnectionNotice,
 ): ConnectionNoticeView {
-  const veil: HTMLDivElement = document.createElement('div');
-  veil.className = 'connection';
-  const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'connection-notice';
-  frame.setAttribute('role', 'alertdialog');
-  frame.setAttribute('aria-modal', 'true');
+  const modal: Modal = createModal(
+    parent,
+    'connection',
+    'connection-notice',
+    'alertdialog',
+  );
+  const { frame }: Modal = modal;
   frame.setAttribute('aria-labelledby', 'connection-notice-text');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'connection-notice-text';
   text.id = 'connection-notice-text';
   frame.append(text);
-  for (const element of [veil, frame]) {
-    keepPointerFromGame(element);
-  }
-  parent.append(veil, frame);
 
   const render = (): void => {
-    veil.hidden = !notice.isOpen;
-    frame.hidden = !notice.isOpen;
+    modal.show(notice.isOpen);
     if (notice.reason !== null) {
       text.textContent = translator.translate(NOTICE_TEXTS[notice.reason]);
     }

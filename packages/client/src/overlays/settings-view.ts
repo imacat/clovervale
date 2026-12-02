@@ -29,7 +29,8 @@ import type { Translator } from '../words/translator.ts';
 import { drawGear } from './icons.ts';
 import { SETTINGS_ITEMS } from './settings-menu.ts';
 import type { SettingsItem, SettingsMenu } from './settings-menu.ts';
-import { createClickable, keepPointerFromGame } from './view-elements.ts';
+import { createClickable, createModal } from './view-elements.ts';
+import type { Modal } from './view-elements.ts';
 
 /** The settings menu as the page shows it. */
 export interface SettingsView {
@@ -135,13 +136,15 @@ export function createSettingsView(
   padKey.className = 'help-pad-start settings-pad-key';
   padKey.textContent = 'START';
   button.append(drawGear(), key, padKey);
+  parent.append(button);
 
-  const veil: HTMLDivElement = document.createElement('div');
-  veil.className = 'settings';
-  const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'settings-menu';
-  frame.setAttribute('role', 'dialog');
-  frame.setAttribute('aria-modal', 'true');
+  const modal: Modal = createModal(
+    parent,
+    'settings',
+    'settings-menu',
+    'dialog',
+  );
+  const { frame }: Modal = modal;
   frame.setAttribute('aria-labelledby', 'settings-title');
   const title: HTMLHeadingElement = document.createElement('h2');
   title.className = 'settings-title';
@@ -184,10 +187,6 @@ export function createSettingsView(
   const hint: HTMLParagraphElement = document.createElement('p');
   hint.className = 'settings-hint';
   frame.append(title, cross, list, hint);
-  for (const element of [veil, frame]) {
-    keepPointerFromGame(element);
-  }
-  parent.append(button, veil, frame);
 
   const renderButton = (): void => {
     const isHidden = !isOffered();
@@ -204,8 +203,7 @@ export function createSettingsView(
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-expanded', String(menu.isOpen));
-    veil.hidden = !menu.isOpen;
-    frame.hidden = !menu.isOpen;
+    modal.show(menu.isOpen);
     title.textContent = translator.translate('settings.title');
     const closeLabel: string = translator.translate('help.close');
     cross.title = closeLabel;

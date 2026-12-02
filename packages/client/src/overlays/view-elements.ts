@@ -19,7 +19,8 @@
 
 /**
  * @module client/overlays/view-elements The elements the views of the page are
- *   made of: elements of SVG, small pictures, and elements that are clicked.
+ *   made of: elements of SVG, small pictures, elements that are clicked, and
+ *   sheets shown over the game with a veil around them.
  */
 
 /** The namespace of the elements of SVG. */
@@ -109,4 +110,54 @@ export function createClickable(
     onClick();
   });
   return element;
+}
+
+/** A sheet of the page shown over the game, and the veil around it. */
+export interface Modal {
+  /** The veil over the whole page but the panel. */
+  readonly veil: HTMLDivElement;
+  /** The sheet in the middle of the page. */
+  readonly frame: HTMLDivElement;
+  /**
+   * Shows or hides the veil and the sheet.
+   *
+   * @param {boolean} isOpen - Whether they are shown.
+   */
+  readonly show: (isOpen: boolean) => void;
+}
+
+/**
+ * Adds to a parent a veil and, after it, a sheet that is a modal dialog,
+ * neither of which lets events of the pointer reach the game underneath.
+ *
+ * @param {HTMLElement} parent - What the veil and the sheet are added to.
+ * @param {string} veilClass - The class of the veil.
+ * @param {string} frameClass - The class of the sheet.
+ * @param {'dialog' | 'alertdialog'} role - The role of the sheet.
+ * @param {readonly string[]} [types] - The types of the events of the
+ *   pointer kept from the game, if not the usual ones.
+ * @returns {Modal} The veil and the sheet.
+ */
+export function createModal(
+  parent: HTMLElement,
+  veilClass: string,
+  frameClass: string,
+  role: 'dialog' | 'alertdialog',
+  types?: readonly string[],
+): Modal {
+  const veil: HTMLDivElement = document.createElement('div');
+  veil.className = veilClass;
+  const frame: HTMLDivElement = document.createElement('div');
+  frame.className = frameClass;
+  frame.setAttribute('role', role);
+  frame.setAttribute('aria-modal', 'true');
+  for (const element of [veil, frame]) {
+    keepPointerFromGame(element, types);
+  }
+  parent.append(veil, frame);
+  const show = (isOpen: boolean): void => {
+    veil.hidden = !isOpen;
+    frame.hidden = !isOpen;
+  };
+  return { veil, frame, show };
 }

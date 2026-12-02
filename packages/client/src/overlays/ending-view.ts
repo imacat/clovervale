@@ -29,7 +29,8 @@ import { createElement, drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import { findRollOffset } from './ending-sheet.ts';
 import type { EndingContent, EndingSheet } from './ending-sheet.ts';
-import { keepPointerFromGame } from './view-elements.ts';
+import { createModal } from './view-elements.ts';
+import type { Modal } from './view-elements.ts';
 
 /** How far an arrow key scrolls the credits, in pixels. */
 const SCROLL_STEP = 48;
@@ -105,10 +106,14 @@ export function createEndingView(
   sheet: EndingSheet,
   advance: () => void,
 ): EndingView {
-  const veil: HTMLDivElement = createElement('div', 'ending');
-  const frame: HTMLDivElement = createElement('div', 'ending-scroll');
-  frame.setAttribute('role', 'dialog');
-  frame.setAttribute('aria-modal', 'true');
+  const modal: Modal = createModal(
+    parent,
+    'ending',
+    'ending-scroll',
+    'dialog',
+    ['pointerdown', 'wheel', 'contextmenu'],
+  );
+  const { veil, frame }: Modal = modal;
   const topRoller: HTMLDivElement = createElement(
     'div',
     'ending-roller is-top',
@@ -144,7 +149,6 @@ export function createEndingView(
   paper.append(story, credits);
   reel.append(paper);
   frame.append(topRoller, reel, bottomRoller);
-  parent.append(veil, frame);
 
 
   /**
@@ -206,7 +210,6 @@ export function createEndingView(
   };
 
   for (const element of [veil, frame]) {
-    keepPointerFromGame(element, ['pointerdown', 'wheel', 'contextmenu']);
     element.addEventListener('pointerdown', (event: PointerEvent) => {
       // Only the player scrolls the credits from a press on.
       isRolling = false;
@@ -256,8 +259,7 @@ export function createEndingView(
   const render = (): void => {
     const { content, motion } = sheet;
     const isOpen: boolean = content !== null;
-    veil.hidden = !isOpen;
-    frame.hidden = !isOpen;
+    modal.show(isOpen);
     frame.dataset.content = content ?? '';
     frame.dataset.motion = motion ?? '';
     for (const [element, words] of worded) {

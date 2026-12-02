@@ -25,7 +25,8 @@
 
 import type { Translator } from '../words/translator.ts';
 import type { RestartConfirm } from './restart-confirm.ts';
-import { createClickable, keepPointerFromGame } from './view-elements.ts';
+import { createClickable, createModal } from './view-elements.ts';
+import type { Modal } from './view-elements.ts';
 
 /** The question as the page shows it. */
 export interface RestartView {
@@ -64,12 +65,13 @@ export function createRestartView(
   actions: RestartActions,
 ): RestartView {
   const { confirm, cancel }: RestartActions = actions;
-  const veil: HTMLDivElement = document.createElement('div');
-  veil.className = 'restart';
-  const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'restart-confirm';
-  frame.setAttribute('role', 'alertdialog');
-  frame.setAttribute('aria-modal', 'true');
+  const modal: Modal = createModal(
+    parent,
+    'restart',
+    'restart-confirm',
+    'alertdialog',
+  );
+  const { frame }: Modal = modal;
   frame.setAttribute('aria-labelledby', 'restart-question');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'restart-question';
@@ -80,14 +82,9 @@ export function createRestartView(
   const no: HTMLDivElement = createClickable('restart-no', cancel);
   choices.append(yes, no);
   frame.append(text, choices);
-  for (const element of [veil, frame]) {
-    keepPointerFromGame(element);
-  }
-  parent.append(veil, frame);
 
   const render = (): void => {
-    veil.hidden = !question.isOpen;
-    frame.hidden = !question.isOpen;
+    modal.show(question.isOpen);
     text.textContent = translator.translate('restart.question');
     yes.textContent = translator.translate('help.ok');
     no.textContent = translator.translate('chat.cancel');

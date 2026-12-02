@@ -33,10 +33,12 @@ import type { HelpSheet } from './help-sheet.ts';
 import { drawBag, drawChatIcon, drawGear, drawHand } from './icons.ts';
 import {
   createClickable,
+  createModal,
   createSvgElement,
   drawPicture,
   keepPointerFromGame,
 } from './view-elements.ts';
+import type { Modal } from './view-elements.ts';
 
 /** The help sheet as the page shows it. */
 export interface HelpView {
@@ -532,15 +534,15 @@ export function createHelpView(
   isPad: () => boolean,
 ): HelpView {
   const { close, moveOn }: HelpActions = actions;
-  const veil: HTMLDivElement = document.createElement('div');
-  veil.className = 'help';
-  const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'help-sheet';
+  const { veil, frame }: Modal = createModal(
+    parent,
+    'help',
+    'help-sheet',
+    'dialog',
+  );
   const welcome: HTMLDivElement = document.createElement('div');
   welcome.className = 'help-welcome';
-  for (const element of [veil, frame, welcome]) {
-    keepPointerFromGame(element);
-  }
+  keepPointerFromGame(welcome);
   for (const element of [veil, welcome]) {
     element.addEventListener('click', () => {
       if (sheet.isWelcoming) {
@@ -564,8 +566,6 @@ export function createHelpView(
   const welcomeHint: HTMLParagraphElement = document.createElement('p');
   welcomeHint.className = 'help-welcome-hint';
   welcome.append(welcomeTitle, ...welcomeParagraphs, welcomeHint);
-  frame.setAttribute('role', 'dialog');
-  frame.setAttribute('aria-modal', 'true');
   frame.setAttribute('aria-labelledby', 'help-title');
   const title: HTMLHeadingElement = document.createElement('h2');
   title.className = 'help-title';
@@ -622,7 +622,7 @@ export function createHelpView(
   const docsLink: HTMLAnchorElement = drawLink(DOCS_URL);
   links.append(sourceLabel, sourceLink, separator, docsLink);
   frame.append(title, cross, pager, ...pages, ok, links);
-  parent.append(veil, frame, welcome);
+  parent.append(welcome);
 
   const render = (): void => {
     const isPadShown: boolean = !isTouch() && isPad();
