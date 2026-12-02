@@ -33,7 +33,11 @@ interface HeldMessage<T> {
   readonly dueTime: number;
 }
 
-/** One direction of a connection, which holds its messages back. */
+/**
+ * One direction of a connection, which holds its messages back.
+ *
+ * @template T - The type of the messages.
+ */
 export class DelayLine<T> {
   readonly #deliver: (message: T) => void;
   #held: HeldMessage<T>[] = [];

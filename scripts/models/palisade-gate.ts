@@ -61,7 +61,7 @@ const WATTLE_STAKE_RADIUS = 0.05;
 const WATTLE_STAKE_SPACING = 0.4;
 
 /**
- * How tall a stake of the water fence is, at least, in meters: knee high,
+ * How tall a stake of the water fence is, at least, in meters: knee-high,
  * far below the palisade, as a low village fence.
  */
 const WATTLE_STAKE_HEIGHT = 0.6;

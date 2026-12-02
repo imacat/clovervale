@@ -64,8 +64,9 @@ export function interpolateYaw(
 /**
  * Places everything part of the way from where one snapshot tells to where
  * the next tells, turned likewise, the shorter way around.  Anything that
- * has moved farther than it can walk in the time between them, and than it
- * can have been moved otherwise, stays where the earlier one tells.
+ * has moved farther than its walk, together with whatever else moves it,
+ * could have taken it in the time between them stays where the earlier one
+ * tells.
  *
  * @param {readonly T[]} before - Everything as the earlier snapshot tells.
  * @param {readonly T[]} after - Everything as the later snapshot tells.

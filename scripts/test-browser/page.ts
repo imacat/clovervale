@@ -283,6 +283,7 @@ async function lookAtPage(
 /**
  * Looks at something again and again until it is as awaited.
  *
+ * @template T - What is seen.
  * @param {() => Promise<T>} look - Looks at it.
  * @param {(seen: T) => boolean} isAwaited - Tells whether it is as awaited.
  * @param {number} timeout - How long to wait at most, in milliseconds.

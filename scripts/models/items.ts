@@ -24,6 +24,7 @@
 /**
  * Reads an item of a list.
  *
+ * @template T - The type of the items.
  * @param {readonly T[]} items - The list.
  * @param {number} index - The index of the item.
  * @returns {T} The item.

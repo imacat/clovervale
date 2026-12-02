@@ -46,7 +46,11 @@ type ChatMessageOf<K extends ChatKind> = Extract<ChatMessage, { type: K }>;
 /** What is said on a channel. */
 type SayingOf<K extends ChatKind> = Extract<Saying, { kind: K }>;
 
-/** How something is said on a channel. */
+/**
+ * How something is said on a channel.
+ *
+ * @template K - The name of the channel.
+ */
 interface ChatChannel<K extends ChatKind> {
   /**
    * Has a player say what its peer sent on the channel, in the world the

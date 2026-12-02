@@ -79,7 +79,7 @@ export interface HelpLook {
   readonly buttonKey: string | null;
   /** Whether the settings menu is open. */
   readonly isMenuOpen: boolean;
-  /** Whether the question whether to start over is open. */
+  /** Whether the question about starting over is open. */
   readonly isRestartOpen: boolean;
   /** Whether the box of the chat is open. */
   readonly isChatOpen: boolean;
