@@ -39,7 +39,6 @@ import type {
 
 import { keepFollowedPlayer } from '../camera/camera-choice.ts';
 import type { PanelReadouts } from '../debug/panel-readouts.ts';
-import type { ClientSettings } from '../debug/settings.ts';
 import type { StoryFigures } from '../figures/story-figures.ts';
 import type { MapScene } from '../maps/map-scene.ts';
 import type { OwnPlayer } from '../netcode/own-player.ts';
@@ -49,6 +48,7 @@ import type { ResumeTokenKeeper } from '../netcode/resume-token.ts';
 import type { ServerLink } from '../netcode/server-link.ts';
 import type { ItemNotices } from '../overlays/item-notices.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
+import type { ClientSettings } from '../settings.ts';
 import { isHeardMessage, readSaying } from '../speech/chat-channels.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
 import type { Translator } from '../words/translator.ts';

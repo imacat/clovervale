@@ -35,7 +35,6 @@ import type {
 
 import type { Viewport } from '../camera/viewport.ts';
 import type { PanelReadouts } from '../debug/panel-readouts.ts';
-import type { ClientSettings } from '../debug/settings.ts';
 import type { FigureFrame } from '../figures/figure-set.ts';
 import type { SpaceAction } from '../input/space-action.ts';
 import type { MapScene } from '../maps/map-scene.ts';
@@ -49,6 +48,7 @@ import type { PlayersView } from '../netcode/snapshot-timeline.ts';
 import type { BackgroundMusic } from '../page/background-music.ts';
 import { findShownTime } from '../scenery/day-clock.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
+import type { ClientSettings } from '../settings.ts';
 import { describePrompt } from '../words/space-words.ts';
 import type { Translator } from '../words/translator.ts';
 import type { PlayControls } from './play-controls.ts';

@@ -18,20 +18,21 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/debug/settings The settings the client runs by, which the
- *   owner changes in the panel and the game reads at every frame.
+ * @module client/settings The settings the client runs by, which the player
+ *   changes in the settings menu or the owner in the debug panel, and which
+ *   the game reads at every frame.
  */
 
-import { DEFAULT_TRAILING_CAMERA } from '../camera/trailing-camera.ts';
-import type { TrailingCameraSettings } from '../camera/trailing-camera.ts';
-import type { SmoothingSettings } from '../netcode/correction-smoothing.ts';
-import type { PredictionSettings } from '../netcode/prediction.ts';
-import type { PushForecastSettings } from '../netcode/push-forecast.ts';
-import type { NetworkSettings } from '../netcode/server-link.ts';
-import { DEFAULT_DELAY } from '../netcode/snapshot-timeline.ts';
-import { DEFAULT_MUSIC_VOLUME } from '../page/background-music.ts';
-import type { MusicSettings } from '../page/background-music.ts';
-import type { TimePreviewSettings } from '../scenery/day-clock.ts';
+import { DEFAULT_TRAILING_CAMERA } from './camera/trailing-camera.ts';
+import type { TrailingCameraSettings } from './camera/trailing-camera.ts';
+import type { SmoothingSettings } from './netcode/correction-smoothing.ts';
+import type { PredictionSettings } from './netcode/prediction.ts';
+import type { PushForecastSettings } from './netcode/push-forecast.ts';
+import type { NetworkSettings } from './netcode/server-link.ts';
+import { DEFAULT_DELAY } from './netcode/snapshot-timeline.ts';
+import { DEFAULT_MUSIC_VOLUME } from './page/background-music.ts';
+import type { MusicSettings } from './page/background-music.ts';
+import type { TimePreviewSettings } from './scenery/day-clock.ts';
 
 /** How the owner has the players shown. */
 export interface InterpolationSettings {
@@ -73,8 +74,9 @@ export interface CameraSettings {
 }
 
 /**
- * The settings the client runs by, each of which the owner may change at
- * any time, and which the game reads afresh whenever it needs them.
+ * The settings the client runs by, which the owner may change at any time in
+ * the debug panel and the player in the settings menu, and which the game
+ * reads afresh whenever it needs them.
  */
 export interface ClientSettings {
   /** How the owner has the players shown. */
@@ -103,7 +105,7 @@ export interface ClientSettings {
   readonly camera: CameraSettings;
   /** How the owner has the camera turn after the player it follows. */
   readonly trailingCamera: TrailingCameraSettings;
-  /** How the owner has the music played. */
+  /** How the player has the music played. */
   readonly music: MusicSettings;
 }
 

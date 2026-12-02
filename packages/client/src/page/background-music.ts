@@ -29,7 +29,7 @@
  */
 export const MUSIC_FILE = 'embers-on-the-flagstone.mp3';
 
-/** The volume of the music unless the owner sets another, from 0 to 1. */
+/** The volume of the music unless the player sets another, from 0 to 1. */
 export const DEFAULT_MUSIC_VOLUME = 0.3;
 
 /**
@@ -71,7 +71,7 @@ export function listenForSoundGestures(
   );
 }
 
-/** How the owner has the music played. */
+/** How the player has the music played. */
 export interface MusicSettings {
   /** Whether the music is played. */
   isEnabled: boolean;
@@ -96,7 +96,7 @@ export interface MusicPlayer {
 }
 
 /**
- * The music of the village, which plays over and over as the owner has it
+ * The music of the village, which plays over and over as the player has it
  * set while the page is shown, once the page is allowed to make sound.
  */
 export class BackgroundMusic {
@@ -121,7 +121,7 @@ export class BackgroundMusic {
    * lets it make sound, and then plays or pauses the music, and sets its
    * volume, as {@link update} does.
    *
-   * @param {Readonly<MusicSettings>} settings - How the owner has the
+   * @param {Readonly<MusicSettings>} settings - How the player has the
    *   music played.
    */
   allow(settings: Readonly<MusicSettings>): void {
@@ -147,7 +147,7 @@ export class BackgroundMusic {
    * sets its volume, as {@link update} does.  Music paused when the page was
    * hidden resumes from where it paused.
    *
-   * @param {Readonly<MusicSettings>} settings - How the owner has the
+   * @param {Readonly<MusicSettings>} settings - How the player has the
    *   music played.
    */
   show(settings: Readonly<MusicSettings>): void {
@@ -156,12 +156,12 @@ export class BackgroundMusic {
   }
 
   /**
-   * Plays or pauses the music, and sets its volume, as the owner has it
+   * Plays or pauses the music, and sets its volume, as the player has it
    * set.  The music does not start before it is allowed, nor while the page
    * is hidden, nor again after the browser has refused it, until it is
    * allowed again.
    *
-   * @param {Readonly<MusicSettings>} settings - How the owner has the
+   * @param {Readonly<MusicSettings>} settings - How the player has the
    *   music played.
    */
   update(settings: Readonly<MusicSettings>): void {

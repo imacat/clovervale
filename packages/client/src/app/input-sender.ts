@@ -33,7 +33,6 @@ import type {
   StampedInput,
 } from '@clovervale/shared';
 
-import type { ClientSettings } from '../debug/settings.ts';
 import { chooseSpaceInput } from '../input/player-input.ts';
 import { findSpaceAction } from '../input/space-action.ts';
 import type { SpaceAction } from '../input/space-action.ts';
@@ -41,6 +40,7 @@ import type { OwnPlayer } from '../netcode/own-player.ts';
 import type { PlayerRecord } from '../netcode/player-record.ts';
 import type { PlayerPrediction } from '../netcode/prediction.ts';
 import type { ServerLink } from '../netcode/server-link.ts';
+import type { ClientSettings } from '../settings.ts';
 import type { FrameInput } from './frame-presenter.ts';
 import type { PlayHooks } from './play-controls.ts';
 

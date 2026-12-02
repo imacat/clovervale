@@ -39,6 +39,7 @@ import { explainProblem } from '../models/model-report.ts';
 import type { ModelProblem } from '../models/model-report.ts';
 import { MAX_NETWORK_DELAY } from '../netcode/network-delay.ts';
 import { MAX_DELAY } from '../netcode/snapshot-timeline.ts';
+import type { ClientSettings } from '../settings.ts';
 import { describeSpaceKey } from '../words/space-words.ts';
 import type { Translator } from '../words/translator.ts';
 import { addHourControl } from './hour-control.ts';
@@ -58,7 +59,6 @@ import type {
   PredictionReadout,
   SlashReadout,
 } from './player-readout.ts';
-import type { ClientSettings } from './settings.ts';
 
 /** What the panel shows of the client itself. */
 export interface PanelState {

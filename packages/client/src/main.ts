@@ -52,8 +52,6 @@ import type { PreparedViewport } from './camera/viewport.ts';
 import { createPanel } from './debug/panel.ts';
 import type { Panel } from './debug/panel.ts';
 import { PanelReadouts } from './debug/panel-readouts.ts';
-import { createSettings } from './debug/settings.ts';
-import type { ClientSettings } from './debug/settings.ts';
 import { EdwinFigure } from './figures/edwin-figure.ts';
 import {
   createMonsterFigure,
@@ -94,6 +92,8 @@ import { DayClock } from './scenery/day-clock.ts';
 import { createObstacleOutlines } from './scenery/obstacle-outlines.ts';
 import { createVillageScene } from './scenery/village-scene.ts';
 import type { VillageScene } from './scenery/village-scene.ts';
+import { createSettings } from './settings.ts';
+import type { ClientSettings } from './settings.ts';
 import { SpeechBubble } from './speech/speech-bubble.ts';
 import './style.css';
 import {
