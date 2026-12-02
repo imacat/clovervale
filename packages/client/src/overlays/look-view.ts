@@ -28,7 +28,7 @@ import { APPEARANCE_COUNT } from '@clovervale/shared';
 
 import type { Translator } from '../words/translator.ts';
 import type { LookPicker } from './look-picker.ts';
-import { createClickable } from './view-elements.ts';
+import { createClickable, keepPointerFromGame } from './view-elements.ts';
 
 /** The picker of the look as the page shows it. */
 export interface LookView {
@@ -107,14 +107,7 @@ export function createLookView(
   const hint: HTMLParagraphElement = document.createElement('p');
   hint.className = 'look-hint';
   bar.append(pager, choices, hint);
-  for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
-    bar.addEventListener(type, (event: Event) => {
-      if (type === 'pointerdown' || type === 'contextmenu') {
-        event.preventDefault();
-      }
-      event.stopPropagation();
-    });
-  }
+  keepPointerFromGame(bar);
   parent.append(bar);
 
   const render = (): void => {

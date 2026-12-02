@@ -25,7 +25,7 @@
 
 import type { Translator } from '../words/translator.ts';
 import type { RestartConfirm } from './restart-confirm.ts';
-import { createClickable } from './view-elements.ts';
+import { createClickable, keepPointerFromGame } from './view-elements.ts';
 
 /** The question as the page shows it. */
 export interface RestartView {
@@ -81,14 +81,7 @@ export function createRestartView(
   choices.append(yes, no);
   frame.append(text, choices);
   for (const element of [veil, frame]) {
-    for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
-      element.addEventListener(type, (event: Event) => {
-        if (type === 'pointerdown' || type === 'contextmenu') {
-          event.preventDefault();
-        }
-        event.stopPropagation();
-      });
-    }
+    keepPointerFromGame(element);
   }
   parent.append(veil, frame);
 

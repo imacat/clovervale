@@ -26,6 +26,7 @@
 import type { PlainMessageId } from '../messages/en.ts';
 import type { Translator } from '../words/translator.ts';
 import type { ConnectionNotice, NoticeReason } from './connection-notice.ts';
+import { keepPointerFromGame } from './view-elements.ts';
 
 /** What the notice tells for each reason it opens for. */
 const NOTICE_TEXTS: Readonly<Record<NoticeReason, PlainMessageId>> = {
@@ -70,14 +71,7 @@ export function createConnectionNoticeView(
   text.id = 'connection-notice-text';
   frame.append(text);
   for (const element of [veil, frame]) {
-    for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
-      element.addEventListener(type, (event: Event) => {
-        if (type === 'pointerdown' || type === 'contextmenu') {
-          event.preventDefault();
-        }
-        event.stopPropagation();
-      });
-    }
+    keepPointerFromGame(element);
   }
   parent.append(veil, frame);
 

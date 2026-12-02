@@ -60,6 +60,31 @@ export function drawPicture(parts: readonly SVGElement[]): SVGElement {
 }
 
 /**
+ * Keeps events of the pointer on an element from reaching the game
+ * underneath it, and keeps the browser from acting on some of them.
+ *
+ * @param {HTMLElement} element - The element.
+ * @param {readonly string[]} types - The types of the events kept from the
+ *   game.
+ * @param {readonly string[]} preventedTypes - The types of the events the
+ *   browser is kept from acting on.
+ */
+export function keepPointerFromGame(
+  element: HTMLElement,
+  types: readonly string[] = ['pointerdown', 'click', 'wheel', 'contextmenu'],
+  preventedTypes: readonly string[] = ['pointerdown', 'contextmenu'],
+): void {
+  for (const type of types) {
+    element.addEventListener(type, (event: Event) => {
+      if (preventedTypes.includes(type)) {
+        event.preventDefault();
+      }
+      event.stopPropagation();
+    });
+  }
+}
+
+/**
  * Makes an element that does something when it is clicked or tapped, and
  * keeps the pointer from the game underneath it and itself from taking the
  * focus.  No click on it reaches the game underneath.

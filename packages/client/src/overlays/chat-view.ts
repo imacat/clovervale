@@ -31,6 +31,7 @@ import {
   createClickable,
   createSvgElement,
   drawPicture,
+  keepPointerFromGame,
 } from './view-elements.ts';
 
 /** The chat as the page shows it. */
@@ -167,11 +168,7 @@ export function createChatView(
     finish(null);
   });
   frame.append(input, send, cross);
-  for (const type of ['pointerdown', 'click', 'wheel']) {
-    frame.addEventListener(type, (event: Event) => {
-      event.stopPropagation();
-    });
-  }
+  keepPointerFromGame(frame, ['pointerdown', 'click', 'wheel'], []);
 
   // The input method is only listened to, never interfered with.
   let isComposing = false;

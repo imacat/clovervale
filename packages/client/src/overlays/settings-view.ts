@@ -32,6 +32,7 @@ import {
   createClickable,
   createSvgElement,
   drawPicture,
+  keepPointerFromGame,
 } from './view-elements.ts';
 
 /** The settings menu as the page shows it. */
@@ -232,14 +233,7 @@ export function createSettingsView(
   hint.className = 'settings-hint';
   frame.append(title, cross, list, hint);
   for (const element of [veil, frame]) {
-    for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
-      element.addEventListener(type, (event: Event) => {
-        if (type === 'pointerdown' || type === 'contextmenu') {
-          event.preventDefault();
-        }
-        event.stopPropagation();
-      });
-    }
+    keepPointerFromGame(element);
   }
   parent.append(button, veil, frame);
 

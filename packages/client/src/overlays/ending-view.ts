@@ -29,6 +29,7 @@ import { createElement, drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import { findRollOffset } from './ending-sheet.ts';
 import type { EndingContent, EndingSheet } from './ending-sheet.ts';
+import { keepPointerFromGame } from './view-elements.ts';
 
 /** How far an arrow key scrolls the credits, in pixels. */
 const SCROLL_STEP = 48;
@@ -205,14 +206,7 @@ export function createEndingView(
   };
 
   for (const element of [veil, frame]) {
-    for (const type of ['pointerdown', 'wheel', 'contextmenu']) {
-      element.addEventListener(type, (event: Event) => {
-        if (type === 'pointerdown' || type === 'contextmenu') {
-          event.preventDefault();
-        }
-        event.stopPropagation();
-      });
-    }
+    keepPointerFromGame(element, ['pointerdown', 'wheel', 'contextmenu']);
     element.addEventListener('pointerdown', (event: PointerEvent) => {
       // Only the player scrolls the credits from a press on.
       isRolling = false;

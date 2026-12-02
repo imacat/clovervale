@@ -38,6 +38,7 @@ import {
   createClickable,
   createSvgElement,
   drawPicture,
+  keepPointerFromGame,
 } from './view-elements.ts';
 
 /** The help sheet as the page shows it. */
@@ -541,14 +542,7 @@ export function createHelpView(
   const welcome: HTMLDivElement = document.createElement('div');
   welcome.className = 'help-welcome';
   for (const element of [veil, frame, welcome]) {
-    for (const type of ['pointerdown', 'click', 'wheel', 'contextmenu']) {
-      element.addEventListener(type, (event: Event) => {
-        if (type === 'pointerdown' || type === 'contextmenu') {
-          event.preventDefault();
-        }
-        event.stopPropagation();
-      });
-    }
+    keepPointerFromGame(element);
   }
   for (const element of [veil, welcome]) {
     element.addEventListener('click', () => {
