@@ -227,14 +227,7 @@ export async function startServer(
   limits: PeerLimits,
   maxConnections: number,
 ): Promise<RunningServer> {
-  if (typeof target === 'string') {
-    await removeStaleSocket(target);
-  }
-  const listener: Server = createServer(refuseRequest);
-  await listen(listener, target);
-  if (typeof target === 'string') {
-    chmodSync(target, SOCKET_FILE_MODE);
-  }
+  const listener: Server = await openListener(target);
   const sockets = new WebSocketServer({
     server: listener,
     maxPayload: MESSAGE_SIZE_LIMIT,
@@ -256,72 +249,37 @@ export async function startServer(
     realm.parkPlayer(id);
   };
   sockets.on('connection', (socket: WebSocket) => {
-    const resumed: number | null = sessions.claim(
-      readResumeProtocol(socket.protocol),
+    const playerId: number | null = admitPeer(
+      socket,
+      realm,
+      sessions,
+      playerIds,
+      maxConnections,
+      parkPlayer,
     );
-    if (resumed === null && sessions.size >= maxConnections) {
-      socket.on('error', () => {
-        socket.terminate();
-      });
-      socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
+    if (playerId === null) {
       return;
     }
-    if (resumed !== null) {
-      for (const [other, id] of playerIds) {
-        if (id === resumed) {
-          parkPlayer(other, id);
-          other.close(NORMAL_CLOSURE, 'The player is played elsewhere.');
-        }
-      }
-      realm.resumePlayer(resumed);
-    }
-    const playerId: number = resumed ?? realm.addPlayer().id;
-    playerIds.set(socket, playerId);
-    let earned: number = limits.messageBurst;
-    let earnedTime: number = performance.now();
+    const allowance = new MessageAllowance(
+      limits.messageRate,
+      limits.messageBurst,
+    );
     socket.on('message', (data: RawData) => {
       if (playerIds.get(socket) !== playerId) {
         return;
       }
-      const now: number = performance.now();
-      earned = Math.min(
-        earned + ((now - earnedTime) * limits.messageRate) / 1000,
-        limits.messageBurst,
-      );
-      earnedTime = now;
-      if (earned < 1) {
+      if (!allowance.spend()) {
         socket.close(POLICY_VIOLATION, 'The messages come too fast.');
         return;
       }
-      earned--;
-      let message: ClientMessage;
-      try {
-        message = decodeClientMessage(readText(data));
-      } catch {
-        socket.close(POLICY_VIOLATION, 'The message is malformed.');
+      const message: ClientMessage | null = readMessage(socket, data);
+      if (message === null) {
         return;
       }
-      if (isChatMessage(message)) {
-        realm.receiveChat(playerId, message);
-        return;
-      }
-      if (message.type === 'ending-seen') {
-        realm.noteEndingSeen(playerId);
-        return;
-      }
-      if (message.type === 'look') {
-        realm.changeAppearance(playerId, message.appearance);
-        return;
-      }
-      if (message.type === 'quit') {
+      dispatchMessage(realm, playerId, message, socket, () => {
         parkPlayer(socket, playerId);
         sessions.remove(playerId);
-        socket.close(NORMAL_CLOSURE, 'The player has left.');
-        return;
-      }
-      if (!realm.receiveInput(playerId, message)) {
-        socket.close(POLICY_VIOLATION, 'The input is out of turn.');
-      }
+      });
     });
     socket.on('close', () => {
       if (playerIds.get(socket) === playerId) {
@@ -359,6 +317,193 @@ export async function startServer(
       return stopped;
     },
   };
+}
+
+/**
+ * Starts an HTTP server listening, which refuses every request that is not
+ * a WebSocket handshake.
+ *
+ * A Unix socket file is created for its owner and its group to connect to.
+ * A socket file that nothing listens on anymore is replaced.
+ *
+ * @param {number | string} target - The TCP port to listen on, or 0 for any
+ *   free port, or the path of the Unix socket file to listen on.
+ * @returns {Promise<Server>} The HTTP server, listening.
+ * @throws {Error} If the server cannot listen there: the port is taken,
+ *   another server is listening on the socket file, or the path of the
+ *   socket file is taken by something that is not a socket.
+ */
+async function openListener(target: number | string): Promise<Server> {
+  if (typeof target === 'string') {
+    await removeStaleSocket(target);
+  }
+  const listener: Server = createServer(refuseRequest);
+  await listen(listener, target);
+  if (typeof target === 'string') {
+    chmodSync(target, SOCKET_FILE_MODE);
+  }
+  return listener;
+}
+
+/**
+ * Gives a peer that has just connected its player: the one its token stands
+ * for, taken over from any other peer that has it, or a new one.
+ *
+ * A peer that connects for a new player while the server already holds as
+ * many players as it takes is closed with {@link SERVER_FULL_CLOSE_CODE},
+ * and gets no player.  Another peer whose player is taken over is
+ * disconnected, its player parked first.
+ *
+ * @param {WebSocket} socket - The connection of the peer.
+ * @param {Realm} realm - The worlds the players are in.
+ * @param {Sessions} sessions - The players the server holds.
+ * @param {Map<WebSocket, number>} playerIds - The identifiers of the
+ *   players of the connected peers, by their connections, which the peer is
+ *   added to.
+ * @param {number} maxConnections - The most players the server holds at
+ *   once.
+ * @param {(socket: WebSocket, id: number) => void} parkPlayer - Parks the
+ *   player of another peer whose player is taken over.
+ * @returns {number | null} The identifier of the player of the peer, or
+ *   `null` if the peer is turned away.
+ */
+function admitPeer(
+  socket: WebSocket,
+  realm: Realm,
+  sessions: Sessions,
+  playerIds: Map<WebSocket, number>,
+  maxConnections: number,
+  parkPlayer: (socket: WebSocket, id: number) => void,
+): number | null {
+  const resumed: number | null = sessions.claim(
+    readResumeProtocol(socket.protocol),
+  );
+  if (resumed === null && sessions.size >= maxConnections) {
+    socket.on('error', () => {
+      socket.terminate();
+    });
+    socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
+    return null;
+  }
+  if (resumed !== null) {
+    for (const [other, id] of playerIds) {
+      if (id === resumed) {
+        parkPlayer(other, id);
+        other.close(NORMAL_CLOSURE, 'The player is played elsewhere.');
+      }
+    }
+    realm.resumePlayer(resumed);
+  }
+  const playerId: number = resumed ?? realm.addPlayer().id;
+  playerIds.set(socket, playerId);
+  return playerId;
+}
+
+/**
+ * How many messages a peer may still send: it earns them at its rate, up to
+ * its burst, which it has earned when the allowance starts, and spends one
+ * with every message.
+ */
+class MessageAllowance {
+  /** How many messages are earned a second. */
+  readonly #rate: number;
+  /** The most messages that may be earned at once. */
+  readonly #burst: number;
+  /** How many messages are earned and not yet spent. */
+  #earned: number;
+  /** When the messages earned were last counted. */
+  #earnedTime: number;
+
+  /**
+   * Starts with the whole burst earned.
+   *
+   * @param {number} rate - How many messages are earned a second.
+   * @param {number} burst - The most messages that may be earned at once.
+   */
+  constructor(rate: number, burst: number) {
+    this.#rate = rate;
+    this.#burst = burst;
+    this.#earned = burst;
+    this.#earnedTime = performance.now();
+  }
+
+  /**
+   * Spends a message, if one has been earned.
+   *
+   * @returns {boolean} Whether a message had been earned to spend.
+   */
+  spend(): boolean {
+    const now: number = performance.now();
+    this.#earned = Math.min(
+      this.#earned + ((now - this.#earnedTime) * this.#rate) / 1000,
+      this.#burst,
+    );
+    this.#earnedTime = now;
+    if (this.#earned < 1) {
+      return false;
+    }
+    this.#earned--;
+    return true;
+  }
+}
+
+/**
+ * Decodes a message received from a peer, and disconnects the peer if it is
+ * not a well-formed client message.
+ *
+ * @param {WebSocket} socket - The connection of the peer.
+ * @param {RawData} data - The message as received.
+ * @returns {ClientMessage | null} The message, or `null` if it is malformed.
+ */
+function readMessage(socket: WebSocket, data: RawData): ClientMessage | null {
+  try {
+    return decodeClientMessage(readText(data));
+  } catch {
+    socket.close(POLICY_VIOLATION, 'The message is malformed.');
+    return null;
+  }
+}
+
+/**
+ * Hands a message from a peer to the realm for its player, by its type.
+ *
+ * A peer that tells its player quits the game has it leave and is
+ * disconnected, and a peer that sends an input out of turn is disconnected.
+ *
+ * @param {Realm} realm - The worlds the player is in.
+ * @param {number} playerId - The identifier of the player of the peer.
+ * @param {ClientMessage} message - The message.
+ * @param {WebSocket} socket - The connection of the peer.
+ * @param {() => void} leave - Has the player leave the game, before its
+ *   peer is disconnected for quitting.
+ */
+function dispatchMessage(
+  realm: Realm,
+  playerId: number,
+  message: ClientMessage,
+  socket: WebSocket,
+  leave: () => void,
+): void {
+  if (isChatMessage(message)) {
+    realm.receiveChat(playerId, message);
+    return;
+  }
+  if (message.type === 'ending-seen') {
+    realm.noteEndingSeen(playerId);
+    return;
+  }
+  if (message.type === 'look') {
+    realm.changeAppearance(playerId, message.appearance);
+    return;
+  }
+  if (message.type === 'quit') {
+    leave();
+    socket.close(NORMAL_CLOSURE, 'The player has left.');
+    return;
+  }
+  if (!realm.receiveInput(playerId, message)) {
+    socket.close(POLICY_VIOLATION, 'The input is out of turn.');
+  }
 }
 
 /**
