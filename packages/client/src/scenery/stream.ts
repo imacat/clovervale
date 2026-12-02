@@ -40,7 +40,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import type { Object3D } from 'three';
+import type { MeshPhysicalMaterial, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import {
@@ -63,7 +63,11 @@ import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 import type { SkyTinted } from './sky-tint.ts';
-import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
+import {
+  MOUNTAIN_WATER,
+  createWaterMaterial,
+  tintWater,
+} from './water-body.ts';
 import type { WaterBody } from './water-body.ts';
 
 /** A pool of the stream, where the water lies deeper. */
@@ -301,11 +305,10 @@ function createPatch(
  * Creates a flat-shaded material.
  *
  * @param {string} color - Its color.
- * @param {number} [roughness] - How rough it is, fully by default.
  * @returns {MeshStandardMaterial} The material.
  */
-function createMaterial(color: string, roughness = 1): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color, roughness, flatShading: true });
+function createMaterial(color: string): MeshStandardMaterial {
+  return new MeshStandardMaterial({ color, roughness: 1, flatShading: true });
 }
 
 /**
@@ -678,11 +681,11 @@ export function createStream(): Group {
       ),
       createSheet(MOUTH_FAN, WATER_HEIGHT),
     ],
-    createMaterial(MOUNTAIN_WATER.color, MOUNTAIN_WATER.roughness),
+    createWaterMaterial(MOUNTAIN_WATER),
   );
   const pools: Mesh = createFlat(
     POOLS.map((pool: Pool) => createPatch(pool, POOL_HEIGHT, random)),
-    createMaterial(POOL_WATER.color, POOL_WATER.roughness),
+    createWaterMaterial(POOL_WATER),
   );
   const stones: InstancedMesh = createScattered(
     createStoneShape(),
@@ -744,7 +747,7 @@ export class TintedStream implements SkyTinted {
       if (!(part instanceof Mesh)) {
         continue;
       }
-      tintWater(part.material as MeshStandardMaterial, body, sky, share);
+      tintWater(part.material as MeshPhysicalMaterial, body, sky, share);
     }
   }
 }

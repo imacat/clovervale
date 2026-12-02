@@ -35,7 +35,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import type { Color, Object3D } from 'three';
+import type { Color, MeshPhysicalMaterial, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { MOUNTAIN_LAKE_NEAR_SHORE, findHeading } from '@clovervale/shared';
@@ -48,7 +48,11 @@ import type { RidgeLake } from './mountains.ts';
 import type { Range } from './ranges.ts';
 import { tintTowardSky } from './sky-tint.ts';
 import type { SkyTinted } from './sky-tint.ts';
-import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
+import {
+  MOUNTAIN_WATER,
+  createWaterMaterial,
+  tintWater,
+} from './water-body.ts';
 
 /** A corner of a shape, across, up and along, in meters. */
 type Corner = readonly [x: number, y: number, z: number];
@@ -442,13 +446,11 @@ function createSheetMesh(
  * @returns {Mesh} The water.
  */
 function createWater(): Mesh {
-  const water: Mesh = createSheetMesh(
-    MOUNTAIN_LAKE_SHORE,
-    WATER_HEIGHT,
-    MOUNTAIN_WATER.color,
+  const water = new Mesh(
+    createSheet(MOUNTAIN_LAKE_SHORE, WATER_HEIGHT),
+    createWaterMaterial(MOUNTAIN_WATER),
   );
-  (water.material as MeshStandardMaterial).roughness =
-    MOUNTAIN_WATER.roughness;
+  water.receiveShadow = true;
   return water;
 }
 
@@ -796,7 +798,7 @@ export class TintedMountainLake implements SkyTinted {
   tint(sky: Color, share: number): void {
     const [water, bank] = this.object.children;
     if (water instanceof Mesh) {
-      const material = water.material as MeshStandardMaterial;
+      const material = water.material as MeshPhysicalMaterial;
       tintWater(material, MOUNTAIN_WATER, sky, share);
     }
     if (bank instanceof Mesh) {

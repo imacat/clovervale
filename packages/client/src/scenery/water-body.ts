@@ -22,7 +22,8 @@
  *   and as it darkens at night.
  */
 
-import type { Color, MeshStandardMaterial } from 'three';
+import { MeshPhysicalMaterial } from 'three';
+import type { Color } from 'three';
 
 import { tintTowardSky } from './sky-tint.ts';
 
@@ -37,6 +38,12 @@ export interface WaterBody {
    * the sky, as a share of the brightness of the sky.
    */
   readonly skyShade: number;
+  /**
+   * How strongly the surface of the water still reflects the light at
+   * night, as a share of how strongly it reflects the sun, so that the moon
+   * leaves only a faint glint on it instead of a glare.
+   */
+  readonly nightSpecular: number;
 }
 
 /**
@@ -48,23 +55,41 @@ export const MOUNTAIN_WATER: WaterBody = {
   color: '#4f93b0',
   roughness: 0.35,
   skyShade: 0.5,
+  nightSpecular: 0.1,
 };
 
 /**
- * Has the surface of a body of water take on the color of the sky instead
- * of its own, as far as told, so that it darkens at night.
+ * Creates the material of the surface of a body of water, in its own
+ * color.
  *
- * @param {MeshStandardMaterial} material - The material of the surface.
+ * @param {WaterBody} water - The body of water.
+ * @returns {MeshPhysicalMaterial} The material.
+ */
+export function createWaterMaterial(water: WaterBody): MeshPhysicalMaterial {
+  return new MeshPhysicalMaterial({
+    color: water.color,
+    roughness: water.roughness,
+    flatShading: true,
+  });
+}
+
+/**
+ * Has the surface of a body of water take on the color of the sky instead
+ * of its own, as far as told, so that it darkens at night, and reflect the
+ * light less as it does, so that the moon does not glare on it.
+ *
+ * @param {MeshPhysicalMaterial} material - The material of the surface.
  * @param {WaterBody} water - The body of water.
  * @param {Color} sky - The color of the sky.
  * @param {number} share - How far the surface takes on the color of the
  *   sky, from 0 for its own color to 1 for the color of the sky alone.
  */
 export function tintWater(
-  material: MeshStandardMaterial,
+  material: MeshPhysicalMaterial,
   water: WaterBody,
   sky: Color,
   share: number,
 ): void {
   tintTowardSky(material, water.color, sky, share, water.skyShade * share);
+  material.specularIntensity = 1 - (1 - water.nightSpecular) * share;
 }

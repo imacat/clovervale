@@ -23,7 +23,7 @@
  */
 
 import { Color, Mesh, Raycaster, Vector3 } from 'three';
-import type { MeshStandardMaterial, Object3D } from 'three';
+import type { MeshPhysicalMaterial, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { MAIN_STREAM, ROAD_BRIDGE } from '@clovervale/shared';
@@ -40,13 +40,13 @@ import { TintedStream, createStream } from '../../src/scenery/stream.ts';
  * Finds the material of a part of the stream or the lake.
  *
  * @param {Object3D | undefined} part - The part.
- * @returns {MeshStandardMaterial} Its material.
+ * @returns {MeshPhysicalMaterial} Its material.
  */
-function findMaterial(part: Object3D | undefined): MeshStandardMaterial {
+function findMaterial(part: Object3D | undefined): MeshPhysicalMaterial {
   if (!(part instanceof Mesh)) {
     throw new Error('The part is not a mesh.');
   }
-  return part.material as MeshStandardMaterial;
+  return part.material as MeshPhysicalMaterial;
 }
 
 describe('the stream', () => {
@@ -74,7 +74,7 @@ describe('TintedStream', () => {
   it('keeps the water and the pools in their own colors when untinted', () => {
     const stream: Object3D = createStream();
     const [, water, pools] = stream.children;
-    const materials: MeshStandardMaterial[] = [water, pools].map(
+    const materials: MeshPhysicalMaterial[] = [water, pools].map(
       findMaterial,
     );
     const own: Color[] = materials.map((material) => material.color.clone());
@@ -82,6 +82,7 @@ describe('TintedStream', () => {
     expect(materials.map((material) => material.color)).toEqual(own);
     for (const material of materials) {
       expect(material.emissive.equals(new Color(0, 0, 0))).toBe(true);
+      expect(material.specularIntensity).toBe(1);
     }
   });
 
@@ -92,11 +93,31 @@ describe('TintedStream', () => {
     const lake: Object3D = createMountainLake();
     new TintedMountainLake(lake).tint(sky, 1);
     const [lakeWater] = lake.children;
-    const expected: MeshStandardMaterial = findMaterial(lakeWater);
+    const expected: MeshPhysicalMaterial = findMaterial(lakeWater);
     const [, water, pools] = stream.children;
     for (const material of [water, pools].map(findMaterial)) {
       expect(material.color.equals(expected.color)).toBe(true);
       expect(material.emissive.equals(expected.emissive)).toBe(true);
+      expect(material.specularIntensity).toBe(expected.specularIntensity);
     }
+  });
+
+  it('dims the glint of the light on the water and the pools at night', () => {
+    const stream: Object3D = createStream();
+    const [, water, pools] = stream.children;
+    const materials: MeshPhysicalMaterial[] = [water, pools].map(
+      findMaterial,
+    );
+    const tinted = new TintedStream(stream);
+    tinted.tint(new Color('#0e1a3c'), 0.5);
+    const dusk: number[] = materials.map(
+      (material) => material.specularIntensity,
+    );
+    tinted.tint(new Color('#0e1a3c'), 1);
+    materials.forEach((material, index) => {
+      expect(dusk[index]).toBeLessThan(1);
+      expect(material.specularIntensity).toBeLessThan(dusk[index] ?? 0);
+      expect(material.specularIntensity).toBeGreaterThan(0);
+    });
   });
 });
