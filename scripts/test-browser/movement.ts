@@ -71,6 +71,25 @@ interface OwnView {
   readonly corrections: string;
 }
 
+/** The wording of the error messages when a player does not settle. */
+interface SettleWording {
+  /**
+   * The opening of the error messages, ending with the page, such as "With
+   * its messages held back for 300 milliseconds each way, the first page".
+   */
+  readonly mode: string;
+  /**
+   * The ending of the error message when the player never stands still,
+   * such as "with the key released".
+   */
+  readonly released: string;
+  /**
+   * The ending of the error message when the corrections have changed, such
+   * as "before its player walked".
+   */
+  readonly walked: string;
+}
+
 /** The yaw of a player that walks to the left of the first view. */
 const LEFTWARD_YAW = -90;
 /** The least number of pixels a player changes by walking across a view. */
@@ -545,13 +564,7 @@ function describeView(view: OwnView): string {
  * @param {string} watcher - The browsing context of the other page.
  * @param {number} id - The identifier of the player.
  * @param {OwnView} before - How the page showed the player before it walked.
- * @param {string} mode - The opening of the error messages, ending with
- *   the page, such as "With its messages held back for 300 milliseconds
- *   each way, the first page".
- * @param {string} released - The ending of the error message when the
- *   player never stands still, such as "with the key released".
- * @param {string} walked - The ending of the error message when the
- *   corrections have changed, such as "before its player walked".
+ * @param {SettleWording} wording - The wording of the error messages.
  * @returns {Promise<void>} A promise settled once both pages show the
  *   player standing where the server tells.
  * @throws {Error} If either page does not show the player so.
@@ -562,10 +575,9 @@ async function checkSettled(
   watcher: string,
   id: number,
   before: OwnView,
-  mode: string,
-  released: string,
-  walked: string,
+  wording: SettleWording,
 ): Promise<void> {
+  const { mode, released, walked } = wording;
   const isAt = (view: OwnView, x: number, z: number): boolean =>
     view.drawn?.x === x && view.drawn.z === z;
   const own: OwnView = await waitFor(
@@ -668,9 +680,11 @@ export async function checkPrediction(
     watcher,
     id,
     before,
-    mode,
-    'with the key released',
-    'before its player walked',
+    {
+      mode,
+      released: 'with the key released',
+      walked: 'before its player walked',
+    },
   );
   await setControl(session, actor, 'Net delay (ms)', 0);
   await setControl(session, actor, 'Predict', true);
@@ -760,9 +774,11 @@ export async function checkObstacle(
     watcher,
     id,
     before,
-    mode,
-    'with the keys released',
-    'before its player walked into the cottage',
+    {
+      mode,
+      released: 'with the keys released',
+      walked: 'before its player walked into the cottage',
+    },
   );
   await setControl(session, actor, 'Net delay (ms)', 0);
   await setControl(session, actor, 'Show obstacles', false);
