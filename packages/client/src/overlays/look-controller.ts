@@ -63,7 +63,7 @@ export class LookController implements Overlay {
   readonly #hooks: LookHooks;
   /**
    * What is called once the picker, opened from somewhere to come back to,
-   * is cancelled, or `null` if there is nowhere to come back to.
+   * is canceled, or `null` if there is nowhere to come back to.
    */
   #comeBack: (() => void) | null = null;
 
@@ -161,13 +161,13 @@ export class LookController implements Overlay {
    * Opens the picker at the look the player of the page has, unless a
    * sheet or a box before it is open or the server has not told the look,
    * closing what is open after it and holding the controls of play.  Once
-   * the picker is cancelled, by Esc or its button, it goes back to where it
+   * the picker is canceled, by Esc or its button, it goes back to where it
    * was opened from, and so it does at once if it cannot open for want of a
    * look; confirmed, or closed otherwise, as by something that opens before
    * it, it does not.
    *
    * @param {() => void} comeBack - Goes back to where the picker was opened
-   *   from, called once it is cancelled.
+   *   from, called once it is canceled.
    */
   open(comeBack: () => void): void {
     if (!this.#host.canOpen(this)) {

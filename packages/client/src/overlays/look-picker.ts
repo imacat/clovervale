@@ -104,7 +104,7 @@ export class LookPicker {
 
   /**
    * The look the picker shows, or the look the player had as it last
-   * opened once it is cancelled.
+   * opened once it is canceled.
    *
    * @returns {number} The number of the appearance, from 1.
    */

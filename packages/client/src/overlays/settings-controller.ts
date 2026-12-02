@@ -58,7 +58,7 @@ export interface SettingsHooks {
    * Opens the bar that chooses the look of the player of the page.
    *
    * @param {() => void} comeBack - Opens the menu again, called once the
-   *   choice is cancelled.
+   *   choice is canceled.
    */
   readonly openLook: (comeBack: () => void) => void;
   /**
@@ -164,7 +164,7 @@ export class SettingsController implements Overlay {
    * the menu closes for opens what it leads to: the help sheet, at the page
    * that tells the controls of the device that gives the command, the bar
    * that chooses the look, or the question whether to start over, each of
-   * which opens the menu again at the item once it is left or cancelled;
+   * which opens the menu again at the item once it is left or canceled;
    * and a language the menu turns to is spoken.
    *
    * @param {GameCommand} command - The command.
