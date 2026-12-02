@@ -22,15 +22,32 @@
  *   ground of the village.
  */
 
-import { Raycaster, Vector3 } from 'three';
-import type { Object3D } from 'three';
+import { Color, Mesh, Raycaster, Vector3 } from 'three';
+import type { MeshStandardMaterial, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { MAIN_STREAM, ROAD_BRIDGE } from '@clovervale/shared';
 import type { BandPoint } from '@clovervale/shared';
 
-import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
-import { createStream } from '../../src/scenery/stream.ts';
+import {
+  MOUNTAIN_LAKE,
+  createMountainLake,
+  tintMountainLake,
+} from '../../src/scenery/mountain-lake.ts';
+import { createStream, tintStream } from '../../src/scenery/stream.ts';
+
+/**
+ * Finds the material of a part of the stream or the lake.
+ *
+ * @param {Object3D | undefined} part - The part.
+ * @returns {MeshStandardMaterial} Its material.
+ */
+function findMaterial(part: Object3D | undefined): MeshStandardMaterial {
+  if (!(part instanceof Mesh)) {
+    throw new Error('The part is not a mesh.');
+  }
+  return part.material as MeshStandardMaterial;
+}
 
 describe('the stream', () => {
   const stream: Object3D = createStream();
@@ -50,5 +67,36 @@ describe('the stream', () => {
     ).intersectObject(stream, true);
     expect(hit?.point.y).toBeGreaterThan(0);
     expect(hit?.point.y).toBeLessThan(0.15);
+  });
+});
+
+describe('tintStream', () => {
+  it('keeps the water and the pools in their own colors when untinted', () => {
+    const stream: Object3D = createStream();
+    const [, water, pools] = stream.children;
+    const materials: MeshStandardMaterial[] = [water, pools].map(
+      findMaterial,
+    );
+    const own: Color[] = materials.map((material) => material.color.clone());
+    tintStream(stream, new Color('#bfe4f2'), 0);
+    expect(materials.map((material) => material.color)).toEqual(own);
+    for (const material of materials) {
+      expect(material.emissive.equals(new Color(0, 0, 0))).toBe(true);
+    }
+  });
+
+  it('darkens the water and the pools at night as the lake water', () => {
+    const sky = new Color('#0e1a3c');
+    const stream: Object3D = createStream();
+    tintStream(stream, sky, 1);
+    const lake: Object3D = createMountainLake();
+    tintMountainLake(lake, sky, 1);
+    const [lakeWater] = lake.children;
+    const expected: MeshStandardMaterial = findMaterial(lakeWater);
+    const [, water, pools] = stream.children;
+    for (const material of [water, pools].map(findMaterial)) {
+      expect(material.color.equals(expected.color)).toBe(true);
+      expect(material.emissive.equals(expected.emissive)).toBe(true);
+    }
   });
 });

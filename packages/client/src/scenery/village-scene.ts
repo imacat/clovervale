@@ -66,7 +66,7 @@ import {
   tintMountainLake,
 } from './mountain-lake.ts';
 import { createMountains, tintMountains } from './mountains.ts';
-import { createStream } from './stream.ts';
+import { createStream, tintStream } from './stream.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 
@@ -255,7 +255,8 @@ export function createVillageScene(): VillageScene {
   const lake: Object3D = createMountainLake();
   const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
   const fortress: Object3D = createFortress();
-  scene.add(mountains, hills, lake, shoreTrees, fortress, createStream());
+  const stream: Object3D = createStream();
+  scene.add(mountains, hills, lake, shoreTrees, fortress, stream);
   const daylight = new Daylight(scene, fog, [
     {
       tint: (sky: Color, share: number): void => {
@@ -272,6 +273,7 @@ export function createVillageScene(): VillageScene {
         tintHills(hills, sky, share);
         tintPineTrees(shoreTrees, sky, share);
         tintMountainLake(lake, sky, share);
+        tintStream(stream, sky, share);
       },
     },
   ]);

@@ -169,11 +169,12 @@ const WATER_COLOR = '#4f93b0';
 /** How rough the water is. */
 const WATER_ROUGHNESS = 0.35;
 /**
- * How bright the water is when it takes on the color of the sky, as a share
- * of the brightness of the sky: as dark as the slopes of the hills around
- * it, so that it darkens at night with them.
+ * How bright the water of the lake, and of the stream that runs into it,
+ * is when it takes on the color of the sky, as a share of the brightness of
+ * the sky: as dark as the slopes of the hills around it, so that it darkens
+ * at night with them.
  */
-const WATER_SKY_SHADE = 0.5;
+export const WATER_SKY_SHADE = 0.5;
 /** How wide the bare bank along the shore is, in meters. */
 const BANK_WIDTH = 1.2;
 /**

@@ -40,6 +40,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
+import type { Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import {
@@ -58,9 +59,11 @@ import {
   orientUp,
   widenOutline,
 } from './flat-pieces.ts';
+import { WATER_SKY_SHADE } from './mountain-lake.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import { tintTowardSky } from './sky-tint.ts';
 
 /** A pool of the stream, where the water lies deeper. */
 interface Pool {
@@ -699,4 +702,32 @@ export function createStream(): Group {
   stream.name = 'stream';
   stream.add(banks, water, pools, stones, reeds, createRoadBridge());
   return stream;
+}
+
+/**
+ * Has the water and the pools of the stream take on the color of the sky
+ * instead of their own, as far as told, as the water of the mountain lake
+ * does, so that they darken at night with it instead of staying a bright
+ * blue.  Its banks, stones, reeds and road bridge keep their own colors.
+ *
+ * @param {Object3D} stream - The stream, as {@link createStream} creates
+ *   it.
+ * @param {Color} sky - The color of the sky.
+ * @param {number} share - How far the water and the pools take on the color
+ *   of the sky, from 0 for their own colors to 1 for the color of the sky
+ *   alone.
+ */
+export function tintStream(stream: Object3D, sky: Color, share: number): void {
+  const [, water, pools] = stream.children;
+  const looks: [Object3D | undefined, string][] = [
+    [water, WATER_COLOR],
+    [pools, POOL_COLOR],
+  ];
+  for (const [part, color] of looks) {
+    if (!(part instanceof Mesh)) {
+      continue;
+    }
+    const material = part.material as MeshStandardMaterial;
+    tintTowardSky(material, color, sky, share, WATER_SKY_SHADE * share);
+  }
 }
