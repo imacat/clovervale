@@ -27,6 +27,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PLAYER_RADIUS,
   SPAWN_POINT_COUNT,
+  TALK_REACH,
   TOBY_ENDS,
   TOBY_RADIUS,
   VILLAGE_TERRAIN,
@@ -44,7 +45,6 @@ import type {
   ModelId,
   PlayerMotion,
 } from '@clovervale/shared';
-import { TALK_REACH } from '../../shared/src/interaction.ts';
 
 import {
   DRINKING_SPOT,

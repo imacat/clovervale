@@ -33,6 +33,7 @@ import {
   INVENTORY_SIZE,
   PLAYER_RADIUS,
   PLAZA_CENTER,
+  TALK_REACH,
   TOBY_LOOP_STEPS,
   VILLAGERS,
   VILLAGE_TERRAIN,
@@ -55,7 +56,6 @@ import type {
   TobyPose,
   WorldItems,
 } from '@clovervale/shared';
-import { TALK_REACH } from '../../../shared/src/interaction.ts';
 import { killMotion } from '../../../shared/src/player-motion.ts';
 
 import {

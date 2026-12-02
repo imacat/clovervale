@@ -28,6 +28,7 @@ import {
   CAVE_PASSAGE,
   PLAYER_RADIUS,
   SIMULATION_RATE,
+  TALK_REACH,
   TALK_STEPS,
   VILLAGERS,
   applyInput,
@@ -43,7 +44,6 @@ import type {
   TobyPose,
   Villager,
 } from '@clovervale/shared';
-import { TALK_REACH } from '../../../shared/src/interaction.ts';
 
 import { TalkWatch } from '../../src/speech/talk-watch.ts';
 
