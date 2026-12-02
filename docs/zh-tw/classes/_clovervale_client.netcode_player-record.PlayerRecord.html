@@ -55,8 +55,17 @@ and what there is to pick in the world.</p>
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorplayerrecord"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">PlayerRecord</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">PlayerRecord</a><a href="#constructorplayerrecord" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorplayerrecord"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">PlayerRecord</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">forecasts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_client.netcode_item-forecast.ItemForecast.html" class="tsd-signature-type tsd-kind-interface">ItemForecast</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">PlayerRecord</a><a href="#constructorplayerrecord" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sets the record up, with nothing told yet.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">forecasts</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_client.netcode_item-forecast.ItemForecast.html" class="tsd-signature-type tsd-kind-interface">ItemForecast</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>How each villager changes
+what there is to pick in the world over time.</p>
+</div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">PlayerRecord</a></h4></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
@@ -154,12 +163,12 @@ no snapshot has told it.</p>
 <h3 class="tsd-anchor-link" id="worldnews"><span>world<wbr/>News</span><a href="#worldnews" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li>
-<div class="tsd-signature" id="worldnewsworldnews"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">worldNews</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_client.figures_toby-finds.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
+<div class="tsd-signature" id="worldnewsworldnews"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">worldNews</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_client.netcode_item-forecast.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>What there is to pick in the world, and the step of the snapshot that
 told it, or <code>null</code> while no snapshot has told it.</p>
 </div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_client.figures_toby-finds.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>What there is to pick.</p>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_client.netcode_item-forecast.WorldNews.html" class="tsd-signature-type tsd-kind-interface">WorldNews</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>What there is to pick.</p>
 </div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
@@ -170,8 +179,9 @@ told it, or <code>null</code> while no snapshot has told it.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="findworlditems-1"><span class="tsd-kind-call-signature">findWorldItems</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">step</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.items.WorldItems.html" class="tsd-signature-type tsd-kind-interface">WorldItems</a><a href="#findworlditems-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Finds what there is to pick in the world at a step, as
-<a href="../functions/_clovervale_client.figures_toby-finds.findShownItems.html" class="tsd-kind-function">findShownItems</a> tells from what the server last told.</p>
+<div class="tsd-comment tsd-typography"><p>Finds what there is to pick in the world at a step, as the villagers
+change it, as <a href="../interfaces/_clovervale_client.netcode_item-forecast.ItemForecast.html#finditems" class="tsd-kind-method">ItemForecast.findItems</a> tells, from what the
+server last told.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

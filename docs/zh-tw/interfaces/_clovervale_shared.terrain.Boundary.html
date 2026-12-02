@@ -15,7 +15,7 @@
 <h1>Interface Boundary</h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The edge on the ground around a middle that players cannot leave: a
-circle, or an outline round the middle, with or without a straight road
+circle, or an outline round the middle with or without a straight road
 that leads out of it toward +Z.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">Boundary</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#annex">annex</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_clovervale_shared.shared_movement.GroundVector.html" class="tsd-signature-type tsd-kind-interface">GroundVector</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#corridor">corridor</a><span class="tsd-signature-symbol">?:</span> <a href="_clovervale_shared.terrain.BoundaryCorridor.html" class="tsd-signature-type tsd-kind-interface">BoundaryCorridor</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#outline">outline</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_clovervale_shared.shared_movement.GroundVector.html" class="tsd-signature-type tsd-kind-interface">GroundVector</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#radius">radius</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#x">x</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#z">z</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
@@ -46,7 +46,8 @@ it, of any shape.</p>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="corridor"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>corridor</span><a href="#corridor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">corridor</span><span class="tsd-signature-symbol">?:</span> <a href="_clovervale_shared.terrain.BoundaryCorridor.html" class="tsd-signature-type tsd-kind-interface">BoundaryCorridor</a></div>
-<div class="tsd-comment tsd-typography"><p>The road that leads out of the circle or the outline, if any.</p>
+<div class="tsd-comment tsd-typography"><p>The road that leads out of the outline, if any: a boundary with a road
+has an outline.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="outline"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>outline</span><a href="#outline" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

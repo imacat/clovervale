@@ -57,7 +57,7 @@ has dropped stand still until it is back.</p>
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorrealm"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Realm</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">residents</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_server.resident.ResidentFactories.html" class="tsd-signature-type tsd-kind-type-alias">ResidentFactories</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">drawRandom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">isShared</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;village&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cave&quot;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Realm</a><a href="#constructorrealm" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorrealm"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Realm</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">residents</span><span class="tsd-signature-symbol">:</span> <a href="../types/_clovervale_server.resident.ResidentFactories.html" class="tsd-signature-type tsd-kind-type-alias">ResidentFactories</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">drawRandom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Realm</a><a href="#constructorrealm" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Starts with one world of each shared map alone, without players.</p>
 </div>
@@ -72,12 +72,6 @@ every world.</p>
 <div class="tsd-comment tsd-typography"><p>Gives a random number from 0 up to
 but not including 1, for what the monsters do.  <code>Math.random</code> by
 default.</p>
-</div></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">isShared</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;village&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;cave&quot;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol"> = isMapShared</span></span>
-<div class="tsd-comment tsd-typography"><p>Tells whether every
-player shares a map, rather than every player who goes there having
-one of its own; the home map must be shared.  As
-<a href="../interfaces/_clovervale_shared.world-map.WorldMap.html#isshared" class="tsd-kind-property">WorldMap.isShared</a> tells by default.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">Realm</a></h4></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -272,12 +266,13 @@ dropped leaves the game the same way, and never comes back.</p>
 <h3 class="tsd-anchor-link" id="resumeplayer"><span>resume<wbr/>Player</span><a href="#resumeplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="resumeplayer-1"><span class="tsd-kind-call-signature">resumePlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#resumeplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="resumeplayer-1"><span class="tsd-kind-call-signature">resumePlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#resumeplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Brings a player whose peer has dropped back for a new peer, into the
 world it was taken out of, as <a href="_clovervale_server.world.World.html#restoreplayer" class="tsd-kind-method">World.restorePlayer</a> tells, with a
 private world going on from where it stood still, as
-<a href="_clovervale_server.world.World.html#skipto" class="tsd-kind-method">World.skipTo</a> tells.</p>
+<a href="_clovervale_server.world.World.html#skipto" class="tsd-kind-method">World.skipTo</a> tells.  Nothing happens if no player of the
+identifier is away.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -285,9 +280,7 @@ private world going on from where it stood still, as
 <li><span><span class="tsd-kind-parameter">id</span>: <span class="tsd-signature-type">number</span></span>
 <div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../interfaces/_clovervale_shared.player-motion.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>The player, back, or <code>null</code> if no player
-of the identifier is away.</p>
-</div></li></ul></section>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="step"><span>step</span><a href="#step" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
