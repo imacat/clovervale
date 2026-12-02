@@ -80,6 +80,11 @@ const MOVED_PIXELS = 3000;
 const WATCH_DURATION = 1000;
 /** The fewest frames a page draws while a walking player is watched. */
 const WATCHED_FRAMES = 20;
+/**
+ * The most times a walking player is watched before giving up, when the page
+ * draws too few frames or snapshots to tell.
+ */
+const WATCH_ATTEMPTS = 3;
 /** The least fraction of the frames a smooth player is between snapshots. */
 const SMOOTH_FRACTION = 0.8;
 /** How long a player is walked for behind the delay, in milliseconds. */
@@ -310,7 +315,12 @@ export async function checkMotion(
   }
 
   await sendKey(session, actor, 'keyDown', key);
-  let samples: WalkSample[];
+  let samples: WalkSample[] = [];
+  // The first frame may show a snapshot from before the watch began, and so
+  // it is not counted.
+  const isTellable = (watched: WalkSample[]): boolean =>
+    watched.length - 1 >= WATCHED_FRAMES &&
+    new Set(watched.map((sample: WalkSample) => sample.told)).size >= 2;
   try {
     await waitFor(
       () => readPageState(session, watcher),
@@ -320,14 +330,19 @@ export async function checkMotion(
         `${mode}, and the ${key.toUpperCase()} key held down in the first ` +
         `page, the second page ${describeFigure(state, id)}.`,
     );
-    samples = JSON.parse(
-      await evaluateInPage(session, watcher, createWatchExpression(id)),
-    ) as WalkSample[];
+    // A stalled system may let the page draw too few frames to tell.
+    for (let attempt = 0; attempt < WATCH_ATTEMPTS; attempt++) {
+      samples = JSON.parse(
+        await evaluateInPage(session, watcher, createWatchExpression(id)),
+      ) as WalkSample[];
+      if (isTellable(samples)) {
+        break;
+      }
+    }
   } finally {
     await sendKey(session, actor, 'keyUp', key);
   }
 
-  // The first frame may show a snapshot from before the watch began.
   const frames: WalkSample[] = samples.slice(1);
   const told: number[] = samples.map((sample: WalkSample) => sample.told);
   const between: number = frames.filter((sample: WalkSample) =>
@@ -338,7 +353,7 @@ export async function checkMotion(
     `the second page drew ${String(frames.length)} frames from ` +
     `${String(snapshots)} snapshots, with the player between two ` +
     `snapshots in ${String(between)} of them`;
-  if (frames.length < WATCHED_FRAMES || snapshots < 2) {
+  if (!isTellable(samples)) {
     throw new Error(`${mode}, ${seen}, which is too few to tell.`);
   }
   if (isSmooth && between < frames.length * SMOOTH_FRACTION) {
