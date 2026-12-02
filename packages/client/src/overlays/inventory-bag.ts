@@ -31,9 +31,6 @@ import {
 } from '@clovervale/shared';
 import type { ItemKindId } from '@clovervale/shared';
 
-import { nameItem } from '../words/item-words.ts';
-import type { Translator } from '../words/translator.ts';
-
 /** The number of slots in each row of the bag, as many as its rows. */
 export const BAG_COLUMNS: number = Math.round(Math.sqrt(INVENTORY_SIZE));
 
@@ -82,17 +79,6 @@ export interface BagResponse {
   readonly request: ItemRequest | null;
 }
 
-/** A slot of the inventory, as it is shown. */
-export interface SlotView {
-  /** The kind of the item in the slot, or `null` for an empty slot. */
-  readonly kind: ItemKindId | null;
-  /**
-   * The name of the item in the slot, in the language of the page, or
-   * `null` for an empty slot.
-   */
-  readonly name: string | null;
-}
-
 /** The keys that carry out what the cursor is on. */
 const ENTER_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
 
@@ -109,27 +95,6 @@ const IGNORED: BagResponse = { isHandled: true, request: null };
 
 /** A key the bag does not take. */
 const PASSED: BagResponse = { isHandled: false, request: null };
-
-/**
- * Describes the slots of the inventory of the player of the page.
- *
- * @param {Translator} translator - The translator of the text of the page.
- * @param {readonly ItemKindId[]} inventory - What the player carries, in
- *   the order of the slots it fills.
- * @returns {SlotView[]} Every slot of the inventory, the filled ones first,
- *   in their order, and then the empty ones.
- */
-export function describeSlots(
-  translator: Translator,
-  inventory: readonly ItemKindId[],
-): SlotView[] {
-  return Array.from({ length: INVENTORY_SIZE }, (_, index: number) => {
-    const kind: ItemKindId | undefined = inventory[index];
-    return kind === undefined
-      ? { kind: null, name: null }
-      : { kind, name: nameItem(translator, kind, 'plain') };
-  });
-}
 
 /**
  * The bag of the player of the page: whether it is open, the slot its

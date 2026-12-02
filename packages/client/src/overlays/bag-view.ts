@@ -29,13 +29,8 @@ import type { ItemKindId } from '@clovervale/shared';
 import type { PlainMessageId } from '../messages/en.ts';
 import { nameItem } from '../words/item-words.ts';
 import type { Translator } from '../words/translator.ts';
-import { BAG_COLUMNS, ITEM_ACTIONS, describeSlots } from './inventory-bag.ts';
-import type {
-  InventoryBag,
-  ItemRequest,
-  MenuEntry,
-  SlotView,
-} from './inventory-bag.ts';
+import { BAG_COLUMNS, ITEM_ACTIONS } from './inventory-bag.ts';
+import type { InventoryBag, ItemRequest, MenuEntry } from './inventory-bag.ts';
 import {
   createClickable,
   createSvgElement,
@@ -63,6 +58,17 @@ export interface BagView {
   readonly render: () => void;
   /** Shows or hides the icon as it is offered now. */
   readonly renderIcon: () => void;
+}
+
+/** A slot of the inventory, as it is shown. */
+export interface SlotView {
+  /** The kind of the item in the slot, or `null` for an empty slot. */
+  readonly kind: ItemKindId | null;
+  /**
+   * The name of the item in the slot, in the language of the page, or
+   * `null` for an empty slot.
+   */
+  readonly name: string | null;
 }
 
 /** The outline of a heart-shaped leaflet of a clover, pointing up. */
@@ -371,6 +377,27 @@ export function drawBag(): SVGElement {
     createSvgElement('path', { d: BAG_NECK_PATH, class: 'bag-icon-neck' }),
     createSvgElement('path', { d: 'M24 22 L40 22', class: 'bag-icon-tie' }),
   ]);
+}
+
+/**
+ * Describes the slots of the inventory of the player of the page.
+ *
+ * @param {Translator} translator - The translator of the text of the page.
+ * @param {readonly ItemKindId[]} inventory - What the player carries, in
+ *   the order of the slots it fills.
+ * @returns {SlotView[]} Every slot of the inventory, the filled ones first,
+ *   in their order, and then the empty ones.
+ */
+export function describeSlots(
+  translator: Translator,
+  inventory: readonly ItemKindId[],
+): SlotView[] {
+  return Array.from({ length: INVENTORY_SIZE }, (_, index: number) => {
+    const kind: ItemKindId | undefined = inventory[index];
+    return kind === undefined
+      ? { kind: null, name: null }
+      : { kind, name: nameItem(translator, kind, 'plain') };
+  });
 }
 
 /**

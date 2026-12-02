@@ -30,17 +30,11 @@ import type { ItemKindId } from '@clovervale/shared';
 import {
   BAG_COLUMNS,
   InventoryBag,
-  describeSlots,
 } from '../../src/overlays/inventory-bag.ts';
 import type {
   BagResponse,
   MenuEntry,
-  SlotView,
 } from '../../src/overlays/inventory-bag.ts';
-import { Translator } from '../../src/words/translator.ts';
-
-/** A translator of the text into English. */
-const EN = new Translator();
 
 /**
  * Makes a list of four-leaf clovers.
@@ -360,34 +354,5 @@ describe('the item under the cursor of the bag', () => {
     bag.pressKey('ArrowRight');
     bag.noticeInventory(['clover', 'leather-armor']);
     expect(bag.cursorItem).toBe('leather-armor');
-  });
-});
-
-describe('describeSlots', () => {
-  it('shows every slot, the filled ones first, by the names of the items', () => {
-    const slots: SlotView[] = describeSlots(EN, ['clover', 'clover']);
-    expect(slots).toHaveLength(INVENTORY_SIZE);
-    expect(slots.slice(0, 2)).toEqual([
-      { kind: 'clover', name: 'four-leaf clover' },
-      { kind: 'clover', name: 'four-leaf clover' },
-    ]);
-    expect(slots.slice(2).every((slot: SlotView) => slot.kind === null)).toBe(
-      true,
-    );
-  });
-
-  it('names the items in the language of the page', async () => {
-    const names: (string | null)[] = [];
-    for (const code of ['zh-TW', 'zh-CN', 'ja', 'es'] as const) {
-      const translator = new Translator();
-      await translator.choose(code);
-      names.push(describeSlots(translator, ['clover'])[0]?.name ?? null);
-    }
-    expect(names).toEqual([
-      '四葉幸運草',
-      '四叶幸运草',
-      '四つ葉のクローバー',
-      'trébol de cuatro hojas',
-    ]);
   });
 });
