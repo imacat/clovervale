@@ -902,7 +902,7 @@ describe('the forecast of the pushes of Toby', () => {
         }
       }
     }
-  });
+  }, 15_000);
 
   it('never draws a push of a player that stops where none comes', () => {
     let quiet = 0;

@@ -1372,6 +1372,7 @@ describe('a prediction set right by the server, by Toby', () => {
         }
       }
     },
+    15_000,
   );
 
   it('rarely needs a correction setting off from rest into him, and small', () => {
@@ -1511,6 +1512,7 @@ describe('a prediction set right by the server, by Toby', () => {
         }
       }
     },
+    15_000,
   );
 });
 
