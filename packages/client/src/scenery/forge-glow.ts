@@ -22,8 +22,10 @@
  *   weapon shop, of the hot iron on its anvil, and of its flames.
  */
 
-import { Color, Mesh, MeshStandardMaterial } from 'three';
+import { Color, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
+
+import { isMesh } from '../models/model-nodes.ts';
 
 /**
  * The colors the coals and the hot iron glow in, by the names of their
@@ -64,16 +66,6 @@ interface Glowing {
   readonly material: MeshStandardMaterial;
   /** How far into its wave the glow starts, from 0 to 1. */
   readonly phase: number;
-}
-
-/**
- * Tells whether a node of a model is a mesh.
- *
- * @param {Object3D} node - The node.
- * @returns {boolean} True if the node is a mesh, or false otherwise.
- */
-function isMesh(node: Object3D): node is Mesh {
-  return node instanceof Mesh;
 }
 
 /**

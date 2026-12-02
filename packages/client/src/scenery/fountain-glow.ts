@@ -26,12 +26,13 @@ import {
   AdditiveBlending,
   Color,
   DataTexture,
-  Mesh,
   MeshStandardMaterial,
   Sprite,
   SpriteMaterial,
 } from 'three';
 import type { Material, Object3D } from 'three';
+
+import { isMesh } from '../models/model-nodes.ts';
 
 /** The name of the material of the water in the model of the fountain. */
 const WATER_MATERIAL = 'water';
@@ -101,16 +102,6 @@ function drawSpot(): DataTexture {
   const texture = new DataTexture(data, MOTE_PIXELS, MOTE_PIXELS);
   texture.needsUpdate = true;
   return texture;
-}
-
-/**
- * Tells whether a node of a model is a mesh.
- *
- * @param {Object3D} node - The node.
- * @returns {boolean} True if the node is a mesh, or false otherwise.
- */
-function isMesh(node: Object3D): node is Mesh {
-  return node instanceof Mesh;
 }
 
 /**

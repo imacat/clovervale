@@ -23,8 +23,10 @@
  *   dusk, until the end of dawn.
  */
 
-import { Color, Mesh, MeshStandardMaterial } from 'three';
+import { Color, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
+
+import { isMesh } from '../models/model-nodes.ts';
 
 /**
  * The name of the material of the glass of the windows that the light
@@ -35,16 +37,6 @@ export const GLASS_MATERIAL = 'glass';
 const LAMPLIGHT_COLOR = '#ffb45c';
 /** How strongly the windows glow when they are fully lit. */
 const LAMPLIGHT_STRENGTH = 1.1;
-
-/**
- * Tells whether a node of a model is a mesh.
- *
- * @param {Object3D} node - The node.
- * @returns {boolean} True if the node is a mesh, or false otherwise.
- */
-function isMesh(node: Object3D): node is Mesh {
-  return node instanceof Mesh;
-}
 
 /**
  * The light in the windows of the houses, and of the fortress far off,

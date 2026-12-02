@@ -27,7 +27,6 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
-  Mesh,
   Quaternion,
   Vector3,
 } from 'three';
@@ -52,6 +51,7 @@ import type {
   Shape,
 } from '@clovervale/shared';
 
+import { isMesh } from '../models/model-nodes.ts';
 import { listEarthGround } from './bare-earth.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
@@ -292,16 +292,6 @@ interface CoverPart {
   readonly geometry: BufferGeometry;
   /** Its material, or materials. */
   readonly material: Material | Material[];
-}
-
-/**
- * Tells whether a node of a model is a mesh.
- *
- * @param {Object3D} node - The node.
- * @returns {boolean} Whether it is.
- */
-function isMesh(node: Object3D): node is Mesh {
-  return node instanceof Mesh;
 }
 
 /**
