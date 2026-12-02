@@ -21,29 +21,10 @@
  * @module client/scenery/curves Tracing smooth curves through points.
  */
 
+import { blendCurve } from '@clovervale/shared';
+
 /** A point a smooth curve runs through, as two numbers. */
 export type CurvePoint = readonly [first: number, second: number];
-
-/**
- * Finds a number on a Catmull-Rom curve between two of the points it runs
- * through, from the numbers of the points on either side of them.
- *
- * @param {readonly number[]} numbers - The numbers of the point before,
- *   the two points, and the point after.
- * @param {number} share - How far from the first of the two points to the
- *   second, from 0 to 1.
- * @returns {number} The number on the curve.
- */
-function blendCurve(numbers: readonly number[], share: number): number {
-  const [a = 0, b = 0, c = 0, d = 0] = numbers;
-  return (
-    0.5 *
-    (2 * b +
-      (c - a) * share +
-      (2 * a - 5 * b + 4 * c - d) * share ** 2 +
-      (3 * b - a - 3 * c + d) * share ** 3)
-  );
-}
 
 /**
  * Traces a smooth Catmull-Rom curve through points.
@@ -69,14 +50,15 @@ export function traceCurve(
   const spans: number = isClosed ? count : count - 1;
   const curve: CurvePoint[] = [];
   for (let span = 0; span < spans; span++) {
-    const near: CurvePoint[] = [-1, 0, 1, 2].map((offset: number) =>
-      pick(span + offset),
-    );
+    const before: CurvePoint = pick(span - 1);
+    const from: CurvePoint = pick(span);
+    const to: CurvePoint = pick(span + 1);
+    const after: CurvePoint = pick(span + 2);
     for (let sample = 0; sample < samples; sample++) {
       const share: number = sample / samples;
       curve.push([
-        blendCurve(near.map(([first]: CurvePoint) => first), share),
-        blendCurve(near.map(([, second]: CurvePoint) => second), share),
+        blendCurve(before[0], from[0], to[0], after[0], share),
+        blendCurve(before[1], from[1], to[1], after[1], share),
       ]);
     }
   }

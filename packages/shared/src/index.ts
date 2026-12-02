@@ -59,6 +59,7 @@ export type {
   SlashJudgment,
 } from './combat.ts';
 export { compareCodeUnits } from './compare.ts';
+export { blendCurve } from './curves.ts';
 export {
   DEFAULT_DAY_LENGTH,
   DEFAULT_DAY_ORIGIN,
