@@ -521,6 +521,70 @@ function describeView(view: OwnView): string {
 }
 
 /**
+ * Checks that a page, once its player has walked away from where it was
+ * and its keys are released, draws its player standing where the server
+ * tells, without a correction, as does the page of another player.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} actor - The browsing context of the page of the player.
+ * @param {string} watcher - The browsing context of the other page.
+ * @param {number} id - The identifier of the player.
+ * @param {OwnView} before - How the page showed the player before it walked.
+ * @param {string} mode - The opening of the error messages, ending with
+ *   the page, such as "With its messages held back for 300 milliseconds
+ *   each way, the first page".
+ * @param {string} released - The ending of the error message when the
+ *   player never stands still, such as "with the key released".
+ * @param {string} walked - The ending of the error message when the
+ *   corrections have changed, such as "before its player walked".
+ * @returns {Promise<void>} A promise settled once both pages show the
+ *   player standing where the server tells.
+ * @throws {Error} If either page does not show the player so.
+ */
+async function checkSettled(
+  session: BidiSession,
+  actor: string,
+  watcher: string,
+  id: number,
+  before: OwnView,
+  mode: string,
+  released: string,
+  walked: string,
+): Promise<void> {
+  const isAt = (view: OwnView, x: number, z: number): boolean =>
+    view.drawn?.x === x && view.drawn.z === z;
+  const own: OwnView = await waitFor(
+    () => readOwnView(session, actor, id),
+    (view: OwnView) =>
+      view.told?.action === 'Idle' &&
+      view.told.x !== before.told?.x &&
+      isAt(view, view.told.x, view.told.z),
+    ACTION_TIMEOUT,
+    (view: OwnView) => `${mode} ${describeView(view)}, ${released}.`,
+  );
+  await sleep(POLL_INTERVAL * 5 + NETWORK_DELAY * 2);
+  const later: OwnView = await readOwnView(session, actor, id);
+  if (!isAt(later, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN)) {
+    throw new Error(`${mode} ${describeView(later)}, still moving.`);
+  }
+  if (later.corrections !== before.corrections) {
+    throw new Error(
+      `${mode} counts "${later.corrections}" corrections, after ` +
+        `"${before.corrections}" ${walked}.`,
+    );
+  }
+  await waitFor(
+    () => readOwnView(session, watcher, id),
+    (view: OwnView) =>
+      isAt(view, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN),
+    ACTION_TIMEOUT,
+    (view: OwnView) =>
+      `${mode} ${describeView(later)}, and the second page ` +
+      `${describeView(view)}.`,
+  );
+}
+
+/**
  * Checks how a page shows its own player behind a slow connection, with the
  * prediction switched on or off: moving at once when a key goes down, or
  * only once the server has answered, and in the end where the server tells,
@@ -583,36 +647,15 @@ export async function checkPrediction(
     );
   }
 
-  const isAt = (view: OwnView, x: number, z: number): boolean =>
-    view.drawn?.x === x && view.drawn.z === z;
-  const own: OwnView = await waitFor(
-    () => readOwnView(session, actor, id),
-    (view: OwnView) =>
-      view.told?.action === 'Idle' &&
-      view.told.x !== before.told?.x &&
-      isAt(view, view.told.x, view.told.z),
-    ACTION_TIMEOUT,
-    (view: OwnView) => `${mode} ${describeView(view)}, with the key released.`,
-  );
-  await sleep(POLL_INTERVAL * 5 + NETWORK_DELAY * 2);
-  const later: OwnView = await readOwnView(session, actor, id);
-  if (!isAt(later, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN)) {
-    throw new Error(`${mode} ${describeView(later)}, still moving.`);
-  }
-  if (later.corrections !== before.corrections) {
-    throw new Error(
-      `${mode} counts "${later.corrections}" corrections, after ` +
-        `"${before.corrections}" before its player walked.`,
-    );
-  }
-  await waitFor(
-    () => readOwnView(session, watcher, id),
-    (view: OwnView) =>
-      isAt(view, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN),
-    ACTION_TIMEOUT,
-    (view: OwnView) =>
-      `${mode} ${describeView(later)}, and the second page ` +
-      `${describeView(view)}.`,
+  await checkSettled(
+    session,
+    actor,
+    watcher,
+    id,
+    before,
+    mode,
+    'with the key released',
+    'before its player walked',
   );
   await setControl(session, actor, 'Net delay (ms)', 0);
   await setControl(session, actor, 'Predict', true);
@@ -696,34 +739,15 @@ export async function checkObstacle(
     );
   }
 
-  const isAt = (view: OwnView, x: number, z: number): boolean =>
-    view.drawn?.x === x && view.drawn.z === z;
-  const own: OwnView = await waitFor(
-    () => readOwnView(session, actor, id),
-    (view: OwnView) =>
-      view.told?.action === 'Idle' && isAt(view, view.told.x, view.told.z),
-    ACTION_TIMEOUT,
-    (view: OwnView) => `${mode} ${describeView(view)}, with the keys released.`,
-  );
-  await sleep(POLL_INTERVAL * 5 + NETWORK_DELAY * 2);
-  const later: OwnView = await readOwnView(session, actor, id);
-  if (!isAt(later, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN)) {
-    throw new Error(`${mode} ${describeView(later)}, still moving.`);
-  }
-  if (later.corrections !== before.corrections) {
-    throw new Error(
-      `${mode} counts "${later.corrections}" corrections, after ` +
-        `"${before.corrections}" before its player walked into the cottage.`,
-    );
-  }
-  await waitFor(
-    () => readOwnView(session, watcher, id),
-    (view: OwnView) =>
-      isAt(view, own.told?.x ?? Number.NaN, own.told?.z ?? Number.NaN),
-    ACTION_TIMEOUT,
-    (view: OwnView) =>
-      `${mode} ${describeView(later)}, and the second page ` +
-      `${describeView(view)}.`,
+  await checkSettled(
+    session,
+    actor,
+    watcher,
+    id,
+    before,
+    mode,
+    'with the keys released',
+    'before its player walked into the cottage',
   );
   await setControl(session, actor, 'Net delay (ms)', 0);
   await setControl(session, actor, 'Show obstacles', false);
