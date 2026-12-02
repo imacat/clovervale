@@ -25,6 +25,7 @@ After=network.target clovervale.service
 [Service]
 ExecStart=/usr/local/bin/node bots.mjs
 Restart=always
+RestartSec=5
 WorkingDirectory=/srv/www/clovervale/bots
 PrivateTmp=true
 User=clovervale
