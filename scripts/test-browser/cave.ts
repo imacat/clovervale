@@ -1252,7 +1252,7 @@ async function checkPotionUse(
  * it is grayed out, and Enter leaves the potion in the bag, the menu open
  * and the player at full health.  It closes the bag.  Each
  * item looted is told in a notice, in Traditional Chinese too once it is
- * chosen.  It ends on the middle of the passage, before the store rooms.
+ * chosen.  It ends in the middle of the passage, before the store rooms.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the

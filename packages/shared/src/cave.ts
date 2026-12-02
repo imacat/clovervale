@@ -112,14 +112,14 @@ export const CAVE_CELLS: readonly [CaveRoom, CaveRoom] = makeChamberPair(
 
 /**
  * Where a player arrives in the cave, and which way it faces: at the foot
- * of the slope down from the burrow, on the middle of the passage, facing
+ * of the slope down from the burrow, in the middle of the passage, facing
  * west along it.
  */
 export const CAVE_LANDING: Pose = { x: 18.2, z: 0, yaw: -90 };
 
 /**
  * Where the wild dogs of the cave live and come back to life, and which way
- * each faces there: on the middle of the passage, facing east toward the
+ * each faces there: in the middle of the passage, facing east toward the
  * landing, the first by the cells, near enough to the landing to notice a
  * player who arrives there, and the second on the narrow stretch between
  * the cells and the store rooms.
@@ -157,7 +157,7 @@ const TORCH_DISTANCES: readonly number[] = [2, 9.25, 17.2];
 /**
  * Where the mouth of the burrow opens onto the world outside: the face of
  * the rock at the top of the slope at the east end of the passage, out of
- * the reach of the players, on the middle of the passage.
+ * the reach of the players, in the middle of the passage.
  */
 export const CAVE_MOUTH: GroundVector = { x: 23, z: 0 };
 

@@ -527,7 +527,7 @@ function isEast(corner: Vector3): boolean {
  * Tells whether a corner lies on the west side of the valley, toward -X.
  *
  * @param {Vector3} corner - The corner.
- * @returns {boolean} Whether it does, or on the middle of the valley.
+ * @returns {boolean} Whether it does, or in the middle of the valley.
  */
 function isWest(corner: Vector3): boolean {
   return corner.x < BOUNDARY.x + 0.5;

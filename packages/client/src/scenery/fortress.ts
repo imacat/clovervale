@@ -520,7 +520,7 @@ function createStoneShape(): BufferGeometry {
  * @param {number} height - How tall it is, in meters.
  * @param {number} x - Where its middle is across, in meters.
  * @param {number} y - How high its middle is above the crag, in meters.
- * @param {number} front - Where the face of the wall it is on is.
+ * @param {number} front - Where the face of its wall lies along Z, in meters.
  * @returns {BufferGeometry} The face, in the fortress, facing the village.
  */
 function createFace(
