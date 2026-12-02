@@ -240,13 +240,7 @@ export class SettingsMenu {
     }
     const sideStep: number | undefined = SIDE_STEPS[code];
     if (sideStep !== undefined) {
-      if (this.item === 'volume') {
-        this.#turnVolume(sideStep);
-      } else if (this.item === 'music' && !isRepeat) {
-        this.#music.isEnabled = sideStep > 0;
-      } else if (this.item === 'language' && !isRepeat) {
-        this.#turnLanguage(sideStep);
-      }
+      this.#adjustItem(sideStep, isRepeat);
       return TAKEN;
     }
     if (isRepeat) {
@@ -260,6 +254,24 @@ export class SettingsMenu {
       return { isHandled: true, choice: this.#chooseItem() };
     }
     return { isHandled: isGameKey(code), choice: null };
+  }
+
+  /**
+   * Adjusts the item the cursor is on, as the left or right key does: turns
+   * the volume down or up, the music off or on, or the language back or
+   * on.  A held key that repeats changes only the volume.
+   *
+   * @param {number} step - The step of the key, negative for left.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats.
+   */
+  #adjustItem(step: number, isRepeat: boolean): void {
+    if (this.item === 'volume') {
+      this.#turnVolume(step);
+    } else if (this.item === 'music' && !isRepeat) {
+      this.#music.isEnabled = step > 0;
+    } else if (this.item === 'language' && !isRepeat) {
+      this.#turnLanguage(step);
+    }
   }
 
   /**
