@@ -44,15 +44,19 @@ export interface ChatKey {
 export interface ChatResponse {
   /**
    * Whether the box took the key, which is then for nothing else, the
-   * browser included.
+   * browser included, or `null` for a key it does not take while it is
+   * closed.
    */
-  readonly isHandled: boolean;
+  readonly isHandled: boolean | null;
   /** The line for the player to say, if the key sends one. */
   readonly line: string | null;
 }
 
-/** The response to a key the box leaves alone. */
-const PASSED: ChatResponse = { isHandled: false, line: null };
+/** A key the box does not take while it is closed. */
+const PASSED: ChatResponse = { isHandled: null, line: null };
+
+/** A key the open box leaves alone. */
+const LEFT: ChatResponse = { isHandled: false, line: null };
 
 /**
  * The box a line is typed in: whether it is open.
@@ -61,7 +65,8 @@ const PASSED: ChatResponse = { isHandled: false, line: null };
  * a plain Esc closes it without sending.  It takes no other key, and no
  * key at all that is pressed with a modifier or that belongs to an input
  * method composing text, so that typing, the input method and the browser
- * work as they do anywhere.
+ * work as they do anywhere.  While it is open, every command of the game
+ * is for it, so that the game does nothing with any.
  */
 export class ChatBox {
   #isOpen = false;
@@ -107,8 +112,11 @@ export class ChatBox {
    *   sends, if any.
    */
   pressKey(pressed: ChatKey, text: string): ChatResponse {
-    if (!this.#isOpen || pressed.hasModifier || pressed.isComposing) {
+    if (!this.#isOpen) {
       return PASSED;
+    }
+    if (pressed.hasModifier || pressed.isComposing) {
+      return LEFT;
     }
     if (pressed.key === 'Enter') {
       return { isHandled: true, line: this.send(text) };
@@ -117,6 +125,18 @@ export class ChatBox {
       this.#isOpen = false;
       return { isHandled: true, line: null };
     }
-    return PASSED;
+    return LEFT;
+  }
+
+  /**
+   * Takes a command of the game, if it is for the box: while a line is
+   * typed, every command is, so that the game does nothing with it and
+   * leaves it to the box, the browser and the input method.
+   *
+   * @returns {boolean | null} Whether the game took the command, which it
+   *   never does while the box is open, or `null` while the box is closed.
+   */
+  pressCommand(): boolean | null {
+    return this.#isOpen ? false : null;
   }
 }

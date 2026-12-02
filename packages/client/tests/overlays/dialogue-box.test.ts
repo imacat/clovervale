@@ -60,8 +60,8 @@ describe('a dialogue box', () => {
   it('is closed, and takes no key, while there is no dialogue', () => {
     const box = new DialogueBox();
     expect(box.isOpen).toBe(false);
-    expect(box.pressKey('Enter')).toEqual({ isHandled: false, request: null });
-    expect(box.pressKey('KeyW')).toEqual({ isHandled: false, request: null });
+    expect(box.pressKey('Enter')).toEqual({ isHandled: null, request: null });
+    expect(box.pressKey('KeyW')).toEqual({ isHandled: null, request: null });
   });
 
   it('takes the keys of the game while open, so that the player does not move', () => {
@@ -120,6 +120,6 @@ describe('a dialogue box', () => {
     box.pressKey('Enter');
     box.noticeDialogue(null);
     expect(box.isOpen).toBe(false);
-    expect(box.pressKey('Escape')).toEqual({ isHandled: false, request: null });
+    expect(box.pressKey('Escape')).toEqual({ isHandled: null, request: null });
   });
 });

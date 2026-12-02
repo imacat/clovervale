@@ -67,14 +67,17 @@ const SCROLL_KEYS: Readonly<Record<string, number>> = {
 export interface EndingResponse {
   /**
    * Whether the sheet took the key, which is then for nothing else on the
-   * page.
+   * page, or `null` for a key it does not take while it is closed.
    */
-  readonly isHandled: boolean;
+  readonly isHandled: boolean | null;
   /** Which way the key scrolls the sheet: -1 up, 1 down, or 0 not at all. */
   readonly scroll: number;
 }
 
-/** The response to a key the sheet does not take. */
+/** A key the sheet does not take while it is closed. */
+const PASSED: EndingResponse = { isHandled: null, scroll: 0 };
+
+/** A key the open sheet leaves to the browser. */
 const NOT_HANDLED: EndingResponse = { isHandled: false, scroll: 0 };
 
 /**
@@ -250,7 +253,7 @@ export class EndingSheet {
   }
 
   /**
-   * Takes a key pressed, if the sheet is open and the key is one for it.
+   * Takes a key pressed, if it is for the sheet.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
    * @param {number} now - The moment, in milliseconds.
@@ -261,7 +264,7 @@ export class EndingSheet {
    */
   pressKey(code: string, now: number, isRepeat: boolean): EndingResponse {
     if (this.#content === null) {
-      return NOT_HANDLED;
+      return PASSED;
     }
     if (ADVANCE_KEYS.has(code)) {
       if (!isRepeat) {

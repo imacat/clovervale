@@ -215,7 +215,7 @@ describe('an ending sheet', () => {
     const sheet = new EndingSheet();
     for (const code of ['Escape', 'Space', 'KeyW', 'ArrowDown']) {
       expect(sheet.pressKey(code, OPENED, false)).toEqual({
-        isHandled: false,
+        isHandled: null,
         scroll: 0,
       });
     }

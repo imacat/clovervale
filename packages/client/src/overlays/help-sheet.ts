@@ -49,13 +49,14 @@ const CLOSE_KEYS: ReadonlySet<string> = new Set([
  * The help sheet: whether it is open, the page it is open at, and whether
  * it shows the welcome to the game before its pages.
  *
- * The sheet opens only when told.  While it is open, Esc and Enter close
- * it, but not held down and repeating, the left and right arrows turn to
- * the page before and after, stopping at the first and the last, and it
- * takes every other key of the game too, so that nothing else on the page
- * does anything with it, and leaves every other key to the browser.  While
- * it shows the welcome, any key pressed, but for one that repeats, moves
- * on to its pages instead, the sheet staying open.
+ * The sheet opens only when told, and takes no key while closed.  While it
+ * is open, Esc and Enter close it, but not held down and repeating, the
+ * left and right arrows turn to the page before and after, stopping at the
+ * first and the last, and it takes every other key of the game too, so
+ * that nothing else on the page does anything with it, and leaves every
+ * other key to the browser.  While it shows the welcome, any key pressed,
+ * but for one that repeats, moves on to its pages instead, the sheet
+ * staying open.
  */
 export class HelpSheet {
   /**
@@ -154,15 +155,19 @@ export class HelpSheet {
   }
 
   /**
-   * Takes a key pressed while the sheet is open, if it is one for it.
+   * Takes a key pressed, if it is for the sheet.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
    * @param {boolean} isRepeat - Whether the key is held down and repeats,
    *   which neither moves on from the welcome nor closes the sheet.
-   * @returns {boolean} Whether the sheet took the key, which is then for
-   *   nothing else on the page; a key the game does not use is not taken.
+   * @returns {boolean | null} Whether the sheet took the key, which is
+   *   then for nothing else on the page, a key the game does not use not
+   *   taken, or `null` for a key it does not take while it is closed.
    */
-  pressKey(code: string, isRepeat: boolean): boolean {
+  pressKey(code: string, isRepeat: boolean): boolean | null {
+    if (!this.#isOpen) {
+      return null;
+    }
     if (this.isWelcoming) {
       if (!isRepeat) {
         this.moveOn();

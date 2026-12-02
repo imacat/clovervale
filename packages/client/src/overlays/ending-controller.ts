@@ -79,23 +79,24 @@ export class EndingController implements Overlay {
   }
 
   /**
-   * Carries out a command for the sheet, which comes over the help sheet
-   * and the bag, which are closed while it is open: it takes every key of
-   * the game, and leaves every other key to the browser.
+   * Carries out a command for the sheet, as {@link EndingSheet.pressKey}
+   * tells: the sheet, which comes over the help sheet and the bag, which
+   * are closed while it is open, takes every key of the game, and leaves
+   * every other key to the browser.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
    *   while the sheet is closed.
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
-    if (!this.#sheet.isOpen) {
-      return null;
-    }
     const reply: EndingResponse = this.#sheet.pressKey(
       code,
       performance.now(),
       isRepeat,
     );
+    if (reply.isHandled === null) {
+      return null;
+    }
     if (reply.scroll !== 0) {
       this.#view.scroll(reply.scroll);
     }

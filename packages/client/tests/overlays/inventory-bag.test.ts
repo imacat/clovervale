@@ -55,7 +55,7 @@ function listClovers(count: number): ItemKindId[] {
 function openBag(count: number): InventoryBag {
   const bag = new InventoryBag();
   bag.noticeInventory(listClovers(count));
-  bag.pressKey('KeyI');
+  bag.pressKey('KeyI', false);
   return bag;
 }
 
@@ -68,7 +68,7 @@ function openBag(count: number): InventoryBag {
  */
 function pressTimes(bag: InventoryBag, code: string, times: number): void {
   for (let count = 0; count < times; count++) {
-    bag.pressKey(code);
+    bag.pressKey(code, false);
   }
 }
 
@@ -82,7 +82,7 @@ function openPotionBag(health: number): InventoryBag {
   const bag = new InventoryBag();
   bag.noticeInventory(['healing-potion', 'clover']);
   bag.noticeHealth(health);
-  bag.pressKey('KeyI');
+  bag.pressKey('KeyI', false);
   return bag;
 }
 
@@ -109,9 +109,15 @@ describe('the bag', () => {
     const bag = new InventoryBag();
     expect(bag.isOpen).toBe(false);
     for (const code of ['ArrowUp', 'ArrowLeft', 'Enter', 'Escape', 'KeyW']) {
-      expect(bag.pressKey(code)).toEqual({ isHandled: false, request: null });
+      expect(bag.pressKey(code, false)).toEqual({
+        isHandled: null,
+        request: null,
+      });
     }
-    expect(bag.pressKey('KeyI')).toEqual({ isHandled: true, request: null });
+    expect(bag.pressKey('KeyI', false)).toEqual({
+      isHandled: true,
+      request: null,
+    });
     expect(bag.isOpen).toBe(true);
     expect(bag.cursor).toBe(0);
     expect(bag.menuCursor).toBeNull();
@@ -119,54 +125,66 @@ describe('the bag', () => {
 
   it('closes with I, or with Esc while no menu is open', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('KeyI');
+    bag.pressKey('KeyI', false);
     expect(bag.isOpen).toBe(false);
-    bag.pressKey('KeyI');
-    expect(bag.pressKey('Escape').isHandled).toBe(true);
+    bag.pressKey('KeyI', false);
+    expect(bag.pressKey('Escape', false).isHandled).toBe(true);
     expect(bag.isOpen).toBe(false);
   });
 
-  it('takes the arrow keys, Enter and Esc while open, and no game keys', () => {
+  it('takes every key of the game while open, and leaves the others', () => {
     const bag: InventoryBag = openBag(0);
     for (const code of ['ArrowDown', 'ArrowRight', 'Enter']) {
-      expect(bag.pressKey(code).isHandled).toBe(true);
+      expect(bag.pressKey(code, false).isHandled).toBe(true);
     }
     for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']) {
-      expect(bag.pressKey(code).isHandled).toBe(false);
+      expect(bag.pressKey(code, false).isHandled).toBe(true);
     }
+    for (const code of ['F5', 'Tab', 'KeyQ']) {
+      expect(bag.pressKey(code, false).isHandled).toBe(false);
+    }
+    expect(bag.isOpen).toBe(true);
+  });
+
+  it('takes I held down without opening or closing', () => {
+    const bag = new InventoryBag();
+    expect(bag.pressKey('KeyI', true).isHandled).toBe(true);
+    expect(bag.isOpen).toBe(false);
+    bag.pressKey('KeyI', false);
+    expect(bag.pressKey('KeyI', true).isHandled).toBe(true);
     expect(bag.isOpen).toBe(true);
   });
 
   it('moves its cursor in two dimensions, stopping at the edges', () => {
     const bag: InventoryBag = openBag(0);
-    bag.pressKey('ArrowLeft');
-    bag.pressKey('ArrowUp');
+    bag.pressKey('ArrowLeft', false);
+    bag.pressKey('ArrowUp', false);
     expect(bag.cursor).toBe(0);
-    bag.pressKey('ArrowRight');
+    bag.pressKey('ArrowRight', false);
     expect(bag.cursor).toBe(1);
-    bag.pressKey('ArrowDown');
+    bag.pressKey('ArrowDown', false);
     expect(bag.cursor).toBe(1 + BAG_COLUMNS);
     pressTimes(bag, 'ArrowRight', BAG_COLUMNS);
     expect(bag.cursor).toBe(2 * BAG_COLUMNS - 1);
     pressTimes(bag, 'ArrowDown', BAG_COLUMNS);
     expect(bag.cursor).toBe(INVENTORY_SIZE - 1);
-    bag.pressKey('ArrowLeft');
+    bag.pressKey('ArrowLeft', false);
     expect(bag.cursor).toBe(INVENTORY_SIZE - 2);
   });
 
   it('opens the menu of a filled slot alone', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('ArrowRight');
-    bag.pressKey('Enter');
+    bag.pressKey('ArrowRight', false);
+    bag.pressKey('Enter', false);
     expect(bag.menuCursor).toBeNull();
-    bag.pressKey('ArrowLeft');
-    bag.pressKey('Enter');
+    bag.pressKey('ArrowLeft', false);
+    bag.pressKey('Enter', false);
     expect(bag.menuCursor).toBe(0);
   });
 
   it('offers to use an item that can be used before dropping it', () => {
     const bag: InventoryBag = openPotionBag(50);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     expect(listMenu(bag)).toEqual([
       ['use', true],
       ['drop', true],
@@ -175,8 +193,8 @@ describe('the bag', () => {
 
   it('offers only to drop an item that cannot be used', () => {
     const bag: InventoryBag = openPotionBag(50);
-    bag.pressKey('ArrowRight');
-    bag.pressKey('Enter');
+    bag.pressKey('ArrowRight', false);
+    bag.pressKey('Enter', false);
     expect(listMenu(bag)).toEqual([['drop', true]]);
   });
 
@@ -188,29 +206,38 @@ describe('the bag', () => {
 
   it('asks to use the item of the slot the menu is open on', () => {
     const bag: InventoryBag = openPotionBag(50);
-    bag.pressKey('Enter');
-    expect(bag.pressKey('Enter').request).toEqual({ action: 'use', slot: 0 });
+    bag.pressKey('Enter', false);
+    expect(bag.pressKey('Enter', false).request).toEqual({
+      action: 'use',
+      slot: 0,
+    });
     expect(bag.menuCursor).toBeNull();
   });
 
   it('offers using at full health, but cannot have it chosen', () => {
     const bag: InventoryBag = openPotionBag(PLAYER_HEALTH);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     expect(listMenu(bag)).toEqual([
       ['use', false],
       ['drop', true],
     ]);
-    expect(bag.pressKey('Enter')).toEqual({ isHandled: true, request: null });
+    expect(bag.pressKey('Enter', false)).toEqual({
+      isHandled: true,
+      request: null,
+    });
     expect(bag.menuCursor).toBe(0);
     expect(bag.clickAction(0)).toBeNull();
     expect(bag.menuCursor).toBe(0);
-    bag.pressKey('ArrowDown');
-    expect(bag.pressKey('Enter').request).toEqual({ action: 'drop', slot: 0 });
+    bag.pressKey('ArrowDown', false);
+    expect(bag.pressKey('Enter', false).request).toEqual({
+      action: 'drop',
+      slot: 0,
+    });
   });
 
   it('offers using while the player lies dead, but cannot have it chosen', () => {
     const bag: InventoryBag = openPotionBag(0);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     expect(listMenu(bag)).toEqual([
       ['use', false],
       ['drop', true],
@@ -220,7 +247,7 @@ describe('the bag', () => {
 
   it('lets using be chosen again once health is lost', () => {
     const bag: InventoryBag = openPotionBag(PLAYER_HEALTH);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     bag.noticeHealth(PLAYER_HEALTH - 1);
     expect(listMenu(bag)[0]).toEqual(['use', true]);
     expect(bag.clickAction(0)).toEqual({ action: 'use', slot: 0 });
@@ -228,7 +255,7 @@ describe('the bag', () => {
 
   it('keeps the cursor of the menu within its actions', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     pressTimes(bag, 'ArrowDown', 3);
     expect(bag.menuCursor).toBe(0);
     bag.noticeInventory(['healing-potion']);
@@ -242,9 +269,9 @@ describe('the bag', () => {
 
   it('asks to drop the item of the slot the menu is open on', () => {
     const bag: InventoryBag = openBag(3);
-    bag.pressKey('ArrowRight');
-    bag.pressKey('Enter');
-    const response: BagResponse = bag.pressKey('Enter');
+    bag.pressKey('ArrowRight', false);
+    bag.pressKey('Enter', false);
+    const response: BagResponse = bag.pressKey('Enter', false);
     expect(response).toEqual({
       isHandled: true,
       request: { action: 'drop', slot: 1 },
@@ -255,26 +282,26 @@ describe('the bag', () => {
 
   it('closes the menu alone with Esc', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('Enter');
-    bag.pressKey('Escape');
+    bag.pressKey('Enter', false);
+    bag.pressKey('Escape', false);
     expect(bag.menuCursor).toBeNull();
     expect(bag.isOpen).toBe(true);
   });
 
   it('closes the menu with the bag when I closes it', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('Enter');
-    bag.pressKey('KeyI');
+    bag.pressKey('Enter', false);
+    bag.pressKey('KeyI', false);
     expect(bag.isOpen).toBe(false);
-    bag.pressKey('KeyI');
+    bag.pressKey('KeyI', false);
     expect(bag.menuCursor).toBeNull();
   });
 
   it('keeps the cursor on the last filled slot once the items close up', () => {
     const bag: InventoryBag = openBag(3);
     pressTimes(bag, 'ArrowRight', 2);
-    expect(bag.pressKey('Enter').isHandled).toBe(true);
-    expect(bag.pressKey('Enter').request).toEqual({
+    expect(bag.pressKey('Enter', false).isHandled).toBe(true);
+    expect(bag.pressKey('Enter', false).request).toEqual({
       action: 'drop',
       slot: 2,
     });
@@ -286,16 +313,16 @@ describe('the bag', () => {
 
   it('keeps the cursor where it is while the items close up after it', () => {
     const bag: InventoryBag = openBag(3);
-    bag.pressKey('ArrowRight');
-    bag.pressKey('Enter');
-    bag.pressKey('Enter');
+    bag.pressKey('ArrowRight', false);
+    bag.pressKey('Enter', false);
+    bag.pressKey('Enter', false);
     bag.noticeInventory(listClovers(2));
     expect(bag.cursor).toBe(1);
   });
 
   it('closes the menu of a slot that is emptied', () => {
     const bag: InventoryBag = openBag(1);
-    bag.pressKey('Enter');
+    bag.pressKey('Enter', false);
     bag.noticeInventory([]);
     expect(bag.menuCursor).toBeNull();
   });
@@ -333,9 +360,9 @@ describe('the item under the cursor of the bag', () => {
   it('follows the cursor as the arrow keys and clicks move it', () => {
     const bag = new InventoryBag();
     bag.noticeInventory(['clover', 'sword']);
-    bag.pressKey('KeyI');
+    bag.pressKey('KeyI', false);
     expect(bag.cursorItem).toBe('clover');
-    bag.pressKey('ArrowRight');
+    bag.pressKey('ArrowRight', false);
     expect(bag.cursorItem).toBe('sword');
     bag.clickSlot(0);
     expect(bag.cursorItem).toBe('clover');
@@ -343,15 +370,15 @@ describe('the item under the cursor of the bag', () => {
 
   it('is none on an empty slot', () => {
     const bag = openBag(1);
-    bag.pressKey('ArrowDown');
+    bag.pressKey('ArrowDown', false);
     expect(bag.cursorItem).toBeNull();
   });
 
   it('follows the items as they close up under the cursor', () => {
     const bag = new InventoryBag();
     bag.noticeInventory(['clover', 'sword', 'leather-armor']);
-    bag.pressKey('KeyI');
-    bag.pressKey('ArrowRight');
+    bag.pressKey('KeyI', false);
+    bag.pressKey('ArrowRight', false);
     bag.noticeInventory(['clover', 'leather-armor']);
     expect(bag.cursorItem).toBe('leather-armor');
   });

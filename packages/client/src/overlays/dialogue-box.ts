@@ -31,8 +31,11 @@ export type DialogueRequest = ReplyInput;
 
 /** What the dialogue box makes of a key pressed. */
 export interface DialogueResponse {
-  /** Whether the box took the key, so that nothing else is to. */
-  readonly isHandled: boolean;
+  /**
+   * Whether the box took the key, so that nothing else is to, or `null`
+   * for a key it does not take while it is closed.
+   */
+  readonly isHandled: boolean | null;
   /** What the player answers, if the key chose that. */
   readonly request: DialogueRequest | null;
 }
@@ -43,8 +46,11 @@ const ENTER_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
 /** A key the box takes but does nothing with. */
 const IGNORED: DialogueResponse = { isHandled: true, request: null };
 
-/** A key the box does not take. */
-const PASSED: DialogueResponse = { isHandled: false, request: null };
+/** A key the box does not take while it is closed. */
+const PASSED: DialogueResponse = { isHandled: null, request: null };
+
+/** A key the open box leaves to the browser. */
+const LEFT: DialogueResponse = { isHandled: false, request: null };
 
 /**
  * The dialogue box of the player of the page: the dialogue it is in, as the
@@ -110,7 +116,7 @@ export class DialogueBox {
   }
 
   /**
-   * Takes a key pressed, if the box is open.
+   * Takes a key pressed, if it is for the box.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
    * @returns {DialogueResponse} Whether the box took the key, and what the
@@ -118,8 +124,11 @@ export class DialogueBox {
    */
   pressKey(code: string): DialogueResponse {
     const dialogue: DialogueView | null = this.#dialogue;
-    if (dialogue === null || !isGameKey(code)) {
+    if (dialogue === null) {
       return PASSED;
+    }
+    if (!isGameKey(code)) {
+      return LEFT;
     }
     if (ENTER_KEYS.has(code)) {
       return { isHandled: true, request: this.clickReply(this.#cursor) };

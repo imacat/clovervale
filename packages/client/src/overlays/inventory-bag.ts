@@ -31,6 +31,8 @@ import {
 } from '@clovervale/shared';
 import type { ItemKindId } from '@clovervale/shared';
 
+import { isGameKey } from '../input/player-input.ts';
+
 /** The number of slots in each row of the bag, as many as its rows. */
 export const BAG_COLUMNS: number = Math.round(Math.sqrt(INVENTORY_SIZE));
 
@@ -72,9 +74,9 @@ export interface ItemRequest {
 export interface BagResponse {
   /**
    * Whether the bag took the key, which is then for nothing else on the
-   * page.
+   * page, or `null` for a key it does not take while it is closed.
    */
-  readonly isHandled: boolean;
+  readonly isHandled: boolean | null;
   /** The action chosen with the key, or `null` if none is. */
   readonly request: ItemRequest | null;
 }
@@ -93,8 +95,8 @@ const ARROW_MOVES: Readonly<Record<string, readonly [number, number]>> = {
 /** A key the bag takes but does nothing with. */
 const IGNORED: BagResponse = { isHandled: true, request: null };
 
-/** A key the bag does not take. */
-const PASSED: BagResponse = { isHandled: false, request: null };
+/** A key the bag does not take while it is closed. */
+const PASSED: BagResponse = { isHandled: null, request: null };
 
 /**
  * The bag of the player of the page: whether it is open, the slot its
@@ -108,7 +110,10 @@ const PASSED: BagResponse = { isHandled: false, request: null };
  * {@link menuEntries}, and Enter or a click on one carries it out, which
  * closes the menu and leaves the bag open, unless it cannot be chosen, in
  * which case nothing happens.  Esc closes the menu if it is open, and the
- * bag otherwise.
+ * bag otherwise.  The I key held down and repeating neither opens nor
+ * closes the bag.  While the bag is open, it takes every other key of the
+ * game too, so that nothing else on the page does anything with it, and
+ * leaves every other key to the browser.
  */
 export class InventoryBag {
   #isOpen = false;
@@ -217,15 +222,18 @@ export class InventoryBag {
   }
 
   /**
-   * Takes a key pressed, if it is one for the bag.
+   * Takes a key pressed, if it is for the bag.
    *
    * @param {string} code - The code of the key, as in a keyboard event.
+   * @param {boolean} isRepeat - Whether the key is held down and repeats.
    * @returns {BagResponse} Whether the bag took the key, and the action it
    *   chose, if any.
    */
-  pressKey(code: string): BagResponse {
+  pressKey(code: string, isRepeat: boolean): BagResponse {
     if (code === 'KeyI') {
-      this.clickIcon();
+      if (!isRepeat) {
+        this.clickIcon();
+      }
       return IGNORED;
     }
     if (!this.#isOpen) {
@@ -251,7 +259,7 @@ export class InventoryBag {
     }
     const move: readonly [number, number] | undefined = ARROW_MOVES[code];
     if (move === undefined) {
-      return PASSED;
+      return { isHandled: isGameKey(code), request: null };
     }
     const [rows, columns] = move;
     if (this.#menuCursor !== null) {

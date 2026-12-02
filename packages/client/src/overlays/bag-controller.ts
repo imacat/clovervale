@@ -25,7 +25,6 @@
 import type { ItemKindId } from '@clovervale/shared';
 
 import type { GameCommand } from '../input/input-device.ts';
-import { findKeyCommand } from '../input/player-input.ts';
 import type { Translator } from '../words/translator.ts';
 import { createBagView } from './bag-view.ts';
 import type { BagView } from './bag-view.ts';
@@ -96,7 +95,8 @@ export class BagController implements Overlay {
   }
 
   /**
-   * Carries out a command for the bag, so that while it is open the arrow
+   * Carries out a command for the bag, as {@link InventoryBag.pressKey}
+   * tells: the I key opens and closes it, and while it is open the arrow
    * keys, Enter and Esc do nothing else, and the keys of play do nothing
    * at all.
    *
@@ -106,21 +106,18 @@ export class BagController implements Overlay {
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
     const wasOpen: boolean = this.#bag.isOpen;
-    const response: BagResponse =
-      isRepeat && code === 'KeyI'
-        ? { isHandled: true, request: null }
-        : this.#bag.pressKey(code);
-    if (response.isHandled) {
-      if (response.request !== null) {
-        this.#carryOut(response.request);
-      }
-      if (this.#bag.isOpen && !wasOpen) {
-        this.#host.holdPlayUnder(this);
-      }
-      this.#view.render();
-      return true;
+    const response: BagResponse = this.#bag.pressKey(code, isRepeat);
+    if (response.isHandled === null) {
+      return null;
     }
-    return this.#bag.isOpen ? findKeyCommand(code) !== null : null;
+    if (response.request !== null) {
+      this.#carryOut(response.request);
+    }
+    if (this.#bag.isOpen && !wasOpen) {
+      this.#host.holdPlayUnder(this);
+    }
+    this.#view.render();
+    return response.isHandled;
   }
 
   /** Closes the bag, if it is open, without showing it closed. */

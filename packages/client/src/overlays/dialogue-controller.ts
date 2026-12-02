@@ -90,9 +90,10 @@ export class DialogueController implements Overlay {
   }
 
   /**
-   * Carries out a command for the dialogue box.  The box takes every key
-   * of the game while it is open, so that the player neither moves nor
-   * does anything else, and leaves every other key to the browser.
+   * Carries out a command for the dialogue box, as
+   * {@link DialogueBox.pressKey} tells: the box takes every key of the game
+   * while it is open, so that the player neither moves nor does anything
+   * else, and leaves every other key to the browser.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
@@ -100,14 +101,14 @@ export class DialogueController implements Overlay {
    */
   pressKey({ code }: GameCommand): boolean | null {
     const answer: DialogueResponse = this.#box.pressKey(code);
-    if (answer.isHandled) {
-      if (answer.request !== null) {
-        this.#sendInput(answer.request);
-      }
-      this.#view.render();
-      return true;
+    if (answer.isHandled === null) {
+      return null;
     }
-    return this.#box.isOpen ? false : null;
+    if (answer.request !== null) {
+      this.#sendInput(answer.request);
+    }
+    this.#view.render();
+    return answer.isHandled;
   }
 
   /**

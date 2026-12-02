@@ -121,24 +121,22 @@ export class HelpController implements Overlay {
   }
 
   /**
-   * Carries out a command for the sheet: while it is open, it takes every
-   * key of the game, and leaves every other key to the browser.  While it
-   * shows the welcome, any command moves on to its pages.  A sheet opened
-   * from somewhere to come back to goes back there once a key closes it.
+   * Carries out a command for the sheet, as {@link HelpSheet.pressKey}
+   * tells: while it is open, it takes every key of the game, and leaves
+   * every other key to the browser.  While it shows the welcome, any
+   * command moves on to its pages.  A sheet opened from somewhere to come
+   * back to goes back there once a key closes it.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`
    *   while the sheet is closed.
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
-    if (!this.#sheet.isOpen) {
+    const isTaken: boolean | null = this.#sheet.pressKey(code, isRepeat);
+    if (isTaken === null) {
       return null;
     }
-    const wasWelcoming: boolean = this.#sheet.isWelcoming;
-    const isTaken: boolean = this.#sheet.pressKey(code, isRepeat);
-    if (isTaken || this.#sheet.isWelcoming !== wasWelcoming) {
-      this.#view.render();
-    }
+    this.#view.render();
     // Read afresh, as the key may have closed the sheet.
     if (!this.isOpen()) {
       this.#leave();

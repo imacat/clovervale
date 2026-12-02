@@ -85,14 +85,15 @@ export class ChatController implements Overlay {
   }
 
   /**
-   * Carries out a command for the box: while a line is typed, every key is
-   * for the box, the browser and the input method alone.
+   * Carries out a command for the box, as {@link ChatBox.pressCommand}
+   * tells: while a line is typed, every key is for the box, the browser and
+   * the input method alone.
    *
    * @returns {boolean | null} `false` while the box is open, so that the
    *   game takes no key, or `null` while it is closed.
    */
   pressKey(): boolean | null {
-    return this.#box.isOpen ? false : null;
+    return this.#box.pressCommand();
   }
 
   /** Closes the box without sending, without showing it closed. */

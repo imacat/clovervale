@@ -56,10 +56,17 @@ describe('ChatBox', () => {
     const box = new ChatBox();
     expect(box.isOpen).toBe(false);
     expect(box.pressKey(press('Enter'), 'hi')).toEqual({
-      isHandled: false,
+      isHandled: null,
       line: null,
     });
     expect(box.isOpen).toBe(false);
+  });
+
+  it('holds every command of the game back from the game while open', () => {
+    const box = new ChatBox();
+    expect(box.pressCommand()).toBeNull();
+    box.open();
+    expect(box.pressCommand()).toBe(false);
   });
 
   it('sends what was typed and closes at Enter', () => {
