@@ -64,9 +64,12 @@ import type {
 } from '@clovervale/shared';
 
 import { EARTH_PATHS } from '../../src/scenery/bare-earth.ts';
-import { createHills, tintHills } from '../../src/scenery/hills.ts';
+import { TintedHills, createHills } from '../../src/scenery/hills.ts';
 import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
-import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
+import {
+  TintedMountains,
+  createMountains,
+} from '../../src/scenery/mountains.ts';
 import type { Range } from '../../src/scenery/ranges.ts';
 import {
   BANK_WIDTH as STREAM_BANK_WIDTH,
@@ -881,7 +884,7 @@ describe('the hills around the valley', () => {
   });
 });
 
-describe('tintHills', () => {
+describe('TintedHills', () => {
   /**
    * Lists the colors of the slopes and the trees of fresh hills, and their
    * glow.
@@ -899,7 +902,7 @@ describe('tintHills', () => {
       (part: Mesh) => part.material as MeshStandardMaterial,
     );
     const own: Color[] = materials.map((material) => material.color.clone());
-    tintHills(hills, sky, share);
+    new TintedHills(hills).tint(sky, share);
     return [
       own,
       materials.map((material) => material.color.clone()),
@@ -921,7 +924,7 @@ describe('tintHills', () => {
     const sky = new Color('#0e1a3c');
     const [, tinted, glow] = tint(sky, 1);
     const mountains: Object3D = createMountains();
-    tintMountains(mountains, sky, 1);
+    new TintedMountains(mountains).tint(sky, 1);
     const [nearest] = mountains.children;
     expect(nearest).toBeInstanceOf(Mesh);
     const ridge = (nearest as Mesh).material as MeshStandardMaterial;

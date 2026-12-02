@@ -45,6 +45,7 @@ import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 import { tintTowardSky } from './sky-tint.ts';
+import type { SkyTinted } from './sky-tint.ts';
 import { GLASS_MATERIAL } from './window-glow.ts';
 
 /**
@@ -723,7 +724,7 @@ function createPart(
  * behind it that lifts the fortress above the ridges behind it, standing
  * far off straight out through the village gate, beyond the crest of the
  * nearest ridge, which hides the foot of the crag.  It is hazed with the
- * sky only once {@link tintFortress} tints it.  Its towers and its keep
+ * sky only once {@link TintedFortress} tints it.  Its towers and its keep
  * have a few windows toward the village, of the material that the light
  * in the windows of the houses lights.  It is the same every time.
  *
@@ -749,35 +750,49 @@ export function createFortress(): Group {
 }
 
 /**
- * Has the fortress take on the color of the sky instead of its own, as far
- * as told, as the mountains do, its walls, its slate and its crag glowing
- * in the color of the sky as their own colors fade, as bright as a ridge
- * between the nearest and the farthest.  Untinted, its walls and its slate
- * glow a little in the color of the sky still, hazed by the air between
- * the fortress and the village, while its crag, as the ridges, does not.
- * Its windows only darken, leaving their glow to the light in them.
- *
- * @param {Object3D} fortress - The fortress, as {@link createFortress}
- *   creates it.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far it takes on the color of the sky, from 0
- *   for its own colors to 1 for the color of the sky alone.
+ * The fortress, which takes on the color of the sky instead of its own, as
+ * far as told, as the mountains do, its walls, its slate and its crag
+ * glowing in the color of the sky as their own colors fade, as bright as a
+ * ridge between the nearest and the farthest.  Untinted, its walls and its
+ * slate glow a little in the color of the sky still, hazed by the air
+ * between the fortress and the village, while its crag, as the ridges,
+ * does not.  Its windows only darken, leaving their glow to the light in
+ * them.
  */
-export function tintFortress(
-  fortress: Object3D,
-  sky: Color,
-  share: number,
-): void {
-  fortress.children.forEach((child: Object3D, index: number) => {
-    const look: FortressLook | undefined = LOOKS[index];
-    if (look === undefined || !(child instanceof Mesh)) {
-      return;
-    }
-    const material = child.material as MeshStandardMaterial;
-    const glow: number | null =
-      look.haze !== null && look.skyShade !== null
-        ? MathUtils.lerp(look.haze, look.skyShade, share)
-        : null;
-    tintTowardSky(material, look.color, sky, share, glow);
-  });
+export class TintedFortress implements SkyTinted {
+  /** The fortress. */
+  readonly object: Object3D;
+
+  /**
+   * Has the fortress take on the color of the sky when told.
+   *
+   * @param {Object3D} fortress - The fortress, as {@link createFortress}
+   *   creates it.
+   */
+  constructor(fortress: Object3D) {
+    this.object = fortress;
+  }
+
+  /**
+   * Has the fortress take on the color of the sky instead of its own, as
+   * far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far it takes on the color of the sky, from
+   *   0 for its own colors to 1 for the color of the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    this.object.children.forEach((child: Object3D, index: number) => {
+      const look: FortressLook | undefined = LOOKS[index];
+      if (look === undefined || !(child instanceof Mesh)) {
+        return;
+      }
+      const material = child.material as MeshStandardMaterial;
+      const glow: number | null =
+        look.haze !== null && look.skyShade !== null
+          ? MathUtils.lerp(look.haze, look.skyShade, share)
+          : null;
+      tintTowardSky(material, look.color, sky, share, glow);
+    });
+  }
 }

@@ -47,6 +47,7 @@ import { createSheet, widenOutline } from './flat-pieces.ts';
 import type { RidgeLake } from './mountains.ts';
 import type { Range } from './ranges.ts';
 import { tintTowardSky } from './sky-tint.ts';
+import type { SkyTinted } from './sky-tint.ts';
 import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
 
 /** A corner of a shape, across, up and along, in meters. */
@@ -763,30 +764,44 @@ export function createMountainLake(): Group {
 }
 
 /**
- * Has the water and the bank of the lake take on the color of the sky
+ * The mountain lake, whose water and bank take on the color of the sky
  * instead of their own, as far as told, as the hills around them do, so
  * that they darken at night with them instead of staying a bright blue and
  * a pale rim round it.  Its landings and the boat keep their own colors.
- *
- * @param {Object3D} lake - The lake, as {@link createMountainLake} creates
- *   it.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far the water and the bank take on the color
- *   of the sky, from 0 for their own colors to 1 for the color of the sky
- *   alone.
  */
-export function tintMountainLake(
-  lake: Object3D,
-  sky: Color,
-  share: number,
-): void {
-  const [water, bank] = lake.children;
-  if (water instanceof Mesh) {
-    const material = water.material as MeshStandardMaterial;
-    tintWater(material, MOUNTAIN_WATER, sky, share);
+export class TintedMountainLake implements SkyTinted {
+  /** The lake. */
+  readonly object: Object3D;
+
+  /**
+   * Has the water and the bank of the lake take on the color of the sky
+   * when told.
+   *
+   * @param {Object3D} lake - The lake, as {@link createMountainLake}
+   *   creates it.
+   */
+  constructor(lake: Object3D) {
+    this.object = lake;
   }
-  if (bank instanceof Mesh) {
-    const material = bank.material as MeshStandardMaterial;
-    tintTowardSky(material, BANK_COLOR, sky, share, BANK_SKY_SHADE * share);
+
+  /**
+   * Has the water and the bank of the lake take on the color of the sky
+   * instead of their own, as far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far the water and the bank take on the
+   *   color of the sky, from 0 for their own colors to 1 for the color of
+   *   the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    const [water, bank] = this.object.children;
+    if (water instanceof Mesh) {
+      const material = water.material as MeshStandardMaterial;
+      tintWater(material, MOUNTAIN_WATER, sky, share);
+    }
+    if (bank instanceof Mesh) {
+      const material = bank.material as MeshStandardMaterial;
+      tintTowardSky(material, BANK_COLOR, sky, share, BANK_SKY_SHADE * share);
+    }
   }
 }

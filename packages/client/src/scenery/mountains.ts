@@ -36,6 +36,7 @@ import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 import { tintTowardSky } from './sky-tint.ts';
+import type { SkyTinted } from './sky-tint.ts';
 
 /**
  * A point the foot of a ridge runs through: its direction around the
@@ -661,29 +662,42 @@ export function createMountains(lake: RidgeLake | null = null): Group {
 }
 
 /**
- * Has the mountains take on the color of the sky instead of their own, as
- * far as told, so that they melt into a dark or a colored sky as they do
- * into a pale one.  Each ridge then glows in the color of the sky, the
+ * The mountains, which take on the color of the sky instead of their own,
+ * as far as told, so that they melt into a dark or a colored sky as they
+ * do into a pale one.  Each ridge then glows in the color of the sky, the
  * nearer ridges a little darker than the farther ones, as its own color
  * fades.
- *
- * @param {Object3D} mountains - The mountains, as {@link createMountains}
- *   creates them.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far they take on the color of the sky, from
- *   0 for their own colors to 1 for the color of the sky alone.
  */
-export function tintMountains(
-  mountains: Object3D,
-  sky: Color,
-  share: number,
-): void {
-  mountains.children.forEach((child: Object3D, index: number) => {
-    const ridge: Ridge | undefined = RIDGES[index];
-    if (ridge === undefined || !(child instanceof Mesh)) {
-      return;
-    }
-    const material = child.material as MeshStandardMaterial;
-    tintTowardSky(material, ridge.color, sky, share, ridge.skyShade * share);
-  });
+export class TintedMountains implements SkyTinted {
+  /** The mountains. */
+  readonly object: Object3D;
+
+  /**
+   * Has the mountains take on the color of the sky when told.
+   *
+   * @param {Object3D} mountains - The mountains, as
+   *   {@link createMountains} creates them.
+   */
+  constructor(mountains: Object3D) {
+    this.object = mountains;
+  }
+
+  /**
+   * Has the mountains take on the color of the sky instead of their own,
+   * as far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far they take on the color of the sky,
+   *   from 0 for their own colors to 1 for the color of the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    this.object.children.forEach((child: Object3D, index: number) => {
+      const ridge: Ridge | undefined = RIDGES[index];
+      if (ridge === undefined || !(child instanceof Mesh)) {
+        return;
+      }
+      const material = child.material as MeshStandardMaterial;
+      tintTowardSky(material, ridge.color, sky, share, ridge.skyShade * share);
+    });
+  }
 }

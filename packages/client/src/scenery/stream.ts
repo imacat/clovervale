@@ -62,6 +62,7 @@ import {
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import type { SkyTinted } from './sky-tint.ts';
 import { MOUNTAIN_WATER, tintWater } from './water-body.ts';
 import type { WaterBody } from './water-body.ts';
 
@@ -704,28 +705,46 @@ export function createStream(): Group {
 }
 
 /**
- * Has the water and the pools of the stream take on the color of the sky
- * instead of their own, as far as told, as the water of the mountain lake
- * does, so that they darken at night with it instead of staying a bright
- * blue.  Its banks, stones, reeds and road bridge keep their own colors.
- *
- * @param {Object3D} stream - The stream, as {@link createStream} creates
- *   it.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far the water and the pools take on the color
- *   of the sky, from 0 for their own colors to 1 for the color of the sky
- *   alone.
+ * The stream, whose water and pools take on the color of the sky instead
+ * of their own, as far as told, as the water of the mountain lake does, so
+ * that they darken at night with it instead of staying a bright blue.  Its
+ * banks, stones, reeds and road bridge keep their own colors.
  */
-export function tintStream(stream: Object3D, sky: Color, share: number): void {
-  const [, water, pools] = stream.children;
-  const looks: [Object3D | undefined, WaterBody][] = [
-    [water, MOUNTAIN_WATER],
-    [pools, POOL_WATER],
-  ];
-  for (const [part, body] of looks) {
-    if (!(part instanceof Mesh)) {
-      continue;
+export class TintedStream implements SkyTinted {
+  /** The stream. */
+  readonly object: Object3D;
+
+  /**
+   * Has the water and the pools of the stream take on the color of the sky
+   * when told.
+   *
+   * @param {Object3D} stream - The stream, as {@link createStream} creates
+   *   it.
+   */
+  constructor(stream: Object3D) {
+    this.object = stream;
+  }
+
+  /**
+   * Has the water and the pools of the stream take on the color of the sky
+   * instead of their own, as far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far the water and the pools take on the
+   *   color of the sky, from 0 for their own colors to 1 for the color of
+   *   the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    const [, water, pools] = this.object.children;
+    const looks: [Object3D | undefined, WaterBody][] = [
+      [water, MOUNTAIN_WATER],
+      [pools, POOL_WATER],
+    ];
+    for (const [part, body] of looks) {
+      if (!(part instanceof Mesh)) {
+        continue;
+      }
+      tintWater(part.material as MeshStandardMaterial, body, sky, share);
     }
-    tintWater(part.material as MeshStandardMaterial, body, sky, share);
   }
 }

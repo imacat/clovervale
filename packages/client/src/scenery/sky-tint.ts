@@ -26,7 +26,28 @@ import type {
   Color,
   ColorRepresentation,
   MeshStandardMaterial,
+  Object3D,
 } from 'three';
+
+/**
+ * Scenery far out around the village, such as the mountains or the hills,
+ * which takes on the color of the sky instead of its own as the light
+ * fades.
+ */
+export interface SkyTinted {
+  /** The scenery, as it stands in the scene. */
+  readonly object: Object3D;
+
+  /**
+   * Has the scenery take on the color of the sky instead of its own, as
+   * far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far it takes on the color of the sky, from
+   *   0 for its own colors to 1 for the color of the sky alone.
+   */
+  tint(sky: Color, share: number): void;
+}
 
 /**
  * Has a material take on the color of the sky instead of its own, as far

@@ -44,27 +44,11 @@ import {
   installLayeredShadows,
 } from '../models/shadow-layers.ts';
 import type { ShadowLayer } from '../models/shadow-layers.ts';
+import type { SkyTinted } from './sky-tint.ts';
 import { Sky } from './sky.ts';
 
 /** Which body lights the village and casts its shadows. */
 export type LightBody = 'sun' | 'moon';
-
-/**
- * Scenery far out around the village, such as the mountains or the hills,
- * which takes on the color of the sky instead of its own as the light
- * fades.
- */
-export interface SkyTintedScenery {
-  /**
-   * Has the scenery take on the color of the sky instead of its own, as
-   * far as told.
-   *
-   * @param {Color} sky - The color of the sky.
-   * @param {number} share - How far it takes on the color of the sky, from
-   *   0 for its own colors to 1 for the color of the sky alone.
-   */
-  readonly tint: (sky: Color, share: number) => void;
-}
 
 /** How the village looks at a time of day. */
 export interface DaylightLook {
@@ -550,7 +534,7 @@ export class Daylight {
   /** The light that casts the far shadows, giving no light. */
   readonly #farLight: DirectionalLight = createFarLight();
   readonly #heavens: Sky;
-  readonly #scenery: readonly SkyTintedScenery[];
+  readonly #scenery: readonly SkyTinted[];
   #focus: GroundVector = LIGHT_TARGET;
   #direction: Vector3 = new Vector3(0, 1, 0);
 
@@ -561,15 +545,10 @@ export class Daylight {
    *
    * @param {Scene} scene - The scene.
    * @param {Fog} fog - The fog of the scene.
-   * @param {readonly SkyTintedScenery[]} scenery - The scenery far out in
-   *   the scene that melts into the sky, all of it as far as the mountains
-   *   do.
+   * @param {readonly SkyTinted[]} scenery - The scenery far out in the
+   *   scene that melts into the sky, all of it as far as the mountains do.
    */
-  constructor(
-    scene: Scene,
-    fog: Fog,
-    scenery: readonly SkyTintedScenery[],
-  ) {
+  constructor(scene: Scene, fog: Fog, scenery: readonly SkyTinted[]) {
     this.#fog = fog;
     this.#scenery = scenery;
     installLayeredShadows();

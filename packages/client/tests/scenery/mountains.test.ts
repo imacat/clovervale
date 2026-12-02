@@ -43,7 +43,7 @@ import {
   CAMERA_MAX_DISTANCE,
   VILLAGE_LEAST_ELEVATION,
 } from '../../src/camera/viewport.ts';
-import { tintMountains } from '../../src/scenery/mountains.ts';
+import { TintedMountains } from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { listCorners, measureReach } from '../helpers/scenery.ts';
 
@@ -506,7 +506,7 @@ describe('the mountains around the valley', () => {
   });
 });
 
-describe('tintMountains', () => {
+describe('TintedMountains', () => {
   /**
    * Lists the colors of the ridges of fresh mountains, and their glow.
    *
@@ -523,7 +523,7 @@ describe('tintMountains', () => {
       (ridge: Mesh) => ridge.material as MeshStandardMaterial,
     );
     const own: Color[] = materials.map((material) => material.color.clone());
-    tintMountains(findMountains(scene), sky, share);
+    new TintedMountains(findMountains(scene)).tint(sky, share);
     return [
       own,
       materials.map((material) => material.color.clone()),

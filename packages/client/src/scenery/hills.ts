@@ -65,6 +65,7 @@ import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 import { tintTowardSky } from './sky-tint.ts';
+import type { SkyTinted } from './sky-tint.ts';
 
 /**
  * A row of points of the hills: how far out it lies, as a share of the way
@@ -1386,38 +1387,74 @@ export function createHills(mountains: Object3D): Group {
 }
 
 /**
- * Has the hills take on the color of the sky instead of their own, as far
- * as told, as the mountains do, each part glowing in the color of the sky
- * a little darker than the mountains as its own color fades, the trees
+ * The hills, which take on the color of the sky instead of their own, as
+ * far as told, as the mountains do, each part glowing in the color of the
+ * sky a little darker than the mountains as its own color fades, the trees
  * darker than the slopes.
- *
- * @param {Object3D} hills - The hills, as {@link createHills} creates them.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far they take on the color of the sky, from
- *   0 for their own colors to 1 for the color of the sky alone.
  */
-export function tintHills(hills: Object3D, sky: Color, share: number): void {
-  hills.children.forEach((child: Object3D, index: number) => {
-    const look: HillLook | undefined = LOOKS[index];
-    if (look === undefined || !(child instanceof Mesh)) {
-      return;
-    }
-    tintPart(child.material as MeshStandardMaterial, look, sky, share);
-  });
+export class TintedHills implements SkyTinted {
+  /** The hills. */
+  readonly object: Object3D;
+
+  /**
+   * Has the hills take on the color of the sky when told.
+   *
+   * @param {Object3D} hills - The hills, as {@link createHills} creates
+   *   them.
+   */
+  constructor(hills: Object3D) {
+    this.object = hills;
+  }
+
+  /**
+   * Has the hills take on the color of the sky instead of their own, as
+   * far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far they take on the color of the sky,
+   *   from 0 for their own colors to 1 for the color of the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    this.object.children.forEach((child: Object3D, index: number) => {
+      const look: HillLook | undefined = LOOKS[index];
+      if (look === undefined || !(child instanceof Mesh)) {
+        return;
+      }
+      tintPart(child.material as MeshStandardMaterial, look, sky, share);
+    });
+  }
 }
 
 /**
- * Has pine trees, as {@link createPineTrees} creates them, take on the
+ * Pine trees, as {@link createPineTrees} creates them, which take on the
  * color of the sky instead of their own, as far as told, as the trees on
  * the hills do.
- *
- * @param {Mesh} trees - The trees.
- * @param {Color} sky - The color of the sky.
- * @param {number} share - How far they take on the color of the sky, from
- *   0 for their own color to 1 for the color of the sky alone.
  */
-export function tintPineTrees(trees: Mesh, sky: Color, share: number): void {
-  tintPart(trees.material as MeshStandardMaterial, TREE_LOOK, sky, share);
+export class TintedPineTrees implements SkyTinted {
+  /** The trees. */
+  readonly object: Mesh;
+
+  /**
+   * Has pine trees take on the color of the sky when told.
+   *
+   * @param {Mesh} trees - The trees.
+   */
+  constructor(trees: Mesh) {
+    this.object = trees;
+  }
+
+  /**
+   * Has the trees take on the color of the sky instead of their own, as
+   * far as told.
+   *
+   * @param {Color} sky - The color of the sky.
+   * @param {number} share - How far they take on the color of the sky,
+   *   from 0 for their own color to 1 for the color of the sky alone.
+   */
+  tint(sky: Color, share: number): void {
+    const material = this.object.material as MeshStandardMaterial;
+    tintPart(material, TREE_LOOK, sky, share);
+  }
 }
 
 /**

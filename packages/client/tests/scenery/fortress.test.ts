@@ -39,8 +39,11 @@ import { NOON, PLAZA_CENTER, VILLAGE_TERRAIN } from '@clovervale/shared';
 import type { Boundary, GroundVector } from '@clovervale/shared';
 
 import { CAMERA_FAR, CAMERA_MAX_DISTANCE } from '../../src/camera/viewport.ts';
-import { createFortress, tintFortress } from '../../src/scenery/fortress.ts';
-import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
+import { TintedFortress, createFortress } from '../../src/scenery/fortress.ts';
+import {
+  TintedMountains,
+  createMountains,
+} from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import {
   listCorners,
@@ -584,7 +587,7 @@ describe('the border fortress', () => {
   });
 });
 
-describe('tintFortress', () => {
+describe('TintedFortress', () => {
   /**
    * Lists the materials of the walls, the slate, the windows and the crag
    * of a fresh fortress.
@@ -605,7 +608,7 @@ describe('tintFortress', () => {
     const sky = new Color('#bfe4f2');
     const [fortress, materials] = createParts();
     const own: Color[] = materials.map((material) => material.color.clone());
-    tintFortress(fortress, sky, 0);
+    new TintedFortress(fortress).tint(sky, 0);
     expect(materials.map((material) => material.color)).toEqual(own);
     const [stone, slate, windows] = materials;
     for (const material of [stone, slate]) {
@@ -628,9 +631,9 @@ describe('tintFortress', () => {
   it('leaves its crag unhazed when untinted, as the ridges are', () => {
     const sky = new Color('#bfe4f2');
     const [fortress, materials] = createParts();
-    tintFortress(fortress, sky, 0);
+    new TintedFortress(fortress).tint(sky, 0);
     const ridges: Object3D = createMountains();
-    tintMountains(ridges, sky, 0);
+    new TintedMountains(ridges).tint(sky, 0);
     const [ridge] = listMeshes(ridges).map(
       (mesh: Mesh) => mesh.material as MeshStandardMaterial,
     );
@@ -644,9 +647,9 @@ describe('tintFortress', () => {
   it('gives its stone, slate and crag the sky color as ridges have', () => {
     const sky = new Color('#0e1a3c');
     const [fortress, materials] = createParts();
-    tintFortress(fortress, sky, 1);
+    new TintedFortress(fortress).tint(sky, 1);
     const ridges: Object3D = createMountains();
-    tintMountains(ridges, sky, 1);
+    new TintedMountains(ridges).tint(sky, 1);
     const shades: number[] = listMeshes(ridges).map(
       (ridge: Mesh) =>
         (ridge.material as MeshStandardMaterial).emissive.b / sky.b,

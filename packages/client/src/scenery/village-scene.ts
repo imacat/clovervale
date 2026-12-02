@@ -31,7 +31,7 @@ import {
   MeshStandardMaterial,
   Scene,
 } from 'three';
-import type { Color, InstancedMesh, Object3D } from 'three';
+import type { InstancedMesh, Object3D } from 'three';
 
 import { MODEL_FILES } from '@clovervale/models';
 import { VILLAGERS } from '@clovervale/shared';
@@ -57,16 +57,17 @@ import type { DaylightLook } from './daylight.ts';
 import { createFarShoreTrees } from './far-shore-trees.ts';
 import { createStrip } from './flat-pieces.ts';
 import { ForgeGlow } from './forge-glow.ts';
-import { createFortress, tintFortress } from './fortress.ts';
+import { TintedFortress, createFortress } from './fortress.ts';
 import { FountainGlow } from './fountain-glow.ts';
-import { createHills, tintHills, tintPineTrees } from './hills.ts';
+import { TintedHills, TintedPineTrees, createHills } from './hills.ts';
 import {
   MOUNTAIN_LAKE,
+  TintedMountainLake,
   createMountainLake,
-  tintMountainLake,
 } from './mountain-lake.ts';
-import { createMountains, tintMountains } from './mountains.ts';
-import { createStream, tintStream } from './stream.ts';
+import { TintedMountains, createMountains } from './mountains.ts';
+import type { SkyTinted } from './sky-tint.ts';
+import { TintedStream, createStream } from './stream.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 
@@ -256,27 +257,16 @@ export function createVillageScene(): VillageScene {
   const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
   const fortress: Object3D = createFortress();
   const stream: Object3D = createStream();
-  scene.add(mountains, hills, lake, shoreTrees, fortress, stream);
-  const daylight = new Daylight(scene, fog, [
-    {
-      tint: (sky: Color, share: number): void => {
-        tintMountains(mountains, sky, share);
-      },
-    },
-    {
-      tint: (sky: Color, share: number): void => {
-        tintFortress(fortress, sky, share);
-      },
-    },
-    {
-      tint: (sky: Color, share: number): void => {
-        tintHills(hills, sky, share);
-        tintPineTrees(shoreTrees, sky, share);
-        tintMountainLake(lake, sky, share);
-        tintStream(stream, sky, share);
-      },
-    },
-  ]);
+  const skyTinted: readonly SkyTinted[] = [
+    new TintedMountains(mountains),
+    new TintedHills(hills),
+    new TintedMountainLake(lake),
+    new TintedPineTrees(shoreTrees),
+    new TintedFortress(fortress),
+    new TintedStream(stream),
+  ];
+  scene.add(...skyTinted.map((scenery: SkyTinted) => scenery.object));
+  const daylight = new Daylight(scene, fog, skyTinted);
   const actors: Actor[] = [];
   let fountainGlow: FountainGlow | null = null;
   let forgeGlow: ForgeGlow | null = null;
