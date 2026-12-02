@@ -22,8 +22,7 @@
  *   game server program.
  */
 
-import { readFileSync } from 'node:fs';
-import { parseArgs, parseEnv } from 'node:util';
+import { parseArgs } from 'node:util';
 
 import {
   DEFAULT_DAY_LENGTH,
@@ -31,6 +30,7 @@ import {
   DEFAULT_SERVER_PORT,
 } from '@clovervale/shared';
 import type { DayCycle } from '@clovervale/shared';
+import { readSettingsFile } from '@clovervale/shared/node';
 
 import { DEFAULT_MAX_CONNECTIONS } from './server.ts';
 
@@ -177,29 +177,6 @@ export function readServerSettings(
   const value: string | undefined =
     env[MAX_CONNECTIONS_SETTING] ?? saved[MAX_CONNECTIONS_SETTING];
   return value === undefined ? {} : { [MAX_CONNECTIONS_SETTING]: value };
-}
-
-/**
- * Reads a settings file.
- *
- * @param {string} file - The path of the settings file, in .env format.
- * @returns {NodeJS.Dict<string>} The values in the file, by their names,
- *   or nothing if there is no such file.
- * @throws {Error} If the file is there but cannot be read.
- */
-function readSettingsFile(file: string): NodeJS.Dict<string> {
-  let content: string;
-  try {
-    content = readFileSync(file, 'utf8');
-  } catch (error: unknown) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return {};
-    }
-    throw new Error(`The settings file ${file} cannot be read.`, {
-      cause: error,
-    });
-  }
-  return parseEnv(content);
 }
 
 /**

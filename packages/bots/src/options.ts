@@ -22,10 +22,10 @@
  *   bots program.
  */
 
-import { readFileSync } from 'node:fs';
-import { parseArgs, parseEnv } from 'node:util';
+import { parseArgs } from 'node:util';
 
 import { DEFAULT_SERVER_PORT } from '@clovervale/shared';
+import { readSettingsFile } from '@clovervale/shared/node';
 
 /** The setting that tells the number of bots. */
 const COUNT_SETTING = 'BOT_COUNT';
@@ -96,29 +96,6 @@ export function readBotsSettings(
     }
   }
   return settings;
-}
-
-/**
- * Reads a settings file.
- *
- * @param {string} file - The path of the settings file, in .env format.
- * @returns {NodeJS.Dict<string>} The values in the file, by their names,
- *   or nothing if there is no such file.
- * @throws {Error} If the file is there but cannot be read.
- */
-function readSettingsFile(file: string): NodeJS.Dict<string> {
-  let content: string;
-  try {
-    content = readFileSync(file, 'utf8');
-  } catch (error: unknown) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return {};
-    }
-    throw new Error(`The settings file ${file} cannot be read.`, {
-      cause: error,
-    });
-  }
-  return parseEnv(content);
 }
 
 /**

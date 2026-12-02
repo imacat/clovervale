@@ -194,8 +194,4 @@ describe('readBotsSettings', () => {
       SERVER_URL: 'wss://game.example.com/ws',
     });
   });
-
-  it('refuses a file that cannot be read', () => {
-    expect(() => readBotsSettings(dir, {})).toThrow(dir);
-  });
 });

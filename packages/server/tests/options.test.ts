@@ -227,8 +227,4 @@ describe('readServerSettings', () => {
       MAX_CONNECTIONS: '3',
     });
   });
-
-  it('refuses a file that cannot be read', () => {
-    expect(() => readServerSettings(dir, {})).toThrow(dir);
-  });
 });
