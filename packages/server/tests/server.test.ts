@@ -841,6 +841,22 @@ describe('the game server', () => {
     expect(listIds(snapshot)).toEqual([watcherId]);
   });
 
+  it('ignores what a peer sends after it is found breaking the rules', async () => {
+    const [offender] = await connectPeer();
+    const [listener, listenerId] = await connectPeer();
+    await offender.receiveSnapshotWhere(isPair);
+    offender.send('{"type":"move","sequence":1,"after":0,"direction":"north"}');
+    offender.send(createSayMessage('Still here.'));
+    await offender.waitUntilClosed();
+    listener.send(createSayMessage('Hello.'));
+    const said: SaidMessage = {
+      type: 'said',
+      player: listenerId,
+      text: 'Hello.',
+    };
+    expect(await listener.receiveSaid()).toEqual(said);
+  });
+
   it.each([
     ['text that is not UTF-8', [0x81, 0x82, 0, 0, 0, 0, 0xff, 0xfe]],
     ['a frame that is not masked', [0x81, 0x02, 0x68, 0x69]],

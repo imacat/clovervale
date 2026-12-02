@@ -265,7 +265,10 @@ export async function startServer(
       limits.messageBurst,
     );
     socket.on('message', (data: RawData) => {
-      if (playerIds.get(socket) !== playerId) {
+      if (
+        socket.readyState !== WebSocket.OPEN ||
+        playerIds.get(socket) !== playerId
+      ) {
         return;
       }
       if (!allowance.spend()) {
