@@ -54,7 +54,7 @@ import { EARTH_PATHS } from '../../src/scenery/bare-earth.ts';
 import { createHills, tintHills } from '../../src/scenery/hills.ts';
 import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
 import { createMountains, tintMountains } from '../../src/scenery/mountains.ts';
-import type { Range } from '../../src/scenery/mountains.ts';
+import type { Range } from '../../src/scenery/ranges.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { listCorners, measureReach } from '../helpers/scenery.ts';
 

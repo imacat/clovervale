@@ -39,7 +39,7 @@ import {
 import type { Camera, Object3D, Scene } from 'three';
 
 import type { DaylightLook } from './daylight.ts';
-import { createRandom } from './mountains.ts';
+import { createRandom } from './seeded-random.ts';
 
 /**
  * How far from the camera the stars, the sun and the moon are drawn, in

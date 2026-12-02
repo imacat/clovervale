@@ -55,14 +55,14 @@ import type {
   GroundVector,
 } from '@clovervale/shared';
 
+import { traceCurve } from './curves.ts';
+import type { CurvePoint } from './curves.ts';
+import { measureWavyLength } from './ground-waves.ts';
+import type { GroundWave } from './ground-waves.ts';
 import { MOUNTAIN_LAKE } from './mountain-lake.ts';
-import {
-  createRandom,
-  measureWavyLength,
-  pickInRange,
-  traceCurve,
-} from './mountains.ts';
-import type { CurvePoint, GroundWave, Range } from './mountains.ts';
+import { pickInRange } from './ranges.ts';
+import type { Range } from './ranges.ts';
+import { createRandom } from './seeded-random.ts';
 
 /**
  * A row of points of the hills: how far out it lies, as a share of the way

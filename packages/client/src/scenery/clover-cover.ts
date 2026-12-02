@@ -53,8 +53,9 @@ import type {
 } from '@clovervale/shared';
 
 import { listEarthGround } from './bare-earth.ts';
-import { createRandom, pickInRange } from './mountains.ts';
-import type { Range } from './mountains.ts';
+import { pickInRange } from './ranges.ts';
+import type { Range } from './ranges.ts';
+import { createRandom } from './seeded-random.ts';
 
 /**
  * Where a patch of the clover cover lies on the ground, which way it is

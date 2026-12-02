@@ -27,7 +27,7 @@ import { MOUNTAIN_LAKE_NEAR_SHORE } from '@clovervale/shared';
 import type { GroundVector, Shape } from '@clovervale/shared';
 
 import { FAR_LANDING } from './mountain-lake.ts';
-import { createRandom } from './mountains.ts';
+import { createRandom } from './seeded-random.ts';
 
 /**
  * A patch of bare earth, an ellipse on the ground: its center, its radii

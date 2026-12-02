@@ -44,8 +44,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOUNTAIN_LAKE_NEAR_SHORE } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
 
-import { traceCurve } from './mountains.ts';
-import type { CurvePoint, Range, RidgeLake } from './mountains.ts';
+import { traceCurve } from './curves.ts';
+import type { CurvePoint } from './curves.ts';
+import type { RidgeLake } from './mountains.ts';
+import type { Range } from './ranges.ts';
 
 /** A corner of a shape, across, up and along, in meters. */
 type Corner = readonly [x: number, y: number, z: number];

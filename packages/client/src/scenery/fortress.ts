@@ -38,13 +38,12 @@ import {
 import type { BufferAttribute, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import {
-  GATE_TURN,
-  createRandom,
-  createRing,
-  pickInRange,
-} from './mountains.ts';
-import type { Range, RidgePoint } from './mountains.ts';
+import { createRing } from './land-rings.ts';
+import type { RidgePoint } from './land-rings.ts';
+import { GATE_TURN } from './mountains.ts';
+import { pickInRange } from './ranges.ts';
+import type { Range } from './ranges.ts';
+import { createRandom } from './seeded-random.ts';
 import { GLASS_MATERIAL } from './window-glow.ts';
 
 /**

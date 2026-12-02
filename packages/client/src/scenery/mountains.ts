@@ -21,23 +21,20 @@
  * @module client/scenery/mountains Raising the mountains around the valley.
  */
 
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  MathUtils,
-  Mesh,
-  MeshStandardMaterial,
-} from 'three';
-import type { Color, Object3D } from 'three';
+import { Group, MathUtils, Mesh } from 'three';
+import type { Color, MeshStandardMaterial, Object3D } from 'three';
 
 import type { GroundVector } from '@clovervale/shared';
 
-/** The least and the most of something. */
-export type Range = readonly [least: number, most: number];
-
-/** A point a smooth curve runs through, as two numbers. */
-export type CurvePoint = readonly [first: number, second: number];
+import { traceCurve } from './curves.ts';
+import type { CurvePoint } from './curves.ts';
+import { measureWavyLength } from './ground-waves.ts';
+import type { GroundWave } from './ground-waves.ts';
+import { createRing } from './land-rings.ts';
+import type { RidgePoint } from './land-rings.ts';
+import { pickInRange } from './ranges.ts';
+import type { Range } from './ranges.ts';
+import { createRandom } from './seeded-random.ts';
 
 /**
  * A point the foot of a ridge runs through: its direction around the
@@ -45,18 +42,6 @@ export type CurvePoint = readonly [first: number, second: number];
  * degrees, and its distance out from the middle, in meters.
  */
 export type FootPoint = readonly [degrees: number, distance: number];
-
-/**
- * A wave that a length wanders by over the ground: how far, how fast it
- * runs along X and along Z, in radians a meter, and where it starts, in
- * radians.
- */
-export type GroundWave = readonly [
-  size: number,
-  alongX: number,
-  alongZ: number,
-  phase: number,
-];
 
 /**
  * A lake that lies in front of a ridge, which the foot of the ridge comes
@@ -157,17 +142,6 @@ interface Apron {
   /** How high it rises at the foot of the ridge, in meters. */
   readonly rise: Range;
 }
-
-/**
- * A point on a ridge or on a ring of hills: its direction around the
- * middle, as the turn around the Y axis from +Z toward +X, in radians,
- * and its distance out from the middle and its height, in meters.
- */
-export type RidgePoint = readonly [
-  turn: number,
-  distance: number,
-  height: number,
-];
 
 /** A peak: where around it stands, how high, and how wide it spreads. */
 type Peak = readonly [turn: number, height: number, spread: number];
@@ -348,35 +322,6 @@ const APRON_SHORE_WAVES: readonly GroundWave[] = [
 ];
 
 /**
- * Creates a source of numbers that seem random, the same every time for the
- * same seed.
- *
- * @param {number} seed - The seed.
- * @returns {() => number} A function that gives the next number, from 0 up
- *   to 1.
- */
-export function createRandom(seed: number): () => number {
-  let state: number = seed >>> 0;
-  return (): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed: number = Math.imul(state ^ (state >>> 15), state | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * Picks a number in a range.
- *
- * @param {Range} range - The range.
- * @param {number} share - How far into the range, from 0 to 1.
- * @returns {number} The number.
- */
-export function pickInRange([least, most]: Range, share: number): number {
-  return least + (most - least) * share;
-}
-
-/**
  * Measures how far apart two directions around the valley are.
  *
  * @param {number} a - One direction, in radians.
@@ -421,89 +366,6 @@ function measureGateOpening(
  */
 function measureLowlandOpening(turn: number): number {
   return measureGateOpening(turn, LOWLAND_OPENING, LOWLAND_OPENING_SPREAD);
-}
-
-/**
- * Finds a number on a Catmull-Rom curve between two of the points it runs
- * through, from the numbers of the points on either side of them.
- *
- * @param {readonly number[]} numbers - The numbers of the point before,
- *   the two points, and the point after.
- * @param {number} share - How far from the first of the two points to the
- *   second, from 0 to 1.
- * @returns {number} The number on the curve.
- */
-function blendCurve(numbers: readonly number[], share: number): number {
-  const [a = 0, b = 0, c = 0, d = 0] = numbers;
-  return (
-    0.5 *
-    (2 * b +
-      (c - a) * share +
-      (2 * a - 5 * b + 4 * c - d) * share ** 2 +
-      (3 * b - a - 3 * c + d) * share ** 3)
-  );
-}
-
-/**
- * Traces a smooth Catmull-Rom curve through points.
- *
- * @param {readonly CurvePoint[]} points - The points it runs through.
- * @param {boolean} isClosed - Whether it runs on from the last point back
- *   to the first.
- * @param {number} samples - The number of points it has from each point
- *   it runs through to the next.
- * @returns {CurvePoint[]} The points of the curve, from the first point it
- *   runs through, on to the last for a curve left open.
- */
-export function traceCurve(
-  points: readonly CurvePoint[],
-  isClosed: boolean,
-  samples: number,
-): CurvePoint[] {
-  const count: number = points.length;
-  const pick = (index: number): CurvePoint =>
-    (isClosed
-      ? points[(index + count) % count]
-      : points[Math.min(Math.max(index, 0), count - 1)]) ?? [0, 0];
-  const spans: number = isClosed ? count : count - 1;
-  const curve: CurvePoint[] = [];
-  for (let span = 0; span < spans; span++) {
-    const near: CurvePoint[] = [-1, 0, 1, 2].map((offset: number) =>
-      pick(span + offset),
-    );
-    for (let sample = 0; sample < samples; sample++) {
-      const share: number = sample / samples;
-      curve.push([
-        blendCurve(near.map(([first]: CurvePoint) => first), share),
-        blendCurve(near.map(([, second]: CurvePoint) => second), share),
-      ]);
-    }
-  }
-  const last: CurvePoint | undefined = points.at(-1);
-  if (!isClosed && last !== undefined) {
-    curve.push(last);
-  }
-  return curve;
-}
-
-/**
- * Measures a length that wanders by waves over the ground.
- *
- * @param {number} length - The length without the waves, in meters.
- * @param {readonly GroundWave[]} waves - The waves.
- * @param {GroundVector} point - Where on the ground.
- * @returns {number} The length there, in meters.
- */
-export function measureWavyLength(
-  length: number,
-  waves: readonly GroundWave[],
-  point: GroundVector,
-): number {
-  return waves.reduce(
-    (total: number, [size, alongX, alongZ, phase]: GroundWave) =>
-      total + size * Math.sin(alongX * point.x + alongZ * point.z + phase),
-    length,
-  );
 }
 
 /**
@@ -754,88 +616,6 @@ function findRidgePoints(
     feet.push([turn, foot, levels.at(-1)?.[1] ?? -FOOT_DEPTH]);
   }
   return [...aprons, feet, shoulders, crests];
-}
-
-/**
- * Puts the corners of a triangle of a ring of land into a list of
- * positions.
- *
- * @param {number[]} positions - The positions, three numbers a corner.
- * @param {readonly RidgePoint[]} corners - The corners.
- */
-function addTriangle(
-  positions: number[],
-  corners: readonly RidgePoint[],
-): void {
-  for (const [turn, distance, height] of corners) {
-    positions.push(
-      Math.sin(turn) * distance,
-      height,
-      Math.cos(turn) * distance,
-    );
-  }
-}
-
-/**
- * Creates a low-poly ring of land around the middle, from rows of points
- * that each go once around it, the first row its inner edge, each next
- * row farther out, its top side facing up and toward the middle where it
- * rises outward.  A ring left open has a gap between the last point of
- * each row and the first.
- *
- * @param {readonly (readonly RidgePoint[])[]} rows - The rows, each with
- *   as many points, one a column, in order around the middle.
- * @param {string} color - The color of the land.
- * @param {boolean} [isClosed] - Whether the ring closes, as by default, or
- *   is left open.
- * @returns {Mesh} The ring, with flat facets in the color, around the
- *   origin.
- */
-export function createRing(
-  rows: readonly (readonly RidgePoint[])[],
-  color: string,
-  isClosed = true,
-): Mesh {
-  const columns: number = rows[0]?.length ?? 0;
-  const spans: number = isClosed ? columns : columns - 1;
-  const positions: number[] = [];
-  for (let band = 0; band + 1 < rows.length; band++) {
-    const lower: readonly RidgePoint[] = rows[band] ?? [];
-    const upper: readonly RidgePoint[] = rows[band + 1] ?? [];
-    for (let column = 0; column < spans; column++) {
-      // In a closed ring, the last column joins the first.
-      const next: number = (column + 1) % columns;
-      const a: RidgePoint | undefined = lower[column];
-      const b: RidgePoint | undefined = lower[next];
-      const c: RidgePoint | undefined = upper[column];
-      const d: RidgePoint | undefined = upper[next];
-      if (
-        a === undefined ||
-        b === undefined ||
-        c === undefined ||
-        d === undefined
-      ) {
-        continue;
-      }
-      // The facets lean one way and the other in turn.
-      if ((column + band) % 2 === 0) {
-        addTriangle(positions, [a, c, b]);
-        addTriangle(positions, [b, c, d]);
-      } else {
-        addTriangle(positions, [a, d, b]);
-        addTriangle(positions, [a, c, d]);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.computeVertexNormals();
-  const material = new MeshStandardMaterial({
-    color,
-    roughness: 1,
-    flatShading: true,
-  });
-  return new Mesh(geometry, material);
 }
 
 /**
