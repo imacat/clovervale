@@ -89,6 +89,7 @@ export default defineConfig(
     'release/',
     'coverage/',
     'excludes/',
+    '.scannerwork/',
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
