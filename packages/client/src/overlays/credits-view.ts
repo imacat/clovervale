@@ -33,6 +33,7 @@ import {
   MUSIC_CREDITS,
 } from './credits.ts';
 import type { LibraryCredit, MusicCredit } from './credits.ts';
+import { createElement } from './view-elements.ts';
 
 /** The credits as the page shows them. */
 export interface CreditsView {
@@ -42,23 +43,6 @@ export interface CreditsView {
   readonly title: HTMLHeadingElement;
   /** Words the credits again in the language the page speaks now. */
   readonly relabel: () => void;
-}
-
-/**
- * Makes an element with a class.
- *
- * @param {K} name - The name of the element.
- * @param {string} className - Its class.
- * @returns {HTMLElementTagNameMap[K]} The element.
- * @template K
- */
-export function createElement<K extends keyof HTMLElementTagNameMap>(
-  name: K,
-  className: string,
-): HTMLElementTagNameMap[K] {
-  const element: HTMLElementTagNameMap[K] = document.createElement(name);
-  element.className = className;
-  return element;
 }
 
 /**

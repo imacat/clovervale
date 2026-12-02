@@ -25,11 +25,11 @@
  */
 
 import type { Translator } from '../words/translator.ts';
-import { createElement, drawCredits } from './credits-view.ts';
+import { drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import { findRollOffset } from './ending-sheet.ts';
 import type { EndingContent, EndingSheet } from './ending-sheet.ts';
-import { createModal } from './view-elements.ts';
+import { createElement, createModal } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
 /** How far an arrow key scrolls the credits, in pixels. */

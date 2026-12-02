@@ -27,6 +27,23 @@
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /**
+ * Makes an element with a class.
+ *
+ * @param {K} name - The name of the element.
+ * @param {string} className - Its class.
+ * @returns {HTMLElementTagNameMap[K]} The element.
+ * @template K
+ */
+export function createElement<K extends keyof HTMLElementTagNameMap>(
+  name: K,
+  className: string,
+): HTMLElementTagNameMap[K] {
+  const element: HTMLElementTagNameMap[K] = document.createElement(name);
+  element.className = className;
+  return element;
+}
+
+/**
  * Makes an element of SVG.
  *
  * @param {string} name - The name of the element.
