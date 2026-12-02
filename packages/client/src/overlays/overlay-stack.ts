@@ -74,12 +74,12 @@ export interface OverlayHost {
 }
 
 /**
- * The sheets and the boxes over play, the first first: each takes the
+ * The sheets and the boxes over play, in order of precedence: each takes the
  * commands of the game before those after it and before play, opens only
  * while none before it is open, and closes those after it as it opens.
  */
 export class OverlayStack implements PlayOverlays {
-  /** The sheets and the boxes, the first first. */
+  /** The sheets and the boxes, in order of precedence. */
   readonly #overlays: readonly Overlay[];
   /** Holds the controls of play, as a sheet or a box opens. */
   readonly #holdPlay: () => void;
@@ -87,8 +87,8 @@ export class OverlayStack implements PlayOverlays {
   /**
    * Stacks the sheets and the boxes over play.
    *
-   * @param {readonly Overlay[]} overlays - The sheets and the boxes, the
-   *   first first.
+   * @param {readonly Overlay[]} overlays - The sheets and the boxes, in
+   *   order of precedence.
    * @param {() => void} holdPlay - Holds the controls of play, as a sheet
    *   or a box opens.
    */

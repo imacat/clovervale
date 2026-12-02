@@ -132,7 +132,7 @@ export async function startBot(
   let timer: NodeJS.Timeout | null = null;
   let isStopping = false;
   // The bot can be told to stop at any time, even while it starts over, so
-  // whether it is is read anew after each wait.
+  // whether it has been told to is checked again after each wait.
   const isToldToStop = (): boolean => isStopping;
   const finished: PromiseWithResolvers<void> = Promise.withResolvers();
   // Whoever does not wait for the bot to finish need not hear of it.

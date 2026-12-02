@@ -120,8 +120,8 @@ export interface PlayInputHooks {
  */
 export class PlayInput implements CommandTarget {
   /**
-   * The devices the person at the page plays with, the first first in
-   * walking the player.
+   * The devices the person at the page plays with, in order of
+   * precedence for walking the player.
    */
   readonly devices: readonly InputDevice[];
   /** The sheets and the boxes over play. */
@@ -136,8 +136,8 @@ export class PlayInput implements CommandTarget {
   /**
    * Takes the devices to play with.
    *
-   * @param {readonly InputDevice[]} devices - The devices, the first first
-   *   in walking the player.
+   * @param {readonly InputDevice[]} devices - The devices, in order of
+   *   precedence for walking the player.
    * @param {PlayOverlays} overlays - The sheets and the boxes over play.
    * @param {PlayInputHooks} hooks - What the input acts on outside itself.
    */

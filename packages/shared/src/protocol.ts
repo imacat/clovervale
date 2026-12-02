@@ -377,8 +377,8 @@ export type TravelMessage = TravelInput & InputStamp;
 
 /**
  * What a peer sends whenever its player says a line to the players nearby.
- * It is no input of the player, and is not numbered among them.  Who hears
- * it, and what of it, is for the server to decide.
+ * It is not one of the player's inputs, and is not numbered among them.
+ * Who hears it, and what of it, is for the server to decide.
  */
 export interface SayMessage {
   /** The message discriminator. */
@@ -390,9 +390,9 @@ export interface SayMessage {
 /**
  * What a peer sends whenever its player says a phrase to the players
  * nearby, by its code, for each of them to read in its own language.  It
- * is no input of the player, and is not numbered among them.  Whether it
- * is a phrase a player can say, and who hears it, is for the server to
- * decide.
+ * is not one of the player's inputs, and is not numbered among them.
+ * Whether it is a phrase a player can say, and who hears it, is for the
+ * server to decide.
  */
 export interface PhraseMessage {
   /** The message discriminator. */
@@ -403,8 +403,8 @@ export interface PhraseMessage {
 
 /**
  * What a peer sends once its player has closed the scroll of the ending,
- * for the server to keep that its player has seen it.  It is no input of
- * the player, and is not numbered among them.
+ * for the server to keep that its player has seen it.  It is not one of
+ * the player's inputs, and is not numbered among them.
  */
 export interface EndingSeenMessage {
   /** The message discriminator. */
@@ -414,7 +414,7 @@ export interface EndingSeenMessage {
 /**
  * What a peer sends as its player quits the game for good, for the server
  * to let the player go at once rather than keep it for the peer to have it
- * back.  It is no input of the player, and is not numbered among them.
+ * back.  It is not one of the player's inputs, and is not numbered among them.
  */
 export interface QuitMessage {
   /** The message discriminator. */
@@ -423,8 +423,8 @@ export interface QuitMessage {
 
 /**
  * What a peer sends as its player takes on another appearance, for every
- * player in its world to see it with.  It is no input of the player, and
- * is not numbered among them.
+ * player in its world to see it with.  It is not one of the player's
+ * inputs, and is not numbered among them.
  */
 export interface LookMessage {
   /** The message discriminator. */
