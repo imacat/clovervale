@@ -44,6 +44,7 @@ import { GATE_TURN } from './mountains.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import { tintTowardSky } from './sky-tint.ts';
 import { GLASS_MATERIAL } from './window-glow.ts';
 
 /**
@@ -773,11 +774,10 @@ export function tintFortress(
       return;
     }
     const material = child.material as MeshStandardMaterial;
-    material.color.set(look.color).multiplyScalar(1 - share);
-    if (look.haze !== null && look.skyShade !== null) {
-      material.emissive
-        .copy(sky)
-        .multiplyScalar(MathUtils.lerp(look.haze, look.skyShade, share));
-    }
+    const glow: number | null =
+      look.haze !== null && look.skyShade !== null
+        ? MathUtils.lerp(look.haze, look.skyShade, share)
+        : null;
+    tintTowardSky(material, look.color, sky, share, glow);
   });
 }

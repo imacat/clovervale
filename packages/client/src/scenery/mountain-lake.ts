@@ -48,6 +48,7 @@ import { traceCurve } from './curves.ts';
 import type { CurvePoint } from './curves.ts';
 import type { RidgeLake } from './mountains.ts';
 import type { Range } from './ranges.ts';
+import { tintTowardSky } from './sky-tint.ts';
 
 /** A corner of a shape, across, up and along, in meters. */
 type Corner = readonly [x: number, y: number, z: number];
@@ -849,7 +850,6 @@ export function tintMountainLake(
       continue;
     }
     const material = part.material as MeshStandardMaterial;
-    material.color.set(color).multiplyScalar(1 - share);
-    material.emissive.copy(sky).multiplyScalar(skyShade * share);
+    tintTowardSky(material, color, sky, share, skyShade * share);
   }
 }

@@ -63,6 +63,7 @@ import { MOUNTAIN_LAKE } from './mountain-lake.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import { tintTowardSky } from './sky-tint.ts';
 
 /**
  * A row of points of the hills: how far out it lies, as a share of the way
@@ -1411,6 +1412,5 @@ function tintPart(
   sky: Color,
   share: number,
 ): void {
-  material.color.set(look.color).multiplyScalar(1 - share);
-  material.emissive.copy(sky).multiplyScalar(look.skyShade * share);
+  tintTowardSky(material, look.color, sky, share, look.skyShade * share);
 }

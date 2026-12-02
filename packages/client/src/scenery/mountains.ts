@@ -35,6 +35,7 @@ import type { RidgePoint } from './land-rings.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
+import { tintTowardSky } from './sky-tint.ts';
 
 /**
  * A point the foot of a ridge runs through: its direction around the
@@ -683,7 +684,6 @@ export function tintMountains(
       return;
     }
     const material = child.material as MeshStandardMaterial;
-    material.color.set(ridge.color).multiplyScalar(1 - share);
-    material.emissive.copy(sky).multiplyScalar(ridge.skyShade * share);
+    tintTowardSky(material, ridge.color, sky, share, ridge.skyShade * share);
   });
 }
