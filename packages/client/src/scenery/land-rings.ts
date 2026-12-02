@@ -64,30 +64,25 @@ function addTriangle(
  * Creates a low-poly ring of land around the middle, from rows of points
  * that each go once around it, the first row its inner edge, each next
  * row farther out, its top side facing up and toward the middle where it
- * rises outward.  A ring left open has a gap between the last point of
- * each row and the first.
+ * rises outward.
  *
  * @param {readonly (readonly RidgePoint[])[]} rows - The rows, each with
  *   as many points, one a column, in order around the middle.
  * @param {string} color - The color of the land.
- * @param {boolean} [isClosed] - Whether the ring closes, as by default, or
- *   is left open.
  * @returns {Mesh} The ring, with flat facets in the color, around the
  *   origin.
  */
 export function createRing(
   rows: readonly (readonly RidgePoint[])[],
   color: string,
-  isClosed = true,
 ): Mesh {
   const columns: number = rows[0]?.length ?? 0;
-  const spans: number = isClosed ? columns : columns - 1;
   const positions: number[] = [];
   for (let band = 0; band + 1 < rows.length; band++) {
     const lower: readonly RidgePoint[] = rows[band] ?? [];
     const upper: readonly RidgePoint[] = rows[band + 1] ?? [];
-    for (let column = 0; column < spans; column++) {
-      // In a closed ring, the last column joins the first.
+    for (let column = 0; column < columns; column++) {
+      // The last column joins the first.
       const next: number = (column + 1) % columns;
       const a: RidgePoint | undefined = lower[column];
       const b: RidgePoint | undefined = lower[next];
