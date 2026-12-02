@@ -37,9 +37,9 @@ import { describe, expect, it } from 'vitest';
 import { NOON, VILLAGE_PLACEMENTS, findPhaseTime } from '@clovervale/shared';
 import type { Placement } from '@clovervale/shared';
 
+import { castFarShadows } from '../../src/models/shadow-layers.ts';
 import { findDaylight } from '../../src/scenery/daylight.ts';
 import type { DaylightLook } from '../../src/scenery/daylight.ts';
-import { castFarShadows } from '../../src/scenery/shadow-layers.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 
 /** The number of moments of the day to sample. */

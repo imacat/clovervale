@@ -27,7 +27,6 @@ import type { Object3D } from 'three';
 
 import type { MapId } from '@clovervale/shared';
 
-import type { DebugHook } from '../debug/debug-contract.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
 import type { FigureFrame, FigureSet } from './figure-set.ts';
 import { ItemFigures } from './item-figures.ts';
@@ -38,10 +37,26 @@ import { PlayerFigures } from './player-figures.ts';
 import type { FigureSource, FigureView } from './player-figures.ts';
 
 /** The descriptions of the debug hook that tell of the figures shown. */
-export type FigureDescriptions = Pick<
-  DebugHook,
-  'describeFigures' | 'describeMonsters' | 'describeItems'
->;
+export interface FigureDescriptions {
+  /**
+   * Describes the figures of the players as they are shown.
+   *
+   * @returns {FigureView[]} How each is shown.
+   */
+  readonly describeFigures: () => FigureView[];
+  /**
+   * Describes the figures of the monsters as they are shown.
+   *
+   * @returns {MonsterView[]} How each is shown.
+   */
+  readonly describeMonsters: () => MonsterView[];
+  /**
+   * Describes the items as they are shown.
+   *
+   * @returns {ItemsView} What is shown of the items.
+   */
+  readonly describeItems: () => ItemsView;
+}
 
 /**
  * Every set of figures shown, the items, the players and the monsters

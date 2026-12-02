@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/netcode/input-sender What the player of the page sends the
+ * @module client/app/input-sender What the player of the page sends the
  *   game server: its inputs, the lines it says, and what the space bar has it
  *   do.
  */
@@ -33,16 +33,16 @@ import type {
   StampedInput,
 } from '@clovervale/shared';
 
-import type { FrameInput } from '../frame-presenter.ts';
-import type { PlayHooks } from '../input/play-controls.ts';
+import type { ClientSettings } from '../debug/settings.ts';
 import { chooseSpaceInput } from '../input/player-input.ts';
 import { findSpaceAction } from '../input/space-action.ts';
 import type { SpaceAction } from '../input/space-action.ts';
-import type { ClientSettings } from '../settings.ts';
-import type { OwnPlayer } from './own-player.ts';
-import type { PlayerRecord } from './player-record.ts';
-import type { PlayerPrediction } from './prediction.ts';
-import type { ServerLink } from './server-link.ts';
+import type { OwnPlayer } from '../netcode/own-player.ts';
+import type { PlayerRecord } from '../netcode/player-record.ts';
+import type { PlayerPrediction } from '../netcode/prediction.ts';
+import type { ServerLink } from '../netcode/server-link.ts';
+import type { FrameInput } from './frame-presenter.ts';
+import type { PlayHooks } from './play-controls.ts';
 
 /**
  * What the inputs of the player of the page read of what stands wherever

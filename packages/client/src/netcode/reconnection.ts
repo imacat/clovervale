@@ -22,7 +22,12 @@
  *   and connecting it again whenever it loses the connection.
  */
 
-import type { NoticeReason } from '../overlays/connection-notice.ts';
+/**
+ * Why the notice of the connection is open: `full` while the server has
+ * turned the page away for being full, or `lost` while the page has lost
+ * its connection and is connecting again.
+ */
+export type NoticeReason = 'full' | 'lost';
 
 /**
  * How long the page waits after it loses its connection before it tries to

@@ -39,6 +39,7 @@ import type {
   ModelId,
 } from '@clovervale/shared';
 
+import { FAR_SHADOW_LAYER } from '../../src/models/shadow-layers.ts';
 import {
   EARTH_PATCHES,
   EARTH_PATHS,
@@ -51,7 +52,6 @@ import {
   scatterCloverCover,
 } from '../../src/scenery/clover-cover.ts';
 import type { CloverSpot } from '../../src/scenery/clover-cover.ts';
-import { FAR_SHADOW_LAYER } from '../../src/scenery/shadow-layers.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { findLocal, measureFromLine } from '../helpers/scenery.ts';
 

@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/debug/debug-hook What the page lays out on
+ * @module client/app/debug-hook What the page lays out on
  *   `window.clovervale`, for looking at what it shows, and at the latest
  *   snapshot it shows that from, from the console of the browser.
  */
@@ -26,18 +26,18 @@
 import type { GroundVector } from '@clovervale/shared';
 
 import type { Viewport } from '../camera/viewport.ts';
+import type { DebugHook, TimeOfDayView } from '../debug/debug-contract.ts';
 import type {
   MarthaFigure,
   PitchforkView,
 } from '../figures/martha-figure.ts';
 import type { TobyFigure, TobyView } from '../figures/toby-figure.ts';
-import type { PlayControls } from '../input/play-controls.ts';
-import type { MapStage } from '../maps/map-stage.ts';
 import type { CaveScene } from '../scenery/cave-scene.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import { findLanguage, LANGUAGES } from '../words/language.ts';
 import type { Language, LanguageCode } from '../words/language.ts';
-import type { DebugHook, TimeOfDayView } from './debug-contract.ts';
+import type { MapStage } from './map-stage.ts';
+import type { PlayControls } from './play-controls.ts';
 
 /** What the page lays out for looking at. */
 export interface DebugParts {

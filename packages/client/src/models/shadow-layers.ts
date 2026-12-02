@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/scenery/shadow-layers The near and the far shadows of the sun
+ * @module client/models/shadow-layers The near and the far shadows of the sun
  *   and of the moon: sharp ones of everything on a small square of ground
  *   around the player, and coarser ones of the large things only on a large
  *   square around it, which takes over beyond the small one.

@@ -24,6 +24,7 @@
 
 import type { PadScreen } from '../input/gamepad.ts';
 import type { GameCommand } from '../input/input-device.ts';
+import type { PlayOverlays } from '../input/play-input.ts';
 
 /**
  * A sheet or a box that opens over play.  While one is open, the controls
@@ -77,7 +78,7 @@ export interface OverlayHost {
  * commands of the game before those after it and before play, opens only
  * while none before it is open, and closes those after it as it opens.
  */
-export class OverlayStack {
+export class OverlayStack implements PlayOverlays {
   /** The sheets and the boxes, the first first. */
   readonly #overlays: readonly Overlay[];
   /** Holds the controls of play, as a sheet or a box opens. */

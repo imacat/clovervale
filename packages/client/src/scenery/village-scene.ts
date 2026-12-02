@@ -46,6 +46,7 @@ import { findModelRoot } from '../models/model-library.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
 import { createModelPlacer } from '../models/model-placement.ts';
 import type { ModelPlacer } from '../models/model-placement.ts';
+import { castFarShadows } from '../models/shadow-layers.ts';
 import {
   EARTH_PATCHES,
   EARTH_PATHS,
@@ -66,7 +67,6 @@ import {
   tintMountainLake,
 } from './mountain-lake.ts';
 import { createMountains, tintMountains } from './mountains.ts';
-import { castFarShadows } from './shadow-layers.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 

@@ -25,8 +25,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { NoticeReason } from '../../src/netcode/reconnection.ts';
 import { ConnectionNotice } from '../../src/overlays/connection-notice.ts';
-import type { NoticeReason } from '../../src/overlays/connection-notice.ts';
 import { BROWSER_KEYS } from '../helpers/browser-keys.ts';
 
 /** The keys the game uses. */

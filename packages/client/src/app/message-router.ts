@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/netcode/message-router What the page does with every message
+ * @module client/app/message-router What the page does with every message
  *   from the game server, and as it is cut off.
  */
 
@@ -39,21 +39,20 @@ import type {
 
 import { keepFollowedPlayer } from '../camera/camera-choice.ts';
 import type { PanelReadouts } from '../debug/panel-readouts.ts';
+import type { ClientSettings } from '../debug/settings.ts';
 import type { StoryFigures } from '../figures/story-figures.ts';
-import type { PlayControls } from '../input/play-controls.ts';
 import type { MapScene } from '../maps/map-scene.ts';
-import type { NoticeReason } from '../overlays/connection-notice.ts';
+import type { OwnPlayer } from '../netcode/own-player.ts';
+import type { PlayerRecord } from '../netcode/player-record.ts';
+import type { NoticeReason, Reconnection } from '../netcode/reconnection.ts';
+import type { ResumeTokenKeeper } from '../netcode/resume-token.ts';
+import type { ServerLink } from '../netcode/server-link.ts';
 import type { ItemNotices } from '../overlays/item-notices.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
-import type { ClientSettings } from '../settings.ts';
 import { isHeardMessage, readSaying } from '../speech/chat-channels.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
 import type { Translator } from '../words/translator.ts';
-import type { OwnPlayer } from './own-player.ts';
-import type { PlayerRecord } from './player-record.ts';
-import type { Reconnection } from './reconnection.ts';
-import type { ResumeTokenKeeper } from './resume-token.ts';
-import type { ServerLink } from './server-link.ts';
+import type { PlayControls } from './play-controls.ts';
 import { applySnapshot } from './snapshot-intake.ts';
 import type {
   SnapshotGains,

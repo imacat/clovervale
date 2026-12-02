@@ -41,12 +41,19 @@ import type {
   WorldMap,
 } from '@clovervale/shared';
 
+import { exposeDebugHook } from './app/debug-hook.ts';
+import { FramePresenter } from './app/frame-presenter.ts';
+import { InputSender } from './app/input-sender.ts';
+import { MapStage } from './app/map-stage.ts';
+import { MessageRouter } from './app/message-router.ts';
+import { PlayControls } from './app/play-controls.ts';
 import { prepareViewport } from './camera/viewport.ts';
 import type { PreparedViewport } from './camera/viewport.ts';
-import { exposeDebugHook } from './debug/debug-hook.ts';
 import { createPanel } from './debug/panel.ts';
 import type { Panel } from './debug/panel.ts';
 import { PanelReadouts } from './debug/panel-readouts.ts';
+import { createSettings } from './debug/settings.ts';
+import type { ClientSettings } from './debug/settings.ts';
 import { EdwinFigure } from './figures/edwin-figure.ts';
 import {
   createMonsterFigure,
@@ -58,23 +65,18 @@ import type { VillagerFigures } from './figures/story-figures.ts';
 import { TobyFigure } from './figures/toby-figure.ts';
 import { StandingFigure } from './figures/villager-figure.ts';
 import type { FigureContext } from './figures/villager-figure.ts';
-import { FramePresenter } from './frame-presenter.ts';
-import { PlayControls } from './input/play-controls.ts';
 import { createMapFade } from './maps/map-fade.ts';
 import type { MapScene } from './maps/map-scene.ts';
-import { MapStage } from './maps/map-stage.ts';
 import { ModelLibrary } from './models/model-library.ts';
 import type { ModelProblem } from './models/model-report.ts';
-import { InputSender } from './netcode/input-sender.ts';
-import { MessageRouter } from './netcode/message-router.ts';
 import { OwnPlayer } from './netcode/own-player.ts';
 import { PlayerRecord } from './netcode/player-record.ts';
 import { Reconnection } from './netcode/reconnection.ts';
+import type { NoticeReason } from './netcode/reconnection.ts';
 import { ResumeTokenKeeper, findTabLocks } from './netcode/resume-token.ts';
 import { ServerLink } from './netcode/server-link.ts';
 import { resolveServerUrl } from './netcode/server-url.ts';
 import { TOBY_FORECAST } from './netcode/toby-finds.ts';
-import type { NoticeReason } from './overlays/connection-notice.ts';
 import { createItemNotices } from './overlays/item-notices.ts';
 import type { ItemNotices } from './overlays/item-notices.ts';
 import {
@@ -92,8 +94,6 @@ import { DayClock } from './scenery/day-clock.ts';
 import { createObstacleOutlines } from './scenery/obstacle-outlines.ts';
 import { createVillageScene } from './scenery/village-scene.ts';
 import type { VillageScene } from './scenery/village-scene.ts';
-import { createSettings } from './settings.ts';
-import type { ClientSettings } from './settings.ts';
 import { SpeechBubble } from './speech/speech-bubble.ts';
 import './style.css';
 import {

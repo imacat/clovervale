@@ -25,7 +25,6 @@
 import { STEP_MILLISECONDS } from '@clovervale/shared';
 import type { GroundVector, PlayerInput } from '@clovervale/shared';
 
-import type { OverlayStack } from '../overlays/overlay-stack.ts';
 import { isCameraKey } from './camera-keys.ts';
 import type { PadScreen } from './gamepad.ts';
 import type {
@@ -36,6 +35,36 @@ import type {
 } from './input-device.ts';
 import { findKeyCommand } from './player-input.ts';
 import type { KeyCommand } from './player-input.ts';
+
+/**
+ * The sheets and the boxes over play, which take the commands of the game
+ * before play does.
+ */
+export interface PlayOverlays {
+  /**
+   * Carries out a command, as the first sheet or box it is for takes it.
+   *
+   * @param {GameCommand} command - The command.
+   * @returns {boolean | null} Whether the game took the command, which is
+   *   then for nothing else, the browser included, or `null` if it is for
+   *   none of them.
+   */
+  readonly pressKey: (command: GameCommand) => boolean | null;
+  /**
+   * Tells what is open on the page, as it tells what the buttons of the
+   * gamepads do.
+   *
+   * @returns {PadScreen} What the first sheet or box open has them do, or
+   *   `play` while none is open.
+   */
+  readonly findScreen: () => PadScreen;
+  /**
+   * Tells whether any sheet or box is open.
+   *
+   * @returns {boolean} Whether one is.
+   */
+  readonly isAnyOpen: () => boolean;
+}
 
 /** What the input of play acts on outside itself. */
 export interface PlayInputHooks {
@@ -85,7 +114,7 @@ export interface PlayInputHooks {
 /**
  * The input of play: what the devices give, each as {@link InputDevice}
  * tells, goes to the sheets and the boxes over play first, as
- * {@link OverlayStack.pressKey} tells, and to play otherwise; and the
+ * {@link PlayOverlays.pressKey} tells, and to play otherwise; and the
  * server is told which way the devices walk the player, the first of them
  * that walks it.
  */
@@ -96,7 +125,7 @@ export class PlayInput implements CommandTarget {
    */
   readonly devices: readonly InputDevice[];
   /** The sheets and the boxes over play. */
-  readonly #overlays: OverlayStack;
+  readonly #overlays: PlayOverlays;
   /** What the input acts on outside itself. */
   readonly #hooks: PlayInputHooks;
   /** The direction the server was last told the player wants to move in. */
@@ -109,12 +138,12 @@ export class PlayInput implements CommandTarget {
    *
    * @param {readonly InputDevice[]} devices - The devices, the first first
    *   in walking the player.
-   * @param {OverlayStack} overlays - The sheets and the boxes over play.
+   * @param {PlayOverlays} overlays - The sheets and the boxes over play.
    * @param {PlayInputHooks} hooks - What the input acts on outside itself.
    */
   constructor(
     devices: readonly InputDevice[],
-    overlays: OverlayStack,
+    overlays: PlayOverlays,
     hooks: PlayInputHooks,
   ) {
     this.devices = devices;
@@ -200,7 +229,7 @@ export class PlayInput implements CommandTarget {
 
   /**
    * Carries out a command: whatever is open over play takes it first, as
-   * {@link OverlayStack.pressKey} tells, and play otherwise: the arrow keys
+   * {@link PlayOverlays.pressKey} tells, and play otherwise: the arrow keys
    * turn the camera, the walking keys walk the player, and the space bar
    * has it do what the prompt tells.
    *
@@ -237,7 +266,7 @@ export class PlayInput implements CommandTarget {
   }
 
   /**
-   * Tells what is open on the page, as {@link OverlayStack.findScreen}
+   * Tells what is open on the page, as {@link PlayOverlays.findScreen}
    * tells.
    *
    * @returns {PadScreen} What is open.

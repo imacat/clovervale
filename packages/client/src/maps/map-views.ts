@@ -32,20 +32,14 @@ export interface MapView {
    * in degrees.
    */
   readonly leastElevation: number;
-  /**
-   * What the prompt tells a player it does when it takes a way into the
-   * map: enters it, or climbs up into it.
-   */
-  readonly entryPrompt: 'enter' | 'climb';
 }
 
 /**
- * How the page shows each map: the village, which a player climbs up into
- * out of the cave, with the camera low behind the player; and the cave,
- * which a player enters down the burrow of the wild dog, with the camera
- * looking down steeply enough to look over the walls of the passage.
+ * How the page shows each map: the village, with the camera low behind the
+ * player; and the cave, with the camera looking down steeply enough to look
+ * over the walls of the passage.
  */
 export const MAP_VIEWS: Readonly<Record<MapId, MapView>> = {
-  village: { leastElevation: VILLAGE_LEAST_ELEVATION, entryPrompt: 'climb' },
-  cave: { leastElevation: 40, entryPrompt: 'enter' },
+  village: { leastElevation: VILLAGE_LEAST_ELEVATION },
+  cave: { leastElevation: 40 },
 };

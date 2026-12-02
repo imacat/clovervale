@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/frame-presenter What the page shows at every frame, and
+ * @module client/app/frame-presenter What the page shows at every frame, and
  *   how it words what it shows.
  */
 
@@ -33,25 +33,25 @@ import type {
   PlayerState,
 } from '@clovervale/shared';
 
-import type { Viewport } from './camera/viewport.ts';
-import type { PanelReadouts } from './debug/panel-readouts.ts';
-import type { FigureFrame } from './figures/figure-set.ts';
-import type { PlayControls } from './input/play-controls.ts';
-import type { SpaceAction } from './input/space-action.ts';
-import type { MapScene } from './maps/map-scene.ts';
-import type { DrawnPusherStep } from './netcode/drawn-pusher-step.ts';
-import type { WorldNews } from './netcode/item-forecast.ts';
-import type { OwnPlayer } from './netcode/own-player.ts';
-import type { PlayerRecord } from './netcode/player-record.ts';
-import { placeOwnPlayer } from './netcode/prediction.ts';
-import type { PlayerPrediction } from './netcode/prediction.ts';
-import type { PlayersView } from './netcode/snapshot-timeline.ts';
-import type { BackgroundMusic } from './page/background-music.ts';
-import { findShownTime } from './scenery/day-clock.ts';
-import type { DayClock } from './scenery/day-clock.ts';
-import type { ClientSettings } from './settings.ts';
-import { describePrompt } from './words/space-words.ts';
-import type { Translator } from './words/translator.ts';
+import type { Viewport } from '../camera/viewport.ts';
+import type { PanelReadouts } from '../debug/panel-readouts.ts';
+import type { ClientSettings } from '../debug/settings.ts';
+import type { FigureFrame } from '../figures/figure-set.ts';
+import type { SpaceAction } from '../input/space-action.ts';
+import type { MapScene } from '../maps/map-scene.ts';
+import type { DrawnPusherStep } from '../netcode/drawn-pusher-step.ts';
+import type { WorldNews } from '../netcode/item-forecast.ts';
+import type { OwnPlayer } from '../netcode/own-player.ts';
+import type { PlayerRecord } from '../netcode/player-record.ts';
+import { placeOwnPlayer } from '../netcode/prediction.ts';
+import type { PlayerPrediction } from '../netcode/prediction.ts';
+import type { PlayersView } from '../netcode/snapshot-timeline.ts';
+import type { BackgroundMusic } from '../page/background-music.ts';
+import { findShownTime } from '../scenery/day-clock.ts';
+import type { DayClock } from '../scenery/day-clock.ts';
+import { describePrompt } from '../words/space-words.ts';
+import type { Translator } from '../words/translator.ts';
+import type { PlayControls } from './play-controls.ts';
 
 /** What a frame has the input of the player of the page do. */
 export interface FrameInput {

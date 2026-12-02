@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/input/play-controls The controls of play: the keys, the
+ * @module client/app/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, and the bag, the box of the
  *   chat, the settings menu, the help sheet, the picker of the look, the
  *   question whether to start over, the ending sheet and the dialogue box
@@ -34,9 +34,17 @@ import type {
 } from '@clovervale/shared';
 
 import type { ChatView, DebugHook } from '../debug/debug-contract.ts';
+import type { CameraHold } from '../input/camera-keys.ts';
+import { GamepadDevice } from '../input/gamepad-device.ts';
+import type { InputSource } from '../input/input-device.ts';
+import { InputMode } from '../input/input-mode.ts';
+import type { InputKind } from '../input/input-mode.ts';
+import { KeyboardDevice } from '../input/keyboard-device.ts';
+import { PlayInput } from '../input/play-input.ts';
+import { TouchControls } from '../input/touch-controls.ts';
+import type { NoticeReason } from '../netcode/reconnection.ts';
 import { BagController } from '../overlays/bag-controller.ts';
 import { ChatController } from '../overlays/chat-controller.ts';
-import type { NoticeReason } from '../overlays/connection-notice.ts';
 import {
   ConnectionNoticeController,
 } from '../overlays/connection-notice-controller.ts';
@@ -52,20 +60,12 @@ import { OverlayStack } from '../overlays/overlay-stack.ts';
 import type { Overlay, OverlayHost } from '../overlays/overlay-stack.ts';
 import { RestartController } from '../overlays/restart-controller.ts';
 import { SettingsController } from '../overlays/settings-controller.ts';
+import { createTouchView } from '../overlays/touch-view.ts';
+import type { TouchView } from '../overlays/touch-view.ts';
 import type { MusicSettings } from '../page/background-music.ts';
 import type { PageStorage } from '../page/page-storage.ts';
 import type { LanguageCode } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
-import type { CameraHold } from './camera-keys.ts';
-import { GamepadDevice } from './gamepad-device.ts';
-import type { InputSource } from './input-device.ts';
-import { InputMode } from './input-mode.ts';
-import type { InputKind } from './input-mode.ts';
-import { KeyboardDevice } from './keyboard-device.ts';
-import { PlayInput } from './play-input.ts';
-import { TouchControls } from './touch-controls.ts';
-import { createTouchView } from './touch-view.ts';
-import type { TouchView } from './touch-view.ts';
 
 /**
  * The class of the root of the page while the person at the page plays

@@ -31,7 +31,6 @@ import type { CameraTurn } from '../../src/input/camera-keys.ts';
 import type { InputDevice } from '../../src/input/input-device.ts';
 import { PlayInput } from '../../src/input/play-input.ts';
 import { MoveKeys } from '../../src/input/player-input.ts';
-import { OverlayStack } from '../../src/overlays/overlay-stack.ts';
 
 /** How fast the camera turns while the player walks, in degrees a second. */
 const TURN_SPEED = 45;
@@ -130,9 +129,12 @@ describe('PlayInput while the camera turns as the player walks', () => {
     moves = [];
     input = new PlayInput(
       [new DiagonalKeys()],
-      new OverlayStack([], () => {
+      {
         // Nothing is open over play.
-      }),
+        pressKey: () => null,
+        findScreen: () => 'play',
+        isAnyOpen: () => false,
+      },
       {
         sendInput: (sent: PlayerInput): boolean => {
           if (sent.type === 'move') {

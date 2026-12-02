@@ -18,16 +18,20 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/input/touch-view The touch controls as the page shows them on
- *   a touch device: the stick at the bottom left, the action button at the
+ * @module client/overlays/touch-view The touch controls as the page shows them
+ *   on a touch device: the stick at the bottom left, the action button at the
  *   bottom right, and the fingers on the scene.
  */
 
-import { CHAT_INPUT_CLASS } from '../overlays/chat-view.ts';
-import { drawHand } from '../overlays/icons.ts';
+import { noticePointerType } from '../input/touch-controls.ts';
+import type {
+  StickPlace,
+  StickPush,
+  TouchControls,
+} from '../input/touch-controls.ts';
 import type { Translator } from '../words/translator.ts';
-import { noticePointerType } from './touch-controls.ts';
-import type { StickPlace, StickPush, TouchControls } from './touch-controls.ts';
+import { CHAT_INPUT_CLASS } from './chat-view.ts';
+import { drawHand } from './icons.ts';
 
 /** The class of the root of the page while it is used by touch. */
 const TOUCH_CLASS = 'is-touch';

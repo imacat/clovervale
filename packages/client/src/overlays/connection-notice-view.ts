@@ -24,8 +24,9 @@
  */
 
 import type { PlainMessageId } from '../messages/en.ts';
+import type { NoticeReason } from '../netcode/reconnection.ts';
 import type { Translator } from '../words/translator.ts';
-import type { ConnectionNotice, NoticeReason } from './connection-notice.ts';
+import type { ConnectionNotice } from './connection-notice.ts';
 import { keepPointerFromGame } from './view-elements.ts';
 
 /** What the notice tells for each reason it opens for. */

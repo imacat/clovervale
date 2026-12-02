@@ -36,7 +36,7 @@ import {
 import type { Figure } from '../../src/figures/player-figures.ts';
 import { MONSTER_MODELS } from '../../src/models/model-catalog.ts';
 import type { LoadedModel } from '../../src/models/model-loader.ts';
-import { FAR_SHADOW_LAYER } from '../../src/scenery/shadow-layers.ts';
+import { FAR_SHADOW_LAYER } from '../../src/models/shadow-layers.ts';
 
 /**
  * Creates a model of a single mesh.

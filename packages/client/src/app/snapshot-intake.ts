@@ -18,15 +18,15 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/netcode/snapshot-intake Taking a snapshot from the server in,
+ * @module client/app/snapshot-intake Taking a snapshot from the server in,
  *   into what the page knows of its player and of the world.
  */
 
 import type { ItemKindId, MapId, SnapshotMessage } from '@clovervale/shared';
 
+import type { OwnPlayer } from '../netcode/own-player.ts';
+import type { PlayerRecord } from '../netcode/player-record.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
-import type { OwnPlayer } from './own-player.ts';
-import type { PlayerRecord } from './player-record.ts';
 
 /** What a snapshot has of what stands wherever the player of the page is. */
 export interface SnapshotStage {

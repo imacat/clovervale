@@ -42,8 +42,8 @@ import {
   NEAR_SHADOWS,
   findShadowCenter,
   installLayeredShadows,
-} from './shadow-layers.ts';
-import type { ShadowLayer } from './shadow-layers.ts';
+} from '../models/shadow-layers.ts';
+import type { ShadowLayer } from '../models/shadow-layers.ts';
 import { Sky } from './sky.ts';
 
 /** Which body lights the village and casts its shadows. */

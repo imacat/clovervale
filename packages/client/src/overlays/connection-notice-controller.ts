@@ -23,9 +23,9 @@
  */
 
 import type { GameCommand } from '../input/input-device.ts';
+import type { NoticeReason } from '../netcode/reconnection.ts';
 import type { Translator } from '../words/translator.ts';
 import { ConnectionNotice } from './connection-notice.ts';
-import type { NoticeReason } from './connection-notice.ts';
 import { createConnectionNoticeView } from './connection-notice-view.ts';
 import type { ConnectionNoticeView } from './connection-notice-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';

@@ -31,7 +31,7 @@ import type { MonsterKindId } from '@clovervale/shared';
 
 import { MONSTER_MODELS } from '../models/model-catalog.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
-import { castFarShadows } from '../scenery/shadow-layers.ts';
+import { castFarShadows } from '../models/shadow-layers.ts';
 import type { Figure } from './player-figures.ts';
 
 /**

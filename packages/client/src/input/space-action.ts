@@ -40,7 +40,15 @@ import type {
   WorldItems,
 } from '@clovervale/shared';
 
-import { MAP_VIEWS } from '../maps/map-views.ts';
+/**
+ * What the prompt tells a player it does when it takes a way into each
+ * map: climbs up into the village out of the cave, or enters the cave down
+ * the burrow of the wild dog.
+ */
+const ENTRY_PROMPTS: Readonly<Record<MapId, 'enter' | 'climb'>> = {
+  village: 'climb',
+  cave: 'enter',
+};
 
 /**
  * What the space bar makes a player do, and the input it gives the player
@@ -118,7 +126,7 @@ function findTargetAction(target: Interactable, isRoom: boolean): SpaceAction {
     case 'villager':
       return { type: 'talk', input, villager: target.villager };
     case 'passage':
-      return { type: MAP_VIEWS[target.destination].entryPrompt, input };
+      return { type: ENTRY_PROMPTS[target.destination], input };
     case 'patch':
     case 'ground':
       return { type: isRoom ? 'pick' : 'full', input, item: target.kind };

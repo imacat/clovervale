@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/netcode/snapshot-intake Tests for finding what the
+ * @module client/tests/app/snapshot-intake Tests for finding what the
  *   player of the page gains from one snapshot to the next.
  */
 
@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findGainedItems,
   findGainedSilver,
-} from '../../src/netcode/snapshot-intake.ts';
+} from '../../src/app/snapshot-intake.ts';
 
 describe('findGainedItems', () => {
   it('finds a clover picked and an item looted', () => {

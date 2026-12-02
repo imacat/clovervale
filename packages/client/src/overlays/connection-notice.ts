@@ -24,13 +24,7 @@
  */
 
 import { isGameKey } from '../input/player-input.ts';
-
-/**
- * Why the notice is open: `full` while the server has turned the page away
- * for being full, or `lost` while the page has lost its connection and is
- * connecting again.
- */
-export type NoticeReason = 'full' | 'lost';
+import type { NoticeReason } from '../netcode/reconnection.ts';
 
 /**
  * The notice of the connection to the game server.  No key closes it.

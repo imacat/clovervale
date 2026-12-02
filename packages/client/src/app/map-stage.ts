@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/maps/map-stage What stands wherever the player of the page is,
+ * @module client/app/map-stage What stands wherever the player of the page is,
  *   and the map it stands in: the latest snapshots, the figures, the hits
  *   and the heals, and the bubbles of what is said, all of which start
  *   afresh in every map.
@@ -47,10 +47,10 @@ import type { FigureFrame, FigureSet } from '../figures/figure-set.ts';
 import { findFigureTop } from '../figures/head-top.ts';
 import type { MonsterSource } from '../figures/monster-figures.ts';
 import type { FigureSource } from '../figures/player-figures.ts';
-import type { FrameStage } from '../frame-presenter.ts';
+import type { MapFade } from '../maps/map-fade.ts';
+import type { MapScene } from '../maps/map-scene.ts';
+import { MapSwitch } from '../maps/map-switch.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
-import type { SenderStage } from '../netcode/input-sender.ts';
-import type { RouterStage } from '../netcode/message-router.ts';
 import { SnapshotTimeline } from '../netcode/snapshot-timeline.ts';
 import type { PlayersView } from '../netcode/snapshot-timeline.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
@@ -59,9 +59,9 @@ import type {
   SpeechBubble,
   SpeechView,
 } from '../speech/speech-bubble.ts';
-import type { MapFade } from './map-fade.ts';
-import type { MapScene } from './map-scene.ts';
-import { MapSwitch } from './map-switch.ts';
+import type { FrameStage } from './frame-presenter.ts';
+import type { SenderStage } from './input-sender.ts';
+import type { RouterStage } from './message-router.ts';
 
 /**
  * The descriptions of the debug hook that tell of what stands wherever the

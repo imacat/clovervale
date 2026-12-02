@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/scenery/shadow-layers Tests for the near and the far
+ * @module client/tests/models/shadow-layers Tests for the near and the far
  *   shadows of the sun and of the moon.
  */
 
@@ -28,12 +28,12 @@ import { describe, expect, it } from 'vitest';
 import { NOON, findPhaseTime } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
 
-import { findDaylight } from '../../src/scenery/daylight.ts';
 import {
   FAR_SHADOWS,
   NEAR_SHADOWS,
   findShadowCenter,
-} from '../../src/scenery/shadow-layers.ts';
+} from '../../src/models/shadow-layers.ts';
+import { findDaylight } from '../../src/scenery/daylight.ts';
 
 /** The directions toward the sun and the moon, high and low. */
 const DIRECTIONS: readonly Vector3[] = [

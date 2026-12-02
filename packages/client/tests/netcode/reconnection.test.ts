@@ -28,7 +28,7 @@ import {
   RECONNECT_DELAY,
   Reconnection,
 } from '../../src/netcode/reconnection.ts';
-import type { NoticeReason } from '../../src/overlays/connection-notice.ts';
+import type { NoticeReason } from '../../src/netcode/reconnection.ts';
 
 describe('a reconnection', () => {
   /** What the reconnection has had the page do, in order. */
