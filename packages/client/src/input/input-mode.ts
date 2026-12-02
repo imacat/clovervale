@@ -19,8 +19,11 @@
 
 /**
  * @module client/input/input-mode Telling whether the person at the page plays
- *   with a gamepad, as the latest input tells.
+ *   with a gamepad, and whether the page is used by touch, as the latest
+ *   input tells.
  */
+
+import { noticePointerType } from './touch-controls.ts';
 
 /**
  * Where an input comes from: a key, a pointer, as a mouse or a finger, or
@@ -31,11 +34,26 @@ export type InputKind = 'keyboard' | 'pointer' | 'gamepad';
 /**
  * Whether the person at the page plays with a gamepad: from the latest
  * input on a gamepad until the next on the keyboard or a pointer.  A
- * gamepad that is merely connected does not count.
+ * gamepad that is merely connected does not count.  Also whether the page
+ * is used by touch, judged by the latest pointer pressed, following
+ * {@link noticePointerType}.
  */
 export class InputMode {
   /** Whether the latest input came from a gamepad. */
   #isPad = false;
+  /** Whether the page is used by touch. */
+  #isTouch: boolean;
+
+  /**
+   * Starts with no gamepad in use, and with the page used by touch or not
+   * as given.
+   *
+   * @param {boolean} isTouch - Whether the page is used by touch from the
+   *   start.
+   */
+  constructor(isTouch: boolean) {
+    this.#isTouch = isTouch;
+  }
 
   /**
    * Tells whether the person at the page plays with a gamepad now.
@@ -48,17 +66,33 @@ export class InputMode {
   }
 
   /**
+   * Tells whether the page is used by touch now.
+   *
+   * @returns {boolean} Whether it is: from a touch until the next press of
+   *   a mouse, or as it was at the start before either.
+   */
+  get isTouch(): boolean {
+    return this.#isTouch;
+  }
+
+  /**
    * Takes note of an input.
    *
    * @param {InputKind} kind - Where the input comes from.
-   * @returns {boolean} Whether {@link InputMode.isPad} has changed by it.
+   * @param {string} pointerType - The type of the pointer pressed, as in a
+   *   pointer event, or an empty string for an input that is not a pointer
+   *   press, which leaves whether the page is used by touch as it was.
+   * @returns {boolean} Whether {@link InputMode.isPad} or
+   *   {@link InputMode.isTouch} has changed by it.
    */
-  notice(kind: InputKind): boolean {
+  notice(kind: InputKind, pointerType = ''): boolean {
     const isPad: boolean = kind === 'gamepad';
-    if (isPad === this.#isPad) {
+    const isTouch: boolean = noticePointerType(this.#isTouch, pointerType);
+    if (isPad === this.#isPad && isTouch === this.#isTouch) {
       return false;
     }
     this.#isPad = isPad;
+    this.#isTouch = isTouch;
     return true;
   }
 }

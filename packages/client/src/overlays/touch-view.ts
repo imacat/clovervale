@@ -23,27 +23,16 @@
  *   bottom right, and the fingers on the scene.
  */
 
-import { noticePointerType } from '../input/touch-controls.ts';
 import type {
   StickPlace,
   StickPush,
   TouchControls,
 } from '../input/touch-controls.ts';
 import type { Translator } from '../words/translator.ts';
-import { CHAT_INPUT_CLASS } from './chat-view.ts';
 import { drawHand } from './icons.ts';
-
-/** The class of the root of the page while it is used by touch. */
-const TOUCH_CLASS = 'is-touch';
 
 /** The touch controls as the page shows them. */
 export interface TouchView {
-  /**
-   * Tells whether the page is used by touch now.
-   *
-   * @returns {boolean} Whether it is.
-   */
-  readonly isTouch: () => boolean;
   /**
    * Shows the controls as they are now: hidden while they are held, and
    * the knob of the stick where it is pushed.
@@ -52,37 +41,21 @@ export interface TouchView {
 }
 
 /**
- * Tells whether the browser reports its main pointer as coarse, as a
- * finger on the screen of a phone or a tablet is.
- *
- * @returns {boolean} Whether it does.
- */
-function isCoarsePointer(): boolean {
-  return window.matchMedia('(pointer: coarse)').matches;
-}
-
-/**
  * Creates the touch controls of the page: a stick at the bottom left, its
  * knob following the finger within its base, and a large round action
  * button at the bottom right with an open hand on it, shown only while the
- * page is used by touch, and hidden while they are held.  The page counts
- * as used by touch from the start if the main pointer of the browser is
- * coarse, from any touch on it, and no longer from a press of a mouse.  A
- * finger on the stick walks the player, one on the scene turns the view
- * and two there zoom, as {@link TouchControls} tells; a finger on the scene
- * is kept from the mouse controls of the camera.  The action button is
- * carried out as it is pressed.  Turning the device around lets go of every
- * finger.  No long press opens a menu while the page is used by touch, but
- * on the line of the box of the chat, where the menu of the browser
- * selects, copies, cuts and pastes as in any line of text.
+ * page is used by touch, and hidden while they are held.  A finger on the
+ * stick walks the player, one on the scene turns the view and two there
+ * zoom, as {@link TouchControls} tells; a finger on the scene is kept from
+ * the mouse controls of the camera.  The action button is carried out as
+ * it is pressed.  Turning the device around lets go of every finger.  No
+ * long press on the controls opens a menu.
  *
  * @param {HTMLElement} parent - What the controls are added to.
  * @param {Translator} translator - The translator of the text of the page.
  * @param {TouchControls} controls - The fingers.
  * @param {() => void} pressAction - Called when the action button is
  *   pressed.
- * @param {() => void} noticeMode - Called once the page comes to be used
- *   by touch, or by a mouse again.
  * @returns {TouchView} The controls as shown.
  */
 export function createTouchView(
@@ -90,11 +63,7 @@ export function createTouchView(
   translator: Translator,
   controls: TouchControls,
   pressAction: () => void,
-  noticeMode: () => void,
 ): TouchView {
-  let isTouch: boolean = isCoarsePointer();
-  document.documentElement.classList.toggle(TOUCH_CLASS, isTouch);
-
   const root: HTMLDivElement = document.createElement('div');
   root.className = 'touch-controls';
   const stick: HTMLDivElement = document.createElement('div');
@@ -109,25 +78,9 @@ export function createTouchView(
   action.append(drawHand());
   root.append(stick, action);
   parent.append(root);
-  // A long press opens no menu anywhere on the page used by touch, nor on
-  // the controls ever, but on the line of the box of the chat, which is
-  // left its menu to select, copy, cut and paste with.
-  window.addEventListener(
-    'contextmenu',
-    (event: Event) => {
-      const { target } = event;
-      if (
-        target instanceof Element &&
-        target.classList.contains(CHAT_INPUT_CLASS)
-      ) {
-        return;
-      }
-      if (isTouch || (target instanceof Node && root.contains(target))) {
-        event.preventDefault();
-      }
-    },
-    { capture: true },
-  );
+  root.addEventListener('contextmenu', (event: Event) => {
+    event.preventDefault();
+  });
 
   stick.addEventListener('pointerdown', (event: PointerEvent) => {
     event.preventDefault();
@@ -159,17 +112,11 @@ export function createTouchView(
     });
   }
 
-  // The window hears every press first, which tells how the page is used,
-  // and keeps a finger on the scene from the mouse controls of the camera.
+  // The window hears every press first, which keeps a finger on the scene
+  // from the mouse controls of the camera.
   window.addEventListener(
     'pointerdown',
     (event: PointerEvent) => {
-      const next: boolean = noticePointerType(isTouch, event.pointerType);
-      if (next !== isTouch) {
-        isTouch = next;
-        document.documentElement.classList.toggle(TOUCH_CLASS, isTouch);
-        noticeMode();
-      }
       if (
         event.pointerType !== 'touch' ||
         !(event.target instanceof HTMLCanvasElement)
@@ -228,5 +175,5 @@ export function createTouchView(
   relabel();
   translator.addListener(relabel);
   render();
-  return { isTouch: () => isTouch, render };
+  return { render };
 }

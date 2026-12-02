@@ -65,7 +65,7 @@ export interface ChatActions {
 }
 
 /** The class of the line of the box, which is typed in. */
-export const CHAT_INPUT_CLASS = 'chat-input';
+const CHAT_INPUT_CLASS = 'chat-input';
 
 /**
  * How long after an input method has composed a text a key still belongs
@@ -155,6 +155,11 @@ export function createChatView(
   const cross: HTMLDivElement = createClickable('chat-cancel', cancel);
   frame.append(input, sendButton, cross);
   keepPointerFromGame(frame, ['pointerdown', 'click', 'wheel'], []);
+  // The line keeps the menu of the browser to select, copy, cut and paste
+  // with, even where the page keeps a long press from opening one.
+  input.addEventListener('contextmenu', (event: Event) => {
+    event.stopPropagation();
+  });
 
   // The input method is only listened to, never interfered with.
   let isComposing = false;

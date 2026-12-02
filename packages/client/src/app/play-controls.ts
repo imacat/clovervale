@@ -74,6 +74,22 @@ import type { Translator } from '../words/translator.ts';
 const PAD_CLASS = 'is-pad';
 
 /**
+ * The class of the root of the page while it is used by touch, as
+ * {@link InputMode} tells.
+ */
+const TOUCH_CLASS = 'is-touch';
+
+/**
+ * Tells whether the browser reports its main pointer as coarse, as a
+ * finger on the screen of a phone or a tablet is.
+ *
+ * @returns {boolean} Whether it does.
+ */
+function isCoarsePointer(): boolean {
+  return window.matchMedia('(pointer: coarse)').matches;
+}
+
+/**
  * The descriptions of the debug hook that tell of the box of the chat and
  * the dialogue box.
  */
@@ -208,8 +224,12 @@ export class PlayControls {
   readonly #overlays: OverlayStack;
   /** What the devices give, taken to the sheets and the boxes, and play. */
   readonly #input: PlayInput;
-  /** Whether the person at the page plays with a gamepad. */
-  readonly #inputMode = new InputMode();
+  /**
+   * Whether the person at the page plays with a gamepad, and whether the
+   * page is used by touch, from the start if the main pointer of the
+   * browser is coarse.
+   */
+  readonly #inputMode = new InputMode(isCoarsePointer());
 
   /**
    * Shows the controls, the sheets and the boxes on the page, with the help
@@ -231,6 +251,10 @@ export class PlayControls {
     hooks: PlayHooks,
   ) {
     this.#hooks = hooks;
+    document.documentElement.classList.toggle(
+      TOUCH_CLASS,
+      this.#inputMode.isTouch,
+    );
     const host: OverlayHost = {
       canOpen: (overlay: Overlay) => this.#overlays.canOpen(overlay),
       holdPlayUnder: (opened: Overlay) => {
@@ -244,11 +268,8 @@ export class PlayControls {
       () => {
         this.#touchControls.pressAction(this.#input);
       },
-      () => {
-        this.#renderDeviceHints();
-      },
     );
-    const { isTouch } = this.#touchView;
+    const isTouch = (): boolean => this.#inputMode.isTouch;
     const isPad = (): boolean => this.#inputMode.isPad;
     this.prompt = createPrompt(parent);
     // Made before the buttons, which are hidden while it is open.
@@ -441,7 +462,7 @@ export class PlayControls {
    * @returns {boolean} Whether it is.
    */
   isTouch(): boolean {
-    return this.#touchView.isTouch();
+    return this.#inputMode.isTouch;
   }
 
   /**
@@ -472,7 +493,10 @@ export class PlayControls {
    * as the window loses the focus, as {@link PlayInput.listen} tells.  The
    * buttons of the bag and the settings menu show the buttons of the gamepad
    * that open them from the latest input on a gamepad until the next key
-   * pressed, pointer pressed or wheel turned.
+   * pressed, pointer pressed or wheel turned.  The page counts as used by
+   * touch from any touch on it, and no longer from a press of a mouse; no
+   * long press opens a menu while it is used by touch, except on elements
+   * that keep the browser's menu.
    *
    * @param {Window} target - The window of the page.
    */
@@ -486,12 +510,20 @@ export class PlayControls {
     for (const [type, kind] of kinds) {
       target.addEventListener(
         type,
-        () => {
-          this.#noticeInput(kind);
+        (event: Event) => {
+          this.#noticeInput(
+            kind,
+            event instanceof PointerEvent ? event.pointerType : '',
+          );
         },
         { capture: true, passive: true },
       );
     }
+    target.addEventListener('contextmenu', (event: Event) => {
+      if (this.#inputMode.isTouch) {
+        event.preventDefault();
+      }
+    });
   }
 
   /**
@@ -616,19 +648,22 @@ export class PlayControls {
 
   /**
    * Takes note of an input, and marks the root of the page while the person
-   * at the page plays with a gamepad.  The hints of the device played with
-   * are shown again as it changes, as {@link #renderDeviceHints} tells.
+   * at the page plays with a gamepad, and while the page is used by touch.
+   * The hints of the device played with are shown again as either changes,
+   * as {@link #renderDeviceHints} tells.
    *
    * @param {InputKind} kind - Where the input comes from.
+   * @param {string} pointerType - The type of the pointer pressed, as in a
+   *   pointer event, or an empty string for an input that is not a pointer
+   *   press.
    */
-  #noticeInput(kind: InputKind): void {
-    if (!this.#inputMode.notice(kind)) {
+  #noticeInput(kind: InputKind, pointerType = ''): void {
+    if (!this.#inputMode.notice(kind, pointerType)) {
       return;
     }
-    document.documentElement.classList.toggle(
-      PAD_CLASS,
-      this.#inputMode.isPad,
-    );
+    const { classList } = document.documentElement;
+    classList.toggle(PAD_CLASS, this.#inputMode.isPad);
+    classList.toggle(TOUCH_CLASS, this.#inputMode.isTouch);
     this.#renderDeviceHints();
   }
 
