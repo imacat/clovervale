@@ -202,12 +202,14 @@ export function findWalkKeys(
   heading: number,
   way: GroundVector,
 ): readonly string[] {
-  const turn: number =
-    (Math.round((Math.atan2(way.x, way.z) * 4) / Math.PI) + 8) % 8;
-  // The keys walk the way they do as the camera looks, which a key walking
-  // down the view from the first view of the village, north.
-  const shift: number = Math.round((heading - 180) / 45);
-  return TURN_KEYS[(((turn - shift) % 8) + 8) % 8] ?? [];
+  const turn: number = (Math.atan2(way.x, way.z) * 4) / Math.PI;
+  // The keys walk relative to the camera.  TURN_KEYS lists them for the
+  // first view of the village, where the camera looks north, so the camera's
+  // turn from that view shifts each key's world direction.  Use the exact
+  // heading, unrounded, so the keys chosen walk closest to the way.
+  const shift: number = (heading - 180) / 45;
+  const index: number = Math.round(turn - shift);
+  return TURN_KEYS[((index % 8) + 8) % 8] ?? [];
 }
 
 /**
