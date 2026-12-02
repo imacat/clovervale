@@ -27,6 +27,7 @@
  */
 
 import { assertNever } from './assert.ts';
+import { findHeading } from './movement.ts';
 import type { GroundVector } from './movement.ts';
 
 /** The number of terms of the series for the sine and the cosine. */
@@ -799,11 +800,7 @@ class BandGeometry implements ShapeGeometry {
       if (end === undefined) {
         return;
       }
-      const dx: number = end.x - start.x;
-      const dz: number = end.z - start.z;
-      const length: number = Math.sqrt(dx * dx + dz * dz);
-      const along: GroundVector =
-        length > 0 ? { x: dx / length, z: dz / length } : { x: 0, z: 1 };
+      const [along, length] = findHeading(start, end, { x: 0, z: 1 });
       stretches.push({ start, end, along, length });
     });
     this.#stretches = stretches;

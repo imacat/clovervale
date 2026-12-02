@@ -25,9 +25,7 @@
  */
 
 import {
-  BufferGeometry,
   CircleGeometry,
-  Float32BufferAttribute,
   Fog,
   Mesh,
   MeshStandardMaterial,
@@ -57,6 +55,7 @@ import { createCloverCover } from './clover-cover.ts';
 import { Daylight } from './daylight.ts';
 import type { DaylightLook } from './daylight.ts';
 import { createFarShoreTrees } from './far-shore-trees.ts';
+import { createStrip } from './flat-pieces.ts';
 import { ForgeGlow } from './forge-glow.ts';
 import { createFortress, tintFortress } from './fortress.ts';
 import { FountainGlow } from './fountain-glow.ts';
@@ -201,37 +200,9 @@ function findEarthHeight(layer: number): number {
  *   meters.
  * @returns {Mesh} The strip, facing up.
  */
-function createStrip(strip: EarthStrip, height: number): Mesh {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  strip.left.forEach((left: GroundVector, row: number) => {
-    const right: GroundVector = strip.right[row] ?? left;
-    positions.push(left.x, 0, left.z, right.x, 0, right.z);
-    normals.push(0, 1, 0, 0, 1, 0);
-    if (row > 0) {
-      const [lastLeft, lastRight, nextLeft, nextRight] = [
-        2 * row - 2,
-        2 * row - 1,
-        2 * row,
-        2 * row + 1,
-      ];
-      indices.push(
-        lastRight,
-        nextRight,
-        lastLeft,
-        lastLeft,
-        nextRight,
-        nextLeft,
-      );
-    }
-  });
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  geometry.setIndex(indices);
+function createEarthStrip(strip: EarthStrip, height: number): Mesh {
   const mesh = new Mesh(
-    geometry,
+    createStrip(strip.left, strip.right, 0),
     new MeshStandardMaterial({ color: EARTH_COLOR, roughness: 1 }),
   );
   mesh.position.y = height;
@@ -273,7 +244,7 @@ export function createVillageScene(): VillageScene {
   );
   EARTH_PATHS.forEach((path: EarthPath, index: number) => {
     scene.add(
-      createStrip(
+      createEarthStrip(
         outlineEarthPath(path),
         findEarthHeight(EARTH_PATCHES.length + index),
       ),

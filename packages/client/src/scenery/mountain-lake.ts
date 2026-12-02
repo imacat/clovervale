@@ -33,19 +33,17 @@ import {
   Mesh,
   MeshStandardMaterial,
   Quaternion,
-  Shape,
-  ShapeGeometry,
-  Vector2,
   Vector3,
 } from 'three';
 import type { Color, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { MOUNTAIN_LAKE_NEAR_SHORE } from '@clovervale/shared';
+import { MOUNTAIN_LAKE_NEAR_SHORE, findHeading } from '@clovervale/shared';
 import type { GroundVector } from '@clovervale/shared';
 
 import { traceCurve } from './curves.ts';
 import type { CurvePoint } from './curves.ts';
+import { createSheet, widenOutline } from './flat-pieces.ts';
 import type { RidgeLake } from './mountains.ts';
 import type { Range } from './ranges.ts';
 import { tintTowardSky } from './sky-tint.ts';
@@ -303,25 +301,13 @@ const MOUNTAIN_LAKE_SHORE: readonly GroundVector[] = traceShore();
  * The direction of the ferry crossing, from the near landing to the far
  * one, one meter long.
  */
-const CROSSING: GroundVector = findHeading(NEAR_LANDING, FAR_LANDING);
+const [CROSSING] = findHeading(NEAR_LANDING, FAR_LANDING, { x: 0, z: 1 });
 
 /**
  * The turn around the Y axis from +Z toward +X of the ferry crossing, from
  * the near landing to the far one, in radians.
  */
 const CROSSING_TURN: number = Math.atan2(CROSSING.x, CROSSING.z);
-
-/**
- * Finds the direction from one point to another.
- *
- * @param {GroundVector} from - The first point.
- * @param {GroundVector} to - The second point.
- * @returns {GroundVector} The direction, one meter long.
- */
-function findHeading(from: GroundVector, to: GroundVector): GroundVector {
-  const length: number = Math.hypot(to.x - from.x, to.z - from.z);
-  return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
-}
 
 /**
  * Lists the edges of the shore of the lake, once round it.
@@ -437,36 +423,6 @@ export const MOUNTAIN_LAKE: RidgeLake = {
 };
 
 /**
- * Widens an outline once round an area by a margin all the way round.
- *
- * @param {readonly GroundVector[]} outline - The outline.
- * @param {number} margin - How far out to widen it, in meters.
- * @returns {GroundVector[]} The widened outline.
- */
-export function widenOutline(
-  outline: readonly GroundVector[],
-  margin: number,
-): GroundVector[] {
-  const count: number = outline.length;
-  let area = 0;
-  outline.forEach((point: GroundVector, index: number) => {
-    const next: GroundVector = outline[(index + 1) % count] ?? point;
-    area += point.x * next.z - next.x * point.z;
-  });
-  const outward: number = area > 0 ? 1 : -1;
-  return outline.map((point: GroundVector, index: number): GroundVector => {
-    const before: GroundVector = outline[(index + count - 1) % count] ?? point;
-    const after: GroundVector = outline[(index + 1) % count] ?? point;
-    const [x, z] = [after.x - before.x, after.z - before.z];
-    const length: number = Math.hypot(x, z);
-    return {
-      x: point.x + (outward * margin * z) / length,
-      z: point.z - (outward * margin * x) / length,
-    };
-  });
-}
-
-/**
  * Creates a flat, level sheet in a shape.
  *
  * @param {readonly GroundVector[]} outline - The edge of the sheet, once
@@ -475,21 +431,13 @@ export function widenOutline(
  * @param {string} color - The color of the sheet.
  * @returns {Mesh} The sheet, facing up.
  */
-function createSheet(
+function createSheetMesh(
   outline: readonly GroundVector[],
   height: number,
   color: string,
 ): Mesh {
-  // The shape lies in the plane of X and Y, which turns onto the ground
-  // with Y along -Z.
-  const shape = new Shape(
-    outline.map(({ x, z }: GroundVector) => new Vector2(x, -z)),
-  );
-  const geometry = new ShapeGeometry(shape);
-  geometry.rotateX(-Math.PI / 2);
-  geometry.translate(0, height, 0);
   const sheet = new Mesh(
-    geometry,
+    createSheet(outline, height),
     new MeshStandardMaterial({ color, roughness: 1, flatShading: true }),
   );
   sheet.receiveShadow = true;
@@ -502,7 +450,7 @@ function createSheet(
  * @returns {Mesh} The water.
  */
 function createWater(): Mesh {
-  const water: Mesh = createSheet(
+  const water: Mesh = createSheetMesh(
     MOUNTAIN_LAKE_SHORE,
     WATER_HEIGHT,
     WATER_COLOR,
@@ -518,7 +466,7 @@ function createWater(): Mesh {
  * @returns {Mesh} The bank.
  */
 function createBank(): Mesh {
-  return createSheet(
+  return createSheetMesh(
     widenOutline(MOUNTAIN_LAKE_SHORE, BANK_WIDTH),
     BANK_HEIGHT,
     BANK_COLOR,

@@ -23,7 +23,7 @@
  *   and the monster's ground.
  */
 
-import { MOUNTAIN_LAKE_NEAR_SHORE } from '@clovervale/shared';
+import { MOUNTAIN_LAKE_NEAR_SHORE, findHeading } from '@clovervale/shared';
 import type { GroundVector, Shape } from '@clovervale/shared';
 
 import { FAR_LANDING } from './mountain-lake.ts';
@@ -143,6 +143,9 @@ const END_ROWS = 2;
 /** The seed of the wandering of the edges, the same every time. */
 const SEED = 0xea27;
 
+/** The direction between two points at one place: none. */
+const STILL: GroundVector = { x: 0, z: 0 };
+
 /**
  * Finds a point some way from another, in a direction.
  *
@@ -160,27 +163,6 @@ function moveAlong(
     x: from.x + direction.x * distance,
     z: from.z + direction.z * distance,
   };
-}
-
-/**
- * Finds the direction and the distance from one point to another.
- *
- * @param {GroundVector} from - The first point.
- * @param {GroundVector} to - The second point.
- * @returns {[GroundVector, number]} The direction, one meter long, or zero
- *   for two points at one place, and the distance, in meters.
- */
-function findHeading(
-  from: GroundVector,
-  to: GroundVector,
-): [GroundVector, number] {
-  const dx: number = to.x - from.x;
-  const dz: number = to.z - from.z;
-  const length: number = Math.hypot(dx, dz);
-  if (length === 0) {
-    return [{ x: 0, z: 0 }, 0];
-  }
-  return [{ x: dx / length, z: dz / length }, length];
 }
 
 /**
@@ -203,9 +185,9 @@ export function traceEarthPath(path: EarthPath): GroundVector[] {
   let from: GroundVector = first;
   points.slice(1).forEach((corner: GroundVector, index: number) => {
     const next: GroundVector | undefined = points[index + 2];
-    const [inward, inLength] = findHeading(from, corner);
+    const [inward, inLength] = findHeading(from, corner, STILL);
     const [outward, outLength] =
-      next === undefined ? [inward, 0] : findHeading(corner, next);
+      next === undefined ? [inward, 0] : findHeading(corner, next, STILL);
     const reach: number =
       next === undefined
         ? 0
@@ -292,6 +274,7 @@ export function outlineEarthPath(path: EarthPath): EarthStrip {
     const [heading] = findHeading(
       line[index - 1] ?? center,
       line[index + 1] ?? center,
+      STILL,
     );
     // On the right of someone walking along the heading.
     const side: GroundVector = { x: -heading.z, z: heading.x };
@@ -340,7 +323,7 @@ function findPathGround(path: EarthPath): Shape[] {
   );
   line.slice(1).forEach((to: GroundVector, index: number) => {
     const from: GroundVector = line[index] ?? to;
-    const [heading, length] = findHeading(from, to);
+    const [heading, length] = findHeading(from, to, STILL);
     shapes.push({
       shape: 'box',
       x: (from.x + to.x) / 2,

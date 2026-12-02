@@ -64,6 +64,31 @@ export function measureDistance(a: GroundVector, b: GroundVector): number {
 }
 
 /**
+ * Finds the direction and the distance from one point to another, alike to
+ * the last bit in every JavaScript engine.
+ *
+ * @param {GroundVector} from - The first point.
+ * @param {GroundVector} to - The second point.
+ * @param {GroundVector} fallback - The direction to give for two points at
+ *   one place.
+ * @returns {[GroundVector, number]} The direction, one meter long, or the
+ *   given one for two points at one place, and the distance, in meters.
+ */
+export function findHeading(
+  from: GroundVector,
+  to: GroundVector,
+  fallback: GroundVector,
+): [GroundVector, number] {
+  const dx: number = to.x - from.x;
+  const dz: number = to.z - from.z;
+  const length: number = Math.sqrt(dx * dx + dz * dz);
+  return [
+    length > 0 ? { x: dx / length, z: dz / length } : fallback,
+    length,
+  ];
+}
+
+/**
  * Moves a position in a direction for a period of time, at walking speed.
  *
  * Only the bearing of the direction counts, not its length.

@@ -168,6 +168,7 @@ export {
   STEP_MILLISECONDS,
   WALK_SPEED,
   countSteps,
+  findHeading,
   findYaw,
   measureDistance,
   movePosition,

@@ -38,8 +38,6 @@ import {
   Mesh,
   MeshStandardMaterial,
   Quaternion,
-  ShapeUtils,
-  Vector2,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -50,10 +48,16 @@ import {
   ROAD_BRIDGE,
   STREAM_SPRINGS,
   createBand,
+  findHeading,
 } from '@clovervale/shared';
 import type { BandPoint, GroundVector, Shape } from '@clovervale/shared';
 
-import { widenOutline } from './mountain-lake.ts';
+import {
+  createSheet,
+  createStrip,
+  orientUp,
+  widenOutline,
+} from './flat-pieces.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
@@ -225,13 +229,10 @@ const SEED = 0x57e4;
  * @returns {GroundVector[]} The ways, one a point.
  */
 function findRunning(line: readonly BandPoint[]): GroundVector[] {
-  return line.map((point: BandPoint, index: number) => {
+  return line.map((point: BandPoint, index: number): GroundVector => {
     const before: BandPoint = line[index - 1] ?? point;
     const after: BandPoint = line[index + 1] ?? point;
-    const dx: number = after.x - before.x;
-    const dz: number = after.z - before.z;
-    const length: number = Math.hypot(dx, dz);
-    return length > 0 ? { x: dx / length, z: dz / length } : { x: 0, z: 1 };
+    return findHeading(before, after, { x: 0, z: 1 })[0];
   });
 }
 
@@ -245,39 +246,21 @@ function findRunning(line: readonly BandPoint[]): GroundVector[] {
  * @param {number} height - How high it lies, in meters.
  * @returns {BufferGeometry} The strip, facing up.
  */
-function createStrip(
+function createLineStrip(
   line: readonly BandPoint[],
   widen: (halfWidth: number) => number,
   height: number,
 ): BufferGeometry {
   const running: GroundVector[] = findRunning(line);
-  const positions: number[] = [];
-  const indices: number[] = [];
+  const left: GroundVector[] = [];
+  const right: GroundVector[] = [];
   line.forEach((point: BandPoint, row: number) => {
     const way: GroundVector = running[row] ?? { x: 0, z: 1 };
     const reach: number = point.halfWidth + widen(point.halfWidth);
-    positions.push(
-      point.x - way.z * reach,
-      height,
-      point.z + way.x * reach,
-      point.x + way.z * reach,
-      height,
-      point.z - way.x * reach,
-    );
-    if (row > 0) {
-      const [lastLeft, lastRight, left, right] = [
-        2 * row - 2,
-        2 * row - 1,
-        2 * row,
-        2 * row + 1,
-      ];
-      indices.push(lastLeft, lastRight, left, left, lastRight, right);
-    }
+    left.push({ x: point.x - way.z * reach, z: point.z + way.x * reach });
+    right.push({ x: point.x + way.z * reach, z: point.z - way.x * reach });
   });
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  return orientUp(geometry);
+  return createStrip(left, right, height);
 }
 
 /**
@@ -309,63 +292,6 @@ function createPatch(
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   return orientUp(geometry);
-}
-
-/**
- * Creates a flat, level sheet in a shape.
- *
- * @param {readonly GroundVector[]} outline - The edge of the sheet, once
- *   round it, in the world.
- * @param {number} height - How high it lies, in meters.
- * @returns {BufferGeometry} The sheet, facing up.
- */
-function createSheet(
-  outline: readonly GroundVector[],
-  height: number,
-): BufferGeometry {
-  const corners: Vector2[] = outline.map(
-    ({ x, z }: GroundVector) => new Vector2(x, z),
-  );
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    'position',
-    new Float32BufferAttribute(
-      outline.flatMap(({ x, z }: GroundVector) => [x, height, z]),
-      3,
-    ),
-  );
-  geometry.setIndex(ShapeUtils.triangulateShape(corners, []).flat());
-  return orientUp(geometry);
-}
-
-/**
- * Turns every triangle of a flat, level geometry to face up, and gives it
- * the normals of a flat face.
- *
- * @param {BufferGeometry} geometry - The geometry, indexed.
- * @returns {BufferGeometry} The geometry, without an index.
- */
-function orientUp(geometry: BufferGeometry): BufferGeometry {
-  const index: number[] = Array.from(geometry.getIndex()?.array ?? []);
-  const position = geometry.getAttribute('position');
-  for (let corner = 0; corner + 2 < index.length; corner += 3) {
-    const [a = 0, b = 0, c = 0] = index.slice(corner, corner + 3);
-    const turn: number =
-      (position.getX(b) - position.getX(a)) *
-        (position.getZ(c) - position.getZ(a)) -
-      (position.getZ(b) - position.getZ(a)) *
-        (position.getX(c) - position.getX(a));
-    // The corners of a face that faces down turn this way; two of them
-    // swapped, it faces up.
-    if (turn > 0) {
-      index[corner + 1] = c;
-      index[corner + 2] = b;
-    }
-  }
-  geometry.setIndex(index);
-  const flat: BufferGeometry = geometry.toNonIndexed();
-  flat.computeVertexNormals();
-  return flat;
 }
 
 /**
@@ -736,7 +662,7 @@ export function createStream(): Group {
   const banks: Mesh = createFlat(
     [
       ...lines.map((line: readonly BandPoint[]) =>
-        createStrip(line, measureBank, BANK_HEIGHT),
+        createLineStrip(line, measureBank, BANK_HEIGHT),
       ),
       createSheet(widenOutline(MOUTH_FAN, BANK_WIDTH), BANK_HEIGHT),
     ],
@@ -745,7 +671,7 @@ export function createStream(): Group {
   const water: Mesh = createFlat(
     [
       ...lines.map((line: readonly BandPoint[]) =>
-        createStrip(line, () => 0, WATER_HEIGHT),
+        createLineStrip(line, () => 0, WATER_HEIGHT),
       ),
       createSheet(MOUTH_FAN, WATER_HEIGHT),
     ],
