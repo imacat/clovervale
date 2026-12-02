@@ -31,6 +31,7 @@ import type { BagView } from './bag-view.ts';
 import { InventoryBag } from './inventory-bag.ts';
 import type { BagResponse, ItemRequest } from './inventory-bag.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import type { ButtonCues } from './view-elements.ts';
 
 /** The bag of the player of the page, over play. */
 export class BagController implements Overlay {
@@ -53,21 +54,16 @@ export class BagController implements Overlay {
    * @param {OverlayHost} host - What it opens among the others by.
    * @param {(request: ItemRequest) => void} carryOut - Carries out an action
    *   chosen in the menu of an item.
-   * @param {() => boolean} isTouch - Tells whether the page is shown on a
-   *   touch device.
-   * @param {() => boolean} isPad - Tells whether the page is played with a
-   *   gamepad.
-   * @param {() => boolean} isOffered - Tells whether the icon of the bag is
-   *   shown.
+   * @param {ButtonCues} cues - Tell whether the page is shown on a touch
+   *   device, whether it is played with a gamepad, and whether the icon of
+   *   the bag is shown.
    */
   constructor(
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
     carryOut: (request: ItemRequest) => void,
-    isTouch: () => boolean,
-    isPad: () => boolean,
-    isOffered: () => boolean,
+    cues: ButtonCues,
   ) {
     this.#host = host;
     this.#carryOut = carryOut;
@@ -79,9 +75,7 @@ export class BagController implements Overlay {
       () => {
         this.#clickIcon();
       },
-      isTouch,
-      isPad,
-      isOffered,
+      cues,
     );
   }
 

@@ -30,7 +30,7 @@ import { drawGear } from './icons.ts';
 import { SETTINGS_ITEMS } from './settings-menu.ts';
 import type { SettingsItem, SettingsMenu } from './settings-menu.ts';
 import { createClickable, createModal } from './view-elements.ts';
-import type { Modal } from './view-elements.ts';
+import type { ButtonCues, Modal } from './view-elements.ts';
 
 /** The settings menu as the page shows it. */
 export interface SettingsView {
@@ -103,13 +103,11 @@ interface ShownItem {
  * @param {SettingsMenu} menu - The menu.
  * @param {SettingsActions} actions - What the menu calls as the player
  *   clicks or taps on it.
- * @param {() => boolean} isTouch - Tells whether the page is used by
- *   touch, so that no line of keys is shown.
- * @param {() => boolean} isPad - Tells whether the page is played with a
- *   gamepad, so that the label of the button and the line at the foot tell
- *   of its buttons rather than the keys, unless the page is used by touch.
- * @param {() => boolean} isOffered - Tells whether the button is to be
- *   shown now.
+ * @param {ButtonCues} cues - Tell whether the page is used by touch, so
+ *   that no line of keys is shown; whether it is played with a gamepad, so
+ *   that the label of the button and the line at the foot tell of its
+ *   buttons rather than the keys, unless the page is used by touch; and
+ *   whether the button is to be shown now.
  * @returns {SettingsView} The menu as shown.
  */
 export function createSettingsView(
@@ -117,12 +115,11 @@ export function createSettingsView(
   translator: Translator,
   menu: SettingsMenu,
   actions: SettingsActions,
-  isTouch: () => boolean,
-  isPad: () => boolean,
-  isOffered: () => boolean,
+  cues: ButtonCues,
 ): SettingsView {
   const { clickButton, clickItem, changeVolume, close }: SettingsActions =
     actions;
+  const { isTouch, isPad, isOffered }: ButtonCues = cues;
   const button: HTMLDivElement = createClickable(
     'settings-button',
     clickButton,

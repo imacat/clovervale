@@ -37,6 +37,7 @@ import {
   createSvgElement,
   drawPicture,
 } from './view-elements.ts';
+import type { ButtonCues } from './view-elements.ts';
 
 /** The bag as the page shows it. */
 export interface BagView {
@@ -404,14 +405,11 @@ export function describeSlots(
  * @param {(request: ItemRequest) => void} carryOut - Carries out an action
  *   chosen in the menu of an item.
  * @param {() => void} clickIcon - Called when the icon is clicked.
- * @param {() => boolean} isTouch - Tells whether the page is used by
- *   touch, so that the line under the slots tells what to tap rather than
- *   the keys.
- * @param {() => boolean} isPad - Tells whether the page is played with a
- *   gamepad, so that the line under the slots and the label of the icon
- *   tell of its buttons rather than the keys, unless the page is used by
- *   touch.
- * @param {() => boolean} isOffered - Tells whether the icon is to be shown
+ * @param {ButtonCues} cues - Tell whether the page is used by touch, so
+ *   that the line under the slots tells what to tap rather than the keys;
+ *   whether it is played with a gamepad, so that the line under the slots
+ *   and the label of the icon tell of its buttons rather than the keys,
+ *   unless the page is used by touch; and whether the icon is to be shown
  *   now.
  * @returns {BagView} The bag as shown.
  */
@@ -421,10 +419,9 @@ export function createBagView(
   bag: InventoryBag,
   carryOut: (request: ItemRequest) => void,
   clickIcon: () => void,
-  isTouch: () => boolean,
-  isPad: () => boolean,
-  isOffered: () => boolean,
+  cues: ButtonCues,
 ): BagView {
+  const { isTouch, isPad, isOffered }: ButtonCues = cues;
   let shown: readonly ItemKindId[] = [];
   let shownHealth: number | null = null;
   let shownSilver = 0;

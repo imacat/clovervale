@@ -129,6 +129,19 @@ export function createClickable(
   return element;
 }
 
+/**
+ * What a view with a button over play asks of the page as it is shown: how
+ * the page is used, and whether the button is to be shown now.
+ */
+export interface ButtonCues {
+  /** Tells whether the page is used by touch. */
+  readonly isTouch: () => boolean;
+  /** Tells whether the page is played with a gamepad. */
+  readonly isPad: () => boolean;
+  /** Tells whether the button is to be shown now. */
+  readonly isOffered: () => boolean;
+}
+
 /** A sheet of the page shown over the game, and the veil around it. */
 export interface Modal {
   /** The veil over the whole page but the panel. */

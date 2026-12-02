@@ -35,6 +35,7 @@ import type {
 } from './settings-menu.ts';
 import { createSettingsView } from './settings-view.ts';
 import type { SettingsView } from './settings-view.ts';
+import type { ButtonCues } from './view-elements.ts';
 
 /** What the settings menu leads to outside itself. */
 export interface SettingsHooks {
@@ -98,12 +99,9 @@ export class SettingsController implements Overlay {
    * @param {MusicSettings} music - How the music is played, which the menu
    *   changes as the person at the page sets it.
    * @param {SettingsHooks} hooks - What the menu leads to outside itself.
-   * @param {() => boolean} isTouch - Tells whether the page is shown on a
-   *   touch device.
-   * @param {() => boolean} isPad - Tells whether the page is played with a
-   *   gamepad.
-   * @param {() => boolean} isOffered - Tells whether the button of the menu
-   *   is shown.
+   * @param {ButtonCues} cues - Tell whether the page is shown on a touch
+   *   device, whether it is played with a gamepad, and whether the button
+   *   of the menu is shown.
    */
   constructor(
     parent: HTMLElement,
@@ -111,14 +109,12 @@ export class SettingsController implements Overlay {
     host: OverlayHost,
     music: MusicSettings,
     hooks: SettingsHooks,
-    isTouch: () => boolean,
-    isPad: () => boolean,
-    isOffered: () => boolean,
+    cues: ButtonCues,
   ) {
     this.#host = host;
     this.#hooks = hooks;
     this.#translator = translator;
-    this.#isTouch = isTouch;
+    this.#isTouch = cues.isTouch;
     this.#menu = new SettingsMenu(music, translator.language);
     this.#view = createSettingsView(
       parent,
@@ -142,9 +138,7 @@ export class SettingsController implements Overlay {
           this.#view.render();
         },
       },
-      isTouch,
-      isPad,
-      isOffered,
+      cues,
     );
   }
 

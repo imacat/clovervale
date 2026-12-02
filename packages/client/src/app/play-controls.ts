@@ -267,12 +267,14 @@ export class PlayControls {
       (request: ItemRequest) => {
         this.#carryOutItemAction(request);
       },
-      isTouch,
-      isPad,
-      // The icon of the bag is hidden while the box of the chat is open,
-      // as the buttons of the chat and the menu are while the bag is, and
-      // all of them while the look is chosen.
-      () => !this.#chat.isOpen() && !this.#look.isOpen(),
+      {
+        isTouch,
+        isPad,
+        // The icon of the bag is hidden while the box of the chat is open,
+        // as the buttons of the chat and the menu are while the bag is, and
+        // all of them while the look is chosen.
+        isOffered: () => !this.#chat.isOpen() && !this.#look.isOpen(),
+      },
     );
     // The button of the chat goes under the open bag on a touch device, so
     // it is shown only while the bag is closed.
@@ -319,10 +321,12 @@ export class PlayControls {
         },
         chooseLanguage: hooks.chooseLanguage,
       },
-      isTouch,
-      isPad,
-      () =>
-        !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+      {
+        isTouch,
+        isPad,
+        isOffered: () =>
+          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+      },
     );
     this.#ending = new EndingController(
       parent,
