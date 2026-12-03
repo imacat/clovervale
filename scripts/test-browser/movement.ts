@@ -151,25 +151,28 @@ function createOwnExpression(id: number): string {
 }
 
 /**
- * Makes the expression that waits in a page for the next key to go down,
- * and then for the first frame the page draws with a player moved, and
- * gives how long that took, in milliseconds, or `never`.
+ * Makes the expression that has a page start timing itself, from the next
+ * key going down to the first frame it draws with a player moved, for the
+ * expression of {@link createResponseExpression} to read, and gives
+ * `ready`.  The time is in milliseconds, or `never` if no such frame is
+ * drawn in time.
  *
  * @param {number} id - The identifier of the player.
  * @returns {string} The expression.
  */
-function createResponseExpression(id: number): string {
-  return `new Promise((resolve) => {
+function createResponseWatchExpression(id: number): string {
+  return `(() => {
     const find = () =>
       window.clovervale.describeFigures()
         .find((figure) => figure.id === ${String(id)});
     const start = find();
     const end = performance.now() + ${String(ACTION_TIMEOUT)};
-    let pressTime = null;
+    const watch = { pressTime: null, response: null };
+    window.clovervaleResponseWatch = watch;
     window.addEventListener(
       'keydown',
       () => {
-        pressTime = performance.now();
+        watch.pressTime = performance.now();
       },
       { once: true, capture: true },
     );
@@ -177,17 +180,39 @@ function createResponseExpression(id: number): string {
       const now = performance.now();
       const figure = find();
       if (
-        pressTime !== null &&
+        watch.pressTime !== null &&
         (figure?.x !== start?.x || figure?.z !== start?.z)
       ) {
-        resolve(String(now - pressTime));
+        watch.response = String(now - watch.pressTime);
       } else if (now > end) {
-        resolve('never');
+        watch.response = 'never';
       } else {
         requestAnimationFrame(look);
       }
     };
     requestAnimationFrame(look);
+    return 'ready';
+  })()`;
+}
+
+/**
+ * Makes the expression that waits in a page, once the expression of
+ * {@link createResponseWatchExpression} has run there, for the page to have
+ * timed itself, and gives the time, in milliseconds, or `never`.
+ *
+ * @returns {string} The expression.
+ */
+function createResponseExpression(): string {
+  return `new Promise((resolve) => {
+    const watch = window.clovervaleResponseWatch;
+    const look = () => {
+      if (watch.response === null) {
+        requestAnimationFrame(look);
+      } else {
+        resolve(watch.response);
+      }
+    };
+    look();
   })`;
 }
 
@@ -643,16 +668,11 @@ export async function checkPrediction(
   const before: OwnView = await readOwnView(session, actor, id);
   let response: string;
   try {
-    // The page times itself, from the key going down to the frame it draws.
-    const watch: Promise<string> = evaluateInPage(
-      session,
-      actor,
-      createResponseExpression(id),
-    );
-    // A watch that fails must not go unhandled while the key is sent.
-    watch.catch(() => undefined);
+    // The page times itself, from the key going down to the frame it draws,
+    // watching from before the key is sent.
+    await evaluateInPage(session, actor, createResponseWatchExpression(id));
     await sendKey(session, actor, 'keyDown', key);
-    response = await watch;
+    response = await evaluateInPage(session, actor, createResponseExpression());
     await sleep(DELAYED_WALK_DURATION);
   } finally {
     await sendKey(session, actor, 'keyUp', key);
