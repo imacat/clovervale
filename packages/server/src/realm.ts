@@ -36,6 +36,7 @@ import type {
   MapId,
   MapMessage,
   PlayerState,
+  QuestId,
   ServerMessage,
   StampedInput,
   WorldMap,
@@ -254,6 +255,17 @@ export class Realm {
    */
   noteEndingSeen(id: number): void {
     this.findWorld(id)?.noteEndingSeen(id);
+  }
+
+  /**
+   * Has a player have read a quest in its journal, as its peer tells, in
+   * the world it is in, as {@link World.noteQuestRead} tells.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {QuestId} quest - The quest.
+   */
+  noteQuestRead(id: number, quest: QuestId): void {
+    this.findWorld(id)?.noteQuestRead(id, quest);
   }
 
   /**

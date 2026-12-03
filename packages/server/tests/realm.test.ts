@@ -645,7 +645,12 @@ describe('a player at the rope in the cave', () => {
     expect(findMap(realm, id)).toBe('village');
     const [snapshot] = listSnapshots(realm.composeMessages().get(id) ?? []);
     expect(snapshot?.quests.map((quest: Quest) => quest.toJSON())).toEqual([
-      { id: 'clovervale', stage: 'entered', isConfronted: false },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
     realm.step();
     expect(
@@ -920,7 +925,14 @@ describe('a player whose peer drops', () => {
     ).toEqual(quests.map((quest: Quest) => quest.toJSON()));
     expect(
       viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
-    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: false }]);
+    ).toEqual([
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
+    ]);
   });
 
   it('has Martha come over again and go on after what it told her', () => {
@@ -944,13 +956,22 @@ describe('a player whose peer drops', () => {
     });
     expect(
       viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
-    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: false }]);
+    ).toEqual([
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
+    ]);
     const move = { type: 'reply', choice: 0, sequence: 1, after: 0 } as const;
     expect(realm.receiveInput(id, move)).toBe(true);
     stepTimes(realm, 2);
     expect(
       viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.toJSON()),
-    ).toEqual([{ id: 'clovervale', stage: 'entered', isConfronted: true }]);
+    ).toEqual([
+      { id: 'clovervale', stage: 'entered', isConfronted: true, isRead: false },
+    ]);
   });
 
   it('has Martha open her talk again if it told her nothing', () => {
@@ -1218,6 +1239,48 @@ function listSaid(
       message.type === 'said',
   );
 }
+
+/**
+ * Tells which quests a player of a realm has read, as it is told now.
+ *
+ * @param {Realm} realm - The realm.
+ * @param {number} id - The identifier of the player.
+ * @returns {boolean[]} Whether it has read each quest it has opened, in the
+ *   order it is told of them, or none if it is in no world.
+ */
+function listRead(realm: Realm, id: number): boolean[] {
+  return (
+    viewPlayer(realm, id)?.quests.map((quest: Quest) => quest.isRead) ?? []
+  );
+}
+
+describe('the quests a player of the realm reads', () => {
+  it('opens the main plot unread, and has it read for that player alone', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const [id, other] = addDiggers(realm);
+    goDown(realm, id);
+    goDown(realm, other);
+    expect(listRead(realm, id)).toEqual([false]);
+    realm.noteQuestRead(id, 'clovervale');
+    expect(listRead(realm, id)).toEqual([true]);
+    expect(listRead(realm, other)).toEqual([false]);
+  });
+
+  it('keeps a quest read once its peer drops and it comes back', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = addDigger(realm);
+    goDown(realm, id);
+    realm.noteQuestRead(id, 'clovervale');
+    realm.parkPlayer(id);
+    stepTimes(realm, 5 * SIMULATION_RATE);
+    realm.resumePlayer(id);
+    expect(listRead(realm, id)).toEqual([true]);
+    const [snapshot] = listSnapshots(realm.composeMessages().get(id) ?? []);
+    expect(snapshot?.quests.map((quest: Quest) => quest.isRead)).toEqual([
+      true,
+    ]);
+  });
+});
 
 describe('what a player of the realm says', () => {
   it('is sent to it and to a player beside it in the village, once', () => {

@@ -57,13 +57,14 @@ import {
   parseFinite,
   parseInteger,
   parseList,
+  parseMember,
   parseNullable,
   parseNumberList,
   parseRecord,
   rejectValue,
 } from './parse.ts';
-import { parseQuests } from './quests.ts';
-import type { Quest } from './quests.ts';
+import { QUEST_IDS, parseQuests } from './quests.ts';
+import type { Quest, QuestId } from './quests.ts';
 import { APPEARANCE_COUNT, parsePlayerState } from './player-motion.ts';
 import type {
   DropInput,
@@ -81,7 +82,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 46;
+export const PROTOCOL_VERSION = 47;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -191,9 +192,10 @@ export interface PrivateView {
   readonly acquaintances: readonly VillagerId[];
   /**
    * The quests the player of the peer has opened, each at the stage it has
-   * gotten to, which only the server moves on: those it is still on, in the
-   * order it opened them, and then those it has done, in the order it did
-   * them.
+   * gotten to, which only the server moves on, and each telling whether the
+   * player has read it in its journal, as its peer tells the server: those
+   * it is still on, in the order it opened them, and then those it has
+   * done, in the order it did them.
    */
   readonly quests: readonly Quest[];
   /**
@@ -455,6 +457,18 @@ export interface EndingSeenMessage {
 }
 
 /**
+ * What a peer sends as its player reads a quest in its journal, for the
+ * server to keep that it has read it.  It is not one of the player's
+ * inputs, and is not numbered among them.
+ */
+export interface QuestReadMessage {
+  /** The message discriminator. */
+  readonly type: 'quest-read';
+  /** The quest. */
+  readonly quest: QuestId;
+}
+
+/**
  * What a peer sends as its player quits the game for good, for the server
  * to let the player go at once rather than keep it for the peer to have it
  * back.  It is not one of the player's inputs, and is not numbered among them.
@@ -490,6 +504,7 @@ export type ClientMessage =
   | SayMessage
   | PhraseMessage
   | EndingSeenMessage
+  | QuestReadMessage
   | QuitMessage
   | LookMessage;
 
@@ -739,6 +754,16 @@ export function createEndingSeenMessage(): EndingSeenMessage {
 }
 
 /**
+ * Creates a quest-read message.
+ *
+ * @param {QuestId} quest - The quest the player has read.
+ * @returns {QuestReadMessage} The quest-read message.
+ */
+export function createQuestReadMessage(quest: QuestId): QuestReadMessage {
+  return { type: 'quest-read', quest };
+}
+
+/**
  * Creates a quit message.
  *
  * @returns {QuitMessage} The quit message.
@@ -923,6 +948,9 @@ function parseClientMessage(value: Record<string, unknown>): ClientMessage {
   }
   if (value.type === 'ending-seen') {
     return { type: 'ending-seen' };
+  }
+  if (value.type === 'quest-read') {
+    return { type: 'quest-read', quest: parseMember(value.quest, QUEST_IDS) };
   }
   if (value.type === 'quit') {
     return { type: 'quit' };

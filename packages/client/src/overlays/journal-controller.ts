@@ -22,7 +22,12 @@
  *   the player of the page over play, with what shows it on the page.
  */
 
-import type { JournalEntry, Quest, VillagerId } from '@clovervale/shared';
+import type {
+  JournalEntry,
+  Quest,
+  QuestId,
+  VillagerId,
+} from '@clovervale/shared';
 
 import type { GameCommand } from '../input/input-device.ts';
 import type { Translator } from '../words/translator.ts';
@@ -38,7 +43,7 @@ export class JournalController implements Overlay {
   /** What the buttons of the gamepads do while the journal is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The journal, which the person at the page opens. */
-  readonly #journal = new QuestJournal();
+  readonly #journal: QuestJournal;
   /** What shows the journal on the page. */
   readonly #view: JournalView;
   /** What the journal opens among the others by. */
@@ -61,14 +66,18 @@ export class JournalController implements Overlay {
    * @param {ButtonCues} cues - Tell whether the page is shown on a touch
    *   device, whether it is played with a gamepad, and whether the button
    *   of the journal is shown.
+   * @param {(quest: QuestId) => void} noteRead - Tells the server the
+   *   player of the page has read a quest, as {@link QuestJournal} tells.
    */
   constructor(
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
     cues: ButtonCues,
+    noteRead: (quest: QuestId) => void,
   ) {
     this.#host = host;
+    this.#journal = new QuestJournal(noteRead);
     this.#view = createJournalView(
       parent,
       translator,

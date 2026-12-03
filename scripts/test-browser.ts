@@ -118,9 +118,10 @@ import { checkTouch } from './test-browser/touch.ts';
  * sees it in its own slots, that a player plays the quest of Toby, hurt,
  * through, taking Martha's ointment to him, and finds the quest, and what
  * was said in it, the reply it chose included, in the journal it opens
- * with J, before and after its page is loaded again, that the farm fields
- * behind the houses of Martha, Toby and Basil let a player in through
- * their gates and stop it at their fences, that a player that holds
+ * with J, marked new, as the button of the journal is, until it reads it,
+ * and read for good, before and after its page is loaded again, that the
+ * farm fields behind the houses of Martha, Toby and Basil let a player in
+ * through their gates and stop it at their fences, that a player that holds
  * Edwin's message and Martha's token sees the ending and the credits once
  * the gate guard on the mountain road lets it through the gate, and goes
  * back and forth through it, and

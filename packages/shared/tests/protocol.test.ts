@@ -30,6 +30,7 @@ import {
   NO_WORLD_ITEMS,
   PLAYER_HEALTH,
   PROTOCOL_VERSION,
+  QUEST_IDS,
   TobyQuest,
   createEndingSeenMessage,
   createEventsMessage,
@@ -40,6 +41,7 @@ import {
   createMoveMessage,
   createPhraseMessage,
   createPhrasedMessage,
+  createQuestReadMessage,
   createQuitMessage,
   createResumeProtocol,
   createSaidMessage,
@@ -992,8 +994,44 @@ describe('the server message codec', () => {
     expect(toby).toBeInstanceOf(TobyQuest);
     expect(plot).toBeInstanceOf(ClovervaleQuest);
     expect(decoded.quests.map((quest: Quest) => quest.toJSON())).toEqual([
-      { id: 'toby-hurt', stage: 'supplied' },
-      { id: 'clovervale', stage: 'entered', isConfronted: false },
+      { id: 'toby-hurt', stage: 'supplied', isRead: false },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
+    ]);
+  });
+
+  it('decodes a snapshot message that tells which quests have been read', () => {
+    const toby = new TobyQuest('supplied');
+    toby.markRead();
+    const message = createSnapshotMessage({
+      step: 4,
+      players: [PLAYER],
+      monsters: [],
+      world: NO_WORLD_ITEMS,
+      view: {
+        own: OWN,
+        slash: null,
+        inventory: [],
+        silver: 0,
+        dialogue: null,
+        acquaintances: [],
+        quests: [toby, new ClovervaleQuest()],
+        isEndingReached: false,
+        isEndingSeen: false,
+        attitudes: [],
+      },
+    });
+    const decoded = decodeServerMessage(encodeServerMessage(message));
+    if (decoded.type !== 'snapshot') {
+      throw new Error('The message is no snapshot.');
+    }
+    expect(decoded.quests.map((quest: Quest) => quest.isRead)).toEqual([
+      true,
+      false,
     ]);
   });
 
@@ -1003,14 +1041,28 @@ describe('the server message codec', () => {
     ['name no quest there is', { quests: [{ id: 'lost-dog', stage: 'done' }] }],
     [
       'tell no stage of the quest',
-      { quests: [{ id: 'toby-hurt', stage: 'message' }] },
+      { quests: [{ id: 'toby-hurt', stage: 'message', isRead: false }] },
+    ],
+    [
+      'tell not whether the player has read it',
+      { quests: [{ id: 'toby-hurt', stage: 'started' }] },
     ],
     [
       'tell a quest twice',
       {
         quests: [
-          { id: 'clovervale', stage: 'entered', isConfronted: false },
-          { id: 'clovervale', stage: 'done', isConfronted: true },
+          {
+            id: 'clovervale',
+            stage: 'entered',
+            isConfronted: false,
+            isRead: false,
+          },
+          {
+            id: 'clovervale',
+            stage: 'done',
+            isConfronted: true,
+            isRead: false,
+          },
         ],
       },
     ],
@@ -1439,6 +1491,24 @@ describe('the client message codec', () => {
     expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
       type: 'ending-seen',
     });
+  });
+
+  it('decodes the quest-read message it encodes, of every quest', () => {
+    for (const quest of QUEST_IDS) {
+      const message = createQuestReadMessage(quest);
+      expect(decodeClientMessage(encodeClientMessage(message))).toEqual({
+        type: 'quest-read',
+        quest,
+      });
+    }
+  });
+
+  it('rejects a quest-read message of no quest there is', () => {
+    for (const quest of ['lost-dog', '', 7, null]) {
+      const data = JSON.stringify({ type: 'quest-read', quest });
+      expect(() => decodeClientMessage(data)).toThrow();
+    }
+    expect(() => decodeClientMessage('{"type":"quest-read"}')).toThrow();
   });
 
   it('decodes the quit message it encodes', () => {

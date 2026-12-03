@@ -33,6 +33,8 @@ export interface ListedQuest {
   readonly id: QuestId;
   /** Whether the player has done it. */
   readonly isDone: boolean;
+  /** Whether the player has not read it yet. */
+  readonly isUnread: boolean;
 }
 
 /** What the journal makes of a key. */
@@ -70,7 +72,11 @@ const PASSED: JournalResponse = { isHandled: null, scroll: 0 };
  */
 export function listQuests(quests: readonly Quest[]): ListedQuest[] {
   const listed: ListedQuest[] = quests.map(
-    (quest: Quest): ListedQuest => ({ id: quest.id, isDone: quest.isDone }),
+    (quest: Quest): ListedQuest => ({
+      id: quest.id,
+      isDone: quest.isDone,
+      isUnread: !quest.isRead,
+    }),
   );
   return [
     ...listed.filter((quest: ListedQuest) => !quest.isDone),
@@ -93,12 +99,31 @@ export function listQuests(quests: readonly Quest[]): ListedQuest[] {
  * journal is open, it takes every other key of the game too, so that
  * nothing else on the page does anything with it, and leaves every other
  * key to the browser.
+ *
+ * Once the journal shows what was said in an unread quest, the player has
+ * read it: the journal lists it as read at once, before the server tells
+ * so, and tells its caller, once.
  */
 export class QuestJournal {
   #isOpen = false;
   #cursor = 0;
   #isReading = false;
   #quests: readonly ListedQuest[] = [];
+  /** Tells the caller the player has read a quest. */
+  readonly #noteRead: (id: QuestId) => void;
+  /** The quests read here that the server has yet to tell are read. */
+  readonly #readHere = new Set<QuestId>();
+
+  /**
+   * Starts the journal, closed and listing no quest.
+   *
+   * @param {(id: QuestId) => void} noteRead - Called with a quest once the
+   *   player has read it, as the journal shows what was said in it for the
+   *   first time while it is unread.
+   */
+  constructor(noteRead: (id: QuestId) => void) {
+    this.#noteRead = noteRead;
+  }
 
   /**
    * Whether the journal is open.
@@ -116,6 +141,15 @@ export class QuestJournal {
    */
   get quests(): readonly ListedQuest[] {
     return this.#quests;
+  }
+
+  /**
+   * Whether any quest the journal lists is unread.
+   *
+   * @returns {boolean} Whether one is.
+   */
+  get hasUnread(): boolean {
+    return this.#quests.some((quest: ListedQuest) => quest.isUnread);
   }
 
   /**
@@ -145,17 +179,32 @@ export class QuestJournal {
    * quest it was on, wherever that is listed now, and the journal goes on
    * showing that quest if it was; for a quest no longer listed, the cursor
    * stays at its place, or moves back to the last quest if it was past it,
-   * and the journal shows the list.
+   * and the journal shows the list.  A quest the player has read here is
+   * listed as read, even while the server still tells it is unread.
    *
    * @param {readonly ListedQuest[]} quests - The quests, in the order the
-   *   journal lists them.
+   *   journal lists them, each unread as the server tells.
    */
   noticeQuests(quests: readonly ListedQuest[]): void {
     const id: QuestId | undefined = this.#quests[this.#cursor]?.id;
     const index: number = quests.findIndex(
       (quest: ListedQuest) => quest.id === id,
     );
-    this.#quests = [...quests];
+    for (const read of this.#readHere) {
+      if (
+        !quests.some(
+          (quest: ListedQuest) => quest.id === read && quest.isUnread,
+        )
+      ) {
+        this.#readHere.delete(read);
+      }
+    }
+    this.#quests = quests.map(
+      (quest: ListedQuest): ListedQuest =>
+        quest.isUnread && this.#readHere.has(quest.id)
+          ? { ...quest, isUnread: false }
+          : quest,
+    );
     if (index >= 0) {
       this.#cursor = index;
       return;
@@ -228,17 +277,26 @@ export class QuestJournal {
 
   /**
    * Puts the cursor of the open journal on a quest, and shows what was
-   * said in it.
+   * said in it, which has the player have read it.
    *
    * @param {number} index - The place of the quest among the
    *   {@link quests}, from 0; nothing happens for a place with no quest.
    */
   clickQuest(index: number): void {
-    if (!this.#isOpen || this.#quests[index] === undefined) {
+    const quest: ListedQuest | undefined = this.#quests[index];
+    if (!this.#isOpen || quest === undefined) {
       return;
     }
     this.#cursor = index;
     this.#isReading = true;
+    if (quest.isUnread) {
+      this.#readHere.add(quest.id);
+      this.#quests = this.#quests.map(
+        (listed: ListedQuest, place: number): ListedQuest =>
+          place === index ? { ...listed, isUnread: false } : listed,
+      );
+      this.#noteRead(quest.id);
+    }
   }
 
   /** Has the open journal show the list again, the cursor on its quest. */

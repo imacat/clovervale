@@ -737,6 +737,38 @@ canvas {
   background: rgb(60 52 30 / 70%);
 }
 
+/*
+ * The red dot at the top right of the button of the journal while any
+ * quest is unread, and after the title of each unread quest in the list.
+ */
+.journal-new,
+.journal-quest-new {
+  display: inline-block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #e0362c;
+}
+
+.journal-new {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #f0f4e8;
+}
+
+.journal-new[hidden] {
+  display: none;
+}
+
+.journal-quest-new {
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
 .journal-icon-pages {
   fill: #f6ebcd;
   stroke: #5c3a1c;

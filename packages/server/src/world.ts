@@ -53,6 +53,7 @@ import type {
   PlayerState,
   Pose,
   PrivateView,
+  QuestId,
   StampedInput,
   Villager,
   VillagerId,
@@ -662,8 +663,8 @@ export class World extends EventTarget implements QuestWorld {
    *   its first, what it carries, in the order of the slots, its silver
    *   coins, the dialogue it is in as it stands, or `null` if none, the
    *   villagers who have told it who they are, in the order they did, the
-   *   stage of each quest it has taken on, whether it has reached the end
-   *   of the story, whether it has seen the ending through, and how each
+   *   stage of each quest it has taken on and whether it has read it,
+   *   whether it has reached the end of the story, whether it has seen the ending through, and how each
    *   monster to be seen stands toward it, in the order
    *   {@link World.listMonsters} tells them; or `null` if the player is not
    *   in the world.
@@ -708,6 +709,18 @@ export class World extends EventTarget implements QuestWorld {
    */
   noteEndingSeen(id: number): void {
     this.#roster.find(id)?.seeEnding();
+  }
+
+  /**
+   * Has a player have read a quest in its journal, as its peer tells, if
+   * the player is in the world and has opened the quest, which stays read
+   * for good; otherwise nothing changes.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {QuestId} quest - The quest.
+   */
+  noteQuestRead(id: number, quest: QuestId): void {
+    this.#roster.find(id)?.book.markRead(quest);
   }
 
   /**

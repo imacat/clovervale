@@ -171,6 +171,18 @@ export function describeEntries(
 }
 
 /**
+ * Draws the red dot that marks something unread.
+ *
+ * @param {string} className - The class of the dot.
+ * @returns {HTMLSpanElement} The dot drawn.
+ */
+function drawNewDot(className: string): HTMLSpanElement {
+  const dot: HTMLSpanElement = document.createElement('span');
+  dot.className = className;
+  return dot;
+}
+
+/**
  * Draws something said in a quest.
  *
  * @param {EntryView} view - What was said, and who said it.
@@ -193,23 +205,25 @@ function drawEntry(view: EntryView): HTMLDivElement {
  * Creates the journal of the quests of the player of the page: its button,
  * a closed book with a quill on its cover, after the button of the radar,
  * with the key that opens and closes it, J, on it, or X while the gamepad
- * is played with, and neither on a touch device, shown only while it is
- * offered, pressed while the journal is open, and lying over the veil of
- * the journal, so that a click on it closes the journal again.  While the
- * journal is open, a sheet of parchment stands in the middle of the page,
- * with a cross that closes it at its top right.  On the list, the sheet has
- * its title, and under it the quests, the one the cursor is on marked, each
- * done marked as done, or a line that tells there is none yet; with a quest
- * shown, the sheet has the title of the quest, an arrow back to the list at
- * its top left, and under them what was said in the quest, each line under
- * the name of the villager who said it, and each reply the player chose
- * under a word for the player, set apart from the lines.  What does not fit
- * scrolls, and a quest opened shows from its start.  At the foot of the
- * sheet a line tells the keys, or the buttons of the gamepad, or what to
- * tap on a touch device.  A click on the button, a quest, the arrow or the
- * cross is left to the caller; no click on any part of the journal reaches
- * the game underneath.  What the journal shows is worded again in each
- * language the page comes to speak.
+ * is played with, and neither on a touch device, and a red dot at its top
+ * right, and its label telling so, while any quest is unread, shown only
+ * while it is offered, pressed while the journal is open, and lying over
+ * the veil of the journal, so that a click on it closes the journal again.
+ * While the journal is open, a sheet of parchment stands in the middle of
+ * the page, with a cross that closes it at its top right.  On the list, the
+ * sheet has its title, and under it the quests, the one the cursor is on
+ * marked, each unread marked with a red dot after its title, which tells it
+ * is new in words to assistive technology, each done marked as done, or a
+ * line that tells there is none yet; with a quest shown, the sheet has the
+ * title of the quest, an arrow back to the list at its top left, and under
+ * them what was said in the quest, each line under the name of the villager
+ * who said it, and each reply the player chose under a word for the player,
+ * set apart from the lines.  What does not fit scrolls, and a quest opened
+ * shows from its start.  At the foot of the sheet a line tells the keys, or
+ * the buttons of the gamepad, or what to tap on a touch device.  A click on
+ * the button, a quest, the arrow or the cross is left to the caller; no
+ * click on any part of the journal reaches the game underneath.  What the
+ * journal shows is worded again in each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the journal is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -276,7 +290,11 @@ export function createJournalView(
   const padKey: HTMLElement = document.createElement('kbd');
   padKey.className = 'help-pad-face is-x journal-pad-key';
   padKey.textContent = 'X';
-  button.append(drawJournal(), key, padKey);
+  // The red dot of something unread, which the label of the button tells
+  // of in words.
+  const newDot: HTMLSpanElement = drawNewDot('journal-new');
+  newDot.setAttribute('aria-hidden', 'true');
+  button.append(drawJournal(), key, padKey, newDot);
   // After the veil, so that the button lies over it.
   parent.append(button);
 
@@ -297,6 +315,14 @@ export function createJournalView(
     const name: HTMLSpanElement = document.createElement('span');
     name.className = 'journal-quest-title';
     name.textContent = nameQuest(translator, quest.id);
+    if (quest.isUnread) {
+      const dot: HTMLSpanElement = drawNewDot('journal-quest-new');
+      const newLabel: string = translator.translate('journal.new');
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', newLabel);
+      dot.title = newLabel;
+      name.append(dot);
+    }
     item.append(name);
     if (quest.isDone) {
       const done: HTMLSpanElement = document.createElement('span');
@@ -320,11 +346,17 @@ export function createJournalView(
 
   const render = (): void => {
     const isPadShown: boolean = !isTouch() && isPad();
-    const label: string = translator.translate(
-      isPadShown ? 'journal.padIcon' : 'journal.icon',
-    );
+    const hasUnread: boolean = journal.hasUnread;
+    let labelId: PlainMessageId = 'journal.icon';
+    if (isPadShown) {
+      labelId = hasUnread ? 'journal.padIconNew' : 'journal.padIcon';
+    } else if (hasUnread) {
+      labelId = 'journal.iconNew';
+    }
+    const label: string = translator.translate(labelId);
     button.title = label;
     button.setAttribute('aria-label', label);
+    newDot.hidden = !hasUnread;
     renderButton();
     veil.hidden = !journal.isOpen;
     frame.hidden = !journal.isOpen;

@@ -19,8 +19,9 @@
 
 /**
  * @module shared/quests The quests a player goes on: the errand Toby sends
- *   it on and the main plot, how far it has gotten with each, what each
- *   waits for to move on, and how each is told on the wire.
+ *   it on and the main plot, how far it has gotten with each, whether it
+ *   has read each in its journal, what each waits for to move on, and how
+ *   each is told on the wire.
  */
 
 import { assertNever } from './assert.ts';
@@ -166,6 +167,8 @@ export interface QuestJSON {
   readonly id: QuestId;
   /** The stage the player has gotten to. */
   readonly stage: QuestStage;
+  /** Whether the player has read the quest in its journal. */
+  readonly isRead: boolean;
 }
 
 /** The main plot as it is told on the wire. */
@@ -179,8 +182,10 @@ export interface ClovervaleQuestJSON extends QuestJSON {
 }
 
 /**
- * A quest a player has opened, and how far it has gotten with it.  A quest
- * moves on as the events it waits for happen, and never goes back.
+ * A quest a player has opened, how far it has gotten with it, and whether
+ * it has read it in its journal.  A quest moves on as the events it waits
+ * for happen, and never goes back; it opens unread, and once read, it
+ * stays read.
  */
 export interface Quest {
   /** The quest. */
@@ -189,6 +194,12 @@ export interface Quest {
   readonly stage: QuestStage;
   /** Whether the player has done the quest. */
   readonly isDone: boolean;
+  /**
+   * Whether the player has read the quest in its journal, which it has not
+   * as the quest opens, and which nothing said in the quest after it read
+   * it takes back.
+   */
+  readonly isRead: boolean;
   /**
    * The events the quest waits for at its stage, any of which moves it on,
    * each with the villager who tells of it, which are none once it is done.
@@ -212,9 +223,16 @@ export interface Quest {
   advance(cue: StoryCue): boolean;
 
   /**
+   * Has the player have read the quest in its journal, for good, if it has
+   * not yet.
+   */
+  markRead(): void;
+
+  /**
    * Tells the quest as it is to be told on the wire.
    *
-   * @returns {QuestJSON} The quest and its stage.
+   * @returns {QuestJSON} The quest, its stage, and whether the player has
+   *   read it.
    */
   toJSON(): QuestJSON;
 }
@@ -271,6 +289,23 @@ function parseStage<T>(value: unknown, id: QuestId, stages: readonly T[]): T {
 }
 
 /**
+ * Has a quest rebuilt from the wire read, as the wire tells it is.
+ *
+ * @template Q - The type of the quest.
+ * @param {Q} quest - The quest, rebuilt at its stage, unread.
+ * @param {unknown} value - The decoded quest.
+ * @returns {Q} The same quest, read if the wire tells it is.
+ * @throws {Error} If the value does not tell whether the player has read
+ *   the quest.
+ */
+function restoreRead<Q extends Quest>(quest: Q, value: unknown): Q {
+  if (parseBoolean(parseRecord(value).isRead)) {
+    quest.markRead();
+  }
+  return quest;
+}
+
+/**
  * A quest that goes through its stages to its last, `done`, moving on only
  * as an event it waits for happens.
  *
@@ -284,9 +319,10 @@ abstract class StagedQuest<S extends QuestStage> implements Quest {
   /** What the quest asks of a villager for the player. */
   abstract readonly request: StoryRequest | null;
   #stage: S;
+  #isRead = false;
 
   /**
-   * Takes the quest up at a stage.
+   * Takes the quest up at a stage, unread.
    *
    * @param {S} stage - The stage.
    */
@@ -313,6 +349,15 @@ abstract class StagedQuest<S extends QuestStage> implements Quest {
   }
 
   /**
+   * Whether the player has read the quest in its journal.
+   *
+   * @returns {boolean} Whether it has.
+   */
+  get isRead(): boolean {
+    return this.#isRead;
+  }
+
+  /**
    * Moves the quest on, if the event is one it waits for.
    *
    * @param {StoryCue} cue - The event, and the villager who tells of it.
@@ -327,12 +372,21 @@ abstract class StagedQuest<S extends QuestStage> implements Quest {
   }
 
   /**
+   * Has the player have read the quest in its journal, for good, if it has
+   * not yet.
+   */
+  markRead(): void {
+    this.#isRead = true;
+  }
+
+  /**
    * Tells the quest as it is to be told on the wire.
    *
-   * @returns {QuestJSON} The quest and its stage.
+   * @returns {QuestJSON} The quest, its stage, and whether the player has
+   *   read it.
    */
   toJSON(): QuestJSON {
-    return { id: this.id, stage: this.#stage };
+    return { id: this.id, stage: this.#stage, isRead: this.#isRead };
   }
 
   /**
@@ -375,7 +429,7 @@ export class TobyQuest extends StagedQuest<TobyStage> {
   override readonly request: StoryRequest | null = null;
 
   /**
-   * Opens the quest, or takes it up again at a stage.
+   * Opens the quest, unread, or takes it up again at a stage.
    *
    * @param {TobyStage} [stage] - The stage, the first by default.
    */
@@ -388,10 +442,14 @@ export class TobyQuest extends StagedQuest<TobyStage> {
    *
    * @param {unknown} value - The decoded quest.
    * @returns {TobyQuest} The quest.
-   * @throws {Error} If the value is not this quest at one of its stages.
+   * @throws {Error} If the value is not this quest at one of its stages,
+   *   telling whether the player has read it.
    */
   static fromJSON(value: unknown): TobyQuest {
-    return new TobyQuest(parseStage(value, 'toby-hurt', TOBY_STAGES));
+    return restoreRead(
+      new TobyQuest(parseStage(value, 'toby-hurt', TOBY_STAGES)),
+      value,
+    );
   }
 
   /**
@@ -445,7 +503,7 @@ export class ClovervaleQuest extends StagedQuest<ClovervaleStage> {
   #isConfronted: boolean;
 
   /**
-   * Opens the quest, or takes it up again at a stage.
+   * Opens the quest, unread, or takes it up again at a stage.
    *
    * @param {ClovervaleStage} [stage] - The stage, the first by default.
    * @param {boolean} [isConfronted] - Whether Martha has confronted the
@@ -462,12 +520,16 @@ export class ClovervaleQuest extends StagedQuest<ClovervaleStage> {
    * @param {unknown} value - The decoded quest.
    * @returns {ClovervaleQuest} The quest.
    * @throws {Error} If the value is not this quest at one of its stages,
-   *   telling whether Martha has confronted the player.
+   *   telling whether Martha has confronted the player and whether the
+   *   player has read it.
    */
   static fromJSON(value: unknown): ClovervaleQuest {
-    return new ClovervaleQuest(
-      parseStage(value, 'clovervale', CLOVERVALE_STAGES),
-      parseBoolean(parseRecord(value).isConfronted),
+    return restoreRead(
+      new ClovervaleQuest(
+        parseStage(value, 'clovervale', CLOVERVALE_STAGES),
+        parseBoolean(parseRecord(value).isConfronted),
+      ),
+      value,
     );
   }
 
@@ -523,14 +585,15 @@ export class ClovervaleQuest extends StagedQuest<ClovervaleStage> {
   /**
    * Tells the quest as it is to be told on the wire.
    *
-   * @returns {ClovervaleQuestJSON} The quest, its stage, and whether Martha
-   *   has confronted the player.
+   * @returns {ClovervaleQuestJSON} The quest, its stage, whether Martha
+   *   has confronted the player, and whether the player has read it.
    */
   override toJSON(): ClovervaleQuestJSON {
     return {
       id: this.id,
       stage: this.stage,
       isConfronted: this.#isConfronted,
+      isRead: this.isRead,
     };
   }
 

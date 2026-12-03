@@ -33,6 +33,7 @@ import type {
   PlayerInput,
   PlayerState,
   Quest,
+  QuestId,
   VillagerId,
 } from '@clovervale/shared';
 
@@ -124,6 +125,13 @@ export interface PlayHooks {
    * closing the scroll of the ending.
    */
   readonly noteEndingSeen: () => void;
+  /**
+   * Tells the server the player of the page has read a quest in its
+   * journal.
+   *
+   * @param {QuestId} quest - The quest.
+   */
+  readonly noteQuestRead: (quest: QuestId) => void;
   /**
    * Starts the game over with a new player, as the person at the page has
    * asked to.
@@ -348,12 +356,18 @@ export class PlayControls {
     // only while the box of the chat is.  Made after the buttons before it,
     // so that the veil of the open journal lies over them, but not over its
     // own button, which closes it again.
-    this.#journal = new JournalController(parent, translator, host, {
-      isTouch,
-      isPad,
-      isOffered: () =>
-        !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
-    });
+    this.#journal = new JournalController(
+      parent,
+      translator,
+      host,
+      {
+        isTouch,
+        isPad,
+        isOffered: () =>
+          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+      },
+      hooks.noteQuestRead,
+    );
     this.#help = new HelpController(
       parent,
       translator,

@@ -70,6 +70,7 @@ import {
   createMotion,
   createMoveMessage,
   findPlacement,
+  findQuest,
   findSpawnPoint,
   isBeyondGate,
   findTobyGrab,
@@ -95,6 +96,7 @@ import type {
   PlayerState,
   Pose,
   Quest,
+  QuestId,
   QuestJSON,
   TobyGrab,
   Villager,
@@ -1633,7 +1635,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     reply(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
+      { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
   });
 
@@ -1660,7 +1662,9 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       expect(world.describePrivateView(id)?.dialogue).toBeNull();
       expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
       expect(talkToToby(world, id)).toEqual(['toby:dialogue.toby.moan']);
-      expect(tellQuests(world, id)).toEqual([{ id: 'toby-hurt', stage }]);
+      expect(tellQuests(world, id)).toEqual([
+        { id: 'toby-hurt', stage, isRead: false },
+      ]);
     }
   });
 
@@ -1694,7 +1698,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       'martha-ointment',
     ]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'supplied' },
+      { id: 'toby-hurt', stage: 'supplied', isRead: false },
     ]);
     reply(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
@@ -1703,7 +1707,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       'clover',
     ]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'done' },
+      { id: 'toby-hurt', stage: 'done', isRead: false },
     ]);
     expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
   });
@@ -1739,7 +1743,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     reply(world, id);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'done' },
+      { id: 'toby-hurt', stage: 'done', isRead: false },
     ]);
   });
 
@@ -1754,8 +1758,8 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     reply(world, id);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'done', isConfronted: false },
-      { id: 'toby-hurt', stage: 'done' },
+      { id: 'clovervale', stage: 'done', isConfronted: false, isRead: false },
+      { id: 'toby-hurt', stage: 'done', isRead: false },
     ]);
   });
 
@@ -1770,8 +1774,8 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     reply(world, id);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'token', isConfronted: false },
-      { id: 'toby-hurt', stage: 'done' },
+      { id: 'clovervale', stage: 'token', isConfronted: false, isRead: false },
+      { id: 'toby-hurt', stage: 'done', isRead: false },
     ]);
   });
 
@@ -1796,7 +1800,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       'clover',
     ]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'done' },
+      { id: 'toby-hurt', stage: 'done', isRead: false },
     ]);
   });
 });
@@ -1880,6 +1884,62 @@ describe('the journal of a player who talks to Toby', () => {
       expect(talkToToby(world, id)).toHaveLength(1);
       expect(findJournal(world.takeNews(), id)).toEqual([]);
     }
+  });
+});
+
+/**
+ * Tells whether a player of a world has read a quest, as it is told now.
+ *
+ * @param {World} world - The world.
+ * @param {number} id - The identifier of the player.
+ * @param {QuestId} quest - The quest.
+ * @returns {boolean | undefined} Whether it has, or `undefined` if it has
+ *   not opened the quest or is not in the world.
+ */
+function isQuestRead(
+  world: World,
+  id: number,
+  quest: QuestId,
+): boolean | undefined {
+  const quests: readonly Quest[] = world.describePrivateView(id)?.quests ?? [];
+  return findQuest(quests, quest)?.isRead;
+}
+
+describe('a quest a player who talks to Toby reads', () => {
+  it('opens unread as it answers his tale, and is read once told so', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(world, [], []);
+    talkToToby(world, id);
+    reply(world, id);
+    expect(isQuestRead(world, id, 'toby-hurt')).toBe(false);
+    world.noteQuestRead(id, 'toby-hurt');
+    expect(isQuestRead(world, id, 'toby-hurt')).toBe(true);
+  });
+
+  it('stays read as more is said in it, through to its end', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(
+      world,
+      ['martha-ointment'],
+      [new TobyQuest('supplied')],
+    );
+    world.noteQuestRead(id, 'toby-hurt');
+    talkToToby(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(findJournal(world.takeNews(), id)).not.toEqual([]);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'toby-hurt', stage: 'done', isRead: true },
+    ]);
+  });
+
+  it('opens unread even if told it was read before it opened', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(world, [], []);
+    world.noteQuestRead(id, 'toby-hurt');
+    talkToToby(world, id);
+    reply(world, id);
+    expect(isQuestRead(world, id, 'toby-hurt')).toBe(false);
   });
 });
 
@@ -3164,7 +3224,12 @@ describe('a world of the cave', () => {
   it('opens the main plot as the player comes down for the first time', () => {
     const [world, id] = enterCave();
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered', isConfronted: false },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
   });
 
@@ -3175,11 +3240,21 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered', isConfronted: false },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'message', isConfronted: false },
+      {
+        id: 'clovervale',
+        stage: 'message',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
   });
 
@@ -3193,7 +3268,7 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'done', isConfronted: false },
+      { id: 'clovervale', stage: 'done', isConfronted: false, isRead: false },
     ]);
   });
 
@@ -3507,7 +3582,7 @@ describe('Martha in the village', () => {
     beatMartha(world, id);
     expect(findMartha(world).mode).toBe('sit');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'token', isConfronted: true },
+      { id: 'clovervale', stage: 'token', isConfronted: true, isRead: false },
     ]);
   });
 
@@ -3538,12 +3613,12 @@ describe('Martha in the village', () => {
     world.step();
     expect(findMartha(world).mode).toBe('chase');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'message', isConfronted: true },
+      { id: 'clovervale', stage: 'message', isConfronted: true, isRead: false },
     ]);
     beatMartha(world, id);
     expect(findMartha(world).mode).toBe('sit');
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'done', isConfronted: true },
+      { id: 'clovervale', stage: 'done', isConfronted: true, isRead: false },
     ]);
     expect(world.describePrivateView(id)?.inventory).toEqual([
       'clovervale-message',
@@ -3731,11 +3806,16 @@ describe('Martha in the village', () => {
       'dialogue.martha.confession',
     );
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered', isConfronted: false },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'clovervale', stage: 'entered', isConfronted: true },
+      { id: 'clovervale', stage: 'entered', isConfronted: true, isRead: false },
     ]);
   });
 
@@ -3962,7 +4042,7 @@ describe('Martha in the village', () => {
     });
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
+      { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
     reply(world, id);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
@@ -3971,7 +4051,7 @@ describe('Martha in the village', () => {
     ]);
     expect(findMartha(world)).toMatchObject({ mode: 'idle', isArmed: false });
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'supplied' },
+      { id: 'toby-hurt', stage: 'supplied', isRead: false },
     ]);
   });
 
@@ -4101,7 +4181,7 @@ describe('Martha in the village', () => {
       'martha-ointment',
     ]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'supplied' },
+      { id: 'toby-hurt', stage: 'supplied', isRead: false },
     ]);
     expect(talkToMartha(world, id)).toEqual(['martha:dialogue.martha.hurry']);
   });
@@ -4196,7 +4276,7 @@ describe('Martha in the village', () => {
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(world.describePrivateView(id)?.inventory).toEqual([]);
     expect(tellQuests(world, id)).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
+      { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
   });
 });
@@ -4239,8 +4319,13 @@ describe('the quests of a player who leaves the village', () => {
     martha.dispatchEvent(new StoryEvent('ointment-given', player.id));
     martha.dispatchEvent(new StoryEvent('martha-beaten', player.id));
     expect(player.quests.map((quest: Quest) => quest.toJSON())).toEqual([
-      { id: 'toby-hurt', stage: 'started' },
-      { id: 'clovervale', stage: 'message', isConfronted: false },
+      { id: 'toby-hurt', stage: 'started', isRead: false },
+      {
+        id: 'clovervale',
+        stage: 'message',
+        isConfronted: false,
+        isRead: false,
+      },
     ]);
   });
 

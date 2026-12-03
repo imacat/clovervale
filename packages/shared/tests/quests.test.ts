@@ -151,30 +151,84 @@ describe('the main plot', () => {
   });
 });
 
+describe('a quest read', () => {
+  it('opens unread', () => {
+    expect(new TobyQuest().isRead).toBe(false);
+    expect(new ClovervaleQuest().isRead).toBe(false);
+  });
+
+  it('stays read as it moves on to the end', () => {
+    const quest = new TobyQuest();
+    quest.markRead();
+    expect(quest.isRead).toBe(true);
+    expect(quest.advance(OINTMENT_GIVEN)).toBe(true);
+    expect(quest.advance(OINTMENT_RECEIVED)).toBe(true);
+    expect(quest.isDone).toBe(true);
+    expect(quest.isRead).toBe(true);
+  });
+});
+
+/**
+ * Has a quest read.
+ *
+ * @param {Quest} quest - The quest.
+ * @returns {Quest} The same quest, read.
+ */
+function markRead(quest: Quest): Quest {
+  quest.markRead();
+  return quest;
+}
+
 describe('a quest on the wire', () => {
   it.each([
     new TobyQuest('supplied'),
+    markRead(new TobyQuest('done')),
     new ClovervaleQuest('message'),
     new ClovervaleQuest('message', true),
-    new ClovervaleQuest('token', true),
+    markRead(new ClovervaleQuest('token', true)),
     new ClovervaleQuest('done', true),
   ])('is rebuilt as it was told', (quest: Quest) => {
     const rebuilt: Quest = parseQuest(JSON.parse(JSON.stringify(quest)));
     expect(rebuilt).toBeInstanceOf(quest.constructor);
     expect(rebuilt.toJSON()).toEqual(quest.toJSON());
+    expect(rebuilt.isRead).toBe(quest.isRead);
   });
 
   it.each([
     ['nothing', null],
     ['a list', []],
-    ['a quest there is not', { id: 'lost-dog', stage: 'started' }],
-    ['a stage there is not', { id: 'toby-hurt', stage: 'given up' }],
-    ['a stage of another quest', { id: 'clovervale', stage: 'supplied' }],
-    ['no stage', { id: 'clovervale', isConfronted: false }],
-    ['no confrontation', { id: 'clovervale', stage: 'entered' }],
+    [
+      'a quest there is not',
+      { id: 'lost-dog', stage: 'started', isRead: false },
+    ],
+    [
+      'a stage there is not',
+      { id: 'toby-hurt', stage: 'given up', isRead: false },
+    ],
+    [
+      'a stage of another quest',
+      {
+        id: 'clovervale',
+        stage: 'supplied',
+        isConfronted: false,
+        isRead: false,
+      },
+    ],
+    ['no stage', { id: 'clovervale', isConfronted: false, isRead: false }],
+    ['no confrontation', { id: 'clovervale', stage: 'entered', isRead: false }],
     [
       'a confrontation that is no flag',
-      { id: 'clovervale', stage: 'entered', isConfronted: 'yes' },
+      {
+        id: 'clovervale',
+        stage: 'entered',
+        isConfronted: 'yes',
+        isRead: false,
+      },
+    ],
+    ['no reading', { id: 'toby-hurt', stage: 'started' }],
+    [
+      'a reading that is no flag',
+      { id: 'toby-hurt', stage: 'started', isRead: 'yes' },
     ],
   ])('rejects %s', (_, value: unknown) => {
     expect(() => parseQuest(value)).toThrow();
@@ -189,8 +243,13 @@ describe('a quest on the wire', () => {
 
   it('has each quest there is rebuild itself, and no other quest', () => {
     const told: Readonly<Record<QuestId, unknown>> = {
-      'toby-hurt': { id: 'toby-hurt', stage: 'done' },
-      clovervale: { id: 'clovervale', stage: 'done', isConfronted: true },
+      'toby-hurt': { id: 'toby-hurt', stage: 'done', isRead: true },
+      clovervale: {
+        id: 'clovervale',
+        stage: 'done',
+        isConfronted: true,
+        isRead: false,
+      },
     };
     for (const id of QUEST_IDS) {
       for (const other of QUEST_IDS) {

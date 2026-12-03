@@ -20,8 +20,10 @@
 /**
  * @module scripts/test-browser/journal Checks the journal of the quests:
  *   opened with J, listing the quests of the player and showing what was
- *   said in one, the reply the player chose included, before and after the
- *   page is loaded again.
+ *   said in one, the reply the player chose included, and marking the
+ *   quests the player has not read, and its button while there is any,
+ *   with a red dot until the player reads them, before and after the page
+ *   is loaded again.
  */
 
 import type { BidiSession } from './bidi.ts';
@@ -36,6 +38,8 @@ interface ListedLook {
   readonly title: string;
   /** Whether it is marked done. */
   readonly isDone: boolean;
+  /** Whether it is marked unread with a red dot. */
+  readonly isNew: boolean;
 }
 
 /** Something said in a quest, as the journal of a page shows it. */
@@ -50,6 +54,8 @@ interface EntryLook {
 
 /** How a page shows its journal. */
 interface JournalLook {
+  /** Whether the button of the journal shows the red dot of something new. */
+  readonly isButtonNew: boolean;
   /** Whether the sheet of the journal is shown. */
   readonly isOpen: boolean;
   /** The title of the sheet. */
@@ -89,9 +95,11 @@ const JOURNAL_EXPRESSION = `JSON.stringify((() => {
   const sheet = document.querySelector('.journal-sheet');
   const list = document.querySelector('.journal-list');
   const said = document.querySelector('.journal-entries');
+  const dot = document.querySelector('.journal-button .journal-new');
   const read = (element, selector) =>
     element.querySelector(selector)?.textContent ?? '';
   return {
+    isButtonNew: dot !== null && !dot.hidden,
     isOpen: sheet !== null && !sheet.hidden,
     title: sheet === null ? '' : read(sheet, '.journal-title'),
     quests:
@@ -100,6 +108,7 @@ const JOURNAL_EXPRESSION = `JSON.stringify((() => {
         : [...list.querySelectorAll('.journal-quest')].map((quest) => ({
             title: read(quest, '.journal-quest-title'),
             isDone: quest.classList.contains('is-done'),
+            isNew: quest.querySelector('.journal-quest-new') !== null,
           })),
     entries:
       said === null || said.hidden
@@ -148,6 +157,36 @@ function isListingToby(look: JournalLook): boolean {
 }
 
 /**
+ * Tells whether a page lists the quest of Toby, hurt, first, as
+ * {@link isListingToby} tells, marked unread, as the button of the journal
+ * is.
+ *
+ * @param {JournalLook} look - How the page shows its journal.
+ * @returns {boolean} Whether it does.
+ */
+function isListingTobyNew(look: JournalLook): boolean {
+  return (
+    isListingToby(look) && look.isButtonNew && look.quests[0]?.isNew === true
+  );
+}
+
+/**
+ * Tells whether a page lists the quest of Toby, hurt, first, as
+ * {@link isListingToby} tells, with no quest marked unread, nor the button
+ * of the journal.
+ *
+ * @param {JournalLook} look - How the page shows its journal.
+ * @returns {boolean} Whether it does.
+ */
+function isListingAllRead(look: JournalLook): boolean {
+  return (
+    isListingToby(look) &&
+    !look.isButtonNew &&
+    look.quests.every((quest: ListedLook) => !quest.isNew)
+  );
+}
+
+/**
  * Tells whether a page shows what was said in the quest of Toby, hurt,
  * once he has told of his fall.
  *
@@ -167,11 +206,20 @@ function isShowingTobyFall(look: JournalLook): boolean {
  * of Toby, hurt, first, still on, and every other quest after it done;
  * that Enter shows what was said in that quest, under its title, his fall
  * as he told it and the promise the player chose; that Esc goes back to
- * the list; and that Esc closes the journal there.
+ * the list; and that Esc closes the journal there.  On a page whose player
+ * has just opened the quest, it also checks that the button of the journal
+ * shows the red dot of something new before the journal opens, that the
+ * quest is marked unread in the list until Enter shows it, and that once
+ * every other quest marked unread has been shown too, neither the list nor
+ * the button shows any red dot, even after the journal closes; on a page
+ * whose player has read every quest so before, it checks that neither the
+ * list nor the button shows any red dot.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
  * @param {string} when - When the page is checked, for the error messages.
+ * @param {boolean} isFresh - Whether the player of the page has just opened
+ *   the quest of Toby, hurt, and has read no quest yet.
  * @returns {Promise<void>} A promise settled once the page has passed.
  * @throws {Error} If the page does not show its journal so in time.
  */
@@ -179,6 +227,7 @@ async function readTobyFall(
   session: BidiSession,
   context: string,
   when: string,
+  isFresh: boolean,
 ): Promise<void> {
   const look = (): Promise<JournalLook> => readJournalLook(session, context);
   const describe =
@@ -186,8 +235,21 @@ async function readTobyFall(
     (seen: JournalLook): string =>
       `${when}, with ${after}, the page shows its journal as ` +
       `${JSON.stringify(seen)}.`;
+  if (isFresh) {
+    await waitFor(
+      look,
+      (seen: JournalLook) => !seen.isOpen && seen.isButtonNew,
+      ACTION_TIMEOUT,
+      describe('the journal closed'),
+    );
+  }
   await tapKey(session, context, 'j');
-  await waitFor(look, isListingToby, ACTION_TIMEOUT, describe('J pressed'));
+  const listed: JournalLook = await waitFor(
+    look,
+    isFresh ? isListingTobyNew : isListingAllRead,
+    ACTION_TIMEOUT,
+    describe('J pressed'),
+  );
   await tapKey(session, context, KEYS.enter);
   await waitFor(
     look,
@@ -198,14 +260,42 @@ async function readTobyFall(
   await tapKey(session, context, KEYS.escape);
   await waitFor(
     look,
-    isListingToby,
+    (seen: JournalLook) =>
+      isListingToby(seen) && seen.quests[0]?.isNew === false,
     ACTION_TIMEOUT,
     describe('Esc pressed on the quest of Toby'),
   );
+  if (isFresh) {
+    // Shows every other quest in turn, down the list, so that none is left
+    // unread.
+    for (let index = 1; index < listed.quests.length; index++) {
+      await tapKey(session, context, KEYS.down);
+      await tapKey(session, context, KEYS.enter);
+      await waitFor(
+        look,
+        (seen: JournalLook) => seen.entries !== null,
+        ACTION_TIMEOUT,
+        describe(`Enter pressed on quest ${String(index + 1)} of the list`),
+      );
+      await tapKey(session, context, KEYS.escape);
+      await waitFor(
+        look,
+        isListingToby,
+        ACTION_TIMEOUT,
+        describe(`Esc pressed on quest ${String(index + 1)} of the list`),
+      );
+    }
+    await waitFor(
+      look,
+      isListingAllRead,
+      ACTION_TIMEOUT,
+      describe('every quest shown'),
+    );
+  }
   await tapKey(session, context, KEYS.escape);
   await waitFor(
     look,
-    (seen: JournalLook) => !seen.isOpen,
+    (seen: JournalLook) => !seen.isOpen && !seen.isButtonNew,
     ACTION_TIMEOUT,
     describe('Esc pressed on the list'),
   );
@@ -214,8 +304,9 @@ async function readTobyFall(
 /**
  * Checks the journal of a page whose player has just heard Toby tell of
  * his fall and promised to ask the village chief, as
- * {@link readTobyFall} tells, and again once the page is loaded again and
- * has its player back, which leaves the camera of the page as it looked.
+ * {@link readTobyFall} tells, reading every quest it lists, and again once
+ * the page is loaded again and has its player back, with every quest left
+ * read, which leaves the camera of the page as it looked.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
@@ -228,7 +319,7 @@ export async function checkJournal(
   context: string,
   id: number,
 ): Promise<void> {
-  await readTobyFall(session, context, 'After the fall of Toby');
+  await readTobyFall(session, context, 'After the fall of Toby', true);
   const { heading } = await readQuestLook(session, context, id);
   await session.send('browsingContext.reload', { context, wait: 'complete' });
   // The page cannot be looked at until it has set itself up again.
@@ -249,5 +340,10 @@ export async function checkJournal(
   // default.
   await setControl(session, context, 'Trailing camera', false);
   await turnCameraTo(session, context, id, heading);
-  await readTobyFall(session, context, 'Reloaded after the fall of Toby');
+  await readTobyFall(
+    session,
+    context,
+    'Reloaded after the fall of Toby',
+    false,
+  );
 }

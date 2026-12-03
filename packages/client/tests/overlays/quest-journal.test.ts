@@ -25,24 +25,41 @@
 import { describe, expect, it } from 'vitest';
 
 import { ClovervaleQuest, TobyQuest } from '@clovervale/shared';
+import type { QuestId } from '@clovervale/shared';
 
 import { QuestJournal, listQuests } from '../../src/overlays/quest-journal.ts';
 import type { ListedQuest } from '../../src/overlays/quest-journal.ts';
 
+/** Takes no notice of a quest the player has read. */
+function ignoreRead(): void {
+  // Nothing comes of a quest read here.
+}
+
 /** Both quests, still on, the main plot first. */
 const BOTH_ON: readonly ListedQuest[] = [
-  { id: 'clovervale', isDone: false },
-  { id: 'toby-hurt', isDone: false },
+  { id: 'clovervale', isDone: false, isUnread: false },
+  { id: 'toby-hurt', isDone: false, isUnread: false },
+];
+
+/** Both quests, still on and unread, the main plot first. */
+const BOTH_NEW: readonly ListedQuest[] = [
+  { id: 'clovervale', isDone: false, isUnread: true },
+  { id: 'toby-hurt', isDone: false, isUnread: true },
 ];
 
 /**
  * Opens a journal that lists quests.
  *
  * @param {readonly ListedQuest[]} quests - The quests, as listed.
+ * @param {(id: QuestId) => void} [noteRead] - Called with each quest the
+ *   player reads, nothing by default.
  * @returns {QuestJournal} The open journal.
  */
-function openJournal(quests: readonly ListedQuest[]): QuestJournal {
-  const journal = new QuestJournal();
+function openJournal(
+  quests: readonly ListedQuest[],
+  noteRead: (id: QuestId) => void = ignoreRead,
+): QuestJournal {
+  const journal = new QuestJournal(noteRead);
   journal.noticeQuests(quests);
   journal.toggle();
   return journal;
@@ -52,15 +69,15 @@ describe('listQuests', () => {
   it('lists the quests still on in the order opened', () => {
     expect(
       listQuests([new ClovervaleQuest(), new TobyQuest('supplied')]),
-    ).toEqual(BOTH_ON);
+    ).toEqual(BOTH_NEW);
   });
 
   it('lists the quests done after those still on', () => {
     expect(
       listQuests([new TobyQuest('done'), new ClovervaleQuest('token')]),
     ).toEqual([
-      { id: 'clovervale', isDone: false },
-      { id: 'toby-hurt', isDone: true },
+      { id: 'clovervale', isDone: false, isUnread: true },
+      { id: 'toby-hurt', isDone: true, isUnread: true },
     ]);
   });
 
@@ -68,15 +85,24 @@ describe('listQuests', () => {
     expect(
       listQuests([new ClovervaleQuest('done'), new TobyQuest('done')]),
     ).toEqual([
-      { id: 'toby-hurt', isDone: true },
-      { id: 'clovervale', isDone: true },
+      { id: 'toby-hurt', isDone: true, isUnread: true },
+      { id: 'clovervale', isDone: true, isUnread: true },
+    ]);
+  });
+
+  it('lists a quest the player has read as read', () => {
+    const toby = new TobyQuest();
+    toby.markRead();
+    expect(listQuests([new ClovervaleQuest(), toby])).toEqual([
+      { id: 'clovervale', isDone: false, isUnread: true },
+      { id: 'toby-hurt', isDone: false, isUnread: false },
     ]);
   });
 });
 
 describe('a quest journal', () => {
   it('opens on the list with J and closes with J again', () => {
-    const journal = new QuestJournal();
+    const journal = new QuestJournal(ignoreRead);
     expect(journal.pressKey('KeyJ', false).isHandled).toBe(true);
     expect(journal.isOpen).toBe(true);
     expect(journal.shownQuest).toBeNull();
@@ -85,13 +111,13 @@ describe('a quest journal', () => {
   });
 
   it('neither opens nor closes with J held down', () => {
-    const journal = new QuestJournal();
+    const journal = new QuestJournal(ignoreRead);
     expect(journal.pressKey('KeyJ', true).isHandled).toBe(true);
     expect(journal.isOpen).toBe(false);
   });
 
   it('takes no other key while closed', () => {
-    const journal = new QuestJournal();
+    const journal = new QuestJournal(ignoreRead);
     for (const code of ['Escape', 'Enter', 'ArrowDown', 'KeyW']) {
       expect(journal.pressKey(code, false).isHandled).toBeNull();
     }
@@ -155,11 +181,11 @@ describe('a quest journal', () => {
   });
 
   it('opens with the cursor on the first quest', () => {
-    const journal = new QuestJournal();
-    journal.noticeQuests([{ id: 'clovervale', isDone: true }]);
+    const journal = new QuestJournal(ignoreRead);
+    journal.noticeQuests([{ id: 'clovervale', isDone: true, isUnread: false }]);
     journal.noticeQuests([
-      { id: 'toby-hurt', isDone: false },
-      { id: 'clovervale', isDone: true },
+      { id: 'toby-hurt', isDone: false, isUnread: false },
+      { id: 'clovervale', isDone: true, isUnread: false },
     ]);
     expect(journal.cursor).toBe(1);
     journal.pressKey('KeyJ', false);
@@ -195,8 +221,8 @@ describe('a quest journal', () => {
     const journal: QuestJournal = openJournal(BOTH_ON);
     journal.clickQuest(0);
     journal.noticeQuests([
-      { id: 'toby-hurt', isDone: false },
-      { id: 'clovervale', isDone: true },
+      { id: 'toby-hurt', isDone: false, isUnread: false },
+      { id: 'clovervale', isDone: true, isUnread: false },
     ]);
     expect(journal.shownQuest).toBe('clovervale');
     expect(journal.cursor).toBe(1);
@@ -208,5 +234,67 @@ describe('a quest journal', () => {
     journal.noticeQuests([]);
     expect(journal.isOpen).toBe(true);
     expect(journal.shownQuest).toBeNull();
+  });
+});
+
+describe('the unread quests of a quest journal', () => {
+  it('tells there is an unread quest while any is', () => {
+    const journal = new QuestJournal(ignoreRead);
+    journal.noticeQuests(BOTH_ON);
+    expect(journal.hasUnread).toBe(false);
+    journal.noticeQuests([
+      { id: 'clovervale', isDone: false, isUnread: false },
+      { id: 'toby-hurt', isDone: false, isUnread: true },
+    ]);
+    expect(journal.hasUnread).toBe(true);
+  });
+
+  it('lists each quest unread as the server tells', () => {
+    const journal: QuestJournal = openJournal([
+      { id: 'clovervale', isDone: false, isUnread: true },
+      { id: 'toby-hurt', isDone: true, isUnread: false },
+    ]);
+    expect(
+      journal.quests.map((quest: ListedQuest) => quest.isUnread),
+    ).toEqual([true, false]);
+  });
+
+  it('has a quest read once shown, and that quest alone', () => {
+    const read: QuestId[] = [];
+    const journal: QuestJournal = openJournal(BOTH_NEW, (id: QuestId) => {
+      read.push(id);
+    });
+    journal.clickQuest(1);
+    expect(read).toEqual(['toby-hurt']);
+    expect(journal.quests).toEqual([
+      { id: 'clovervale', isDone: false, isUnread: true },
+      { id: 'toby-hurt', isDone: false, isUnread: false },
+    ]);
+    expect(journal.hasUnread).toBe(true);
+    journal.goBack();
+    journal.pressKey('ArrowUp', false);
+    journal.pressKey('Enter', false);
+    expect(read).toEqual(['toby-hurt', 'clovervale']);
+    expect(journal.hasUnread).toBe(false);
+  });
+
+  it('tells of a quest read only the first time it is shown', () => {
+    const read: QuestId[] = [];
+    const journal: QuestJournal = openJournal(BOTH_NEW, (id: QuestId) => {
+      read.push(id);
+    });
+    journal.clickQuest(0);
+    journal.goBack();
+    journal.clickQuest(0);
+    expect(read).toEqual(['clovervale']);
+  });
+
+  it('keeps a quest read here read before the server tells so', () => {
+    const journal: QuestJournal = openJournal(BOTH_NEW);
+    journal.clickQuest(0);
+    journal.noticeQuests(BOTH_NEW);
+    expect(
+      journal.quests.map((quest: ListedQuest) => quest.isUnread),
+    ).toEqual([false, true]);
   });
 });

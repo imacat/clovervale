@@ -19,8 +19,9 @@
 
 /**
  * @module server/quest-book The quests of a player as the server keeps them
- *   going: which it opens, which events of the story move them on, and the
- *   journal of what the player has been told of them.
+ *   going: which it opens, which events of the story move them on, which
+ *   the player has read in its journal, and the journal of what the player
+ *   has been told of them.
  */
 
 import {
@@ -89,7 +90,8 @@ interface AskedVillager {
 /**
  * The quests a player has opened, as the server keeps them going in the
  * world the player is in: those it is still on, in the order it opened
- * them, and then those it has done, in the order it did them.
+ * them, and then those it has done, in the order it did them.  Each quest
+ * the book opens is unread, until the player reads it in its journal.
  *
  * In a world it has been taken into, the book opens each quest there is,
  * unless the player has opened it already, as what opens it, as
@@ -177,6 +179,16 @@ export class QuestBook {
     if (last === undefined || !isSameEntry(last, entry)) {
       this.#journal.push(entry);
     }
+  }
+
+  /**
+   * Has the player have read a quest in its journal, for good, if it has
+   * opened it; otherwise nothing changes.
+   *
+   * @param {QuestId} id - The quest.
+   */
+  markRead(id: QuestId): void {
+    findQuest(this.#quests, id)?.markRead();
   }
 
   /**

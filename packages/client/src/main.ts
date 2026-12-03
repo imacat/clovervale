@@ -29,6 +29,7 @@ import {
   WORLD_MAPS,
   createEndingSeenMessage,
   createLookMessage,
+  createQuestReadMessage,
   findSpawnPoint,
   getVillager,
 } from '@clovervale/shared';
@@ -37,6 +38,7 @@ import type {
   MonsterKindId,
   PlayerInput,
   PlayerState,
+  QuestId,
   VillagerId,
   WorldMap,
 } from '@clovervale/shared';
@@ -170,6 +172,9 @@ const controls: PlayControls = new PlayControls(
     },
     noteEndingSeen: () => {
       link.send(createEndingSeenMessage());
+    },
+    noteQuestRead: (quest: QuestId) => {
+      link.send(createQuestReadMessage(quest));
     },
     // The server lets the player go at once, and the page, which forgets
     // the token of the player, comes back reloaded with a new one.
