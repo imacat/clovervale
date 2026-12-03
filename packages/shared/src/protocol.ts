@@ -81,7 +81,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 45;
+export const PROTOCOL_VERSION = 46;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -190,9 +190,10 @@ export interface PrivateView {
    */
   readonly acquaintances: readonly VillagerId[];
   /**
-   * The quests the player of the peer has opened, in the order it opened
-   * them, each at the stage it has gotten to, which only the server moves
-   * on.
+   * The quests the player of the peer has opened, each at the stage it has
+   * gotten to, which only the server moves on: those it is still on, in the
+   * order it opened them, and then those it has done, in the order it did
+   * them.
    */
   readonly quests: readonly Quest[];
   /**

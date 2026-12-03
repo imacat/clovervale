@@ -292,7 +292,7 @@ function findPlayer(world: World, id: number): PlayerState {
  *
  * @param {World} world - The world.
  * @param {number} id - The identifier of the player.
- * @returns {QuestJSON[]} The quests, in the order the player opened them,
+ * @returns {QuestJSON[]} The quests, in the order the world tells them,
  *   or none if the player is not in the world.
  */
 function tellQuests(world: World, id: number): QuestJSON[] {
@@ -1739,6 +1739,38 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     reply(world, id);
     reply(world, id);
     expect(tellQuests(world, id)).toEqual([
+      { id: 'toby-hurt', stage: 'done' },
+    ]);
+  });
+
+  it('puts the quest after one done before it, as it ends it', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(
+      world,
+      ['martha-ointment'],
+      [new TobyQuest('started'), new ClovervaleQuest('done')],
+    );
+    talkToToby(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'clovervale', stage: 'done', isConfronted: false },
+      { id: 'toby-hurt', stage: 'done' },
+    ]);
+  });
+
+  it('keeps a quest still on before it, as it ends it', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(
+      world,
+      ['martha-ointment'],
+      [new TobyQuest('started'), new ClovervaleQuest('token')],
+    );
+    talkToToby(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(tellQuests(world, id)).toEqual([
+      { id: 'clovervale', stage: 'token', isConfronted: false },
       { id: 'toby-hurt', stage: 'done' },
     ]);
   });

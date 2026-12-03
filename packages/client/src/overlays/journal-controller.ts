@@ -147,8 +147,9 @@ export class JournalController implements Overlay {
    * what was said in them, the villagers called by the names they go by
    * once they have told the player who they are.
    *
-   * @param {readonly Quest[]} quests - The quests, in the order the player
-   *   opened them.
+   * @param {readonly Quest[]} quests - The quests, as the server tells
+   *   them: those the player is still on, in the order it opened them, and
+   *   then those it has done, in the order it did them.
    * @param {readonly JournalEntry[]} entries - What was said in them, in
    *   the order the player was shown it.
    * @param {readonly VillagerId[]} acquaintances - The villagers who have

@@ -53,8 +53,9 @@ export interface PlayerSetup {
   /** The player as the inputs of its peer move it. */
   readonly mover: AuthoritativePlayer;
   /**
-   * The quests the player has opened, in the order it opened them, each at
-   * the stage it has gotten to, none by default.
+   * The quests the player has opened, each at the stage it has gotten to:
+   * those it is still on, in the order it opened them, and then those it
+   * has done, in the order it did them, none by default.
    */
   readonly quests?: readonly Quest[];
 }
@@ -177,8 +178,9 @@ export class Player {
   }
 
   /**
-   * The quests the player has opened, in the order it opened them, each at
-   * the stage it has gotten to.
+   * The quests the player has opened, each at the stage it has gotten to:
+   * those it is still on, in the order it opened them, and then those it
+   * has done, in the order it did them.
    *
    * @returns {readonly Quest[]} The quests.
    */

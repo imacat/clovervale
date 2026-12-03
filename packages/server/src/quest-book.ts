@@ -87,8 +87,9 @@ interface AskedVillager {
 }
 
 /**
- * The quests a player has opened, in the order it opened them, as the
- * server keeps them going in the world the player is in.
+ * The quests a player has opened, as the server keeps them going in the
+ * world the player is in: those it is still on, in the order it opened
+ * them, and then those it has done, in the order it did them.
  *
  * In a world it has been taken into, the book opens each quest there is,
  * unless the player has opened it already, as what opens it, as
@@ -130,7 +131,9 @@ export class QuestBook {
    *
    * @param {number} player - The identifier of the player.
    * @param {readonly Quest[]} [quests] - The quests the player has opened,
-   *   in order, none by default.  The journal starts empty.
+   *   as the book lists them, those it is still on in the order it opened
+   *   them, and then those it has done in the order it did them, none by
+   *   default.  The journal starts empty.
    */
   constructor(player: number, quests: readonly Quest[] = []) {
     this.#player = player;
@@ -138,7 +141,9 @@ export class QuestBook {
   }
 
   /**
-   * The quests the player has opened, in the order it opened them.
+   * The quests the player has opened: those it is still on, in the order it
+   * opened them, and then those it has done, in the order it did them, the
+   * last done last.
    *
    * @returns {readonly Quest[]} The quests.
    */
@@ -309,12 +314,16 @@ export class QuestBook {
    * Moves a quest on as an event it waits for arrives: it no longer listens
    * for that event, nor for any other it no longer waits for, listens for
    * those it waits for from then on, and changes what it asks, if it does.
+   * A quest the event has the player do goes to the end of the quests.
    *
    * @param {Quest} quest - The quest.
    * @param {StoryCue} cue - The event, and the villager who tells of it.
    */
   #hear(quest: Quest, cue: StoryCue): void {
-    quest.advance(cue);
+    if (quest.advance(cue) && quest.isDone) {
+      this.#quests.splice(this.#quests.indexOf(quest), 1);
+      this.#quests.push(quest);
+    }
     const kept: Listening[] = [];
     for (const listening of this.#listenings.get(quest) ?? []) {
       if (

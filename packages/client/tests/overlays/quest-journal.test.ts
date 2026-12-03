@@ -64,12 +64,12 @@ describe('listQuests', () => {
     ]);
   });
 
-  it('lists the quests done in the order opened too', () => {
+  it('lists the quests done the last done first', () => {
     expect(
       listQuests([new ClovervaleQuest('done'), new TobyQuest('done')]),
     ).toEqual([
-      { id: 'clovervale', isDone: true },
       { id: 'toby-hurt', isDone: true },
+      { id: 'clovervale', isDone: true },
     ]);
   });
 });

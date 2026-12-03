@@ -61,10 +61,11 @@ const PASSED: JournalResponse = { isHandled: null, scroll: 0 };
 /**
  * Lists the quests a player has opened as the journal lists them: those it
  * is still on first, in the order it opened them, and then those it has
- * done, in the same order.
+ * done, the last done first.
  *
- * @param {readonly Quest[]} quests - The quests, in the order the player
- *   opened them.
+ * @param {readonly Quest[]} quests - The quests, as the server tells them:
+ *   those the player is still on, in the order it opened them, and then
+ *   those it has done, in the order it did them.
  * @returns {ListedQuest[]} The quests as listed.
  */
 export function listQuests(quests: readonly Quest[]): ListedQuest[] {
@@ -73,7 +74,7 @@ export function listQuests(quests: readonly Quest[]): ListedQuest[] {
   );
   return [
     ...listed.filter((quest: ListedQuest) => !quest.isDone),
-    ...listed.filter((quest: ListedQuest) => quest.isDone),
+    ...listed.filter((quest: ListedQuest) => quest.isDone).reverse(),
   ];
 }
 
