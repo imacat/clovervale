@@ -22,7 +22,7 @@
  *   slashes can strike, and what strikes at them.
  */
 
-import type { ItemKindId, Pose } from '@clovervale/shared';
+import type { ItemKindId, MonsterAttitude, Pose } from '@clovervale/shared';
 
 import type { Player } from './player.ts';
 
@@ -53,6 +53,17 @@ export interface Target {
    * @returns {boolean} Whether the player can.
    */
   canBeHitBy(attackerId: number): boolean;
+
+  /**
+   * Tells how it stands toward a player now.
+   *
+   * @param {number} playerId - The identifier of the player.
+   * @returns {MonsterAttitude} `'defeated'` while it is beaten, and
+   *   otherwise `'hostile'` or `'friendly'`, as far as it goes: a wild
+   *   monster is hostile to every player while alive, and a villager who
+   *   fights as a monster only to the player it fights.
+   */
+  describeAttitude(playerId: number): MonsterAttitude;
 
   /**
    * Takes a hit.

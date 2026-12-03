@@ -271,6 +271,31 @@ export function isFighting(monster: MonsterState): boolean {
   return MONSTER_KINDS[monster.kind].fightModes.includes(monster.mode);
 }
 
+/**
+ * How a monster can stand toward one player, as only the server tells:
+ * friendly, hostile, as a wild dog alive is to every player and Martha to
+ * the player she fights, or defeated while it is beaten, as a wild dog
+ * lying dead or Martha sitting on the ground is.
+ */
+export const MONSTER_ATTITUDES = ['friendly', 'hostile', 'defeated'] as const;
+
+/**
+ * How a monster stands toward one player, as {@link MONSTER_ATTITUDES}
+ * tells.
+ */
+export type MonsterAttitude = (typeof MONSTER_ATTITUDES)[number];
+
+/**
+ * Parses a decoded value that tells how a monster stands toward a player.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {MonsterAttitude} The attitude.
+ * @throws {Error} If the value is no attitude.
+ */
+export function parseMonsterAttitude(value: unknown): MonsterAttitude {
+  return parseMember(value, MONSTER_ATTITUDES);
+}
+
 /** What can take part in a fight. */
 export type EntityKind = 'player' | 'monster';
 

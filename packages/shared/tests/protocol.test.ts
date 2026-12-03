@@ -61,6 +61,7 @@ import type {
   HealEvent,
   HitEvent,
   InputProgress,
+  MonsterAttitude,
   MonsterState,
   PlayerState,
   Quest,
@@ -135,7 +136,10 @@ const OWN: InputProgress = {
 /** How the day goes on a server, to put in welcome messages. */
 const DAY: DayCycle = { origin: 0.3, length: 1_200_000 };
 
-/** What a snapshot tells when there is nothing to pick or carry. */
+/**
+ * What a snapshot tells when there is nothing to pick or carry, and no
+ * monster to stand toward the player of the peer.
+ */
 const NOTHING_TO_PICK = {
   clovers: [],
   items: [],
@@ -148,6 +152,7 @@ const NOTHING_TO_PICK = {
   quests: [],
   isEndingReached: false,
   isEndingSeen: false,
+  attitudes: [],
 } as const;
 
 /** A dialogue, to put in snapshots. */
@@ -167,7 +172,8 @@ const SLASH: SlashJudgment = { step: 40, rewind: 312.5, isHit: true };
 /**
  * Creates a snapshot message that tells of the players, the monsters and
  * the inputs alone: with no slash judged, nothing to pick, nothing carried,
- * no silver coins, no dialogue, no acquaintances and no quests.
+ * no silver coins, no dialogue, no acquaintances, no quests, and every
+ * monster friendly.
  *
  * @param {number} step - The number of simulation steps the world has
  *   taken.
@@ -198,6 +204,7 @@ function createPlainSnapshot(
       quests: [],
       isEndingReached: false,
       isEndingSeen: false,
+      attitudes: monsters.map((): MonsterAttitude => 'friendly'),
     },
   });
 }
@@ -246,6 +253,7 @@ describe('the server message codec', () => {
       step: 42,
       players: [PLAYER, idler],
       monsters: [MONSTER],
+      attitudes: ['friendly'],
       own: OWN,
       slash: null,
     });
@@ -264,6 +272,7 @@ describe('the server message codec', () => {
       step: 42,
       players: [PLAYER],
       monsters,
+      attitudes: ['friendly', 'friendly', 'friendly'],
       own: OWN,
       slash: null,
     });
@@ -307,6 +316,7 @@ describe('the server message codec', () => {
       step: 4,
       players: [PLAYER],
       monsters: [{ ...MONSTER, kind: 'martha', isArmed: 'yes' }],
+      attitudes: ['friendly'],
       own: OWN,
       slash: null,
     });
@@ -320,8 +330,39 @@ describe('the server message codec', () => {
       step: 4,
       players: [PLAYER],
       monsters: [MONSTER, { ...MONSTER, kind: 'cave-dog' }],
+      attitudes: ['friendly', 'friendly'],
       own: OWN,
       slash: null,
+    });
+    expect(() => decodeServerMessage(data)).toThrow();
+  });
+
+  it('decodes a snapshot message that tells how each monster stands toward the player', () => {
+    const monsters: MonsterState[] = [
+      MONSTER,
+      { ...MONSTER, id: 2, kind: 'cave-dog', mode: 'dead', health: 0 },
+      { ...MONSTER, id: 3, kind: 'martha', mode: 'idle', isArmed: false },
+    ];
+    const attitudes: MonsterAttitude[] = ['hostile', 'defeated', 'friendly'];
+    const message: SnapshotMessage = {
+      ...createPlainSnapshot(42, [PLAYER], monsters, OWN),
+      attitudes,
+    };
+    expect(decodeServerMessage(encodeServerMessage(message))).toEqual(
+      message,
+    );
+  });
+
+  it.each([
+    ['are missing', { attitudes: undefined }],
+    ['are no list', { attitudes: 'friendly' }],
+    ['name no attitude there is', { attitudes: ['angry'] }],
+    ['are fewer than the monsters', { attitudes: [] }],
+    ['are more than the monsters', { attitudes: ['friendly', 'hostile'] }],
+  ])('rejects a snapshot whose attitudes of the monsters %s', (_, flaw) => {
+    const data = JSON.stringify({
+      ...createPlainSnapshot(4, [PLAYER], [MONSTER], OWN),
+      ...flaw,
     });
     expect(() => decodeServerMessage(data)).toThrow();
   });
@@ -342,6 +383,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
@@ -601,6 +643,7 @@ describe('the server message codec', () => {
       step: 4,
       players: [PLAYER],
       monsters: [{ ...MONSTER, ...flaw }],
+      attitudes: ['friendly'],
       own: OWN,
       slash: null,
     });
@@ -674,6 +717,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
@@ -694,6 +738,7 @@ describe('the server message codec', () => {
       quests: [],
       isEndingReached: false,
       isEndingSeen: false,
+      attitudes: [],
     });
   });
 
@@ -713,6 +758,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
@@ -757,6 +803,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     expect(decodeServerMessage(encodeServerMessage(message))).toMatchObject({
@@ -782,6 +829,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     expect(message.villagerFind).toBe(197);
@@ -886,6 +934,7 @@ describe('the server message codec', () => {
         quests: [],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     const decoded = decodeServerMessage(encodeServerMessage(message));
@@ -929,6 +978,7 @@ describe('the server message codec', () => {
         quests: [new TobyQuest('supplied'), new ClovervaleQuest()],
         isEndingReached: false,
         isEndingSeen: false,
+        attitudes: [],
       },
     });
     const decoded = decodeServerMessage(encodeServerMessage(message));

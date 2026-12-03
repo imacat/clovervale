@@ -34,6 +34,7 @@ import {
 import type {
   GroundVector,
   MapId,
+  MonsterAttitude,
   MonsterKind,
   MonsterKindId,
   MonsterState,
@@ -259,6 +260,17 @@ export class Monster implements Target, Striker {
    */
   canBeHitBy(): boolean {
     return this.isAlive;
+  }
+
+  /**
+   * Tells how the monster stands toward a player now: the same toward
+   * every player.
+   *
+   * @returns {MonsterAttitude} `'defeated'` while it is dead, and
+   *   `'hostile'` whenever it is alive, whether it chases anyone or not.
+   */
+  describeAttitude(): MonsterAttitude {
+    return this.isBeaten ? 'defeated' : 'hostile';
   }
 
   /**

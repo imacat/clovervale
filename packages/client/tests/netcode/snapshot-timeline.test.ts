@@ -36,6 +36,7 @@ import {
 } from '@clovervale/shared';
 import type {
   InputProgress,
+  MonsterAttitude,
   MonsterState,
   PlayerMotion,
   PlayerState,
@@ -73,7 +74,8 @@ const OWN: InputProgress = {
 /**
  * Creates a snapshot message that tells of the players, the monsters and
  * the inputs alone: with no slash judged, nothing to pick, nothing carried,
- * no silver coins, no dialogue, no acquaintances and no quests.
+ * no silver coins, no dialogue, no acquaintances, no quests, and every
+ * monster friendly.
  *
  * @param {number} step - The number of simulation steps the world has
  *   taken.
@@ -104,6 +106,7 @@ function createPlainSnapshot(
       quests: [],
       isEndingReached: false,
       isEndingSeen: false,
+      attitudes: monsters.map((): MonsterAttitude => 'friendly'),
     },
   });
 }

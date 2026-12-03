@@ -46,6 +46,7 @@ import type {
   ItemKind,
   ItemKindId,
   MapId,
+  MonsterAttitude,
   MonsterState,
   PlayerMotion,
   PlayerState,
@@ -170,6 +171,14 @@ interface Cast {
    * their identifiers.
    */
   readonly requestTakers: ReadonlyMap<VillagerId, RequestTaker>;
+}
+
+/** A monster to be seen in a world, as it is now. */
+interface SeenMonster {
+  /** The monster as it is to be seen. */
+  readonly state: MonsterState;
+  /** The monster as the slashes of the players strike it. */
+  readonly target: Target;
 }
 
 /** What comes of a step of a player for the rest of the world. */
@@ -647,8 +656,10 @@ export class World extends EventTarget implements QuestWorld {
    *   coins, the dialogue it is in as it stands, or `null` if none, the
    *   villagers who have told it who they are, in the order they did, the
    *   stage of each quest it has taken on, whether it has reached the end
-   *   of the story, and whether it has seen the ending through; or `null`
-   *   if the player is not in the world.
+   *   of the story, whether it has seen the ending through, and how each
+   *   monster to be seen stands toward it, in the order
+   *   {@link World.listMonsters} tells them; or `null` if the player is not
+   *   in the world.
    */
   describePrivateView(id: number): PrivateView | null {
     const player: Player | undefined = this.#roster.find(id);
@@ -674,6 +685,10 @@ export class World extends EventTarget implements QuestWorld {
       quests: [...player.quests],
       isEndingReached: player.isEndingReached,
       isEndingSeen: player.isEndingSeen,
+      attitudes: this.#listSeen().map(
+        ({ target }: SeenMonster): MonsterAttitude =>
+          target.describeAttitude(player.id),
+      ),
     };
   }
 
@@ -802,13 +817,30 @@ export class World extends EventTarget implements QuestWorld {
    *   village.
    */
   listMonsters(): MonsterState[] {
-    const monsters: MonsterState[] = this.#monsters.flatMap(
-      (monster: Monster) => (monster.state === null ? [] : [monster.state]),
+    return this.#listSeen().map(({ state }: SeenMonster) => state);
+  }
+
+  /**
+   * Lists every monster in the world that is to be seen as it is now, with
+   * what the slashes of the players strike of it.
+   *
+   * @returns {SeenMonster[]} The monsters, in the order
+   *   {@link World.listMonsters} tells them.
+   */
+  #listSeen(): SeenMonster[] {
+    const monsters: SeenMonster[] = this.#monsters.flatMap(
+      (monster: Monster): SeenMonster[] => {
+        const state: MonsterState | null = monster.state;
+        return state === null ? [] : [{ state, target: monster }];
+      },
     );
-    const villagers: MonsterState[] = this.#residents.flatMap(
-      (resident: Resident) => {
+    const villagers: SeenMonster[] = this.#residents.flatMap(
+      (resident: Resident): SeenMonster[] => {
         const { monster }: ResidentView = resident.describe();
-        return monster === null ? [] : [monster];
+        const { target } = resident;
+        return monster === null || target === null
+          ? []
+          : [{ state: monster, target }];
       },
     );
     return [...monsters, ...villagers];

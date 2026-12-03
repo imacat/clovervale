@@ -28,10 +28,16 @@ import type { PhraseCode } from './chat.ts';
 import {
   PLAYER_HEALTH,
   parseGameEvent,
+  parseMonsterAttitude,
   parseMonsterState,
   parseSlashJudgment,
 } from './combat.ts';
-import type { GameEvent, MonsterState, SlashJudgment } from './combat.ts';
+import type {
+  GameEvent,
+  MonsterAttitude,
+  MonsterState,
+  SlashJudgment,
+} from './combat.ts';
 import { parseDayCycle } from './day-cycle.ts';
 import type { DayCycle } from './day-cycle.ts';
 import { isDialogueText, parseDialogueView } from './dialogue.ts';
@@ -71,7 +77,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 42;
+export const PROTOCOL_VERSION = 43;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -145,7 +151,8 @@ export interface WelcomeMessage {
  * far it has gotten with the inputs of the peer, how its latest slash was
  * judged, what it carries, its silver coins, the dialogue it is in, the
  * villagers who have told it who they are, how far it has gotten with the
- * quests, and whether it has reached the end of the story.
+ * quests, whether it has reached the end of the story, and how each monster
+ * stands toward it.
  */
 export interface PrivateView {
   /**
@@ -197,6 +204,14 @@ export interface PrivateView {
    * the end of the story, which it never takes back.
    */
   readonly isEndingSeen: boolean;
+  /**
+   * How each monster of the snapshot stands toward the player of the peer,
+   * one for each, in the order of the monsters, as only the server tells:
+   * `'defeated'` while the monster is beaten; otherwise `'hostile'` for a
+   * wild monster, alive, toward every player, and for Martha only toward
+   * the player she fights, and `'friendly'` for Martha toward any other.
+   */
+  readonly attitudes: readonly MonsterAttitude[];
 }
 
 /**
@@ -564,6 +579,7 @@ export function createSnapshotMessage({
     quests,
     isEndingReached,
     isEndingSeen,
+    attitudes,
   } = view;
   return {
     type: 'snapshot',
@@ -583,6 +599,7 @@ export function createSnapshotMessage({
     quests,
     isEndingReached,
     isEndingSeen,
+    attitudes,
   };
 }
 
@@ -998,13 +1015,18 @@ function parseResumeToken(value: unknown): string {
  * @param {Record<string, unknown>} value - The decoded message.
  * @returns {SnapshotMessage} A copy of the message, without anything else
  *   it may carry.
- * @throws {Error} If the message is malformed.
+ * @throws {Error} If the message is malformed, or does not tell how each
+ *   of its monsters stands toward the player of the peer.
  */
 function parseSnapshotMessage(
   value: Record<string, unknown>,
 ): SnapshotMessage {
   const monsters: MonsterState[] = parseList(value.monsters, parseMonsterState);
-  if (!hasUniqueIds(monsters)) {
+  const attitudes: MonsterAttitude[] = parseList(
+    value.attitudes,
+    parseMonsterAttitude,
+  );
+  if (!hasUniqueIds(monsters) || attitudes.length !== monsters.length) {
     rejectValue();
   }
   return {
@@ -1025,6 +1047,7 @@ function parseSnapshotMessage(
     quests: parseQuests(value.quests),
     isEndingReached: parseBoolean(value.isEndingReached),
     isEndingSeen: parseBoolean(value.isEndingSeen),
+    attitudes,
   };
 }
 

@@ -87,6 +87,7 @@ import type {
   GroundItem,
   GroundVector,
   ItemKindId,
+  MonsterAttitude,
   MonsterKind,
   MonsterState,
   Placement,
@@ -315,6 +316,27 @@ function findMonster(world: World): MonsterState {
     throw new Error('The monster is not to be seen.');
   }
   return monster;
+}
+
+/**
+ * Finds how a monster of a world stands toward a player, as the player
+ * alone is told now.
+ *
+ * @param {World} world - The world.
+ * @param {number} id - The identifier of the player.
+ * @param {number} monsterId - The identifier of the monster.
+ * @returns {MonsterAttitude | undefined} The attitude, if the monster is
+ *   to be seen and the player is in the world.
+ */
+function findAttitude(
+  world: World,
+  id: number,
+  monsterId: number,
+): MonsterAttitude | undefined {
+  const index: number = world
+    .listMonsters()
+    .findIndex((monster: MonsterState) => monster.id === monsterId);
+  return world.describePrivateView(id)?.attitudes[index];
 }
 
 /**
@@ -2781,6 +2803,17 @@ describe('a world of the cave', () => {
     expect(world.describePrivateView(id)?.silver).toBe(0);
   });
 
+  it('has a dog hostile to the player while alive, and defeated once dead', () => {
+    const [world, id] = enterCave([], true);
+    expect(findDog(world, 1)?.mode).toBe('idle');
+    expect(findAttitude(world, id, 1)).toBe('hostile');
+    awaitDog(world, id, 1);
+    expect(findAttitude(world, id, 1)).toBe('hostile');
+    slashDog(world, id, 1);
+    expect(findDog(world, 1)?.mode).toBe('dead');
+    expect(findAttitude(world, id, 1)).toBe('defeated');
+  });
+
   it('brings a dead dog back at its home after its respawn time, not before', () => {
     const [world, id] = enterCave([], true);
     awaitDog(world, id, 1);
@@ -3428,6 +3461,44 @@ describe('Martha in the village', () => {
       z: PORCH.z,
       isArmed: false,
     });
+  });
+
+  it('is friendly to a player while she walks up to it and talks with it', () => {
+    const world: World = createVillage();
+    const { id }: Player = climbOut(world);
+    const marthaId: number = findMartha(world).id;
+    expect(findAttitude(world, id, marthaId)).toBe('friendly');
+    world.step();
+    expect(findMartha(world).mode).toBe('approach');
+    expect(findAttitude(world, id, marthaId)).toBe('friendly');
+    waitForMartha(world, 'talk');
+    expect(findMartha(world).mode).toBe('talk');
+    expect(findAttitude(world, id, marthaId)).toBe('friendly');
+  });
+
+  it('is hostile to the player she fights, and to nobody else', () => {
+    const world: World = createVillage();
+    const { id: other }: PlayerState = world.addPlayer([]);
+    const id: number = startFight(world);
+    const marthaId: number = findMartha(world).id;
+    expect(findMartha(world).mode).toBe('chase');
+    expect(findAttitude(world, id, marthaId)).toBe('hostile');
+    expect(findAttitude(world, other, marthaId)).toBe('friendly');
+  });
+
+  it('is defeated for every player while she sits beaten, and friendly once up', () => {
+    const world: World = createVillage();
+    const { id: other }: PlayerState = world.addPlayer([]);
+    const id: number = startFight(world);
+    const marthaId: number = findMartha(world).id;
+    beatMartha(world, id);
+    expect(findMartha(world).mode).toBe('sit');
+    expect(findAttitude(world, id, marthaId)).toBe('defeated');
+    expect(findAttitude(world, other, marthaId)).toBe('defeated');
+    stepTimes(world, SIT_STEPS);
+    expect(findMartha(world).mode).toBe('return');
+    expect(findAttitude(world, id, marthaId)).toBe('friendly');
+    expect(findAttitude(world, other, marthaId)).toBe('friendly');
   });
 
   it('is not hurt by anyone but the player she fights', () => {

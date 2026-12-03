@@ -51,6 +51,7 @@ export type {
   GameEvent,
   HealEvent,
   HitEvent,
+  MonsterAttitude,
   MonsterKind,
   MonsterKindId,
   MonsterMode,

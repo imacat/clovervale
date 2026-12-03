@@ -36,6 +36,7 @@ import {
 import type {
   GroundVector,
   ItemKindId,
+  MonsterAttitude,
   MonsterKind,
   MonsterState,
   Pose,
@@ -317,6 +318,22 @@ export class Martha
    */
   canBeHitBy(attackerId: number): boolean {
     return this.#isFightingWith(attackerId);
+  }
+
+  /**
+   * Tells how Martha stands toward a player now.
+   *
+   * @param {number} playerId - The identifier of the player.
+   * @returns {MonsterAttitude} `'defeated'` while she sits on the ground,
+   *   beaten, `'hostile'` while she fights the player, and `'friendly'`
+   *   otherwise, as while she idles, walks up to it, talks with it or walks
+   *   back home.
+   */
+  describeAttitude(playerId: number): MonsterAttitude {
+    if (this.isBeaten) {
+      return 'defeated';
+    }
+    return this.#isFightingWith(playerId) ? 'hostile' : 'friendly';
   }
 
   /**
