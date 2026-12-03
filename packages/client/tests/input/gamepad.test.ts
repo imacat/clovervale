@@ -143,7 +143,7 @@ describe('reading the buttons of the gamepads', () => {
         'dpadRight',
       ],
     });
-    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'back', 'start']);
+    expect(all).toEqual(['a', 'b', 'x', 'y', 'lb', 'rb', 'back', 'start']);
   });
 
   it('does not repeat a button held', () => {
@@ -409,6 +409,7 @@ describe('zooming with the shoulder buttons', () => {
 describe('the keys the buttons act as', () => {
   it('acts as the keys of play while nothing is open', () => {
     expect(findPadKey('a', 'play')).toBe('Space');
+    expect(findPadKey('x', 'play')).toBe('KeyJ');
     expect(findPadKey('y', 'play')).toBe('KeyI');
     expect(findPadKey('back', 'play')).toBe('KeyM');
     expect(findPadKey('start', 'play')).toBe('Escape');
@@ -429,6 +430,7 @@ describe('the keys the buttons act as', () => {
     expect(findPadKey('a', 'choice')).toBe('Enter');
     expect(findPadKey('b', 'choice')).toBe('Escape');
     expect(findPadKey('start', 'choice')).toBe('Escape');
+    expect(findPadKey('x', 'choice')).toBe('KeyJ');
     expect(findPadKey('y', 'choice')).toBe('KeyI');
     expect(findPadKey('up', 'choice')).toBe('ArrowUp');
     expect(findPadKey('down', 'choice')).toBe('ArrowDown');

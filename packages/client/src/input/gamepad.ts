@@ -52,13 +52,14 @@ export interface PadState {
 }
 
 /**
- * A button of a gamepad the game reads: A, B and Y; LB and RB, the left and
+ * A button of a gamepad the game reads: A, B, X and Y; LB and RB, the left and
  * right shoulder buttons; Back; Start; and the left stick pushed up, down,
  * left or right, which tells as a button too, for choosing.
  */
 export type PadButton =
   | 'a'
   | 'b'
+  | 'x'
   | 'y'
   | 'lb'
   | 'rb'
@@ -71,7 +72,8 @@ export type PadButton =
 
 /**
  * What is open on the page, as it tells what the buttons do: nothing, the
- * help sheet, or the bag, a dialogue or the settings menu to choose in.
+ * help sheet, or the bag, the journal, a dialogue or the settings menu to
+ * choose in.
  */
 export type PadScreen = 'play' | 'help' | 'choice';
 
@@ -110,6 +112,7 @@ export const CHOICE_REPEAT_INTERVAL = 0.15;
 const BUTTON_PLACES: readonly (readonly [PadButton, number])[] = [
   ['a', 0],
   ['b', 1],
+  ['x', 2],
   ['y', 3],
   ['lb', 4],
   ['rb', 5],
@@ -125,7 +128,10 @@ const REPEATED: ReadonlySet<PadButton> = new Set([
   'right',
 ]);
 
-/** The keys the left stick acts as in the bag and in dialogues. */
+/**
+ * The keys the left stick acts as in the bag, in the journal and in
+ * dialogues.
+ */
 const CHOICE_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   up: 'ArrowUp',
   down: 'ArrowDown',
@@ -150,6 +156,7 @@ const PLAY_KEYS: Readonly<Partial<Record<PadButton, string | null>>> = {
 /** The keys the other buttons act as, wherever they are pressed. */
 const BUTTON_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   b: 'Escape',
+  x: 'KeyJ',
   y: 'KeyI',
   back: 'KeyM',
   start: 'Escape',
@@ -383,11 +390,11 @@ export class Gamepads implements CameraHold {
 
 /**
  * Finds the key a button pressed acts as: A as the space bar, or as Enter
- * on the help sheet, in the bag, in dialogues and in the settings menu; B
- * as Esc, but as nothing while nothing is open; Start as Esc; Y as I; Back
- * as M; the left stick pushed as the arrow keys in the bag, in dialogues
- * and in the settings menu; and LB and RB as the left and right arrows on
- * the help sheet.
+ * on the help sheet, in the bag, in the journal, in dialogues and in the
+ * settings menu; B as Esc, but as nothing while nothing is open; Start as
+ * Esc; X as J; Y as I; Back as M; the left stick pushed as the arrow keys
+ * in the bag, in the journal, in dialogues and in the settings menu; and LB
+ * and RB as the left and right arrows on the help sheet.
  *
  * @param {PadButton} button - The button.
  * @param {PadScreen} screen - What is open on the page.

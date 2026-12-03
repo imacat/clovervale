@@ -20,17 +20,19 @@
 /**
  * @module client/app/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, the button of the radar, and the
- *   bag, the box of the chat, the settings menu, the help sheet, the picker
- *   of the look, the question whether to start over, the ending sheet and
- *   the dialogue box they open and work over play, under the notice of the
- *   connection.
+ *   bag, the journal of the quests, the box of the chat, the settings menu,
+ *   the help sheet, the picker of the look, the question whether to start
+ *   over, the ending sheet and the dialogue box they open and work over
+ *   play, under the notice of the connection.
  */
 
 import type {
   DialogueView,
   ItemKindId,
+  JournalEntry,
   PlayerInput,
   PlayerState,
+  Quest,
   VillagerId,
 } from '@clovervale/shared';
 
@@ -56,6 +58,7 @@ import { HelpController } from '../overlays/help-controller.ts';
 import { createPrompt } from '../overlays/interaction-prompt.ts';
 import type { Prompt } from '../overlays/interaction-prompt.ts';
 import type { ItemRequest } from '../overlays/inventory-bag.ts';
+import { JournalController } from '../overlays/journal-controller.ts';
 import { LookController } from '../overlays/look-controller.ts';
 import { OverlayStack } from '../overlays/overlay-stack.ts';
 import type { Overlay, OverlayHost } from '../overlays/overlay-stack.ts';
@@ -199,10 +202,10 @@ export interface PlayHooks {
 /**
  * The controls of play, the button of the radar, which shows and hides it
  * as M and Back on the gamepad do, without holding play, and the sheets and
- * the boxes over play: the bag, the box of the chat, the settings menu, the
- * help sheet, the picker of the look, the question whether to start over,
- * the ending sheet, the dialogue box, and the prompt of what the space bar
- * does.
+ * the boxes over play: the bag, the journal of the quests, the box of the
+ * chat, the settings menu, the help sheet, the picker of the look, the
+ * question whether to start over, the ending sheet, the dialogue box, and
+ * the prompt of what the space bar does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -219,6 +222,8 @@ export class PlayControls {
   readonly #bag: BagController;
   /** The button of the radar. */
   readonly #radarButton: RadarButton;
+  /** The journal of the quests of the player of the page, over play. */
+  readonly #journal: JournalController;
   /** The box of the chat, over play. */
   readonly #chat: ChatController;
   /** The help sheet, over play. */
@@ -313,7 +318,7 @@ export class PlayControls {
       },
     );
     // The button of the radar, between the icon of the bag and the button
-    // of the chat, goes under the open bag on a touch device, as that of
+    // of the journal, goes under the open bag on a touch device, as that of
     // the chat does, so it is shown only while the bag is closed; and, as
     // the icon of the bag, only while the box of the chat is.
     this.#radarButton = createRadarButton(
@@ -337,6 +342,18 @@ export class PlayControls {
       hooks.hasPlayer,
       () => !this.#bag.isOpen() && !this.#look.isOpen(),
     );
+    // The button of the journal, between the button of the radar and that
+    // of the chat, goes under the open bag on a touch device, as they do, so
+    // it is shown only while the bag is closed; and, as the icon of the bag,
+    // only while the box of the chat is.  Made after the buttons before it,
+    // so that the veil of the open journal lies over them, but not over its
+    // own button, which closes it again.
+    this.#journal = new JournalController(parent, translator, host, {
+      isTouch,
+      isPad,
+      isOffered: () =>
+        !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+    });
     this.#help = new HelpController(
       parent,
       translator,
@@ -407,6 +424,7 @@ export class PlayControls {
         this.#help,
         this.#restart,
         this.#look,
+        this.#journal,
         this.#bag,
         this.#chat,
         this.#settings,
@@ -593,6 +611,25 @@ export class PlayControls {
     return this.#dialogue.show(dialogue, known);
   }
 
+  /**
+   * Shows in the journal the quests the player of the page has opened, and
+   * what was said in them, as {@link JournalController.show} tells.
+   *
+   * @param {readonly Quest[]} quests - The quests, in the order the player
+   *   opened them.
+   * @param {readonly JournalEntry[]} entries - What was said in them, in
+   *   the order the player was shown it.
+   * @param {readonly VillagerId[]} known - The villagers who have told the
+   *   player who they are.
+   */
+  showJournal(
+    quests: readonly Quest[],
+    entries: readonly JournalEntry[],
+    known: readonly VillagerId[],
+  ): void {
+    this.#journal.show(quests, entries, known);
+  }
+
   /** Closes the box of the chat without sending, if it is open. */
   closeChat(): void {
     this.#chat.dismiss();
@@ -624,8 +661,8 @@ export class PlayControls {
   /**
    * Reads the devices at a frame, as {@link PlayInput.update} tells, shows
    * the touch controls, the icon of the bag and the buttons of the radar,
-   * the chat and the settings menu as they are now, and tells the server
-   * which way the devices walk the player, if that has changed.
+   * the journal, the chat and the settings menu as they are now, and tells
+   * the server which way the devices walk the player, if that has changed.
    *
    * @param {number} seconds - The time since the last frame, in seconds.
    */
@@ -635,6 +672,7 @@ export class PlayControls {
     this.#chat.render();
     this.#bag.renderIcon();
     this.#radarButton.renderButton();
+    this.#journal.renderButton();
     this.#settings.renderButton();
     this.#input.sendMove();
   }
@@ -700,14 +738,15 @@ export class PlayControls {
   }
 
   /**
-   * Shows the bag, the button of the radar, the settings menu, the picker
-   * of the look, the help sheet and the dialogue box again, so that their
-   * hints tell of the device played with and whether the page is shown on
-   * a touch device.
+   * Shows the bag, the button of the radar, the journal, the settings
+   * menu, the picker of the look, the help sheet and the dialogue box
+   * again, so that their hints tell of the device played with and whether
+   * the page is shown on a touch device.
    */
   #renderDeviceHints(): void {
     this.#bag.render();
     this.#radarButton.render();
+    this.#journal.render();
     this.#settings.render();
     this.#look.render();
     this.#help.render();
@@ -715,8 +754,8 @@ export class PlayControls {
   }
 
   /**
-   * Holds the controls of play while the bag, the help sheet, the ending
-   * sheet, a dialogue or the box of the chat opens, as
+   * Holds the controls of play while the bag, the journal, the help sheet,
+   * the ending sheet, a dialogue or the box of the chat opens, as
    * {@link PlayInput.holdPlay} tells.  The box of the chat closes without
    * sending, if it was open.
    */

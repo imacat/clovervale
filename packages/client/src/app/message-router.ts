@@ -118,7 +118,10 @@ export interface RouterParts {
   >;
   /** What the server has told the page of its player and of the world. */
   readonly record: SnapshotParts['record'] &
-    Pick<PlayerRecord, 'welcome' | 'forget' | 'noteJournal'>;
+    Pick<
+      PlayerRecord,
+      'welcome' | 'forget' | 'noteJournal' | 'quests' | 'journal'
+    >;
   /** The player of the page as the page draws it. */
   readonly ownPlayer: SnapshotParts['ownPlayer'] &
     Pick<OwnPlayer, 'prediction' | 'forget'>;
@@ -135,6 +138,7 @@ export interface RouterParts {
     | 'forgetEnding'
     | 'showBag'
     | 'showDialogue'
+    | 'showJournal'
     | 'showNotice'
   >;
   /** The notices of the items and the silver coins the player gets. */
@@ -298,6 +302,7 @@ export class MessageRouter {
       ),
     );
     controls.showBag([], PLAYER_HEALTH, 0);
+    controls.showJournal([], [], []);
     this.#showDialogue(null, []);
     settings.camera.followedId = null;
     readouts.showSnapshot(null, null);
@@ -313,7 +318,8 @@ export class MessageRouter {
    * Shows what a snapshot from the server tells, once the page has taken
    * it in: the camera choices, the readouts of the panel, a notice of each
    * item and of the silver coins the player of the page has gained, the
-   * containers looted, what the player carries, and the dialogue it is in.
+   * containers looted, what the player carries, the quests it has opened
+   * and what was said in them, and the dialogue it is in.
    *
    * @param {SnapshotMessage} message - The snapshot.
    * @param {SnapshotGains} gains - What the player has gained since the
@@ -339,6 +345,7 @@ export class MessageRouter {
     }
     const health: number = findOwnHealth(message, ownId);
     controls.showBag(message.inventory, health, message.silver);
+    controls.showJournal(record.quests, record.journal, message.acquaintances);
     this.#showDialogue(message.dialogue, message.acquaintances);
   }
 

@@ -19,7 +19,7 @@
 
 /**
  * @module client/radar/radar-button The button that shows and hides the
- *   radar, between the icon of the bag and the button of the chat.
+ *   radar, between the icon of the bag and the button of the journal.
  */
 
 import { drawMap } from '../overlays/icons.ts';
@@ -56,7 +56,7 @@ export interface RadarButtonActions {
 
 /**
  * Creates the button of the radar: a folded map, between the icon of the
- * bag and the button of the chat, with the key that shows and hides the
+ * bag and the button of the journal, with the key that shows and hides the
  * radar, M, on it, or Back while the gamepad is played with, and neither
  * on a touch device.  It is pressed while the radar is shown, and shown
  * only while it is offered.  No click on it reaches the game underneath.

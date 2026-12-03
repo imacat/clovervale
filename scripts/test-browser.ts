@@ -116,12 +116,14 @@ import { checkTouch } from './test-browser/touch.ts';
  * four-leaf clover sees it in its slots, and that once it puts the clover
  * down, the player of the other page sees it on the ground, picks it up and
  * sees it in its own slots, that a player plays the quest of Toby, hurt,
- * through, taking Martha's ointment to him, that the farm fields behind
- * the houses of Martha, Toby and Basil let a player in through their gates
- * and stop it at their fences, that a player that holds Edwin's message
- * and Martha's token sees the ending and the credits once the gate guard
- * on the mountain road lets it through the gate, and goes back and forth
- * through it, and
+ * through, taking Martha's ointment to him, and finds the quest, and what
+ * was said in it, the reply it chose included, in the journal it opens
+ * with J, before and after its page is loaded again, that the farm fields
+ * behind the houses of Martha, Toby and Basil let a player in through
+ * their gates and stop it at their fences, that a player that holds
+ * Edwin's message and Martha's token sees the ending and the credits once
+ * the gate guard on the mountain road lets it through the gate, and goes
+ * back and forth through it, and
  * that the camera of a page follows the player of the other page when its
  * panel is set to, until that player leaves, that a page whose site
  * names no server it can connect to tells it is disconnected, that a

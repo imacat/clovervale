@@ -43,6 +43,7 @@ import {
   TOBY_SQUAT,
   VIEW_SETTLE_DURATION,
 } from './constants.ts';
+import { checkJournal } from './journal.ts';
 import {
   evaluateInPage,
   saveView,
@@ -246,7 +247,10 @@ async function talkToToby(
  * talks to Toby as he picks there.  The dialogue box shows him telling of
  * his fall, with the reply that promises to ask the village chief, while
  * he goes on running his course and the player stands still; Enter ends
- * it.  Talked to again, he only moans in a bubble that it hurts.  The
+ * it.  The journal, opened with J, lists the quest first, still on, and
+ * any other quest after it done, and shows his fall and the promise as
+ * what was said in the quest, and does so again once the page is loaded
+ * again.  Talked to again, he only moans in a bubble that it hurts.  The
  * player walks up to Martha, idling on her porch, and talks to her behind
  * a slow connection: the dialogue box shows her welcome, with the reply
  * that asks her for medicine for Toby, and Enter has her offer her
@@ -347,6 +351,7 @@ export async function checkTobyQuest(
   await saveView(session, context, 'quest-toby-hurt.png');
   await press(KEYS.enter);
   await waitForEnd('the promise to ask the village chief chosen');
+  await checkJournal(session, context, id);
   await talkToToby(
     session,
     context,

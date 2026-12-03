@@ -289,6 +289,7 @@ canvas {
 
 .bag-icon,
 .radar-button,
+.journal-button,
 .settings-button,
 .chat-button {
   position: relative;
@@ -305,6 +306,7 @@ canvas {
 .bag-icon svg,
 .bag-slot svg,
 .radar-button svg,
+.journal-button svg,
 .settings-button svg,
 .chat-button svg,
 .help-mouse svg {
@@ -330,11 +332,12 @@ canvas {
 
 /*
  * The key that opens the bag, on its icon, the key that shows the radar,
- * the key that opens the settings menu and the key that opens the chat,
- * each on its button, drawn as key caps.
+ * the key that opens the journal, the key that opens the settings menu and
+ * the key that opens the chat, each on its button, drawn as key caps.
  */
 .bag-key,
 .radar-key,
+.journal-key,
 .settings-key,
 .chat-key {
   position: absolute;
@@ -636,7 +639,7 @@ canvas {
 .settings-button {
   position: fixed;
   bottom: 16px;
-  left: 196px;
+  left: 256px;
   user-select: none;
 }
 
@@ -718,13 +721,64 @@ canvas {
 }
 
 /*
- * The button of the chat, right of the button of the radar, drawn like
+ * The button of the journal, right of the button of the radar, drawn like
+ * it: a book with a quill on its cover.
+ */
+.journal-button {
+  position: fixed;
+  bottom: 16px;
+  left: 136px;
+  user-select: none;
+}
+
+/* The button of the journal while the journal is open. */
+.journal-button[aria-pressed='true'] {
+  border-color: rgb(240 244 232 / 85%);
+  background: rgb(60 52 30 / 70%);
+}
+
+.journal-icon-pages {
+  fill: #f6ebcd;
+  stroke: #5c3a1c;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.journal-icon-cover {
+  fill: #8a4b2a;
+  stroke: #4a2614;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.journal-icon-spine {
+  fill: none;
+  stroke: #4a2614;
+  stroke-width: 2.5;
+}
+
+.journal-icon-quill {
+  fill: none;
+  stroke: #efe2b8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.journal-icon-ribbon {
+  fill: #c0392b;
+  stroke: #6e1c16;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/*
+ * The button of the chat, right of the button of the journal, drawn like
  * them: a speech bubble.
  */
 .chat-button {
   position: fixed;
   bottom: 16px;
-  left: 136px;
+  left: 196px;
   user-select: none;
 }
 
@@ -848,7 +902,8 @@ canvas {
  * sheet has the same veil.
  */
 .help,
-.ending {
+.ending,
+.journal {
   position: fixed;
   inset: 0;
 }
@@ -860,9 +915,11 @@ canvas {
 /*
  * The parchment of the help sheet, shared by the welcome, the connection
  * notice (the village is full, or the connection is lost), the question
- * whether to start over, the settings menu, and the look picker.
+ * whether to start over, the settings menu, the look picker, and the
+ * journal.
  */
 .help-sheet,
+.journal-sheet,
 .help-welcome,
 .connection-notice,
 .restart-confirm,
@@ -907,11 +964,12 @@ canvas {
 }
 
 /*
- * The cross that closes the sheet, and that of the settings menu, as a red
- * tab at its top right.
+ * The cross that closes the sheet, and those of the settings menu and the
+ * journal, as a red tab at its top right.
  */
 .help-close,
-.settings-close {
+.settings-close,
+.journal-close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -927,7 +985,9 @@ canvas {
 .help-close::before,
 .help-close::after,
 .settings-close::before,
-.settings-close::after {
+.settings-close::after,
+.journal-close::before,
+.journal-close::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -939,12 +999,14 @@ canvas {
 }
 
 .help-close::before,
-.settings-close::before {
+.settings-close::before,
+.journal-close::before {
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
 .help-close::after,
-.settings-close::after {
+.settings-close::after,
+.journal-close::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
@@ -1114,6 +1176,10 @@ canvas {
   color: #f0443a;
 }
 
+.help-pad-face.is-x {
+  color: #3d8ef0;
+}
+
 .help-pad-face.is-y {
   color: #f5c518;
 }
@@ -1149,12 +1215,14 @@ canvas {
 }
 
 /*
- * Y on the icon of the bag, Back on the button of the radar and Start on
- * the button of the settings menu, drawn small as on the help sheet, in
- * place of their keys while the gamepad is played with.
+ * Y on the icon of the bag, Back on the button of the radar, X on the
+ * button of the journal and Start on the button of the settings menu, drawn
+ * small as on the help sheet, in place of their keys while the gamepad is
+ * played with.
  */
 .bag-pad-key,
 .radar-pad-key,
+.journal-pad-key,
 .settings-pad-key {
   display: none;
   position: absolute;
@@ -1162,7 +1230,8 @@ canvas {
   bottom: -6px;
 }
 
-.bag-pad-key {
+.bag-pad-key,
+.journal-pad-key {
   width: 20px;
   height: 20px;
   font: bold 11px/16px sans-serif;
@@ -1177,12 +1246,14 @@ canvas {
 
 .is-pad .bag-key,
 .is-pad .radar-key,
+.is-pad .journal-key,
 .is-pad .settings-key {
   display: none;
 }
 
 .is-pad .bag-pad-key,
 .is-pad .radar-pad-key,
+.is-pad .journal-pad-key,
 .is-pad .settings-pad-key {
   display: block;
 }
@@ -1201,7 +1272,8 @@ canvas {
 }
 
 .help-previous,
-.help-next {
+.help-next,
+.journal-back {
   position: relative;
   width: 28px;
   height: 26px;
@@ -1214,7 +1286,8 @@ canvas {
 }
 
 .help-previous::before,
-.help-next::before {
+.help-next::before,
+.journal-back::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -1223,7 +1296,8 @@ canvas {
   border-bottom: 7px solid transparent;
 }
 
-.help-previous::before {
+.help-previous::before,
+.journal-back::before {
   transform: translate(-60%, -50%);
   border-right: 10px solid #5a3a1c;
 }
@@ -1234,7 +1308,8 @@ canvas {
 }
 
 .help-previous:hover,
-.help-next:hover {
+.help-next:hover,
+.journal-back:hover {
   background: #f0dcab;
 }
 
@@ -1356,6 +1431,142 @@ canvas {
   margin: 18px 0 0;
   color: #6b5232;
   font: 13px serif;
+}
+
+/*
+ * The journal: a sheet of the parchment of the help sheet in the middle of
+ * the page, over the panel too, with its title at its top, between the
+ * arrow back to the list and the cross, the list of the quests or what was
+ * said in one under it, which scrolls, and the line that tells the keys at
+ * its foot.
+ */
+.journal-sheet {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 16px 24px 14px;
+  font: 15px sans-serif;
+}
+
+.journal-sheet[hidden] {
+  display: none;
+}
+
+.journal-title {
+  flex: none;
+  margin: 2px 44px 14px;
+  color: #4a2f17;
+  font: bold 24px serif;
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+
+/* The arrow back to the list, at the top left of the sheet. */
+.journal-back {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.journal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* A quest in the list, with the mark of a quest done at its right. */
+.journal-quest {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: 17px serif;
+  cursor: pointer;
+}
+
+.journal-quest:hover {
+  background: rgb(122 90 48 / 10%);
+}
+
+.journal-quest.is-cursor {
+  border-color: #7a5a30;
+  background: rgb(122 90 48 / 18%);
+}
+
+.journal-quest.is-done .journal-quest-title {
+  color: #7a6448;
+}
+
+.journal-quest-done {
+  flex: none;
+  color: #3f6a24;
+  font: italic 14px serif;
+}
+
+.journal-quest-done::before {
+  content: '\2713\00a0';
+  font-style: normal;
+}
+
+.journal-empty {
+  margin: 8px 0;
+  color: #6b5232;
+  font: italic 16px serif;
+  text-align: center;
+}
+
+/*
+ * What was said in a quest: each line under the name of who said it, and
+ * each reply the player chose set in from the lines, with a rule beside it.
+ */
+.journal-entry {
+  margin-bottom: 12px;
+}
+
+.journal-speaker {
+  margin-bottom: 2px;
+  color: #6a3f14;
+  font: bold 13px sans-serif;
+}
+
+.journal-text {
+  font: 16px/1.5 serif;
+}
+
+.journal-entry.is-reply {
+  margin-left: 16px;
+  padding-left: 10px;
+  border-left: 3px solid #b89c64;
+}
+
+.journal-entry.is-reply .journal-speaker {
+  color: #4f6a2a;
+}
+
+.journal-entry.is-reply .journal-text {
+  font-style: italic;
+}
+
+.journal-hint {
+  flex: none;
+  margin-top: 10px;
+  color: #6b5232;
+  font-size: 12px;
+  text-align: center;
 }
 
 /*
@@ -1936,10 +2147,12 @@ canvas {
 
 .is-touch .bag-key,
 .is-touch .radar-key,
+.is-touch .journal-key,
 .is-touch .settings-key,
 .is-touch .chat-key,
 .is-touch .bag-pad-key,
 .is-touch .radar-pad-key,
+.is-touch .journal-pad-key,
 .is-touch .settings-pad-key {
   display: none;
 }
@@ -1953,11 +2166,11 @@ canvas {
 }
 
 /*
- * The radar button, the chat button and the settings button, the last of
- * the buttons, in a row right of the bag along the top, where the open bag
- * would cover them, so they are hidden while the bag is open; and the chat
- * box along the top of the page, over the buttons and the panel, clear of
- * the device's keyboard.
+ * The radar button, the journal button, the chat button and the settings
+ * button, the last of the buttons, in a row right of the bag along the
+ * top, where the open bag would cover them, so they are hidden while the
+ * bag is open; and the chat box along the top of the page, over the
+ * buttons and the panel, clear of the device's keyboard.
  */
 .is-touch .radar-button {
   top: calc(12px + env(safe-area-inset-top, 0px));
@@ -1965,16 +2178,22 @@ canvas {
   left: calc(76px + env(safe-area-inset-left, 0px));
 }
 
-.is-touch .chat-button {
+.is-touch .journal-button {
   top: calc(12px + env(safe-area-inset-top, 0px));
   bottom: auto;
   left: calc(140px + env(safe-area-inset-left, 0px));
 }
 
-.is-touch .settings-button {
+.is-touch .chat-button {
   top: calc(12px + env(safe-area-inset-top, 0px));
   bottom: auto;
   left: calc(204px + env(safe-area-inset-left, 0px));
+}
+
+.is-touch .settings-button {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  left: calc(268px + env(safe-area-inset-left, 0px));
 }
 
 .is-touch .chat-box {
@@ -1999,6 +2218,7 @@ canvas {
 
 .is-touch .bag-icon,
 .is-touch .radar-button,
+.is-touch .journal-button,
 .is-touch .settings-button,
 .is-touch .chat-button {
   width: 52px;
@@ -2106,11 +2326,36 @@ canvas {
 }
 
 .is-touch .help-close,
-.is-touch .settings-close {
+.is-touch .settings-close,
+.is-touch .journal-close {
   top: 8px;
   right: 8px;
   width: 44px;
   height: 44px;
+}
+
+.is-touch .journal-sheet {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100% - 16px);
+  padding: 12px 16px 10px;
+}
+
+.is-touch .journal-title {
+  margin: 10px 52px 12px;
+  font-size: 20px;
+}
+
+.is-touch .journal-back {
+  top: 8px;
+  left: 8px;
+  width: 48px;
+  height: 44px;
+}
+
+.is-touch .journal-quest {
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
 }
 
 .is-touch .help-pager {
@@ -2228,22 +2473,27 @@ canvas {
   }
 
   /*
-   * The radar button, the chat button and the settings button, the last of
-   * the buttons, in a column below the bag down the left side, the row
-   * beside it having no room left beside the panel.
+   * The radar button, the journal button, the chat button and the settings
+   * button, the last of the buttons, in a column below the bag down the
+   * left side, the row beside it having no room left beside the panel.
    */
   .is-touch .radar-button {
     top: calc(72px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
-  .is-touch .chat-button {
+  .is-touch .journal-button {
     top: calc(132px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
-  .is-touch .settings-button {
+  .is-touch .chat-button {
     top: calc(192px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+  }
+
+  .is-touch .settings-button {
+    top: calc(252px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
   }
 
@@ -2260,7 +2510,7 @@ canvas {
 
 .help-touch-picture.is-wide {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   width: auto;
 }
 
@@ -2327,9 +2577,9 @@ canvas {
   height: 100%;
 }
 
-/* Four buttons side by side are drawn smaller, to fit where two do. */
+/* Five buttons side by side are drawn smaller, to fit where two do. */
 .help-touch-picture.is-wide .help-touch-button {
-  width: 23px;
-  height: 23px;
-  padding: 2px;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
 }

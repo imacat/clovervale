@@ -87,6 +87,38 @@ export function drawMap(): SVGElement {
 }
 
 /**
+ * Draws a closed book bound in leather, its pages showing along its edge,
+ * with a quill on its cover and a ribbon hanging out of it, 64 units
+ * square, as on the button of the journal.
+ *
+ * @returns {SVGElement} The book.
+ */
+export function drawJournal(): SVGElement {
+  return drawPicture([
+    createSvgElement('path', {
+      d: 'M14 8 L50 8 L50 54 L14 54Z',
+      class: 'journal-icon-pages',
+    }),
+    createSvgElement('path', {
+      d: 'M10 6 L46 6 C48 6 48 6 48 8 L48 52 C48 54 48 54 46 54 L10 54Z',
+      class: 'journal-icon-cover',
+    }),
+    createSvgElement('path', {
+      d: 'M16 6 L16 54',
+      class: 'journal-icon-spine',
+    }),
+    createSvgElement('path', {
+      d: 'M40 14 C34 20 28 30 24 44 M40 14 C38 22 32 30 26 38',
+      class: 'journal-icon-quill',
+    }),
+    createSvgElement('path', {
+      d: 'M38 54 L38 62 L41 59 L44 62 L44 54',
+      class: 'journal-icon-ribbon',
+    }),
+  ]);
+}
+
+/**
  * Draws a speech bubble with three dots in it, 64 units square, as on the
  * button of the chat.
  *

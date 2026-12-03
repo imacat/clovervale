@@ -36,6 +36,7 @@ import {
   drawChatIcon,
   drawGear,
   drawHand,
+  drawJournal,
   drawMap,
 } from './icons.ts';
 import {
@@ -88,7 +89,7 @@ interface ControlRow {
  * stick.
  */
 type PadBadge =
-  | { readonly kind: 'face'; readonly label: 'A' | 'B' | 'Y' }
+  | { readonly kind: 'face'; readonly label: 'A' | 'B' | 'X' | 'Y' }
   | { readonly kind: 'shoulder'; readonly label: 'LB' | 'RB' }
   | { readonly kind: 'back' }
   | { readonly kind: 'start' }
@@ -105,7 +106,7 @@ interface PadRow {
 /**
  * A touch control, as the sheet draws it: the stick, a finger dragged, two
  * fingers pinching, the action button, a finger tapping, or the buttons of
- * the bag, the radar, the chat and the settings menu.
+ * the bag, the radar, the journal, the chat and the settings menu.
  */
 type TouchBadge = 'stick' | 'drag' | 'pinch' | 'action' | 'tap' | 'buttons';
 
@@ -120,7 +121,7 @@ interface TouchRow {
 /**
  * The controls of the keyboard and the mouse the sheet lists, in the order
  * it lists them: first those of play, the chat among them, and then those
- * of the bag, the radar, the dialogues and the settings menu.
+ * of the bag, the radar, the journal, the dialogues and the settings menu.
  */
 const CONTROL_ROWS: readonly ControlRow[] = [
   { caps: [[['W'], ['A', 'S', 'D']]], labelKey: 'help.walk' },
@@ -130,6 +131,7 @@ const CONTROL_ROWS: readonly ControlRow[] = [
   { caps: [[['Enter']]], labelKey: 'help.chat' },
   { caps: [[['I']]], labelKey: 'help.bag' },
   { caps: [[['M']]], labelKey: 'help.radar' },
+  { caps: [[['J']]], labelKey: 'help.journal' },
   {
     caps: [[['↑'], ['←', '↓', '→']], [['Enter']]],
     labelKey: 'help.choose',
@@ -154,6 +156,7 @@ const PAD_ROWS: readonly PadRow[] = [
   { badges: [{ kind: 'face', label: 'A' }], labelKey: 'help.padInteract' },
   { badges: [{ kind: 'face', label: 'Y' }], labelKey: 'help.padBag' },
   { badges: [{ kind: 'back' }], labelKey: 'help.radar' },
+  { badges: [{ kind: 'face', label: 'X' }], labelKey: 'help.padJournal' },
   {
     badges: [
       { kind: 'stick', label: 'L' },
@@ -436,7 +439,13 @@ function drawTouchPicture(badge: TouchBadge): HTMLDivElement {
     );
   } else {
     picture.classList.add('is-wide');
-    for (const draw of [drawBag, drawMap, drawChatIcon, drawGear]) {
+    for (const draw of [
+      drawBag,
+      drawMap,
+      drawJournal,
+      drawChatIcon,
+      drawGear,
+    ]) {
       const button: HTMLDivElement = document.createElement('div');
       button.className = 'help-touch-button';
       button.append(draw());

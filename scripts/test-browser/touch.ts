@@ -86,6 +86,12 @@ const PLAY_APART: readonly (readonly [string, string])[] = [
   ['radarButton', 'settingsButton'],
   ['radarButton', 'stick'],
   ['radarButton', 'panel'],
+  ['journalButton', 'bagIcon'],
+  ['journalButton', 'radarButton'],
+  ['journalButton', 'chatButton'],
+  ['journalButton', 'settingsButton'],
+  ['journalButton', 'stick'],
+  ['journalButton', 'panel'],
   ['chatButton', 'bagIcon'],
   ['chatButton', 'settingsButton'],
   ['chatButton', 'stick'],
@@ -114,8 +120,8 @@ interface TouchLook {
   /** Whether the panel is folded up. */
   readonly isPanelClosed: boolean;
   /**
-   * Whether a key cap is shown on the bag, the radar, the settings or the
-   * chat button.
+   * Whether a key cap is shown on the bag, the radar, the journal, the
+   * settings or the chat button.
    */
   readonly isKeyShown: boolean;
   /** Whether the keyboard is with the line of the box of the chat. */
@@ -161,6 +167,7 @@ const TOUCH_EXPRESSION = `(() => {
     bagIcon: '.bag-icon',
     settingsButton: '.settings-button',
     radarButton: '.radar-button',
+    journalButton: '.journal-button',
     chatButton: '.chat-button',
     radar: '.radar',
     menu: '.settings-menu',
@@ -183,7 +190,8 @@ const TOUCH_EXPRESSION = `(() => {
   let leastTarget = Infinity;
   let leastTargetName = '';
   const targets = '.touch-action, .bag-icon, .settings-button, .bag-slot, ' +
-    '.radar-button, .chat-button, .chat-send, .chat-cancel, .settings-item, ' +
+    '.radar-button, .journal-button, .chat-button, .chat-send, ' +
+    '.chat-cancel, .settings-item, ' +
     '.settings-quieter, .settings-louder, .settings-close, ' +
     '.bag-action, .dialogue-reply, .help-previous, .help-next, ' +
     '.help-close, .help-ok';
@@ -208,7 +216,7 @@ const TOUCH_EXPRESSION = `(() => {
       !isShown(document.querySelector('.panel-contents')),
     isKeyShown: [
       ...document.querySelectorAll(
-        '.bag-key, .radar-key, .settings-key, .chat-key',
+        '.bag-key, .radar-key, .journal-key, .settings-key, .chat-key',
       ),
     ].some(isShown),
     isChatFocused: document.activeElement !== null &&

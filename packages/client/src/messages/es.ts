@@ -182,6 +182,25 @@ export const ES_MESSAGES: MessageTable = {
   'radar.padIcon': 'Minimapa (BACK)',
   'radar.title': 'Minimapa',
   'radar.north': 'N',
+  'journal.icon': 'Misiones (J)',
+  'journal.padIcon': 'Misiones (X)',
+  'journal.title': 'Misiones',
+  'journal.done': 'Completada',
+  'journal.back': 'Volver a las misiones',
+  'journal.you': 'Tú',
+  'journal.empty': 'Todavía no tienes ninguna misión.',
+  'journal.hint': 'Flechas para elegir, Enter para leer, Esc o J para cerrar',
+  'journal.questHint':
+    'Flechas para desplazarte, Esc para volver, J para cerrar',
+  'journal.padHint':
+    'Stick izquierdo para elegir, A para leer, B o X para cerrar',
+  'journal.padQuestHint':
+    'Stick izquierdo para desplazarte, B para volver, X para cerrar',
+  'journal.touchHint': 'Toca una misión para leerla; toca el libro para cerrar',
+  'journal.touchQuestHint':
+    'Desliza para desplazarte; toca la flecha para volver',
+  'quest.tobyHurt': 'Tobi se cayó',
+  'quest.clovervale': 'Bajo el valle',
   'restart.question': '¿Quieres dejar tu viaje aquí y empezar de cero?',
   'settings.icon': 'Ajustes (Esc)',
   'settings.padIcon': 'Ajustes (START)',
@@ -227,6 +246,8 @@ export const ES_MESSAGES: MessageTable = {
   'help.padInteract': 'Interactuar, hablar, atacar o cerrar esta ayuda',
   'help.padBag': 'Abrir o cerrar el inventario',
   'help.radar': 'Mostrar u ocultar el minimapa',
+  'help.journal': 'Abrir la lista de misiones',
+  'help.padJournal': 'Abrir o cerrar la lista de misiones',
   'help.zoom': 'Alejar / acercar, o pasar las páginas de esta ayuda',
   'help.previous': 'Página anterior (← o LB)',
   'help.next': 'Página siguiente (→ o RB)',
@@ -242,7 +263,7 @@ export const ES_MESSAGES: MessageTable = {
   'help.touchChoose': 'Toca para elegir en el inventario y en los diálogos',
   'help.touchButtons':
     'Los botones de la esquina superior izquierda abren el inventario, ' +
-    'el minimapa, el chat y los ajustes',
+    'el minimapa, las misiones, el chat y los ajustes',
   'help.credits': 'Créditos',
   'help.source': 'Código fuente: ',
   'help.docs': 'Documentación para desarrolladores',
