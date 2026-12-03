@@ -32,6 +32,7 @@ import {
   NO_SILVER_LABEL,
   PHONE_PIXEL_RATIO,
   PORTRAIT_VIEWPORT,
+  SHORT_LANDSCAPE_VIEWPORT,
   STANDING_DRIFT,
   TOUCH_TAP_DURATION,
   VIEW_SETTLE_DURATION,
@@ -161,6 +162,7 @@ const TOUCH_EXPRESSION = `(() => {
     settingsButton: '.settings-button',
     radarButton: '.radar-button',
     chatButton: '.chat-button',
+    radar: '.radar',
     menu: '.settings-menu',
     chatBox: '.chat-box',
     panel: '.panel',
@@ -924,6 +926,46 @@ async function checkTouchTurn(
 }
 
 /**
+ * Checks that the radar of a page used by touch, opened by tapping on a
+ * phone held on its side with the bars of the browser cutting its view
+ * short, keeps clear of the action button and within the view, and closes
+ * by tapping again.
+ *
+ * @param {TouchPage} page - The page.
+ * @returns {Promise<void>} A promise settled once the radar is closed again.
+ * @throws {Error} If the page does not do so.
+ */
+async function checkTouchShortRadar(page: TouchPage): Promise<void> {
+  await turnPhone(page.session, page.context, SHORT_LANDSCAPE_VIEWPORT);
+  await expectLook(
+    page,
+    (seen: TouchLook) =>
+      seen.height === SHORT_LANDSCAPE_VIEWPORT.height &&
+      seen.boxes.radarButton !== undefined &&
+      seen.boxes.action !== undefined,
+    'the phone held on its side with a short view',
+  );
+  await tapOn(page, 'radarButton');
+  const open: TouchLook = await expectLook(
+    page,
+    (seen: TouchLook) => seen.boxes.radar !== undefined,
+    'its radar button tapped, held on its side with a short view',
+  );
+  await saveView(page.session, page.context, 'touch-radar-short.png');
+  expectLaidOut(
+    open,
+    'the radar open, held on its side with a short view',
+    [['radar', 'action']],
+  );
+  await tapOn(page, 'radarButton');
+  await expectLook(
+    page,
+    (seen: TouchLook) => seen.boxes.radar === undefined,
+    'its radar button tapped again, held on its side with a short view',
+  );
+}
+
+/**
  * Checks the touch controls in a page of its own on a phone-sized screen,
  * held upright and on its side, with synthetic touches: that the first
  * touch has the page count as used by touch, show the stick and the
@@ -938,7 +980,9 @@ async function checkTouchTurn(
  * of the chat opens with the keyboard on its line, which alone is left the
  * menu of a long press, and closes by tapping, each laid out well, holding
  * the controls while open; and that turning the phone around lays the
- * page out again at once and lets go of a finger held on the stick.  Each
+ * page out again at once and lets go of a finger held on the stick; and
+ * that the radar, opened by tapping on a phone held on its side whose view
+ * the bars of the browser cut short, keeps clear of the action button.  Each
  * layout is saved, if the environment names a directory to.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -985,5 +1029,6 @@ export async function checkTouch(
   await checkTouchZoom(page, scene);
   await checkTouchAction(page);
   await checkTouchTurn(page, stick);
+  await checkTouchShortRadar(page);
   await session.send('browsingContext.close', { context });
 }

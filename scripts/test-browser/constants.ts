@@ -259,5 +259,10 @@ export const BY_TOBY: GroundVector = (() => {
 export const PORTRAIT_VIEWPORT = { width: 384, height: 832 } as const;
 /** The size of the screen of a phone held on its side, in CSS pixels. */
 export const LANDSCAPE_VIEWPORT = { width: 832, height: 384 } as const;
+/**
+ * The size of the view of a phone held on its side, its height cut short
+ * by the bars of the browser, in CSS pixels.
+ */
+export const SHORT_LANDSCAPE_VIEWPORT = { width: 740, height: 280 } as const;
 /** The pixels of the screen of the phone to each CSS pixel. */
 export const PHONE_PIXEL_RATIO = 2;
