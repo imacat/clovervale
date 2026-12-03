@@ -1,35 +1,33 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Upgrading | Clovervale</title><meta name="description" content="Documentation for Clovervale"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Clovervale</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>升級 | 四葉谷</title><meta name="description" content="Documentation for 四葉谷"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">四葉谷</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
 <div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
 <div class="container container-main">
 <div class="col-content">
-<p><a href="../zh-tw/documents/升級.html">正體中文</a></p>
+<p><a href="../../documents/upgrade.html">English</a></p>
 <div class="tsd-page-title">
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
-<li><a href="" aria-current="page">Upgrading</a></li></ul></div>
-<div class="tsd-panel tsd-typography"><h1 id="upgrading" class="tsd-anchor-link">Upgrading<a href="#upgrading" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<h2 id="upgrading-a-release" class="tsd-anchor-link">Upgrading a Release<a href="#upgrading-a-release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>These steps upgrade a site set up as in <a href="Running_and_Deploying.html">Running and
-Deploying</a>.  Work as your own account, and run only the
-commands that need root with <code>sudo</code>, as shown:</p>
+<li><a href="" aria-current="page">升級</a></li></ul></div>
+<div class="tsd-panel tsd-typography"><h1 id="升級" class="tsd-anchor-link">升級<a href="#升級" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<h2 id="升級發行版" class="tsd-anchor-link">升級發行版<a href="#升級發行版" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>以下步驟用來升級照<a href="deploy.html">執行與部署</a>架好的網站。用你自己的帳號做，
+只有需要 root 的指令才加 <code>sudo</code>，如下：</p>
 <ol>
 <li>
-<p>Unpack the new release, and go there.</p>
+<p>把新的發行版解開，然後切換過去。</p>
 <pre><code>tar -xzf /path/to/clovervale-X.Y.Z-bin.tar.gz
 cd clovervale-X.Y.Z
 </code></pre>
 </li>
 <li>
-<p>If <a href="#upgrades-with-extra-steps">Upgrades with Extra Steps</a> lists the
-upgrade, also do the extra steps there.</p>
+<p>如果<a href="#%E9%9C%80%E8%A6%81%E9%A1%8D%E5%A4%96%E6%AD%A5%E9%A9%9F%E7%9A%84%E5%8D%87%E7%B4%9A">需要額外步驟的升級</a>有列出這次升級，也要做那裡的
+額外步驟。</p>
 </li>
 <li>
-<p>Copy the new game server over the old one, and restart it.  Remove
-the files of the old client, except <code>client.conf</code>, and copy the new
-one.</p>
+<p>把新的遊戲伺服器蓋掉舊的，再重新啟動。刪掉舊的用戶端檔案，但留著
+<code>client.conf</code>，再把新的複製過去。</p>
 <pre><code>cp -p server/server.mjs /srv/www/clovervale/server/
 sudo systemctl restart clovervale
 find /srv/www/clovervale/client -mindepth 1 -maxdepth 1 \
@@ -38,25 +36,24 @@ cp -Rp client /srv/www/clovervale/
 </code></pre>
 </li>
 <li>
-<p>If the bots are set up, copy the new bots over the old ones, and
-restart them.</p>
+<p>如果有裝機器人，也把新的機器人蓋掉舊的，再重新啟動。</p>
 <pre><code>cp -p bots/bots.mjs /srv/www/clovervale/bots/
 sudo systemctl restart clovervale-bots
 </code></pre>
 </li>
 </ol>
-<h2 id="upgrades-with-extra-steps" class="tsd-anchor-link">Upgrades with Extra Steps<a href="#upgrades-with-extra-steps" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h2 id="需要額外步驟的升級" class="tsd-anchor-link">需要額外步驟的升級<a href="#需要額外步驟的升級" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <h3 id="021-→-030" class="tsd-anchor-link">0.2.1 → 0.3.0<a href="#021-→-030" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ol>
 <li>
-<p>Before step 3, if <code>/srv/www/clovervale</code> belongs to root, hand it to
-your own account.</p>
+<p>在第 3 步之前，如果 <code>/srv/www/clovervale</code> 是 root 的，把它交給你自己的
+帳號。</p>
 <pre><code>sudo chown -R &quot;$USER&quot;: /srv/www/clovervale
 </code></pre>
 </li>
 <li>
-<p>Before step 3, if the bots are set up, have systemd wait five seconds
-before restarting them, and reload systemd.</p>
+<p>在第 3 步之前，如果有裝機器人，讓 systemd 等五秒再重新啟動它們，然後讓
+systemd 重新載入設定。</p>
 <pre><code>sudo sed -i '/^Restart=always$/a RestartSec=5' \
     /etc/systemd/system/clovervale-bots.service
 sudo systemctl daemon-reload
@@ -66,25 +63,24 @@ sudo systemctl daemon-reload
 <h3 id="010-→-020" class="tsd-anchor-link">0.1.0 → 0.2.0<a href="#010-→-020" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ol>
 <li>
-<p>Before step 3, if <code>/srv/www/clovervale</code> belongs to root, hand it to
-your own account.</p>
+<p>在第 3 步之前，如果 <code>/srv/www/clovervale</code> 是 root 的，把它交給你自己的
+帳號。</p>
 <pre><code>sudo chown -R &quot;$USER&quot;: /srv/www/clovervale
 </code></pre>
 </li>
 <li>
-<p>Before step 3, change <code>server.cjs</code> to <code>server.mjs</code> in <code>ExecStart</code> of
-<code>/etc/systemd/system/clovervale.service</code>, and reload systemd.</p>
+<p>在第 3 步之前，把 <code>/etc/systemd/system/clovervale.service</code> 裡 <code>ExecStart</code>
+的 <code>server.cjs</code> 改成 <code>server.mjs</code>，然後讓 systemd 重新載入設定。</p>
 <pre><code>sudo sed -i 's/server\.cjs/server.mjs/' \
     /etc/systemd/system/clovervale.service
 sudo systemctl daemon-reload
 </code></pre>
 </li>
 <li>
-<p>If you run the bots by hand, run <code>bots/bots.mjs</code> of the 0.2.0
-release in place of <code>bots/bots.cjs</code>.  To run them under systemd
-instead, copy the bots to <code>/srv/www/clovervale</code>, then do steps 8 to
-10 of the Deploying section of the 0.2.0 <code>README.md</code>, with <code>sudo</code> for
-anything under <code>/etc</code> and for <code>systemctl</code>.</p>
+<p>如果你是手動執行機器人，改跑 0.2.0 發行版的 <code>bots/bots.mjs</code>，不要再跑
+<code>bots/bots.cjs</code>。想改由 systemd 執行的話，把機器人複製到
+<code>/srv/www/clovervale</code>，再做 0.2.0 的 <code>README.md</code> 裡 Deploying 一節的第 8
+到 10 步，凡是動到 <code>/etc</code> 底下的，還有 <code>systemctl</code>，都要加 <code>sudo</code>。</p>
 <pre><code>cp -Rp bots /srv/www/clovervale/
 </code></pre>
 </li>
@@ -104,12 +100,12 @@ anything under <code>/etc</code> and for <code>systemctl</code>.</p>
 <div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#upgrading"><span>Upgrading</span></a><a href="#upgrading-a-release"><span>Upgrading a <wbr/>Release</span></a><a href="#upgrades-with-extra-steps"><span>Upgrades with <wbr/>Extra <wbr/>Steps</span></a>
+<div class="tsd-accordion-details"><a href="#升級"><span>升級</span></a><a href="#升級發行版"><span>升級發行版</span></a><a href="#需要額外步驟的升級"><span>需要額外步驟的升級</span></a>
 <ul>
 <li><a href="#021-→-030"><span>0.2.1 → 0.3.0</span></a></li>
 <li><a href="#010-→-020"><span>0.1.0 → 0.2.0</span></a></li></ul></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
+<nav class="tsd-navigation"><a href="../modules.html">四葉谷</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
