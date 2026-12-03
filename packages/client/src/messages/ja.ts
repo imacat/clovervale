@@ -225,6 +225,7 @@ export const JA_MESSAGES: MessageTable = {
   'help.credits': 'クレジット',
   'help.source': 'ソースコード：',
   'help.docs': '開発者向けドキュメント',
+  'help.author': '作者：{author}',
   'welcome.title': 'クローバーヴェイルへようこそ。',
   'welcome.village':
     '山あいにひっそりとたたずむこの小さな村は、' +

@@ -238,6 +238,7 @@ export const EN_MESSAGES = {
   'help.credits': 'Credits',
   'help.source': 'Source code: ',
   'help.docs': 'Developer docs',
+  'help.author': 'By {author}',
   'welcome.title': 'Welcome to Clovervale.',
   'welcome.village':
     'Tucked away among the mountains, this little village gathers around ' +

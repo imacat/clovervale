@@ -225,6 +225,7 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'help.credits': '制作名单',
   'help.source': '源代码：',
   'help.docs': '开发者文档',
+  'help.author': '作者：{author}',
   'welcome.title': '欢迎来到四叶谷。',
   'welcome.village':
     '这是群山环抱中的一座小村庄，' +
