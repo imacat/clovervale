@@ -202,7 +202,7 @@ describe('PlayerFigures', () => {
     const frame: FigureFrame = makePlayerFrame([PLAYER, other], PLAYER.id);
     figures.show(frame);
     expect(figures.listRadarMarks(frame)).toEqual([
-      { x: 4, z: 2, kind: 'player' },
+      { id: 'player:6', x: 4, z: 2, type: 'player', status: 'friendly' },
     ]);
   });
 

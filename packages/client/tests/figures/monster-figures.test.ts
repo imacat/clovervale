@@ -109,19 +109,26 @@ function findOnly(figures: MonsterFigures): MonsterView {
 describe('MonsterFigures', () => {
   it('marks each monster on the radar as it stands toward the player', () => {
     const figures = new MonsterFigures(new Object3D(), createFigure);
-    const second: MonsterState = { ...MONSTER, id: 2, x: -4, z: 3 };
+    const martha: MonsterState = {
+      ...MONSTER,
+      id: 2,
+      kind: 'martha',
+      x: -4,
+      z: 3,
+      health: MONSTER_KINDS.martha.health,
+    };
     const unknown: MonsterState = { ...MONSTER, id: 3 };
     const frame: FigureFrame = makeMonsterFrame(
-      [MONSTER, second, unknown],
+      [MONSTER, martha, unknown],
       new Map<number, MonsterAttitude>([
-        [1, 'hostile'],
-        [2, 'defeated'],
+        [1, 'defeated'],
+        [2, 'friendly'],
       ]),
     );
     figures.show(frame);
     expect(figures.listRadarMarks(frame)).toEqual([
-      { x: 10, z: 8, kind: 'hostile' },
-      { x: -4, z: 3, kind: 'defeated' },
+      { id: 'monster:1', x: 10, z: 8, type: 'beast', status: 'defeated' },
+      { id: 'monster:2', x: -4, z: 3, type: 'villager', status: 'friendly' },
     ]);
   });
 

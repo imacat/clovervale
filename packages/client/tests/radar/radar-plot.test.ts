@@ -26,10 +26,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { GroundVector } from '@clovervale/shared';
 
-import type { RadarMark } from '../../src/figures/figure-set.ts';
+import type {
+  RadarMark,
+  RadarMarkStatus,
+} from '../../src/figures/figure-set.ts';
 import {
   RadarMarks,
   findArrowTurn,
+  findMarkLook,
   findNorth,
   isOnRadar,
   plotOnRadar,
@@ -81,81 +85,139 @@ describe('where things fall on the radar', () => {
   });
 });
 
+/**
+ * Makes the mark of a beast.
+ *
+ * @param {string} id - Who the beast is.
+ * @param {number} z - Where it is shown along the Z axis, in meters.
+ * @param {RadarMarkStatus} status - How it stands toward the player.
+ * @returns {RadarMark} The mark.
+ */
+function markBeast(id: string, z: number, status: RadarMarkStatus): RadarMark {
+  return { id, x: 3, z, type: 'beast', status };
+}
+
+describe('how a mark is drawn', () => {
+  it('draws another player as a white square', () => {
+    expect(findMarkLook('player', 'friendly')).toEqual({
+      shape: 'square',
+      color: 'white',
+    });
+  });
+
+  it('draws a villager as a circle, but as a triangle while hostile', () => {
+    expect(findMarkLook('villager', 'friendly')).toEqual({
+      shape: 'circle',
+      color: 'blue',
+    });
+    expect(findMarkLook('villager', 'hostile')).toEqual({
+      shape: 'triangle',
+      color: 'red',
+    });
+    expect(findMarkLook('villager', 'defeated')).toEqual({
+      shape: 'circle',
+      color: 'gray',
+    });
+  });
+
+  it('draws a beast as a triangle, red while alive and gray once dead', () => {
+    expect(findMarkLook('beast', 'hostile')).toEqual({
+      shape: 'triangle',
+      color: 'red',
+    });
+    expect(findMarkLook('beast', 'defeated')).toEqual({
+      shape: 'triangle',
+      color: 'gray',
+    });
+  });
+});
+
 describe('RadarMarks', () => {
   /**
-   * Plots a single mark around the middle, the camera looking toward +Z.
+   * Plots marks around the middle, the camera looking toward +Z.
    *
    * @param {RadarMarks} marks - The marks drawn from frame to frame.
-   * @param {RadarMark} mark - The mark.
-   * @returns {PlottedMark | undefined} The mark drawn, if any.
+   * @param {readonly RadarMark[]} shown - The marks of the figures.
+   * @returns {(number | null)[]} How far each mark drawn has flashed.
    */
-  function plotOne(
+  function readFlashes(
     marks: RadarMarks,
-    mark: RadarMark,
-  ): PlottedMark | undefined {
-    return marks.plot([mark], MIDDLE, 0, FRAME)[0];
+    shown: readonly RadarMark[],
+  ): (number | null)[] {
+    return marks
+      .plot(shown, MIDDLE, 0, FRAME)
+      .map((mark: PlottedMark) => mark.flash);
   }
 
-  it('draws each kind of mark in its own shape', () => {
+  /**
+   * Plots the mark of a single dog around the middle, the camera looking
+   * toward +Z.
+   *
+   * @param {RadarMarks} marks - The marks drawn from frame to frame.
+   * @param {number} z - Where the dog is shown along the Z axis, in meters.
+   * @param {RadarMarkStatus} status - How it stands toward the player.
+   * @returns {(number | null)[]} How far its mark has flashed, if drawn.
+   */
+  function flashDog(
+    marks: RadarMarks,
+    z: number,
+    status: RadarMarkStatus,
+  ): (number | null)[] {
+    return readFlashes(marks, [markBeast('monster:1', z, status)]);
+  }
+
+  it('draws only the marks within its reach', () => {
     const plotted: PlottedMark[] = new RadarMarks().plot(
       [
-        { x: 3, z: 0, kind: 'player' },
-        { x: 6, z: 0, kind: 'friendly' },
-        { x: 9, z: 0, kind: 'hostile' },
-        { x: 3, z: 40, kind: 'hostile' },
+        markBeast('monster:1', 5, 'hostile'),
+        markBeast('monster:2', 40, 'hostile'),
       ],
       MIDDLE,
       0,
       FRAME,
     );
-    expect(plotted.map((mark: PlottedMark) => mark.shape)).toEqual([
-      'square',
-      'circle',
-      'triangle',
+    expect(plotted.map((mark: PlottedMark) => mark.id)).toEqual([
+      'monster:1',
     ]);
   });
 
   it('flashes a hostile mark once as it comes within reach', () => {
     const marks = new RadarMarks();
-    expect(plotOne(marks, { x: 3, z: 30, kind: 'hostile' })).toBeUndefined();
-    expect(plotOne(marks, { x: 3, z: 17.5, kind: 'hostile' })?.flash).toBe(0);
-    expect(
-      plotOne(marks, { x: 3, z: 17.3, kind: 'hostile' })?.flash,
-    ).toBeGreaterThan(0);
+    expect(flashDog(marks, 30, 'hostile')).toEqual([]);
+    expect(flashDog(marks, 17, 'hostile')).toEqual([0]);
+    const [next] = flashDog(marks, 16, 'hostile');
+    expect(next).toBeGreaterThan(0);
     for (let frame = 0; frame < 10; frame++) {
-      plotOne(marks, { x: 3, z: 17.3, kind: 'hostile' });
+      flashDog(marks, 16, 'hostile');
     }
-    expect(plotOne(marks, { x: 3, z: 17.3, kind: 'hostile' })?.flash).toBe(
-      null,
-    );
+    expect(flashDog(marks, 16, 'hostile')).toEqual([null]);
+  });
+
+  it('tells a hostile figure coming on from one already there', () => {
+    const marks = new RadarMarks();
+    for (let frame = 0; frame < 10; frame++) {
+      flashDog(marks, 5, 'hostile');
+    }
+    // The newcomer comes on right where the first one stands.
+    expect(
+      readFlashes(marks, [
+        markBeast('monster:1', 5, 'hostile'),
+        markBeast('monster:2', 5, 'hostile'),
+      ]),
+    ).toEqual([null, 0]);
   });
 
   it('flashes a mark that turns hostile within reach', () => {
     const marks = new RadarMarks();
-    expect(plotOne(marks, { x: 3, z: 5, kind: 'friendly' })?.flash).toBe(null);
-    expect(plotOne(marks, { x: 3, z: 5, kind: 'hostile' })?.flash).toBe(0);
-  });
-
-  it('keeps the shape of a mark once it is defeated', () => {
-    const marks = new RadarMarks();
-    plotOne(marks, { x: 3, z: 5, kind: 'friendly' });
-    expect(plotOne(marks, { x: 3, z: 5, kind: 'defeated' })).toMatchObject({
-      kind: 'defeated',
-      shape: 'circle',
-    });
-  });
-
-  it('draws a defeated mark new to it as a hostile one', () => {
-    expect(
-      plotOne(new RadarMarks(), { x: 3, z: 5, kind: 'defeated' })?.shape,
-    ).toBe('triangle');
+    expect(flashDog(marks, 5, 'friendly')).toEqual([null]);
+    expect(flashDog(marks, 5, 'hostile')).toEqual([0]);
   });
 
   it('comes on afresh once it forgets', () => {
     const marks = new RadarMarks();
-    plotOne(marks, { x: 3, z: 5, kind: 'hostile' });
-    plotOne(marks, { x: 3, z: 5, kind: 'hostile' });
+    flashDog(marks, 5, 'hostile');
+    flashDog(marks, 5, 'hostile');
     marks.forget();
-    expect(plotOne(marks, { x: 3, z: 5, kind: 'hostile' })?.flash).toBe(0);
+    expect(flashDog(marks, 5, 'hostile')).toEqual([0]);
   });
 });

@@ -25,11 +25,15 @@
 
 import type { GroundVector } from '@clovervale/shared';
 
-import type { RadarMarkKind } from '../figures/figure-set.ts';
 import type { Translator } from '../words/translator.ts';
 import type { RadarBase } from './radar-base.ts';
 import { RADAR_RANGE, findNorth, plotOnRadar } from './radar-plot.ts';
-import type { MarkShape, PlottedMark, RadarPoint } from './radar-plot.ts';
+import type {
+  MarkColor,
+  MarkShape,
+  PlottedMark,
+  RadarPoint,
+} from './radar-plot.ts';
 
 /** What the radar shows at a frame. */
 export interface RadarPicture {
@@ -76,12 +80,12 @@ const RIM_COLOR = 'rgb(240 244 232 / 70%)';
 /** How wide the rim of the radar is, in CSS pixels. */
 const RIM_WIDTH = 2;
 
-/** The color of the mark of each kind. */
-const MARK_COLORS: Readonly<Record<RadarMarkKind, string>> = {
-  player: '#ffffff',
-  friendly: '#4d9bff',
-  hostile: '#ff4b3e',
-  defeated: '#9a9a9a',
+/** How each color of the marks is drawn. */
+const MARK_COLORS: Readonly<Record<MarkColor, string>> = {
+  white: '#ffffff',
+  blue: '#4d9bff',
+  red: '#ff4b3e',
+  gray: '#9a9a9a',
 };
 
 /** The color of the thin outline around every mark and the arrow. */
@@ -171,7 +175,7 @@ function drawMark(
   const x: number = middle + mark.point.x * radius;
   const y: number = middle + mark.point.y * radius;
   const size: number = Math.max(MARK_SIZE * radius, 3.5 * ratio);
-  const color: string = MARK_COLORS[mark.kind];
+  const color: string = MARK_COLORS[mark.color];
   if (mark.flash !== null) {
     context.beginPath();
     context.arc(

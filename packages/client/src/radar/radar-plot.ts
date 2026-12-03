@@ -25,20 +25,17 @@
 
 import type { GroundVector } from '@clovervale/shared';
 
-import type { RadarMark, RadarMarkKind } from '../figures/figure-set.ts';
+import type {
+  RadarMark,
+  RadarMarkStatus,
+  RadarMarkType,
+} from '../figures/figure-set.ts';
 
 /** How far the radar reaches around the player of the page, in meters. */
 export const RADAR_RANGE = 20;
 
 /** How long a hostile mark flashes once it comes onto the radar, in seconds. */
 export const FLASH_DURATION = 0.8;
-
-/**
- * How far a mark may move from one frame to the next and still be taken
- * for the same figure, in meters: far more than any figure moves in a
- * frame, and less than two figures side by side usually stand apart.
- */
-const SAME_MARK_DISTANCE = 0.75;
 
 /**
  * A point on the radar, as a share of its radius from its middle: across
@@ -55,14 +52,31 @@ export interface RadarPoint {
 /** The shape a mark is drawn in. */
 export type MarkShape = 'circle' | 'triangle' | 'square';
 
+/** The color a mark is drawn in. */
+export type MarkColor = 'white' | 'blue' | 'red' | 'gray';
+
+/** How a mark is drawn. */
+export interface MarkLook {
+  /** The shape it is drawn in. */
+  readonly shape: MarkShape;
+  /** The color it is drawn in. */
+  readonly color: MarkColor;
+}
+
 /** A mark as the radar draws it. */
 export interface PlottedMark {
+  /** Who the figure is, as its mark tells. */
+  readonly id: string;
   /** Where the mark is drawn. */
   readonly point: RadarPoint;
-  /** How the figure is marked, which tells the color of the mark. */
-  readonly kind: RadarMarkKind;
+  /** What the figure is. */
+  readonly type: RadarMarkType;
+  /** How the figure stands toward the player of the page. */
+  readonly status: RadarMarkStatus;
   /** The shape the mark is drawn in. */
   readonly shape: MarkShape;
+  /** The color the mark is drawn in. */
+  readonly color: MarkColor;
   /**
    * How far the mark has flashed, from 0 as it starts to 1 as it ends, or
    * `null` while it does not flash.
@@ -70,21 +84,32 @@ export interface PlottedMark {
   readonly flash: number | null;
 }
 
-/** The shape a mark of each kind but a defeated one is drawn in. */
-const SHAPES: Readonly<
-  Record<Exclude<RadarMarkKind, 'defeated'>, MarkShape>
-> = {
-  player: 'square',
-  friendly: 'circle',
-  hostile: 'triangle',
-};
-
 /**
- * The shape a defeated mark is drawn in when it was not on the radar
- * before it was defeated: that of a hostile one, as a defeated monster
- * most often was.
+ * How a mark of each type is drawn as its figure stands toward the player
+ * of the page: another player as a white square; a villager as a blue
+ * circle, a red triangle while hostile, and a gray circle once defeated;
+ * and a beast as a triangle, blue, red while hostile, and gray once
+ * defeated.
  */
-const DEFEATED_SHAPE: MarkShape = 'triangle';
+const MARK_LOOKS: Readonly<
+  Record<RadarMarkType, Readonly<Record<RadarMarkStatus, MarkLook>>>
+> = {
+  player: {
+    friendly: { shape: 'square', color: 'white' },
+    hostile: { shape: 'square', color: 'white' },
+    defeated: { shape: 'square', color: 'white' },
+  },
+  villager: {
+    friendly: { shape: 'circle', color: 'blue' },
+    hostile: { shape: 'triangle', color: 'red' },
+    defeated: { shape: 'circle', color: 'gray' },
+  },
+  beast: {
+    friendly: { shape: 'triangle', color: 'blue' },
+    hostile: { shape: 'triangle', color: 'red' },
+    defeated: { shape: 'triangle', color: 'gray' },
+  },
+};
 
 /**
  * Finds where a point on the ground falls on the radar around a middle,
@@ -153,84 +178,38 @@ export function findArrowTurn(yaw: number, heading: number): number {
   return heading - yaw;
 }
 
-/** A mark within the reach of the radar, and where it falls on it. */
-interface ShownMark {
-  /** The mark. */
-  readonly mark: RadarMark;
-  /** Where it falls on the radar. */
-  readonly point: RadarPoint;
-}
-
 /**
- * Tells whether a mark of the last frame can be taken for a mark.
+ * Finds how a mark is drawn: another player as a white square; a villager
+ * as a blue circle, a red triangle while hostile, and a gray circle once
+ * defeated; and a beast as a triangle, blue, red while hostile, and gray
+ * once defeated.
  *
- * @param {RadarMark} mark - The mark.
- * @param {MarkTrack} track - The mark of the last frame.
- * @returns {boolean} Whether it can.
+ * @param {RadarMarkType} type - What the figure is.
+ * @param {RadarMarkStatus} status - How the figure stands toward the
+ *   player of the page.
+ * @returns {MarkLook} How the mark is drawn.
  */
-type TrackTest = (mark: RadarMark, track: MarkTrack) => boolean;
-
-/**
- * Tells whether a mark of the last frame is of the same kind as a mark.
- *
- * @param {RadarMark} mark - The mark.
- * @param {MarkTrack} track - The mark of the last frame.
- * @returns {boolean} Whether it is.
- */
-function isSameKind(mark: RadarMark, track: MarkTrack): boolean {
-  return mark.kind === track.kind;
-}
-
-/**
- * Tells whether a mark of the last frame is of a player for a mark of a
- * player, or of another figure for a mark of another figure.
- *
- * @param {RadarMark} mark - The mark.
- * @param {MarkTrack} track - The mark of the last frame.
- * @returns {boolean} Whether it is.
- */
-function isSameSort(mark: RadarMark, track: MarkTrack): boolean {
-  return (mark.kind === 'player') === (track.kind === 'player');
-}
-
-/**
- * The tests a mark of the last frame is to pass to be taken for a mark,
- * in turn: of the same kind first, and then of a player for a player, and
- * of another figure for another figure.
- */
-const TRACK_TESTS: readonly TrackTest[] = [isSameKind, isSameSort];
-
-/** A mark drawn at the last frame, to tell the same figure at the next. */
-interface MarkTrack {
-  /** Where the figure was shown along the X axis, in meters. */
-  readonly x: number;
-  /** Where the figure was shown along the Z axis, in meters. */
-  readonly z: number;
-  /** How the figure was marked. */
-  readonly kind: RadarMarkKind;
-  /** The shape it was drawn in. */
-  readonly shape: MarkShape;
-  /**
-   * How long it has been hostile on the radar, in seconds, or `null` while
-   * it is not hostile.
-   */
-  readonly hostileTime: number | null;
+export function findMarkLook(
+  type: RadarMarkType,
+  status: RadarMarkStatus,
+): MarkLook {
+  return MARK_LOOKS[type][status];
 }
 
 /**
  * The marks the radar draws from frame to frame, around the player of the
- * page: each mark of the figures within {@link RADAR_RANGE}, as its kind
- * tells, a hostile one flashing once, for {@link FLASH_DURATION}, as it
- * comes onto the radar or turns hostile there, and a defeated one in gray
- * in the shape it was drawn in before, or as a hostile one if it was not
- * on the radar then.  The marks carry nothing that tells which figure each
- * is, so a mark is taken for the one of the last frame nearest it, of a
- * player for a player and of another figure for another figure, within
- * how far a figure moves between two frames.
+ * page.  It draws each mark of the figures within {@link RADAR_RANGE}, as
+ * {@link findMarkLook} tells.  A hostile mark flashes once, for
+ * {@link FLASH_DURATION}, when it comes onto the radar or turns hostile
+ * there.  The radar tells the figures apart by the identifiers of their
+ * marks, not by where they stand.
  */
 export class RadarMarks {
-  /** The marks drawn at the last frame. */
-  #tracks: readonly MarkTrack[] = [];
+  /**
+   * How long each figure marked hostile on the radar at the last frame has
+   * been so, in seconds, by the identifier of its mark.
+   */
+  #hostileTimes: ReadonlyMap<string, number> = new Map();
 
   /**
    * Plots the marks of a frame on the radar.
@@ -249,112 +228,38 @@ export class RadarMarks {
     heading: number,
     seconds: number,
   ): PlottedMark[] {
-    const shown: ShownMark[] = [];
+    const hostileTimes = new Map<string, number>();
+    const plotted: PlottedMark[] = [];
     for (const mark of marks) {
       const point: RadarPoint = plotOnRadar(mark, middle, heading);
-      if (isOnRadar(point)) {
-        shown.push({ mark, point });
+      if (!isOnRadar(point)) {
+        continue;
       }
-    }
-    const before: (MarkTrack | null)[] = this.#matchTracks(
-      shown.map((each: ShownMark) => each.mark),
-    );
-    const tracks: MarkTrack[] = [];
-    const plotted: PlottedMark[] = [];
-    shown.forEach((each: ShownMark, index: number) => {
-      const track: MarkTrack = followTrack(
-        each.mark,
-        before[index] ?? null,
-        seconds,
-      );
-      const { hostileTime } = track;
-      tracks.push(track);
+      let flash: number | null = null;
+      if (mark.status === 'hostile') {
+        const since: number | undefined = this.#hostileTimes.get(mark.id);
+        const time: number = since === undefined ? 0 : since + seconds;
+        hostileTimes.set(mark.id, time);
+        if (time < FLASH_DURATION) {
+          flash = time / FLASH_DURATION;
+        }
+      }
+      const { id, type, status } = mark;
       plotted.push({
-        point: each.point,
-        kind: each.mark.kind,
-        shape: track.shape,
-        flash:
-          hostileTime !== null && hostileTime < FLASH_DURATION
-            ? hostileTime / FLASH_DURATION
-            : null,
+        id,
+        point,
+        type,
+        status,
+        ...findMarkLook(type, status),
+        flash,
       });
-    });
-    this.#tracks = tracks;
+    }
+    this.#hostileTimes = hostileTimes;
     return plotted;
   }
 
   /** Forgets the marks drawn, so that every mark comes on afresh. */
   forget(): void {
-    this.#tracks = [];
+    this.#hostileTimes = new Map();
   }
-
-  /**
-   * Finds the mark of the last frame each mark is taken for: the nearest
-   * that passes each of {@link TRACK_TESTS} in turn, each taken for one
-   * mark at most.
-   *
-   * @param {readonly RadarMark[]} marks - The marks.
-   * @returns {(MarkTrack | null)[]} The mark of the last frame for each,
-   *   or `null` for one that is new.
-   */
-  #matchTracks(marks: readonly RadarMark[]): (MarkTrack | null)[] {
-    const matched: (MarkTrack | null)[] = marks.map(() => null);
-    const free = new Set<MarkTrack>(this.#tracks);
-    for (const isAlike of TRACK_TESTS) {
-      marks.forEach((mark: RadarMark, index: number) => {
-        if (matched[index] !== null) {
-          return;
-        }
-        let nearest: MarkTrack | null = null;
-        let least: number = SAME_MARK_DISTANCE;
-        for (const track of free) {
-          const distance: number = Math.hypot(
-            track.x - mark.x,
-            track.z - mark.z,
-          );
-          if (isAlike(mark, track) && distance <= least) {
-            nearest = track;
-            least = distance;
-          }
-        }
-        if (nearest !== null) {
-          free.delete(nearest);
-          matched[index] = nearest;
-        }
-      });
-    }
-    return matched;
-  }
-}
-
-/**
- * Follows a mark on from the mark of the last frame it is taken for.
- *
- * @param {RadarMark} mark - The mark.
- * @param {MarkTrack | null} before - The mark of the last frame it is
- *   taken for, or `null` if it is new.
- * @param {number} seconds - The time since the last frame, in seconds.
- * @returns {MarkTrack} The mark, as drawn at this frame.
- */
-function followTrack(
-  mark: RadarMark,
-  before: MarkTrack | null,
-  seconds: number,
-): MarkTrack {
-  const { x, z, kind } = mark;
-  if (kind === 'defeated') {
-    return {
-      x,
-      z,
-      kind,
-      shape: before?.shape ?? DEFEATED_SHAPE,
-      hostileTime: null,
-    };
-  }
-  let hostileTime: number | null = null;
-  if (kind === 'hostile') {
-    const since: number | null = before?.hostileTime ?? null;
-    hostileTime = since === null ? 0 : since + seconds;
-  }
-  return { x, z, kind, shape: SHAPES[kind], hostileTime };
 }

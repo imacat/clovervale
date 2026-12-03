@@ -96,15 +96,12 @@ async function readRadarLook(
  */
 function isMarking(look: RadarLook): boolean {
   const { isOpen, marks } = look.radar;
-  const has = (kind: string, shape: string): boolean =>
+  const has = (color: string, shape: string): boolean =>
     marks.some(
-      (mark: PlottedMark) => mark.kind === kind && mark.shape === shape,
+      (mark: PlottedMark) => mark.color === color && mark.shape === shape,
     );
   return (
-    isOpen &&
-    look.isDrawn &&
-    has('hostile', 'triangle') &&
-    has('player', 'square')
+    isOpen && look.isDrawn && has('red', 'triangle') && has('white', 'square')
   );
 }
 
@@ -116,7 +113,7 @@ function isMarking(look: RadarLook): boolean {
  */
 function describeRadarLook(look: RadarLook): string {
   const marks: string = look.radar.marks
-    .map((mark: PlottedMark) => `${mark.kind} ${mark.shape}`)
+    .map((mark: PlottedMark) => `${mark.color} ${mark.shape}`)
     .join(', ');
   return (
     `its radar ${look.radar.isOpen ? 'open' : 'closed'}, ` +

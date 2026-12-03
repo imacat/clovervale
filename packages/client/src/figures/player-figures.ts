@@ -161,7 +161,7 @@ export class PlayerFigures implements FigureSet {
 
   /**
    * Lists the marks of the players shown on the radar, each where it is
-   * shown, but for the player of the page.
+   * shown, as a friendly player, but for the player of the page.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    * @returns {readonly RadarMark[]} The marks of the other players.
@@ -169,10 +169,12 @@ export class PlayerFigures implements FigureSet {
   listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
     return [...this.#shown]
       .filter(([id]: [number, ShownPlayer]) => id !== frame.ownId)
-      .map(([, shown]: [number, ShownPlayer]): RadarMark => ({
+      .map(([id, shown]: [number, ShownPlayer]): RadarMark => ({
+        id: `player:${String(id)}`,
         x: shown.root.position.x,
         z: shown.root.position.z,
-        kind: 'player',
+        type: 'player',
+        status: 'friendly',
       }));
   }
 

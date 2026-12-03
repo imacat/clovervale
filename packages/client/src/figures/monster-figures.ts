@@ -24,11 +24,12 @@
 
 import type { Object3D } from 'three';
 
-import { MONSTER_KINDS, isFighting } from '@clovervale/shared';
+import { MONSTER_KINDS, VILLAGERS, isFighting } from '@clovervale/shared';
 import type {
   MonsterAttitude,
   MonsterKindId,
   MonsterState,
+  Villager,
 } from '@clovervale/shared';
 
 import { MONSTER_MODELS } from '../models/model-catalog.ts';
@@ -36,6 +37,13 @@ import { Actor } from './actor.ts';
 import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import { HealthBar } from './health-bar.ts';
 import type { Figure } from './player-figures.ts';
+
+/** The kinds of monsters that are villagers who fight, such as Martha. */
+const VILLAGER_KINDS: ReadonlySet<MonsterKindId> = new Set<MonsterKindId>(
+  VILLAGERS.flatMap((villager: Villager) =>
+    villager.fighter === undefined ? [] : [villager.fighter],
+  ),
+);
 
 /** The color of the health bars of the monsters. */
 const HEALTH_COLOR = '#e0453a';
@@ -182,23 +190,27 @@ export class MonsterFigures implements FigureSet {
 
   /**
    * Lists the marks of the monsters shown on the radar, each where it is
-   * shown, as it stands toward the player of the page in the snapshot it
-   * is shown from: friendly, hostile or defeated.  A monster whose attitude
-   * the snapshot does not tell is not marked.
+   * shown, as a villager if a villager fights as its kind, such as Martha,
+   * and as a beast otherwise, standing toward the player of the page as the
+   * snapshot it is shown from tells: friendly, hostile or defeated.  A
+   * monster whose attitude the snapshot does not tell is not marked.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    * @returns {readonly RadarMark[]} The marks of the monsters.
    */
   listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
     const marks: RadarMark[] = [];
-    for (const [id, shown] of this.#shown) {
+    for (const { id, kind } of frame.view.monsters) {
+      const shown: ShownMonster | undefined = this.#shown.get(id);
       const attitude: MonsterAttitude | undefined =
         frame.view.attitudes.get(id);
-      if (attitude !== undefined) {
+      if (shown !== undefined && attitude !== undefined) {
         marks.push({
+          id: `monster:${String(id)}`,
           x: shown.root.position.x,
           z: shown.root.position.z,
-          kind: attitude,
+          type: VILLAGER_KINDS.has(kind) ? 'villager' : 'beast',
+          status: attitude,
         });
       }
     }

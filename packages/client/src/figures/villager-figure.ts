@@ -186,7 +186,15 @@ export function markStandingVillager(
     frame.shownStep ?? 0,
     frame.view.monsters,
   );
-  return [{ x, z, kind: 'friendly' }];
+  return [
+    {
+      id: `villager:${villager.id}`,
+      x,
+      z,
+      type: 'villager',
+      status: 'friendly',
+    },
+  ];
 }
 
 /**

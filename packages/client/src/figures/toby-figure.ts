@@ -368,7 +368,17 @@ export class TobyFigure implements VillagerFigure {
       frame.shownStep,
       frame.view.monsters,
     );
-    return head === null ? [] : [{ x: head.x, z: head.z, kind: 'friendly' }];
+    return head === null
+      ? []
+      : [
+          {
+            id: `villager:${this.villager.id}`,
+            x: head.x,
+            z: head.z,
+            type: 'villager',
+            status: 'friendly',
+          },
+        ];
   }
 
   /**

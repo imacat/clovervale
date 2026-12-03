@@ -73,20 +73,34 @@ export interface FigureFrame {
 }
 
 /**
- * How a figure is marked on the radar: as another player, as a villager or
- * a monster friendly or hostile toward the player of the page, or as one
- * defeated.
+ * What a figure on the radar is: another player, a villager, or a beast,
+ * such as a wild dog.
  */
-export type RadarMarkKind = 'player' | 'friendly' | 'hostile' | 'defeated';
+export type RadarMarkType = 'player' | 'villager' | 'beast';
+
+/**
+ * How a figure on the radar stands toward the player of the page:
+ * friendly, hostile, or defeated.
+ */
+export type RadarMarkStatus = 'friendly' | 'hostile' | 'defeated';
 
 /** A figure as the radar marks it. */
 export interface RadarMark {
+  /**
+   * Who the figure is, the same from frame to frame and told by no other
+   * figure of any set: `player:` followed by the identifier of a player,
+   * `monster:` followed by that of a monster, or `villager:` followed by
+   * that of a villager.
+   */
+  readonly id: string;
   /** Where the figure is shown along the X axis, in meters. */
   readonly x: number;
   /** Where the figure is shown along the Z axis, in meters. */
   readonly z: number;
-  /** How the figure is marked. */
-  readonly kind: RadarMarkKind;
+  /** What the figure is. */
+  readonly type: RadarMarkType;
+  /** How the figure stands toward the player of the page. */
+  readonly status: RadarMarkStatus;
 }
 
 /** A set of figures the page shows. */
