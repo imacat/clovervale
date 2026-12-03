@@ -118,7 +118,7 @@ export interface RouterParts {
   >;
   /** What the server has told the page of its player and of the world. */
   readonly record: SnapshotParts['record'] &
-    Pick<PlayerRecord, 'welcome' | 'forget'>;
+    Pick<PlayerRecord, 'welcome' | 'forget' | 'noteJournal'>;
   /** The player of the page as the page draws it. */
   readonly ownPlayer: SnapshotParts['ownPlayer'] &
     Pick<OwnPlayer, 'prediction' | 'forget'>;
@@ -228,6 +228,12 @@ export class MessageRouter {
     if (message.type === 'events') {
       if (record.playerId !== null) {
         stage.receiveEvents(message.events);
+      }
+      return;
+    }
+    if (message.type === 'journal') {
+      if (record.playerId !== null) {
+        record.noteJournal(message);
       }
       return;
     }

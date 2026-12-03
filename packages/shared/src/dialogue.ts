@@ -18,17 +18,21 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module shared/dialogue A dialogue between a player and a villager, as
- *   the server tells the peer of the player to show it.
+ * @module shared/dialogue A dialogue between a player and a villager, and
+ *   the journal of what the player has been told of the quests, as the
+ *   server tells the peer of the player to show them.
  */
 
 import {
   parseCount,
   parseGuarded,
   parseList,
+  parseMember,
   parseRecord,
   rejectValue,
 } from './parse.ts';
+import { QUEST_IDS } from './quests.ts';
+import type { QuestId } from './quests.ts';
 import { isVillagerId } from './villagers.ts';
 import type { VillagerId } from './villagers.ts';
 
@@ -101,4 +105,61 @@ export function parseDialogueView(value: unknown): DialogueView {
     replies,
     turn,
   };
+}
+
+/**
+ * A line a villager said to a player, in a dialogue or in passing, as the
+ * journal of the player keeps it.
+ */
+export interface JournalLine {
+  /** That a villager said it. */
+  readonly type: 'line';
+  /** The quest the line belongs to. */
+  readonly quest: QuestId;
+  /** The villager who said it. */
+  readonly villager: VillagerId;
+  /** The message of the line. */
+  readonly line: string;
+}
+
+/** A reply a player chose in a dialogue, as its journal keeps it. */
+export interface JournalReply {
+  /** That the player chose it. */
+  readonly type: 'reply';
+  /** The quest the reply belongs to, as the line it answers does. */
+  readonly quest: QuestId;
+  /** The villager the player replied to. */
+  readonly villager: VillagerId;
+  /** The message of the reply. */
+  readonly reply: string;
+}
+
+/**
+ * An entry of the journal of a player: a line of a quest a villager said to
+ * it, or a reply it chose to one.  The words are named by their messages,
+ * for the peer to word them in the language it speaks.
+ */
+export type JournalEntry = JournalLine | JournalReply;
+
+/**
+ * Parses a decoded value that is an entry of the journal of a player: a
+ * line a villager said, or a reply the player chose, of a quest there is.
+ *
+ * @param {unknown} value - The value to parse.
+ * @returns {JournalEntry} A copy of the entry.
+ * @throws {Error} If the value is no such entry.
+ */
+export function parseJournalEntry(value: unknown): JournalEntry {
+  const record: Record<string, unknown> = parseRecord(value);
+  const quest: QuestId = parseMember(record.quest, QUEST_IDS);
+  const villager: VillagerId = parseGuarded(record.villager, isVillagerId);
+  if (record.type === 'line') {
+    const line: string = parseGuarded(record.line, isDialogueText);
+    return { type: 'line', quest, villager, line };
+  }
+  if (record.type === 'reply') {
+    const reply: string = parseGuarded(record.reply, isDialogueText);
+    return { type: 'reply', quest, villager, reply };
+  }
+  return rejectValue();
 }

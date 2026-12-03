@@ -60,6 +60,8 @@ import type {
   CaveContainer,
   GameEvent,
   GroundVector,
+  JournalEntry,
+  JournalMessage,
   MapId,
   MonsterState,
   PhrasedMessage,
@@ -1113,6 +1115,90 @@ describe('what the realm has sent to each player', () => {
     const { id }: PlayerState = realm.addPlayer();
     realm.removePlayer(id);
     expect(realm.composeMessages().has(id)).toBe(false);
+  });
+});
+
+/**
+ * Lists the journal messages among the messages for a player, as the realm
+ * composes them.
+ *
+ * @param {(readonly ServerMessage[]) | undefined} messages - The
+ *   messages.
+ * @returns {JournalMessage[]} The journal messages among them.
+ */
+function listJournals(
+  messages: readonly ServerMessage[] | undefined,
+): JournalMessage[] {
+  return (messages ?? []).filter(
+    (message: ServerMessage): message is JournalMessage =>
+      message.type === 'journal',
+  );
+}
+
+describe('the journal the realm sends each player', () => {
+  /** Martha asking the player who it is. */
+  const ASK: JournalEntry = {
+    type: 'line',
+    quest: 'clovervale',
+    villager: 'martha',
+    line: 'dialogue.martha.ask',
+  };
+
+  /** The player telling her of somebody shut in down the well. */
+  const TELL: JournalEntry = {
+    type: 'reply',
+    quest: 'clovervale',
+    villager: 'martha',
+    reply: 'dialogue.martha.tellPrisoner',
+  };
+
+  /** Martha owning up to being the spy. */
+  const CONFESSION: JournalEntry = {
+    type: 'line',
+    quest: 'clovervale',
+    villager: 'martha',
+    line: 'dialogue.martha.confession',
+  };
+
+  it('sends a player its journal whole first, then what is added, once', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    expect(listJournals(realm.composeMessages().get(id))).toEqual([
+      { type: 'journal', entries: [ASK], isWhole: true },
+    ]);
+    giveInput(realm, id, { type: 'reply', choice: 0 });
+    realm.step();
+    expect(listJournals(realm.composeMessages().get(id))).toEqual([
+      { type: 'journal', entries: [TELL, CONFESSION], isWhole: false },
+    ]);
+    realm.step();
+    expect(listJournals(realm.composeMessages().get(id))).toEqual([]);
+  });
+
+  it('sends another player nothing of it', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    const { id: other }: PlayerState = realm.addPlayer();
+    expect(listJournals(realm.composeMessages().get(other))).toEqual([
+      { type: 'journal', entries: [], isWhole: true },
+    ]);
+    giveInput(realm, id, { type: 'reply', choice: 0 });
+    realm.step();
+    expect(listJournals(realm.composeMessages().get(other))).toEqual([]);
+  });
+
+  it('sends a player its whole journal again once it is back', () => {
+    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
+    const id: number = awaitMarthaTalk(realm);
+    giveInput(realm, id, { type: 'reply', choice: 0 });
+    realm.step();
+    realm.composeMessages();
+    realm.parkPlayer(id);
+    realm.step();
+    realm.resumePlayer(id);
+    expect(listJournals(realm.composeMessages().get(id))).toEqual([
+      { type: 'journal', entries: [ASK, TELL, CONFESSION], isWhole: true },
+    ]);
   });
 });
 

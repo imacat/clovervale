@@ -19,7 +19,8 @@
 
 /**
  * @module server/quest-book The quests of a player as the server keeps them
- *   going: which it opens, and which events of the story move them on.
+ *   going: which it opens, which events of the story move them on, and the
+ *   journal of what the player has been told of them.
  */
 
 import {
@@ -29,6 +30,7 @@ import {
   isSameCue,
 } from '@clovervale/shared';
 import type {
+  JournalEntry,
   Quest,
   QuestId,
   QuestType,
@@ -120,13 +122,15 @@ export class QuestBook {
   readonly #requests = new Map<Quest, AskedVillager>();
   /** The events each quest listens for in the world the player is in. */
   readonly #listenings = new Map<Quest, Listening[]>();
+  /** The journal of the player, in the order it was shown the entries. */
+  readonly #journal: JournalEntry[] = [];
 
   /**
    * Starts the book of a player, in no world.
    *
    * @param {number} player - The identifier of the player.
    * @param {readonly Quest[]} [quests] - The quests the player has opened,
-   *   in order, none by default.
+   *   in order, none by default.  The journal starts empty.
    */
   constructor(player: number, quests: readonly Quest[] = []) {
     this.#player = player;
@@ -140,6 +144,34 @@ export class QuestBook {
    */
   get quests(): readonly Quest[] {
     return this.#quests;
+  }
+
+  /**
+   * The journal of the player: the lines of the quests the villagers have
+   * said to it, and the replies it chose to them, in the order it was shown
+   * them, whether it has opened those quests or not.
+   *
+   * @returns {readonly JournalEntry[]} The entries.
+   */
+  get journal(): readonly JournalEntry[] {
+    return this.#journal;
+  }
+
+  /**
+   * Adds an entry to the end of the journal of the player, unless the last
+   * entry of its quest is the same, as it is for a line said again, such
+   * as one the player is shown again as a talk it dropped goes on, or a
+   * line said in passing again and again.
+   *
+   * @param {JournalEntry} entry - The entry.
+   */
+  jot(entry: JournalEntry): void {
+    const last: JournalEntry | undefined = this.#journal.findLast(
+      (jotted: JournalEntry) => jotted.quest === entry.quest,
+    );
+    if (last === undefined || !isSameEntry(last, entry)) {
+      this.#journal.push(entry);
+    }
   }
 
   /**
@@ -360,4 +392,28 @@ export class QuestBook {
     }
     this.#requests.delete(quest);
   }
+}
+
+/**
+ * Tells whether two entries of a journal are the same.
+ *
+ * @param {JournalEntry} a - One of them.
+ * @param {JournalEntry} b - The other.
+ * @returns {boolean} Whether they are.
+ */
+function isSameEntry(a: JournalEntry, b: JournalEntry): boolean {
+  if (a.type === 'line') {
+    return (
+      b.type === 'line' &&
+      a.quest === b.quest &&
+      a.villager === b.villager &&
+      a.line === b.line
+    );
+  }
+  return (
+    b.type === 'reply' &&
+    a.quest === b.quest &&
+    a.villager === b.villager &&
+    a.reply === b.reply
+  );
 }

@@ -133,7 +133,12 @@ export type {
   WorldItems,
 } from './items.ts';
 export { DIALOGUE_REPLY_LIMIT } from './dialogue.ts';
-export type { DialogueView } from './dialogue.ts';
+export type {
+  DialogueView,
+  JournalEntry,
+  JournalLine,
+  JournalReply,
+} from './dialogue.ts';
 export {
   ClovervaleQuest,
   QUEST_IDS,
@@ -203,6 +208,7 @@ export {
   createEndingSeenMessage,
   createEventsMessage,
   createInteractMessage,
+  createJournalMessage,
   createLookMessage,
   createMapMessage,
   createMoveMessage,
@@ -227,6 +233,7 @@ export type {
   ClientMessage,
   EndingSeenMessage,
   EventsMessage,
+  JournalMessage,
   LookMessage,
   MapMessage,
   PhraseMessage,

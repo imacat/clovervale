@@ -87,6 +87,7 @@ import type {
   GroundItem,
   GroundVector,
   ItemKindId,
+  JournalEntry,
   MonsterAttitude,
   MonsterKind,
   MonsterState,
@@ -192,6 +193,20 @@ function findSpeeches(news: WorldNews, id: number): readonly Speech[] {
 function findSayings(news: WorldNews, id: number): readonly Saying[] {
   return (
     news.news.find((player: PlayerNews) => player.id === id)?.sayings ?? []
+  );
+}
+
+/**
+ * Finds the journal of a player in the news of its world.
+ *
+ * @param {WorldNews} news - The news, as {@link World.takeNews} takes it.
+ * @param {number} id - The identifier of the player.
+ * @returns {readonly JournalEntry[]} The journal, which is empty if the
+ *   player is not in the world.
+ */
+function findJournal(news: WorldNews, id: number): readonly JournalEntry[] {
+  return (
+    news.news.find((player: PlayerNews) => player.id === id)?.journal ?? []
   );
 }
 
@@ -1751,6 +1766,88 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'done' },
     ]);
+  });
+});
+
+describe('the journal of a player who talks to Toby', () => {
+  it('keeps his tale of his fall and the promise that open the quest', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(world, [], []);
+    const other: number = admitBystander(world, 2, 6);
+    talkToToby(world, id);
+    reply(world, id);
+    const news: WorldNews = world.takeNews();
+    expect(findJournal(news, id)).toEqual([
+      {
+        type: 'line',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        line: 'dialogue.toby.hurt',
+      },
+      {
+        type: 'reply',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        reply: 'dialogue.toby.promise',
+      },
+    ]);
+    expect(findJournal(news, other)).toEqual([]);
+  });
+
+  it('keeps his lines and the replies chosen to them, in order', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(
+      world,
+      ['martha-ointment'],
+      [new TobyQuest('supplied')],
+    );
+    talkToToby(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(findJournal(world.takeNews(), id)).toEqual([
+      {
+        type: 'line',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        line: 'dialogue.toby.moan',
+      },
+      {
+        type: 'reply',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        reply: 'dialogue.toby.dress',
+      },
+      {
+        type: 'line',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        line: 'dialogue.toby.thanks',
+      },
+    ]);
+  });
+
+  it('keeps his moan in passing once, however often he says it', () => {
+    const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
+    const id: number = admitTalker(world, [], [new TobyQuest('started')]);
+    talkToToby(world, id);
+    talkToToby(world, id);
+    expect(findJournal(world.takeNews(), id)).toEqual([
+      {
+        type: 'line',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        line: 'dialogue.toby.moan',
+      },
+    ]);
+  });
+
+  it('keeps nothing of his small talk', () => {
+    for (const draw of [0, 0.3, 0.6, 0.9]) {
+      const world = new RecordingWorld(() => draw, RESIDENT_FACTORIES);
+      const id: number = admitTalker(world, []);
+      expect(talkToToby(world, id)).toHaveLength(1);
+      expect(findJournal(world.takeNews(), id)).toEqual([]);
+    }
   });
 });
 

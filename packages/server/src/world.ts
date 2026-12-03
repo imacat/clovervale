@@ -45,6 +45,7 @@ import type {
   InteractionInput,
   ItemKind,
   ItemKindId,
+  JournalEntry,
   MapId,
   MonsterAttitude,
   MonsterState,
@@ -111,6 +112,11 @@ export interface PlayerNews {
   readonly speeches: readonly Speech[];
   /** What the players have said within its hearing, in order. */
   readonly sayings: readonly Saying[];
+  /**
+   * The whole journal of the player, as the book of its quests,
+   * {@link Player.book}, keeps it.
+   */
+  readonly journal: readonly JournalEntry[];
 }
 
 /** What the players of a world are to be told now, taken from it. */
@@ -619,7 +625,7 @@ export class World extends EventTarget implements QuestWorld {
    *   itself, as {@link World.describePrivateView} tells, what the
    *   villagers have said to it in passing, or within its hearing, and what
    *   was said within its hearing, since the news was last taken, each in
-   *   the order it was said.
+   *   the order it was said, and its whole journal.
    */
   takeNews(): WorldNews {
     return {
@@ -632,6 +638,7 @@ export class World extends EventTarget implements QuestWorld {
         view: this.#describeView(player),
         speeches: this.#outbox.takeSpeeches(player.id),
         sayings: this.#outbox.takeSayings(player.id),
+        journal: player.book.journal,
       })),
     };
   }

@@ -40,8 +40,12 @@ import type {
 } from './combat.ts';
 import { parseDayCycle } from './day-cycle.ts';
 import type { DayCycle } from './day-cycle.ts';
-import { isDialogueText, parseDialogueView } from './dialogue.ts';
-import type { DialogueView } from './dialogue.ts';
+import {
+  isDialogueText,
+  parseDialogueView,
+  parseJournalEntry,
+} from './dialogue.ts';
+import type { DialogueView, JournalEntry } from './dialogue.ts';
 import { parseGroundItem, parseInventory } from './items.ts';
 import type { GroundItem, ItemKindId, WorldItems } from './items.ts';
 import { parseGroundVector } from './movement.ts';
@@ -77,7 +81,7 @@ import { WORLD_MAPS, isMapId } from './world-map.ts';
 import type { MapId, WorldMap } from './world-map.ts';
 
 /** The version of the wire protocol.  Peers must agree on it to talk. */
-export const PROTOCOL_VERSION = 44;
+export const PROTOCOL_VERSION = 45;
 
 /**
  * The most patches of clover any map has, which a snapshot, which does not
@@ -340,6 +344,28 @@ export interface PhrasedMessage {
   readonly code: PhraseCode;
 }
 
+/**
+ * The journal of the player of the peer, or what has been added to it,
+ * only of the quests the player has opened, which the server sends that
+ * peer alone: the whole journal before anything is added to it, as the
+ * peer first hears of its player and again whenever it has its player
+ * back, and then what is added to it, once, whenever anything is.
+ */
+export interface JournalMessage {
+  /** The message discriminator. */
+  readonly type: 'journal';
+  /**
+   * The entries, in the order the player was shown them, each of a quest
+   * the player has opened.
+   */
+  readonly entries: readonly JournalEntry[];
+  /**
+   * Whether the entries are the whole journal, in place of any the peer
+   * was told before, rather than what has been added to it since.
+   */
+  readonly isWhole: boolean;
+}
+
 /** Any message the server can send to a peer. */
 export type ServerMessage =
   | WelcomeMessage
@@ -348,7 +374,8 @@ export type ServerMessage =
   | MapMessage
   | SpeechMessage
   | SaidMessage
-  | PhrasedMessage;
+  | PhrasedMessage
+  | JournalMessage;
 
 /** What a peer sends whenever the way its player wants to move changes. */
 export type MoveMessage = MoveInput & InputStamp;
@@ -641,6 +668,22 @@ export function createSpeechMessage(
 }
 
 /**
+ * Creates a journal message.
+ *
+ * @param {readonly JournalEntry[]} entries - The entries, in the order the
+ *   player was shown them.
+ * @param {boolean} isWhole - Whether they are the whole journal, rather
+ *   than what has been added to it.
+ * @returns {JournalMessage} The journal message.
+ */
+export function createJournalMessage(
+  entries: readonly JournalEntry[],
+  isWhole: boolean,
+): JournalMessage {
+  return { type: 'journal', entries, isWhole };
+}
+
+/**
  * Creates a said message.
  *
  * @param {number} player - The identifier of the player who speaks.
@@ -828,6 +871,13 @@ function parseServerMessage(value: Record<string, unknown>): ServerMessage {
   }
   if (value.type === 'events') {
     return { type: 'events', events: parseList(value.events, parseGameEvent) };
+  }
+  if (value.type === 'journal') {
+    return {
+      type: 'journal',
+      entries: parseList(value.entries, parseJournalEntry),
+      isWhole: parseBoolean(value.isWhole),
+    };
   }
   return rejectValue();
 }

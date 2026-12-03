@@ -34,6 +34,7 @@ import {
   createEndingSeenMessage,
   createEventsMessage,
   createInteractMessage,
+  createJournalMessage,
   createLookMessage,
   createMapMessage,
   createMoveMessage,
@@ -61,6 +62,7 @@ import type {
   HealEvent,
   HitEvent,
   InputProgress,
+  JournalEntry,
   MonsterAttitude,
   MonsterState,
   PlayerState,
@@ -1123,6 +1125,86 @@ describe('the server message codec', () => {
       player: 7,
       code: 'askInn',
       ...flaw,
+    });
+    expect(() => decodeServerMessage(data)).toThrow();
+  });
+
+  it('decodes the journal message it encodes, of lines and replies', () => {
+    const entries: JournalEntry[] = [
+      {
+        type: 'line',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        line: 'dialogue.toby.hurt',
+      },
+      {
+        type: 'reply',
+        quest: 'toby-hurt',
+        villager: 'toby',
+        reply: 'dialogue.toby.promise',
+      },
+      {
+        type: 'line',
+        quest: 'clovervale',
+        villager: 'edwin',
+        line: 'dialogue.edwin.plea',
+      },
+    ];
+    for (const isWhole of [true, false]) {
+      const message = createJournalMessage(entries, isWhole);
+      expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
+        type: 'journal',
+        entries,
+        isWhole,
+      });
+    }
+  });
+
+  it('decodes a journal message without entries', () => {
+    const message = createJournalMessage([], true);
+    expect(decodeServerMessage(encodeServerMessage(message))).toEqual({
+      type: 'journal',
+      entries: [],
+      isWhole: true,
+    });
+  });
+
+  it.each([
+    ['has no list of entries', { entries: undefined }],
+    ['does not tell whether it is whole', { isWhole: undefined }],
+    ['tells whether it is whole with no yes or no', { isWhole: 1 }],
+    ['has an entry that is no object', { entries: ['dialogue.toby.hurt'] }],
+  ])('rejects a journal message that %s', (_, flaw) => {
+    const data = JSON.stringify({
+      type: 'journal',
+      entries: [],
+      isWhole: false,
+      ...flaw,
+    });
+    expect(() => decodeServerMessage(data)).toThrow();
+  });
+
+  it.each([
+    ['is of no type there is', { type: 'remark' }],
+    ['is of no quest there is', { quest: 'dragon' }],
+    ['is of no villager there is', { villager: 'stranger' }],
+    ['is a line that names no message', { line: 'Ouch!' }],
+    ['is a line without its line', { line: undefined }],
+    ['is a reply that names no message', { type: 'reply', reply: 'I will.' }],
+    ['is a reply without its reply', { type: 'reply' }],
+  ])('rejects a journal message with an entry that %s', (_, flaw) => {
+    const data = JSON.stringify({
+      type: 'journal',
+      entries: [
+        {
+          type: 'line',
+          quest: 'toby-hurt',
+          villager: 'toby',
+          line: 'dialogue.toby.hurt',
+          ...flaw,
+        },
+      ],
+      isWhole: false,
     });
     expect(() => decodeServerMessage(data)).toThrow();
   });

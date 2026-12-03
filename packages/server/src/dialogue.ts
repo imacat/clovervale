@@ -158,6 +158,12 @@ export interface DialogueNode {
    * that opens with it is.  Such a line offers no replies.
    */
   readonly isRemark?: boolean;
+  /**
+   * The quest the line belongs to, as the replies to it do, which the
+   * journal of the player keeps them for; none if left out, as for small
+   * talk.
+   */
+  readonly quest?: QuestId;
 }
 
 /** Everything a villager can say in its dialogues. */

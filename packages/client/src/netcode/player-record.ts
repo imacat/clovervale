@@ -25,6 +25,8 @@
 import { NO_WORLD_ITEMS } from '@clovervale/shared';
 import type {
   ItemKindId,
+  JournalEntry,
+  JournalMessage,
   Quest,
   SlashJudgment,
   SnapshotMessage,
@@ -40,7 +42,8 @@ import type { ItemForecast, WorldNews } from './item-forecast.ts';
  * carries, its silver coins, how its latest slash was judged, the villagers
  * who have told it who they are, how far it has gotten with the quests,
  * whether it has reached the end of the story and seen the ending through,
- * and what there is to pick in the world.
+ * the journal of the quests it has opened, and what there is to pick in the
+ * world.
  */
 export class PlayerRecord {
   /** How each villager changes what there is to pick in the world. */
@@ -66,6 +69,8 @@ export class PlayerRecord {
   #isEndingReached = false;
   /** Whether the player of the page has seen the ending through. */
   #isEndingSeen = false;
+  /** The journal of the player of the page. */
+  #journal: readonly JournalEntry[] = [];
 
   /**
    * Sets the record up, with nothing told yet.
@@ -169,6 +174,17 @@ export class PlayerRecord {
   }
 
   /**
+   * The journal of the player of the page, of the quests it has opened, in
+   * the order it was shown the entries, none while the server has told
+   * nothing of it.
+   *
+   * @returns {readonly JournalEntry[]} The entries.
+   */
+  get journal(): readonly JournalEntry[] {
+    return this.#journal;
+  }
+
+  /**
    * Takes note of the player the server says the page has.
    *
    * @param {number} playerId - The identifier of the player.
@@ -202,6 +218,19 @@ export class PlayerRecord {
     this.#isEndingSeen = message.isEndingSeen;
   }
 
+  /**
+   * Takes note of what the server tells of the journal of the player of the
+   * page: the whole journal, in place of what it told before, or the
+   * entries added to it, after those it told before.
+   *
+   * @param {JournalMessage} message - The journal message.
+   */
+  noteJournal(message: JournalMessage): void {
+    this.#journal = message.isWhole
+      ? message.entries
+      : [...this.#journal, ...message.entries];
+  }
+
   /** Forgets everything the server has told, as the page disconnects. */
   forget(): void {
     this.#playerId = null;
@@ -213,6 +242,7 @@ export class PlayerRecord {
     this.#quests = [];
     this.#isEndingReached = false;
     this.#isEndingSeen = false;
+    this.#journal = [];
   }
 
   /**

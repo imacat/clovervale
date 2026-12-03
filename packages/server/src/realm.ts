@@ -32,6 +32,7 @@ import {
 } from '@clovervale/shared';
 import type {
   EventsMessage,
+  JournalMessage,
   MapId,
   MapMessage,
   PlayerState,
@@ -44,6 +45,7 @@ import { hearChat, tellSaying } from './chat-channels.ts';
 import type { ChatMessage } from './chat-channels.ts';
 import type { Player, Speech } from './player.ts';
 import type { ResidentFactories } from './resident.ts';
+import { ToldJournals } from './told-journals.ts';
 import { ToldMaps } from './told-maps.ts';
 import { World } from './world.ts';
 import type { Departure, WorldNews } from './world.ts';
@@ -88,6 +90,8 @@ export class Realm {
   readonly #parked = new Map<number, ParkedPlayer>();
   /** Which map each player has been told it is in. */
   readonly #toldMaps = new ToldMaps();
+  /** How much of its journal each player has been told. */
+  readonly #toldJournals = new ToldJournals();
   #stepCount = 0;
 
   /**
@@ -154,6 +158,7 @@ export class Realm {
   removePlayer(id: number): void {
     this.#parked.delete(id);
     this.#toldMaps.forget(id);
+    this.#toldJournals.forget(id);
     for (const world of this.#sharedWorlds.values()) {
       world.removePlayer(id);
     }
@@ -165,13 +170,14 @@ export class Realm {
    * is in one, for it to come back later, as {@link World.parkPlayer}
    * tells: nothing in any world sees it until then, and its private worlds,
    * if it has any, stand still, with everything in them, until then.  The
-   * player is told which map it is in again once it is back, as
-   * {@link Realm.composeMessages} tells.
+   * player is told which map it is in again once it is back, and its whole
+   * journal, as {@link Realm.composeMessages} tells.
    *
    * @param {number} id - The identifier of the player.
    */
   parkPlayer(id: number): void {
     this.#toldMaps.forget(id);
+    this.#toldJournals.forget(id);
     const world: World | null = this.findWorld(id);
     const player: Player | null = world?.parkPlayer(id) ?? null;
     if (world !== null && player !== null) {
@@ -369,12 +375,16 @@ export class Realm {
    * player alone is told of itself: what it carries, its silver coins, the
    * dialogue it is in, the villagers who have told it who they are, how far
    * it has gotten with the quests, and whether it has reached the end of
-   * the story and seen the ending through; then what the villagers have
-   * said to it in passing since the last snapshots, each once; then what
-   * the players have said within its hearing since, each once; and then the
-   * events that have happened in that world since the last snapshots, if
-   * any have, so that each player hears of each event of the world it is
-   * in once.  A player is told nothing of any other world.
+   * the story and seen the ending through; then its journal, only of the
+   * quests it has opened, as {@link ToldJournals.tell} tells: the whole
+   * journal the first time since it came in or was last taken out of its
+   * world, and after that the entries added to it since, if any, each
+   * once; then what the villagers have said to it in passing since the
+   * last snapshots, each once; then what the players have said within its
+   * hearing since, each once; and then the events that have happened in
+   * that world since the last snapshots, if any have, so that each player
+   * hears of each event of the world it is in once.  A player is told
+   * nothing of any other world.
    *
    * @returns {Map<number, ServerMessage[]>} The messages, by the identifier
    *   of the player, for every player in a world.
@@ -405,8 +415,13 @@ export class Realm {
   ): void {
     const eventsMessage: EventsMessage | null =
       events.length === 0 ? null : createEventsMessage(events);
-    for (const { id, view, speeches, sayings } of news) {
+    for (const { id, view, speeches, sayings, journal } of news) {
       const notice: MapMessage | null = this.#toldMaps.tell(id, map);
+      const told: JournalMessage | null = this.#toldJournals.tell(
+        id,
+        view.quests,
+        journal,
+      );
       const messages: ServerMessage[] = [
         ...(notice === null ? [] : [notice]),
         createSnapshotMessage({
@@ -416,6 +431,7 @@ export class Realm {
           world: items,
           view,
         }),
+        ...(told === null ? [] : [told]),
         ...speeches.map(({ villager, line }: Speech) =>
           createSpeechMessage(villager, line),
         ),

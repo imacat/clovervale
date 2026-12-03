@@ -72,6 +72,12 @@ type KeptTalkOutcome = 'resumed' | 'lost' | 'none';
  * somewhere else in the world at once, out of anything it was doing, which
  * its peer draws as a jump; and may then tell its listeners of an event of
  * the story of the player, as {@link StoryTeller.tell} tells.
+ *
+ * Every line of a quest a villager says to a player, in a dialogue as it
+ * is said or in passing, is jotted in the journal of the player, as the
+ * book of its quests, {@link Player.book}, jots it, and so is every reply
+ * the player chooses to such a line, as it answers, before anything the
+ * line brings about comes about.  Small talk is not.
  */
 export class Talks {
   readonly #items: ItemKeeper;
@@ -141,10 +147,11 @@ export class Talks {
     const node: DialogueNode = getDialogueNode(villager, opening);
     if (node.isRemark === true) {
       this.#outbox.addSpeech(player.id, { villager, line: node.line });
+      jotLine(player, villager, node);
       this.#bringAbout(player, villager, node);
       return;
     }
-    player.enterDialogue(villager, opening, OPENING, false);
+    say(player, villager, opening, OPENING, false);
   }
 
   /**
@@ -187,7 +194,7 @@ export class Talks {
     }
     const approach: string | null = findApproach(villager, player);
     if (approach !== null) {
-      player.enterDialogue(villager, approach, APPROACH, true);
+      say(player, villager, approach, APPROACH, true);
     }
   }
 
@@ -209,8 +216,17 @@ export class Talks {
     }
     const { villager } = dialogue;
     const node: DialogueNode = getDialogueNode(villager, dialogue.node);
-    if (node.replies.length > 0 && node.replies[choice] === undefined) {
+    const reply: DialogueReply | undefined = node.replies[choice];
+    if (node.replies.length > 0 && reply === undefined) {
       return;
+    }
+    if (reply !== undefined && node.quest !== undefined) {
+      player.book.jot({
+        type: 'reply',
+        quest: node.quest,
+        villager,
+        reply: reply.text,
+      });
     }
     this.#bringAbout(player, villager, node);
     const next: string | null | undefined = findReplyNode(
@@ -222,7 +238,8 @@ export class Talks {
     if (next === null) {
       player.leaveDialogue();
     } else if (next !== undefined) {
-      player.enterDialogue(
+      say(
+        player,
         villager,
         next,
         { type: 'reply', node: dialogue.node, choice },
@@ -261,7 +278,7 @@ export class Talks {
     if (typeof next !== 'string') {
       return 'lost';
     }
-    player.enterDialogue(villager, next, origin, isApproach);
+    say(player, villager, next, origin, isApproach);
     return 'resumed';
   }
 
@@ -302,6 +319,53 @@ export class Talks {
     if (emits !== undefined) {
       this.#findTeller(villager)?.tell(emits, player.id);
     }
+  }
+}
+
+/**
+ * Has a villager say a line of a dialogue to a player, which the player is
+ * in from then on, as {@link Player.enterDialogue} tells, and jots the
+ * line in the journal of the player if it is of a quest.
+ *
+ * @param {Player} player - The player.
+ * @param {VillagerId} villager - The villager.
+ * @param {string} name - The name of the node of the line.
+ * @param {DialogueOrigin} origin - What the line comes of.
+ * @param {boolean} isApproach - Whether the villager opened the dialogue by
+ *   coming up to the player.
+ */
+function say(
+  player: Player,
+  villager: VillagerId,
+  name: string,
+  origin: DialogueOrigin,
+  isApproach: boolean,
+): void {
+  player.enterDialogue(villager, name, origin, isApproach);
+  jotLine(player, villager, getDialogueNode(villager, name));
+}
+
+/**
+ * Jots a line a villager says to a player in the journal of the player, as
+ * the book of its quests, {@link Player.book}, jots it, if it is of a
+ * quest.
+ *
+ * @param {Player} player - The player.
+ * @param {VillagerId} villager - The villager.
+ * @param {DialogueNode} node - The line.
+ */
+function jotLine(
+  player: Player,
+  villager: VillagerId,
+  node: DialogueNode,
+): void {
+  if (node.quest !== undefined) {
+    player.book.jot({
+      type: 'line',
+      quest: node.quest,
+      villager,
+      line: node.line,
+    });
   }
 }
 

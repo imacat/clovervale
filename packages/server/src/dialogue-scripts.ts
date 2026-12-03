@@ -40,6 +40,9 @@ import type {
 /** The quest in which Toby, who has hurt himself, waits for ointment. */
 const TOBY_HURT: QuestId = 'toby-hurt';
 
+/** The main plot. */
+const CLOVERVALE: QuestId = 'clovervale';
+
 /** That a player is on {@link TOBY_HURT}, given the ointment or not. */
 const ON_TOBY_HURT: QuestCondition = {
   id: TOBY_HURT,
@@ -65,31 +68,37 @@ const EDWIN_SCRIPT: DialogueScript = {
     plea: {
       condition: { isAcquainted: false },
       line: 'dialogue.edwin.plea',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.edwin.askWho', next: 'identity' }],
     },
     identity: {
       line: 'dialogue.edwin.identity',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.edwin.offerKey', next: 'errand' }],
       outcome: { introduces: true },
     },
     errand: {
       line: 'dialogue.edwin.errand',
+      quest: CLOVERVALE,
       replies: [],
       outcome: { gives: EDWIN_MESSAGE, emits: 'message-given' },
     },
     reminder: {
       condition: { isAcquainted: true, carries: [EDWIN_MESSAGE] },
       line: 'dialogue.edwin.reminder',
+      quest: CLOVERVALE,
       replies: [],
       isRemark: true,
     },
     wonder: {
       condition: { isAcquainted: true, lacks: EDWIN_MESSAGE },
       line: 'dialogue.edwin.wonder',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.edwin.tellLost', next: 'rewrite' }],
     },
     rewrite: {
       line: 'dialogue.edwin.rewrite',
+      quest: CLOVERVALE,
       replies: [],
       outcome: { gives: EDWIN_MESSAGE, emits: 'message-given' },
     },
@@ -118,6 +127,7 @@ const TOBY_SCRIPT: DialogueScript = {
     hurt: {
       condition: { quest: { id: TOBY_HURT, stages: [null] } },
       line: 'dialogue.toby.hurt',
+      quest: TOBY_HURT,
       replies: [{ text: 'dialogue.toby.promise', next: null }],
       outcome: { emits: 'fall-told' },
     },
@@ -127,6 +137,7 @@ const TOBY_SCRIPT: DialogueScript = {
         carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.toby.moan',
+      quest: TOBY_HURT,
       replies: [{ text: 'dialogue.toby.dress', next: 'thank' }],
     },
     thank: {
@@ -135,6 +146,7 @@ const TOBY_SCRIPT: DialogueScript = {
         carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.toby.thanks',
+      quest: TOBY_HURT,
       replies: [],
       outcome: {
         takes: MARTHA_OINTMENT,
@@ -148,6 +160,7 @@ const TOBY_SCRIPT: DialogueScript = {
         lacks: MARTHA_OINTMENT,
       },
       line: 'dialogue.toby.moan',
+      quest: TOBY_HURT,
       replies: [],
       isRemark: true,
     },
@@ -203,10 +216,12 @@ const MARTHA_SCRIPT: DialogueScript = {
         lacks: MARTHA_OINTMENT,
       },
       line: 'dialogue.martha.welcome',
+      quest: TOBY_HURT,
       replies: [{ text: 'dialogue.martha.askMedicine', next: 'ointment' }],
     },
     ointment: {
       line: 'dialogue.martha.ointment',
+      quest: TOBY_HURT,
       replies: [],
       outcome: {
         gives: MARTHA_OINTMENT,
@@ -219,10 +234,12 @@ const MARTHA_SCRIPT: DialogueScript = {
         lacks: MARTHA_OINTMENT,
       },
       line: 'dialogue.martha.wonder',
+      quest: TOBY_HURT,
       replies: [{ text: 'dialogue.martha.tellLost', next: 'replace' }],
     },
     replace: {
       line: 'dialogue.martha.replace',
+      quest: TOBY_HURT,
       replies: [],
       outcome: { gives: MARTHA_OINTMENT, emits: 'ointment-given' },
     },
@@ -232,20 +249,24 @@ const MARTHA_SCRIPT: DialogueScript = {
         carries: [MARTHA_OINTMENT],
       },
       line: 'dialogue.martha.hurry',
+      quest: TOBY_HURT,
       replies: [],
       isRemark: true,
     },
     askEnvoy: {
       condition: { knows: 'edwin' },
       line: 'dialogue.martha.ask',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.martha.tellEnvoy', next: 'confession' }],
     },
     ask: {
       line: 'dialogue.martha.ask',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.martha.tellPrisoner', next: 'confession' }],
     },
     confession: {
       line: 'dialogue.martha.confession',
+      quest: CLOVERVALE,
       replies: [],
       outcome: { emits: 'player-confronted' },
     },
@@ -349,10 +370,12 @@ const GUARD_SCRIPT: DialogueScript = {
     halt: {
       condition: { carries: [EDWIN_MESSAGE, SPY_TOKEN] },
       line: 'villager.guard.line.1',
+      quest: CLOVERVALE,
       replies: [{ text: 'dialogue.guard.showToken', next: 'pass' }],
     },
     pass: {
       line: 'dialogue.guard.pass',
+      quest: CLOVERVALE,
       replies: [],
       outcome: { endsStory: true, moves: GATE_OUTSIDE_STAND },
     },
@@ -367,7 +390,11 @@ const GUARD_SCRIPT: DialogueScript = {
 
 /**
  * What the villagers with something to tell say, by villager.  A villager
- * without a script says nothing the server chooses.
+ * without a script says nothing the server chooses.  Every line of Edwin,
+ * and those with which Martha confronts a player and the gate guard lets
+ * it through, belong to the main plot; those of Toby on his fall, and of
+ * Martha on her ointment, to the quest of Toby, hurt; and the rest, small
+ * talk, to no quest.
  */
 export const DIALOGUE_SCRIPTS: Readonly<
   Partial<Record<VillagerId, DialogueScript>>
