@@ -177,9 +177,9 @@ describe('describeMonster', () => {
     const monster: MonsterState = {
       id: 2,
       kind: 'cave-dog',
-      x: 9.25,
-      z: 0,
-      yaw: 90,
+      x: 0,
+      z: 9.25,
+      yaw: 0,
       action: 'Idle',
       actionCount: 0,
       health: 40,

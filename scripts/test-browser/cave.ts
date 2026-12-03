@@ -221,7 +221,7 @@ const OPEN_BARREL_KEY = 'open the barrel';
 const EMPTY_BARREL_KEY = 'nothing, as the barrel is empty';
 /** How many turns of the mouse wheel bring the camera close to the bones. */
 const SKELETON_ZOOM_TURNS = 5;
-/** How far the camera turns from looking west to look into the south cell. */
+/** How far the camera turns from looking north to look into the west cell. */
 const SKELETON_TURN = -0.25;
 /**
  * How far down the view the camera is dragged to look steeply down, as a
@@ -279,19 +279,19 @@ const POTION_SLOT_CLICK_EXPRESSION = `(() => {
   document.querySelector('.bag-slot[data-kind="healing-potion"]')?.click();
   return '';
 })()`;
-/** The silver coins in the barrel of the north store room of the cave. */
+/** The silver coins in the barrel of the east store room of the cave. */
 const BARREL_SILVER = 5;
 /** The notice of those coins received, in English. */
 const BARREL_SILVER_NOTICE = `You got ${String(BARREL_SILVER)} silver coins`;
-/** The number of the chest at the back of the north store room. */
-const NORTH_CHEST = 0;
-/** The number of the barrel in the corner of the north store room. */
+/** The number of the chest at the back of the east store room. */
+const EAST_CHEST = 0;
+/** The number of the barrel in the corner of the east store room. */
 const CORNER_BARREL = 1;
 /** The number of the barrel of silver coins by the passage. */
 const SILVER_BARREL = 2;
-/** The number of the chest at the back of the south store room. */
-const SOUTH_CHEST = 3;
-/** The number of the barrel in the corner of the south store room. */
+/** The number of the chest at the back of the west store room. */
+const WEST_CHEST = 3;
+/** The number of the barrel in the corner of the west store room. */
 const POTION_BARREL = 4;
 
 /**
@@ -417,7 +417,7 @@ function describeCaveLook(look: CaveLook): string {
 /**
  * Saves more views of the cave for the owner to look at, if the
  * environment names a directory for the views: close by the torches at the
- * landing, and looking back east up the slope to the mouth of the burrow,
+ * landing, and looking back south up the slope to the mouth of the burrow,
  * at noon and at midnight.  The camera ends as it started.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -533,7 +533,7 @@ async function lootContainer(
 }
 
 /**
- * Has the player of a page, by the barrel in the corner of the north store
+ * Has the player of a page, by the barrel in the corner of the east store
  * room, walk over to the barrel by the passage, which holds no item but
  * silver coins, and loot it, and waits until the page shows the barrel
  * open, the coins counted in the bag and their notice, with nothing more in
@@ -543,7 +543,7 @@ async function lootContainer(
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
- *   looks west down the passage.
+ *   looks north down the passage.
  * @param {number} id - The identifier of the player.
  * @param {number} number - The number of the barrel.
  * @returns {Promise<void>} A promise settled once the barrel is looted.
@@ -562,8 +562,8 @@ async function lootSilverBarrel(
     context,
     id,
     'a',
-    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= (barrel?.z ?? 0) - 0.05,
-    'along the west wall of the north store room',
+    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= (barrel?.x ?? 0) + 0.05,
+    'along the north wall of the east store room',
   );
   await walkInCave(
     session,
@@ -571,7 +571,7 @@ async function lootSilverBarrel(
     id,
     's',
     (seen: CaveLook) => seen.spaceKey === OPEN_BARREL_KEY,
-    'up to the barrel by the passage in the north store room',
+    'up to the barrel by the passage in the east store room',
   );
   const before: CaveLook = await look();
   const count = Number(before.silver?.count ?? Number.NaN);
@@ -622,8 +622,8 @@ async function lootSilverBarrel(
  * Saves views of the cells for the owner to look at, if the environment
  * names a directory for the views: looking steeply down on both cells from
  * the middle of the passage between them, and close on the bones in the
- * south cell from its bars, the camera turned to look into it.  The camera
- * ends as it started, with the player at the bars of the south cell.
+ * west cell from its bars, the camera turned to look into it.  The camera
+ * ends as it started, with the player at the bars of the west cell.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.
@@ -643,7 +643,7 @@ async function saveCellViews(
     context,
     id,
     'a',
-    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= -ON_PASSAGE,
+    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= ON_PASSAGE,
     'back to the middle of the passage',
   );
   await tiltCamera(session, context, STEEP_TILT);
@@ -654,8 +654,8 @@ async function saveCellViews(
     context,
     id,
     'a',
-    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= 1.1,
-    'up to the bars of the south cell',
+    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= -1.1,
+    'up to the bars of the west cell',
   );
   for (let turn = 0; turn < SKELETON_ZOOM_TURNS; turn++) {
     await zoomCamera(session, context, -ZOOM_DELTA);
@@ -669,13 +669,13 @@ async function saveCellViews(
 }
 
 /**
- * Saves a view of the north store room for the owner to look at, if the
+ * Saves a view of the east store room for the owner to look at, if the
  * environment names a directory for the views: the camera turned to look
  * into it, and steeply down.  The camera ends as it started.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose player
- *   stands in the north store room.
+ *   stands in the east store room.
  * @returns {Promise<void>} A promise settled once the view is saved.
  */
 async function saveStoreView(
@@ -850,13 +850,13 @@ async function talkToEdwin(
 }
 
 /**
- * Has the player of a page in its cave walk west along the middle of the
- * passage to before the prisoner, and north up to the bars of his cell,
+ * Has the player of a page in its cave walk north along the middle of the
+ * passage to before the prisoner, and east up to the bars of his cell,
  * as {@link checkCaveChambers} tells.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the
- *   player, which stands on the passage east of the prisoner, facing west,
+ *   player, which stands on the passage south of the prisoner, facing north,
  *   with the camera looking that way.
  * @param {number} id - The identifier of the player.
  * @returns {Promise<void>} A promise settled once the player is at the bars.
@@ -879,7 +879,7 @@ async function walkToEdwin(
     context,
     id,
     'w',
-    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= atEdwin.x + 0.05,
+    (seen: CaveLook) => (seen.own?.z ?? Infinity) <= atEdwin.z + 0.05,
     'along the passage to the cells',
   );
   const atBars: CaveLook = await walkInCave(
@@ -887,7 +887,7 @@ async function walkToEdwin(
     context,
     id,
     'd',
-    (seen: CaveLook) => (seen.own?.z ?? 0) <= -1.1,
+    (seen: CaveLook) => (seen.own?.x ?? 0) >= 1.1,
     'up to the bars of the cell of the prisoner',
   );
   if (
@@ -903,30 +903,30 @@ async function walkToEdwin(
 
 /**
  * Has the player of a page in its cave, at the bars of a cell, loot the
- * chest and both barrels of the north store room, as
+ * chest and both barrels of the east store room, as
  * {@link checkCaveChambers} tells, and walk back across the room.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
- *   looks west down the passage.
+ *   looks north down the passage.
  * @param {number} id - The identifier of the player.
  * @returns {Promise<void>} A promise settled once the player stands back in
- *   the north store room, in line with its chest.
+ *   the east store room, in line with its chest.
  * @throws {Error} If the page does not show it so.
  */
-async function lootNorthStoreRoom(
+async function lootEastStoreRoom(
   session: BidiSession,
   context: string,
   id: number,
 ): Promise<void> {
-  // The chest at the back of the north store room, with the sword.
-  const north: CaveContainer | undefined = CAVE_CONTAINERS[NORTH_CHEST];
+  // The chest at the back of the east store room, with the sword.
+  const east: CaveContainer | undefined = CAVE_CONTAINERS[EAST_CHEST];
   await walkInCave(
     session,
     context,
     id,
     'a',
-    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= -ON_PASSAGE,
+    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= ON_PASSAGE,
     'back to the middle of the passage',
   );
   await walkInCave(
@@ -934,7 +934,7 @@ async function lootNorthStoreRoom(
     context,
     id,
     'w',
-    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= (north?.x ?? 0) + 0.05,
+    (seen: CaveLook) => (seen.own?.z ?? Infinity) <= (east?.z ?? 0) + 0.05,
     'along the passage to the store rooms',
   );
   const byChest: CaveLook = await walkInCave(
@@ -943,11 +943,11 @@ async function lootNorthStoreRoom(
     id,
     'd',
     (seen: CaveLook) => seen.spaceKey === OPEN_CHEST_KEY,
-    'up to the chest of the north store room',
+    'up to the chest of the east store room',
   );
   if (byChest.prompt !== OPEN_CHEST_PROMPT) {
     throw new Error(
-      `Before the chest of the north store room, the first page tells ` +
+      `Before the chest of the east store room, the first page tells ` +
         `${describeCaveLook(byChest)}.`,
     );
   }
@@ -955,11 +955,11 @@ async function lootNorthStoreRoom(
     session,
     context,
     id,
-    NORTH_CHEST,
+    EAST_CHEST,
   );
   if (!looted.notices.includes(SWORD_NOTICE)) {
     throw new Error(
-      `With the chest of the north store room looted, the first page ` +
+      `With the chest of the east store room looted, the first page ` +
         `tells ${describeCaveLook(looted)}.`,
     );
   }
@@ -971,8 +971,8 @@ async function lootNorthStoreRoom(
     context,
     id,
     'w',
-    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= (corner?.x ?? 0) + 0.65,
-    'across the north store room',
+    (seen: CaveLook) => (seen.own?.z ?? Infinity) <= (corner?.z ?? 0) + 0.65,
+    'across the east store room',
   );
   await walkInCave(
     session,
@@ -980,7 +980,7 @@ async function lootNorthStoreRoom(
     id,
     'd',
     (seen: CaveLook) => seen.spaceKey === OPEN_BARREL_KEY,
-    'up to the barrel in the corner of the north store room',
+    'up to the barrel in the corner of the east store room',
   );
   await lootContainer(session, context, id, CORNER_BARREL);
   await saveStoreView(session, context);
@@ -992,40 +992,40 @@ async function lootNorthStoreRoom(
     context,
     id,
     'w',
-    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= (north?.x ?? 0) + 0.05,
-    'back across the north store room',
+    (seen: CaveLook) => (seen.own?.z ?? Infinity) <= (east?.z ?? 0) + 0.05,
+    'back across the east store room',
   );
 }
 
 /**
- * Has the player of a page in its cave, in the north store room, loot the
- * chest and the barrel of the healing potion of the south store room, as
+ * Has the player of a page in its cave, in the east store room, loot the
+ * chest and the barrel of the healing potion of the west store room, as
  * {@link checkCaveChambers} tells, the notice of the leather armor checked
  * in Traditional Chinese.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
- *   looks west down the passage.
+ *   looks north down the passage.
  * @param {number} id - The identifier of the player.
  * @returns {Promise<void>} A promise settled once the player stands before
  *   the barrel looted, with English chosen again.
  * @throws {Error} If the page does not show it so.
  */
-async function lootSouthStoreRoom(
+async function lootWestStoreRoom(
   session: BidiSession,
   context: string,
   id: number,
 ): Promise<void> {
   const look = (): Promise<CaveLook> => readCaveLook(session, context, id);
 
-  // The chest at the back of the south store room, with the armor.
-  const south: CaveContainer | undefined = CAVE_CONTAINERS[SOUTH_CHEST];
+  // The chest at the back of the west store room, with the armor.
+  const west: CaveContainer | undefined = CAVE_CONTAINERS[WEST_CHEST];
   await walkInCave(
     session,
     context,
     id,
     'a',
-    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= -ON_PASSAGE,
+    (seen: CaveLook) => (seen.own?.x ?? Infinity) <= ON_PASSAGE,
     'back to the middle of the passage',
   );
   await walkInCave(
@@ -1033,7 +1033,7 @@ async function lootSouthStoreRoom(
     context,
     id,
     's',
-    (seen: CaveLook) => (seen.own?.x ?? -Infinity) >= (south?.x ?? 0) - 0.05,
+    (seen: CaveLook) => (seen.own?.z ?? -Infinity) >= (west?.z ?? 0) - 0.05,
     'along the passage before the store rooms',
   );
   await walkInCave(
@@ -1042,9 +1042,9 @@ async function lootSouthStoreRoom(
     id,
     'a',
     (seen: CaveLook) => seen.spaceKey === OPEN_CHEST_KEY,
-    'up to the chest of the south store room',
+    'up to the chest of the west store room',
   );
-  await lootContainer(session, context, id, SOUTH_CHEST);
+  await lootContainer(session, context, id, WEST_CHEST);
   await chooseLanguage(session, context, ZH_TW_NAME);
   await waitFor(
     look,
@@ -1066,8 +1066,8 @@ async function lootSouthStoreRoom(
     id,
     's',
     (seen: CaveLook) =>
-      (seen.own?.x ?? -Infinity) >= (potion?.x ?? 0) - 0.65,
-    'across the south store room',
+      (seen.own?.z ?? -Infinity) >= (potion?.z ?? 0) - 0.65,
+    'across the west store room',
   );
   await walkInCave(
     session,
@@ -1075,7 +1075,7 @@ async function lootSouthStoreRoom(
     id,
     'a',
     (seen: CaveLook) => seen.spaceKey === OPEN_BARREL_KEY,
-    'up to the barrel in the corner of the south store room',
+    'up to the barrel in the corner of the west store room',
   );
   const byPotion: CaveLook = await lootContainer(
     session,
@@ -1218,8 +1218,8 @@ async function checkPotionUse(
  * of his cell, loots the chests and two barrels of the store rooms, sees
  * what it takes in its bag, and uses the healing potion from it.
  *
- * The player walks west along the middle of the passage to before the
- * prisoner, and north up to the bars of his cell, which stop it, where its
+ * The player walks north along the middle of the passage to before the
+ * prisoner, and east up to the bars of his cell, which stop it, where its
  * page tells the space bar talks to him.  Once the space bar is pressed,
  * the dialogue box shows his plea and the one reply, without a bubble or a
  * prompt, worded again once Traditional Chinese is chosen in the panel,
@@ -1235,12 +1235,12 @@ async function checkPotionUse(
  * in the bag and in a notice, and the page calls him by his name.  Talked
  * to again, he only reminds the player in a bubble to hurry,
  * without a dialogue.  It walks on to the
- * north store room, up to the chest at its back, where its page tells the
+ * east store room, up to the chest at its back, where its page tells the
  * space bar opens it; once it is pressed, the chest shows open, the sword
  * shows in the bag, and the space bar does nothing more there.  It loots
  * the barrel with a clover in the corner, then the barrel by the passage,
  * whose five silver coins the bag counts beside its coin, told in a notice
- * and filling no slot, and the chest of the south store room and the barrel
+ * and filling no slot, and the chest of the west store room and the barrel
  * with the healing potion in its corner, and opens its bag, which shows the
  * sword, the leather armor and a clover, worded in Traditional Chinese for
  * a moment, with the name of the sword under the slots once its slot is
@@ -1256,7 +1256,7 @@ async function checkPotionUse(
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the
- *   player, which stands on the passage east of the prisoner, facing west,
+ *   player, which stands on the passage south of the prisoner, facing north,
  *   with the camera looking that way.
  * @param {number} id - The identifier of the player.
  * @returns {Promise<void>} A promise settled once the player has passed.
@@ -1271,8 +1271,8 @@ async function checkCaveChambers(
   await walkToEdwin(session, context, id);
   await talkToEdwin(session, context, id);
   await saveCellViews(session, context, id);
-  await lootNorthStoreRoom(session, context, id);
-  await lootSouthStoreRoom(session, context, id);
+  await lootEastStoreRoom(session, context, id);
+  await lootWestStoreRoom(session, context, id);
   await checkLootInBag(session, context, id);
   await checkPotionUse(session, context, id);
   await chooseLanguage(session, context, EN_NAME);
@@ -1290,7 +1290,7 @@ async function checkCaveChambers(
     context,
     id,
     'd',
-    (seen: CaveLook) => (seen.own?.z ?? Infinity) <= ON_PASSAGE,
+    (seen: CaveLook) => (seen.own?.x ?? -Infinity) >= -ON_PASSAGE,
     'back to the middle of the passage',
   );
 }
@@ -1361,7 +1361,7 @@ function countHitsOn(seen: CaveLook, id: number, monsterId: number): number {
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
- *   looks west down the passage.
+ *   looks north down the passage.
  * @param {PlayerState} own - The player, as the page shows it.
  * @param {MonsterState | undefined} dog - The dog, as the page shows it, or
  *   `undefined` if the page does not show it.
@@ -1385,9 +1385,9 @@ async function slashWithinReach(
   const isFacing: boolean =
     Math.abs(((own.yaw - turn * 45 + 540) % 360) - 180) <= 45;
   if (!isFacing) {
-    // The camera looks west, which turns the keys by a quarter turn
-    // from the first view of the village.
-    await tapKeysTogether(session, context, TURN_KEYS[(turn + 6) % 8] ?? []);
+    // The camera looks north, as in the first view of the village, so
+    // the keys walk the same ways.
+    await tapKeysTogether(session, context, TURN_KEYS[turn] ?? []);
   }
   await tapKey(session, context, ' ');
 }
@@ -1444,7 +1444,7 @@ async function goDownBurrow(
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
- *   looks west down the passage.
+ *   looks north down the passage.
  * @param {number} id - The identifier of the player.
  * @param {number} dogId - The identifier of the dog.
  * @param {string | null} shot - The file name to save the view under once
@@ -1495,11 +1495,11 @@ async function fightCaveDog(
  * foot of the slope, alone but for the two wild dogs of the cave, while the
  * other page no longer shows the player.  The dog by the cells notices the
  * player at once, and the player kills it there with its slashes, as
- * {@link fightCaveDog} tells; it then walks west until the other dog
+ * {@link fightCaveDog} tells; it then walks north until the other dog
  * notices it, and kills that one too.  The prisoner, on the screen, then
  * calls out for help in a bubble.  The player talks to the prisoner
  * and loots the store rooms, as {@link checkCaveChambers} tells, and walks
- * on west down the passage to the rope, where its
+ * on north down the passage to the rope, where its
  * page tells the space bar climbs up, and once it is pressed, both pages
  * show the player beside the old well in the yard of the chief's house.
  *
@@ -1507,7 +1507,7 @@ async function fightCaveDog(
  * is left alive: while it stands where a slash would hit it, the space bar
  * slashes, and the player turns away from it, a tap of a key at a time,
  * until the space bar goes down.  In the cave, the camera looks the way
- * the player faces as it arrives, west down the passage, and the player
+ * the player faces as it arrives, north down the passage, and the player
  * walks forward until its page tells the space bar climbs up.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -1650,7 +1650,7 @@ export async function checkCave(
       shown.own?.action === 'Idle' &&
       shown.spaceKey === CLIMB_KEY &&
       shown.prompt === CLIMB_PROMPT &&
-      shown.own.x < CAVE_ROPE.x + 1.5,
+      shown.own.z < CAVE_ROPE.z + 1.5,
     ACTION_TIMEOUT,
     (shown: CaveLook) =>
       `By the rope, the first page tells ${describeCaveLook(shown)}.`,

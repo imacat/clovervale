@@ -26,6 +26,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CAVE_CONTAINERS,
+  CAVE_MOUTH,
   CAVE_PASSAGE,
   CAVE_TERRAIN,
   NO_WORLD_ITEMS,
@@ -34,12 +35,15 @@ import {
   WALK_SPEED,
   createMotion,
   findInteractable,
+  findPlacement,
+  findYaw,
   locateVillager,
   stepMotion,
 } from '../src/index.ts';
 import type {
   CaveContainer,
   GroundVector,
+  Placement,
   PlayerMotion,
   Pose,
 } from '../src/index.ts';
@@ -51,6 +55,13 @@ import {
 } from '../src/cave.ts';
 import { NavigationGraph } from '../src/navigation.ts';
 import type { CaveRoom } from '../src/cave.ts';
+
+/**
+ * The most the way from the foot of the well shaft to the mouth of the
+ * burrow in the cave may turn from the way from the old well to the burrow
+ * in the village, in degrees.
+ */
+const COMPASS_TOLERANCE = 6;
 
 /** The least room every point a test walks to has, in meters. */
 const ROOM = 0.05;
@@ -126,7 +137,7 @@ const CHAMBERS: readonly CaveRoom[] = [...CAVE_STORE_ROOMS, ...CAVE_CELLS];
 /**
  * Tells whether a point lies on the floor of the cave, as the plan has it:
  * on the passage, in a side chamber, or on the round bottom of the well
- * shaft at the west end of the passage.
+ * shaft at the north end of the passage.
  *
  * @param {GroundVector} point - The point.
  * @returns {boolean} Whether it does.
@@ -141,9 +152,26 @@ function isOnPlan(point: GroundVector): boolean {
     isIn(CAVE_PASSAGE) ||
     CHAMBERS.some(isIn) ||
     Math.hypot(point.x - CAVE_ROPE.x, point.z - CAVE_ROPE.z) <=
-      CAVE_PASSAGE.south
+      CAVE_PASSAGE.east
   );
 }
+
+describe('the compass of the cave', () => {
+  it('runs the passage the way the village runs from the well to the burrow', () => {
+    const well: Placement = findPlacement('old-well');
+    const burrow: Placement = findPlacement('spawn-stones');
+    const village: number = findYaw({
+      x: burrow.x - well.x,
+      z: burrow.z - well.z,
+    });
+    const cave: number = findYaw({
+      x: CAVE_MOUTH.x - CAVE_ROPE.x,
+      z: CAVE_MOUTH.z - CAVE_ROPE.z,
+    });
+    const turn: number = ((cave - village + 540) % 360) - 180;
+    expect(Math.abs(turn)).toBeLessThanOrEqual(COMPASS_TOLERANCE);
+  });
+});
 
 describe('the ground of the cave', () => {
   it('is clear on the passage and in every chamber, but where things stand', () => {
@@ -162,7 +190,7 @@ describe('the ground of the cave', () => {
 
   it('leads from the landing to the rope, and into each store room', () => {
     const graph = new NavigationGraph(CAVE_TERRAIN);
-    const byRope: GroundVector = { x: CAVE_ROPE.x + 0.8, z: CAVE_ROPE.z };
+    const byRope: GroundVector = { x: CAVE_ROPE.x, z: CAVE_ROPE.z + 0.8 };
     expect(graph.findPath(CAVE_LANDING, byRope)).not.toBeNull();
     for (const room of CAVE_STORE_ROOMS) {
       expect(graph.findPath(CAVE_LANDING, findMiddle(room))).not.toBeNull();
@@ -193,51 +221,51 @@ describe('the ground of the cave', () => {
       const middle: GroundVector = findMiddle(cell);
       expect(CAVE_TERRAIN.isClear(middle)).toBe(true);
       expect(graph.findPath(CAVE_LANDING, middle)).toBeNull();
-      const side: number = Math.sign(middle.z);
-      for (const x of [cell.west + 0.4, middle.x, cell.east - 0.4]) {
+      const side: number = Math.sign(middle.x);
+      for (const z of [cell.north + 0.4, middle.z, cell.south - 0.4]) {
         let motion: PlayerMotion = {
-          ...createMotion({ x, z: 0 }, side > 0 ? 0 : 180),
-          direction: { x: 0, z: side },
+          ...createMotion({ x: 0, z }, side > 0 ? 90 : -90),
+          direction: { x: side, z: 0 },
         };
         for (let step = 1; step <= 60; step++) {
           motion = stepMotion(motion, step, 'cave', []);
         }
-        expect(Math.abs(motion.z)).toBeLessThanOrEqual(
-          CAVE_PASSAGE.south - PLAYER_RADIUS,
+        expect(Math.abs(motion.x)).toBeLessThanOrEqual(
+          CAVE_PASSAGE.east - PLAYER_RADIUS,
         );
       }
     }
   });
 
   it('stops a player at the walls of the passage', () => {
-    const from: GroundVector = { x: 9.25, z: 0 };
+    const from: GroundVector = { x: 0, z: 9.25 };
     for (const side of [-1, 1]) {
-      const to: GroundVector = { x: 9.25, z: side * 3 };
+      const to: GroundVector = { x: side * 3, z: 9.25 };
       const stopped: GroundVector = CAVE_TERRAIN.resolveMove(from, to);
-      expect(Math.abs(stopped.z)).toBeCloseTo(
-        CAVE_PASSAGE.south - PLAYER_RADIUS,
+      expect(Math.abs(stopped.x)).toBeCloseTo(
+        CAVE_PASSAGE.east - PLAYER_RADIUS,
       );
     }
   });
 
   it('stops a player at the foot of the slope', () => {
     const stopped: GroundVector = CAVE_TERRAIN.resolveMove(
-      { x: CAVE_PASSAGE.east - 0.5, z: 0 },
-      { x: CAVE_PASSAGE.east - 0.1, z: 0 },
+      { x: 0, z: CAVE_PASSAGE.south - 0.5 },
+      { x: 0, z: CAVE_PASSAGE.south - 0.1 },
     );
-    expect(stopped.x).toBeCloseTo(CAVE_PASSAGE.east - PLAYER_RADIUS);
+    expect(stopped.z).toBeCloseTo(CAVE_PASSAGE.south - PLAYER_RADIUS);
   });
 
   it('keeps a walking player at the foot of the slope', () => {
     let motion: PlayerMotion = {
-      ...createMotion(CAVE_LANDING, 90),
-      direction: { x: 1, z: 0 },
+      ...createMotion(CAVE_LANDING, 0),
+      direction: { x: 0, z: 1 },
     };
     for (let step = 1; step <= 40; step++) {
       motion = stepMotion(motion, step, 'cave', []);
     }
-    expect(motion.x).toBeCloseTo(CAVE_PASSAGE.east - PLAYER_RADIUS);
-    expect(motion.x - CAVE_LANDING.x).toBeLessThan(WALK_SPEED * 2);
+    expect(motion.z).toBeCloseTo(CAVE_PASSAGE.south - PLAYER_RADIUS);
+    expect(motion.z - CAVE_LANDING.z).toBeLessThan(WALK_SPEED * 2);
   });
 
   it('keeps a player off the coil of the rope', () => {
@@ -247,7 +275,7 @@ describe('the ground of the cave', () => {
   it('is clear nowhere off the plan', () => {
     const { boundary } = CAVE_TERRAIN;
     for (let x = boundary.x - boundary.radius; x <= boundary.x + boundary.radius; x += 0.25) {
-      for (let z = -boundary.radius; z <= boundary.radius; z += 0.25) {
+      for (let z = boundary.z - boundary.radius; z <= boundary.z + boundary.radius; z += 0.25) {
         const point: GroundVector = { x, z };
         if (CAVE_TERRAIN.isClear(point)) {
           expect(isOnPlan(point), JSON.stringify(point)).toBe(true);

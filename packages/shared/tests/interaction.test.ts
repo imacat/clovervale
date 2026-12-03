@@ -653,8 +653,8 @@ describe('findPassage at the burrow of the wild dog', () => {
 });
 
 describe('findPassage at the rope in the cave', () => {
-  /** A player east of the rope, facing it. */
-  const byRope: Pose = { x: CAVE_ROPE.x + 0.8, z: CAVE_ROPE.z, yaw: -90 };
+  /** A player south of the rope, facing it. */
+  const byRope: Pose = { x: CAVE_ROPE.x, z: CAVE_ROPE.z + 0.8, yaw: 180 };
 
   it('climbs up to beside the old well, facing the rope', () => {
     const passage: Passage | null = findPassage(byRope, 0, 'cave', []);
@@ -663,14 +663,14 @@ describe('findPassage at the rope in the cave', () => {
   });
 
   it('climbs up as far from the rope as it reaches, and no farther', () => {
-    const near: Pose = { ...byRope, x: CAVE_ROPE.x + ROPE_REACH - 0.01 };
-    const far: Pose = { ...byRope, x: CAVE_ROPE.x + ROPE_REACH + 0.01 };
+    const near: Pose = { ...byRope, z: CAVE_ROPE.z + ROPE_REACH - 0.01 };
+    const far: Pose = { ...byRope, z: CAVE_ROPE.z + ROPE_REACH + 0.01 };
     expect(findPassage(near, 0, 'cave', [])).not.toBeNull();
     expect(findPassage(far, 0, 'cave', [])).toBeNull();
   });
 
   it('does not climb facing away from the rope', () => {
-    expect(findPassage({ ...byRope, yaw: 90 }, 0, 'cave', [])).toBeNull();
+    expect(findPassage({ ...byRope, yaw: 0 }, 0, 'cave', [])).toBeNull();
   });
 
   it('goes nowhere from the same spot in the village', () => {
@@ -710,7 +710,7 @@ describe('the spot beside the old well', () => {
   });
 });
 
-describe('the prisoner in the north cell of the cave', () => {
+describe('the prisoner in the east cell of the cave', () => {
   /** The prisoner. */
   const edwin: Villager | undefined = VILLAGERS.find(
     (villager: Villager) => villager.id === 'edwin',
@@ -726,14 +726,14 @@ describe('the prisoner in the north cell of the cave', () => {
    * Walks a player along the passage up to the bars of his cell, and has it
    * stop there, facing them.
    *
-   * @param {number} x - How far east of the foot of the well shaft the
+   * @param {number} z - How far south of the foot of the well shaft the
    *   player walks up to the bars, in meters.
    * @returns {Pose} Where it stops, and which way it faces.
    */
-  function walkToBars(x: number): Pose {
+  function walkToBars(z: number): Pose {
     let motion: PlayerMotion = {
-      ...createMotion({ x, z: 0 }, 180),
-      direction: { x: 0, z: -1 },
+      ...createMotion({ x: 0, z }, 90),
+      direction: { x: 1, z: 0 },
     };
     for (let step = 1; step <= 60; step++) {
       motion = stepMotion(motion, step, 'cave', []);
@@ -745,20 +745,20 @@ describe('the prisoner in the north cell of the cave', () => {
     expect(edwin?.map).toBe('cave');
     expect(CAVE_TERRAIN.isClear(at)).toBe(false);
     expect(
-      findVillager({ x: at.x, z: at.z + 0.8, yaw: 180 }, 0, 'village', []),
+      findVillager({ x: at.x - 0.8, z: at.z, yaw: 90 }, 0, 'village', []),
     ).toBeNull();
   });
 
   it('is talked to through the bars, before him and along them', () => {
-    for (const x of [at.x - 0.8, at.x, at.x + 0.8]) {
-      const pose: Pose = walkToBars(x);
+    for (const z of [at.z - 0.8, at.z, at.z + 0.8]) {
+      const pose: Pose = walkToBars(z);
       expect(findVillager(pose, 0, 'cave', [])?.id).toBe('edwin');
       expect(findInteraction(pose, 0, 'cave')).toBe('Talk');
     }
   });
 
   it('is talked to rather than picked by', () => {
-    const pose: Pose = walkToBars(at.x);
+    const pose: Pose = walkToBars(at.z);
     const world: WorldItems = {
       clovers: [],
       items: [layItem(1, { x: pose.x, z: pose.z })],
@@ -767,19 +767,19 @@ describe('the prisoner in the north cell of the cave', () => {
   });
 
   it('is not talked to facing away from him', () => {
-    const pose: Pose = { ...walkToBars(at.x), yaw: 0 };
+    const pose: Pose = { ...walkToBars(at.z), yaw: -90 };
     expect(findVillager(pose, 0, 'cave', [])).toBeNull();
     expect(findInteraction(pose, 0, 'cave')).toBe('Slash');
   });
 
   /**
-   * A player at the bars, turned toward the east, with him still within
+   * A player at the bars, turned toward the south, with him still within
    * reach to talk to.
    */
-  const turned: Pose = { ...walkToBars(at.x), yaw: 135 };
+  const turned: Pose = { ...walkToBars(at.z), yaw: 45 };
 
   it('is slashed past at a living dog in front of the player', () => {
-    const dog: MonsterState = placeDog({ x: turned.x + 1, z: turned.z });
+    const dog: MonsterState = placeDog({ x: turned.x, z: turned.z + 1 });
     expect(findInteraction(turned, 0, 'cave')).toBe('Talk');
     expect(findInteraction(turned, 0, 'cave', [dog])).toBe('Slash');
     expect(findVillager(turned, 0, 'cave', [dog])).toBeNull();
@@ -791,13 +791,13 @@ describe('the prisoner in the north cell of the cave', () => {
   });
 
   it('is talked to with a living dog behind the player', () => {
-    const dog: MonsterState = placeDog({ x: turned.x - 0.7, z: turned.z });
+    const dog: MonsterState = placeDog({ x: turned.x, z: turned.z - 0.7 });
     expect(findInteraction(turned, 0, 'cave', [dog])).toBe('Talk');
     expect(findVillager(turned, 0, 'cave', [dog])?.id).toBe('edwin');
   });
 
   it('is talked to with a dead dog in front of the player', () => {
-    const dog: MonsterState = placeDog({ x: turned.x + 1, z: turned.z }, true);
+    const dog: MonsterState = placeDog({ x: turned.x, z: turned.z + 1 }, true);
     expect(findInteraction(turned, 0, 'cave', [dog])).toBe('Talk');
   });
 });

@@ -96,7 +96,7 @@ export function buildCaveBars(): BuiltModel {
   model.setMaterial('iron', '#3a3633', { roughness: 0.36, metallic: 0.85 });
   model.setMaterial('ironDark', '#24211f', { roughness: 0.5, metallic: 0.75 });
   model.setMaterial('rust', '#5e3b26', { roughness: 0.85, metallic: 0.2 });
-  const half: number = (CAVE_CELLS[0].east - CAVE_CELLS[0].west) / 2;
+  const half: number = (CAVE_CELLS[0].south - CAVE_CELLS[0].north) / 2;
   // The same number of bars on either side of the middle, evenly spread,
   // with half a spacing between the outermost bars and the rock.
   const count: number = Math.round(half / BAR_SPACING);

@@ -309,7 +309,7 @@ function lightFlames(model: Object3D): void {
  * and the warm, flickering light of each torch on the walls of the passage,
  * whose flame burns brighter than anything it lights, in a soft glow.  It
  * has no sky, no sun, no moon and no stars, but at the top of the slope at
- * its east end, out of reach, the mouth of the burrow opens onto the world
+ * its south end, out of reach, the mouth of the burrow opens onto the world
  * outside, the whole opening showing the light of the sky there, which
  * falls in down the slope, fading toward its foot.
  *
@@ -334,9 +334,9 @@ export function createCaveScene(): CaveScene {
       TORCH_DECAY,
     );
     // The flames burn on the walls either side of the middle of the
-    // passage, along which Z is zero.
-    const out: number = -Math.sign(flame.z) * TORCH_LIGHT_OUT;
-    light.position.set(flame.x, CAVE_FLAME_HEIGHT, flame.z + out);
+    // passage, along which X is zero.
+    const out: number = -Math.sign(flame.x) * TORCH_LIGHT_OUT;
+    light.position.set(flame.x + out, CAVE_FLAME_HEIGHT, flame.z);
     scene.add(light);
     const halo = new Sprite(
       new SpriteMaterial({
@@ -358,9 +358,10 @@ export function createCaveScene(): CaveScene {
     ([across, height]) => new Vector2(across, height),
   );
   const mouth = new Mesh(new ShapeGeometry(new Shape(outline)), mouthMaterial);
-  // The opening faces west, down the slope, across it running along Z.
-  mouth.rotation.y = -Math.PI / 2;
-  mouth.position.set(CAVE_MOUTH.x - MOUTH_AHEAD, 0, CAVE_MOUTH.z);
+  // The opening faces north, down the slope, across it running west
+  // along -X.
+  mouth.rotation.y = Math.PI;
+  mouth.position.set(CAVE_MOUTH.x, 0, CAVE_MOUTH.z - MOUTH_AHEAD);
   scene.add(mouth);
   // The whole opening gives the daylight that falls in, over its whole
   // area, as the bright world outside does through it.
@@ -370,12 +371,12 @@ export function createCaveScene(): CaveScene {
   const height: number = Math.max(...heights) - Math.min(...heights);
   const spill = new RectAreaLight(0xffffff, 0, width, height);
   spill.position.set(
-    CAVE_MOUTH.x - SPILL_AHEAD,
+    CAVE_MOUTH.x - (Math.max(...across) + Math.min(...across)) / 2,
     Math.min(...heights) + height / 2,
-    CAVE_MOUTH.z + (Math.max(...across) + Math.min(...across)) / 2,
+    CAVE_MOUTH.z - SPILL_AHEAD,
   );
   // It faces down the slope, toward its foot.
-  spill.lookAt(CAVE_PASSAGE.east, 0, CAVE_MOUTH.z);
+  spill.lookAt(CAVE_MOUTH.x, 0, CAVE_PASSAGE.south);
   scene.add(spill);
   let elapsed = 0;
   const actors: Actor[] = [];

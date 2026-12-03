@@ -88,8 +88,8 @@ const DEATH_STEPS: number = DEATH_DURATION * SIMULATION_RATE;
 /** The middle of the burrow of the wild dog, among the spawn stones. */
 const BURROW: GroundVector = findPlacement('spawn-stones');
 
-/** Where a player stands in the cave by the rope, east of it. */
-const BY_ROPE: GroundVector = { x: CAVE_ROPE.x + 0.8, z: CAVE_ROPE.z };
+/** Where a player stands in the cave by the rope, south of it. */
+const BY_ROPE: GroundVector = { x: CAVE_ROPE.x, z: CAVE_ROPE.z + 0.8 };
 
 /** The number of the last input a test has given a realm. */
 let lastSequence = 0;
@@ -570,7 +570,7 @@ describe('the caves of the realm', () => {
     expect(first?.describeItems().looted).toEqual([
       CAVE_CONTAINERS.indexOf(chest),
     ]);
-    walkAlong(realm, id, [{ x: chest.x, z: 0 }]);
+    walkAlong(realm, id, [{ x: 0, z: chest.z }]);
     walkToRope(realm, id);
     travel(realm, id);
     expect(realm.findWorld(id)?.describePrivateView(id)?.inventory).toEqual([

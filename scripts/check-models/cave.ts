@@ -89,7 +89,7 @@ const CAVE_FLOOR_HEIGHT = 0.05;
 const CAVE_INSIDE = 0.05;
 /**
  * Half the length and half the width of the ground the model of the cave
- * covers, around the middle it stands on, in meters.
+ * covers, along Z and along X, around the middle it stands on, in meters.
  */
 const CAVE_HALF_SIZE: readonly [number, number] = [13, 6.5];
 /** The distance between two points the floor of the cave is checked at. */
@@ -179,8 +179,8 @@ function listCaveSamples(boundary: Boundary): GroundVector[] {
     x += CAVE_SAMPLE_SPACING
   ) {
     for (
-      let z = -boundary.radius;
-      z <= boundary.radius;
+      let z = boundary.z - boundary.radius;
+      z <= boundary.z + boundary.radius;
       z += CAVE_SAMPLE_SPACING
     ) {
       points.push({ x, z });
@@ -237,16 +237,16 @@ function checkRockSpot(
     // Beyond the ground the model covers, nobody ever comes near.
     const [halfLength, halfWidth] = CAVE_HALF_SIZE;
     const isCovered: boolean =
-      Math.abs(x - CAVE_MODEL_CENTER.x) < halfLength &&
-      Math.abs(z - CAVE_MODEL_CENTER.z) < halfWidth;
+      Math.abs(z - CAVE_MODEL_CENTER.z) < halfLength &&
+      Math.abs(x - CAVE_MODEL_CENTER.x) < halfWidth;
     return {
       isRock: false,
       problem: isCovered ? `${CAVE_FILE} has nothing` : null,
     };
   }
-  const along: number = x - CAVE_PASSAGE.east;
+  const along: number = z - CAVE_PASSAGE.south;
   const isSlope: boolean =
-    along > 0 && Math.abs(z) < CAVE_PASSAGE_HALF_WIDTH - CAVE_INSIDE;
+    along > 0 && Math.abs(x) < CAVE_PASSAGE_HALF_WIDTH - CAVE_INSIDE;
   if (isSlope) {
     const isLow: boolean = top < Math.min(along, 3) * CAVE_SLOPE_RISE;
     return {
@@ -385,7 +385,7 @@ async function checkLyingItems(
  * could stand but for what stands in the side chambers, the floor is seen,
  * and nothing above it but a flat stone; where the rock or the stonework
  * stands in the way, it stands taller than a player; and the slope from
- * the burrow, which stands in the way at the east end of the passage,
+ * the burrow, which stands in the way at the south end of the passage,
  * rises steeply from its foot.  The flame of a torch in its first place
  * burns where the cave has the light of that torch.  Every item lying on
  * the ground rises above the floor, flat stones and all, so that the floor

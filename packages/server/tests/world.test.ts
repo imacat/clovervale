@@ -2400,7 +2400,7 @@ describe('a world of the cave', () => {
   /** The ways around the cave. */
   const graph = new NavigationGraph(CAVE_TERRAIN);
 
-  /** The prisoner in the north cell. */
+  /** The prisoner in the east cell. */
   const edwin: Villager | undefined = VILLAGERS.find(
     (villager: Villager) => villager.id === 'edwin',
   );
@@ -2594,13 +2594,15 @@ describe('a world of the cave', () => {
     expect(world.describeItems().looted).toEqual([]);
   });
 
-  it('holds a healing potion in the barrel in the corner of the south store room', () => {
+  it('holds a healing potion in the barrel in the corner of the west store room', () => {
     const barrel: CaveContainer | undefined = CAVE_CONTAINERS.find(
       (container: CaveContainer) =>
-        container.kind === 'barrel' && container.x === 7 && container.z === 4.5,
+        container.kind === 'barrel' &&
+        container.x === -4.5 &&
+        container.z === 7,
     );
     if (barrel === undefined) {
-      throw new Error('There is no barrel at (7.0, 4.5).');
+      throw new Error('There is no barrel at (-4.5, 7.0).');
     }
     const [world, id] = enterCave();
     walkToContainer(world, id, barrel);
@@ -2727,7 +2729,7 @@ describe('a world of the cave', () => {
         expect(measureDistance(dog, home)).toBeLessThanOrEqual(
           CAVE_DOG_WANDER_RADIUS,
         );
-        expect(Math.abs(dog.z)).toBeLessThan(1.5);
+        expect(Math.abs(dog.x)).toBeLessThan(1.5);
         expect(CAVE_TERRAIN.isClear(dog)).toBe(true);
       });
     }
@@ -2740,7 +2742,7 @@ describe('a world of the cave', () => {
     expect(findDog(world, 1)?.mode).toBe('chase');
     expect(findDog(world, 2)?.mode).toBe('idle');
     awaitDog(world, id, 1);
-    expect(findPlayer(world, id).x).toBeCloseTo(CAVE_LANDING.x, 0);
+    expect(findPlayer(world, id).z).toBeCloseTo(CAVE_LANDING.z, 0);
   });
 
   it('has a dog go home once the player it chases is gone', () => {
@@ -2842,7 +2844,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave([], true);
     awaitDog(world, id, 1);
     slashDog(world, id, 1);
-    steerPlayer(world, id, { x: -1, z: 0 });
+    steerPlayer(world, id, { x: 0, z: -1 });
     for (
       let step = 0;
       step < 10 * SIMULATION_RATE && findDog(world, 2)?.mode !== 'chase';
@@ -2884,8 +2886,8 @@ describe('a world of the cave', () => {
       edwin === undefined
         ? { x: Number.NaN, z: Number.NaN }
         : locateVillager(edwin, 0, []);
-    walkInCave(world, id, { x: at.x, z: 0 });
-    steerPlayer(world, id, { x: 0, z: -1 });
+    walkInCave(world, id, { x: 0, z: at.z });
+    steerPlayer(world, id, { x: 1, z: 0 });
     stepTimes(world, 2 * SIMULATION_RATE);
     steerPlayer(world, id, { x: 0, z: 0 });
     world.step();
@@ -2910,7 +2912,7 @@ describe('a world of the cave', () => {
         : locateVillager(edwin, 0, []);
     faceEdwin(world, id);
     const before: PlayerState = findPlayer(world, id);
-    expect(before.z).toBeGreaterThan(at.z);
+    expect(before.x).toBeLessThan(at.x);
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id)).toMatchObject({
@@ -2928,10 +2930,10 @@ describe('a world of the cave', () => {
         ? { x: Number.NaN, z: Number.NaN }
         : locateVillager(edwin, 0, []);
     const [world, id] = enterCave([], true, [
-      { kind: 'cave-dog', home: { x: at.x + 3, z: 0, yaw: -90 } },
+      { kind: 'cave-dog', home: { x: 0, z: at.z + 3, yaw: 180 } },
     ]);
-    walkInCave(world, id, { x: at.x - 0.8, z: 0 });
-    steerPlayer(world, id, { x: 0, z: -1 });
+    walkInCave(world, id, { x: 0, z: at.z - 0.8 });
+    steerPlayer(world, id, { x: 1, z: 0 });
     stepTimes(world, 2 * SIMULATION_RATE);
     steerPlayer(world, id, { x: 0, z: 0 });
     world.step();

@@ -1275,7 +1275,7 @@ describe('a prediction that goes into another map', () => {
   it('moves the player on by the inputs the server has not gotten to there', () => {
     const prediction = new PlayerPrediction(START, 0, 0, 'village');
     prediction.issueInput({ type: 'travel' }, 1000);
-    prediction.issueInput(steer(1, 0), 1100);
+    prediction.issueInput(steer(0, 1), 1100);
     prediction.advance(1300);
     prediction.enterMap(
       'cave',
@@ -1284,8 +1284,8 @@ describe('a prediction that goes into another map', () => {
       1300,
     );
     expect(prediction.motion.action).toBe('Walk');
-    expect(prediction.motion.x).toBeGreaterThan(CAVE_LANDING.x);
-    expect(prediction.motion.z).toBe(CAVE_LANDING.z);
+    expect(prediction.motion.z).toBeGreaterThan(CAVE_LANDING.z);
+    expect(prediction.motion.x).toBe(CAVE_LANDING.x);
     expect(prediction.readDrawn(1300)).toEqual(prediction.motion);
     expect(prediction.correctionCount).toBe(0);
   });
@@ -1299,15 +1299,15 @@ describe('a prediction that goes into another map', () => {
         ? { x: Number.NaN, z: Number.NaN }
         : locateVillager(edwin, 0, []);
     const turned: PlayerMotion = createMotion(
-      { x: at.x, z: CAVE_PASSAGE.north + PLAYER_RADIUS + 0.1 },
-      135,
+      { x: CAVE_PASSAGE.east - PLAYER_RADIUS - 0.1, z: at.z },
+      45,
     );
     const dog: MonsterState = {
       id: 1,
       kind: 'cave-dog',
-      x: turned.x + 1,
-      z: turned.z,
-      yaw: -90,
+      x: turned.x,
+      z: turned.z + 1,
+      yaw: 180,
       action: 'Idle',
       actionCount: 0,
       health: 80,
@@ -1325,9 +1325,9 @@ describe('a prediction that goes into another map', () => {
   it('walks the player by the ground of the map it is in', () => {
     const prediction = new PlayerPrediction(START, 0, 0, 'village');
     prediction.enterMap('cave', { sequence: 0, steps: 0, motion: LANDED }, 4, 0);
-    prediction.issueInput(steer(1, 0), 1000);
+    prediction.issueInput(steer(0, 1), 1000);
     prediction.advance(4000);
-    expect(prediction.motion.x).toBeCloseTo(CAVE_PASSAGE.east - PLAYER_RADIUS);
+    expect(prediction.motion.z).toBeCloseTo(CAVE_PASSAGE.south - PLAYER_RADIUS);
   });
 
   it('goes on numbering its inputs from before', () => {

@@ -57,12 +57,12 @@ import type { BuiltModel } from './rig.ts';
 type Rect = readonly [west: number, east: number, north: number, south: number];
 
 /**
- * Half the length of the ground the model of the cave covers, along X, in
+ * Half the length of the ground the model of the cave covers, along Z, in
  * meters, around the middle it stands on.
  */
 const HALF_LENGTH = 13;
 
-/** Half the width of the ground the model of the cave covers, along Z. */
+/** Half the width of the ground the model of the cave covers, along X. */
 const HALF_WIDTH = 6.5;
 
 /** The lowest the rock walls stand, in meters. */
@@ -80,7 +80,7 @@ const SHAFT_HEIGHT = 3.2;
 /** The number of courses of stones in the stonework of the shaft. */
 const SHAFT_COURSES = 4;
 
-/** The number of stones in each course, around the west half of the shaft. */
+/** The number of stones in each course, around the north half of the shaft. */
 const SHAFT_STONES = 8;
 
 /** How far the stonework of the shaft reaches into the rock, in meters. */
@@ -92,34 +92,36 @@ const ROPE_TOP = 4.4;
 /** The height the face of the rock around the mouth of the burrow rises to. */
 const MOUTH_ROCK_TOP = 4.9;
 
-/** The height the slope from the burrow rises to, at its east end. */
+/** The height the slope from the burrow rises to, at its south end. */
 const SLOPE_HEIGHT = 3.4;
 
 /**
  * Finds the stretches of rock around the cave, within the ground the model
  * covers, in the frame of the cave: the rock beyond the side chambers on
  * either side, the rock between the chambers along either side of the
- * passage, and the rock west of the bottom of the well shaft.
+ * passage, and the rock north of the bottom of the well shaft.
  *
  * @returns {Rect[]} The stretches.
  */
 function listRock(): Rect[] {
-  const west: number = CAVE_MODEL_CENTER.x - HALF_LENGTH;
-  const east: number = CAVE_MODEL_CENTER.x + HALF_LENGTH;
+  const north: number = CAVE_MODEL_CENTER.z - HALF_LENGTH;
+  const south: number = CAVE_MODEL_CENTER.z + HALF_LENGTH;
+  const west: number = CAVE_MODEL_CENTER.x - HALF_WIDTH;
+  const east: number = CAVE_MODEL_CENTER.x + HALF_WIDTH;
   const edge: number = CAVE_PASSAGE_HALF_WIDTH;
   const far: number = edge + CAVE_CHAMBER_DEPTH;
   const rock: Rect[] = [
-    [west, east, -HALF_WIDTH, -far],
-    [west, east, far, HALF_WIDTH],
-    [west, -edge, -edge, edge],
+    [far, east, north, south],
+    [west, -far, north, south],
+    [-edge, edge, north, -edge],
   ];
   const stretches: readonly (readonly [number, number])[] = [
-    [west, CAVE_STORE_ROOMS[0].west],
-    [CAVE_STORE_ROOMS[0].east, CAVE_CELLS[0].west],
-    [CAVE_CELLS[0].east, east],
+    [north, CAVE_STORE_ROOMS[0].north],
+    [CAVE_STORE_ROOMS[0].south, CAVE_CELLS[0].north],
+    [CAVE_CELLS[0].south, south],
   ];
   for (const [from, to] of stretches) {
-    rock.push([from, to, -far, -edge], [from, to, edge, far]);
+    rock.push([edge, far, from, to], [-far, -edge, from, to]);
   }
   return rock;
 }
@@ -134,15 +136,15 @@ function listRock(): Rect[] {
  */
 function addRock(model: Model, rect: Rect, random: () => number): void {
   const [west, east, north, south] = rect;
-  const isLong: boolean = east - west >= south - north;
-  const length: number = isLong ? east - west : south - north;
+  const isLong: boolean = south - north >= east - west;
+  const length: number = isLong ? south - north : east - west;
   const count: number = Math.ceil(length / WALL_PIECE);
   for (let index = 0; index < count; index++) {
-    const from: number = (isLong ? west : north) + (length * index) / count;
-    const to: number = (isLong ? west : north) + (length * (index + 1)) / count;
+    const from: number = (isLong ? north : west) + (length * index) / count;
+    const to: number = (isLong ? north : west) + (length * (index + 1)) / count;
     const [x0, x1, z0, z1] = isLong
-      ? [from, to, north, south]
-      : [west, east, from, to];
+      ? [west, east, from, to]
+      : [from, to, north, south];
     const height: number = WALL_HEIGHT + random() * WALL_RISE;
     const material: string = index % 2 === 0 ? 'rock' : 'rockDark';
     model.add(
@@ -164,7 +166,7 @@ function addRock(model: Model, rect: Rect, random: () => number): void {
 
 /**
  * Adds the stonework at the bottom of the old well shaft: courses of stones
- * around the west half of the round end of the passage, each course set
+ * around the north half of the round end of the passage, each course set
  * half a stone farther around than the one below.
  *
  * @param {Model} model - The model.
@@ -177,7 +179,7 @@ function addShaft(model: Model): void {
   for (let row = 0; row < SHAFT_COURSES; row++) {
     const shift: number = row % 2 === 0 ? 0 : span / 2;
     for (let index = 0; index <= SHAFT_STONES; index++) {
-      const yaw: number = 180 + shift + index * span - span / 2;
+      const yaw: number = 90 + shift + index * span - span / 2;
       const angle: number = (yaw * Math.PI) / 180;
       const out: number = CAVE_SHAFT_RADIUS + SHAFT_DEPTH / 2;
       model.add(
@@ -227,7 +229,7 @@ function addShaft(model: Model): void {
 }
 
 /**
- * Adds the slope down from the burrow at the east end of the passage: a
+ * Adds the slope down from the burrow at the south end of the passage: a
  * steep chute of earth from the foot of the slope up into the rock, with
  * lumps of earth and stones on it and the dark mouth of the burrow at its
  * top.
@@ -236,28 +238,32 @@ function addShaft(model: Model): void {
  * @param {() => number} random - The source of random numbers.
  */
 function addSlope(model: Model, random: () => number): void {
-  const foot: number = CAVE_PASSAGE.east;
-  const top: number = CAVE_MODEL_CENTER.x + HALF_LENGTH;
+  const foot: number = CAVE_PASSAGE.south;
+  const top: number = CAVE_MODEL_CENTER.z + HALF_LENGTH;
   const rise: number = SLOPE_HEIGHT / (top - foot);
+  // The chute is drawn along X and turned to run south.
   model.add(
     'earth',
-    createExtrusion(
-      [
-        [foot, 0],
-        [top, 0],
-        [top, SLOPE_HEIGHT],
-      ],
-      2 * CAVE_PASSAGE_HALF_WIDTH,
+    place(
+      createExtrusion(
+        [
+          [foot, 0],
+          [top, 0],
+          [top, SLOPE_HEIGHT],
+        ],
+        2 * CAVE_PASSAGE_HALF_WIDTH,
+      ),
+      { rot: [0, -90, 0] },
     ),
   );
   for (let index = 0; index < 7; index++) {
-    const x: number = foot + 0.6 + random() * (top - foot - 1);
-    const z: number = (random() * 2 - 1) * (CAVE_PASSAGE_HALF_WIDTH - 0.4);
+    const z: number = foot + 0.6 + random() * (top - foot - 1);
+    const x: number = (random() * 2 - 1) * (CAVE_PASSAGE_HALF_WIDTH - 0.4);
     model.add(
       index % 3 === 0 ? 'stoneDark' : 'earthDark',
       place(createBlob(0, 1300 + index, 0.2), {
-        pos: [x, (x - foot) * rise, z],
-        scale: [0.28, 0.14, 0.24],
+        pos: [x, (z - foot) * rise, z],
+        scale: [0.24, 0.14, 0.28],
       }),
     );
   }
@@ -273,7 +279,7 @@ function addSlope(model: Model, random: () => number): void {
  * @param {Model} model - The model.
  */
 function addMouth(model: Model): void {
-  const top: number = CAVE_MODEL_CENTER.x + HALF_LENGTH;
+  const top: number = CAVE_MODEL_CENTER.z + HALF_LENGTH;
   const reach: number = CAVE_PASSAGE_HALF_WIDTH + 0.1;
   const foot: number = SLOPE_HEIGHT - 0.5;
   for (const side of [-1, 1]) {
@@ -290,11 +296,13 @@ function addMouth(model: Model): void {
       ...edge,
       [0, Math.max(...edge.map(([, height]) => height))],
     ];
+    // The east half is drawn as it stands, and the west half turned
+    // around, each facing north, down the slope.
     model.add(
       side < 0 ? 'rock' : 'rockDark',
-      place(createExtrusion(outline, top - CAVE_MOUTH.x), {
-        pos: [(CAVE_MOUTH.x + top) / 2, 0, CAVE_MOUTH.z],
-        rot: [0, side < 0 ? 90 : -90, 0],
+      place(createExtrusion(outline, top - CAVE_MOUTH.z), {
+        pos: [CAVE_MOUTH.x, 0, (CAVE_MOUTH.z + top) / 2],
+        rot: [0, side < 0 ? 0 : 180, 0],
       }),
     );
   }
@@ -310,13 +318,13 @@ function addMouth(model: Model): void {
 function addFloor(model: Model, random: () => number): void {
   model.add(
     'floor',
-    place(createBlock(2 * HALF_LENGTH, 0.01, 2 * HALF_WIDTH), {
+    place(createBlock(2 * HALF_WIDTH, 0.01, 2 * HALF_LENGTH), {
       pos: [CAVE_MODEL_CENTER.x, 0, CAVE_MODEL_CENTER.z],
     }),
   );
   for (let index = 0; index < 18; index++) {
-    const x: number = 0.8 + random() * (CAVE_PASSAGE.east - 1.6);
-    const z: number = (random() * 2 - 1) * (CAVE_PASSAGE_HALF_WIDTH + 2);
+    const z: number = 0.8 + random() * (CAVE_PASSAGE.south - 1.6);
+    const x: number = (random() * 2 - 1) * (CAVE_PASSAGE_HALF_WIDTH + 2);
     model.add(
       index % 2 === 0 ? 'floorStone' : 'floorDark',
       place(createBlock(0.3 + random() * 0.4, 0.012, 0.25 + random() * 0.3), {
@@ -354,11 +362,13 @@ export function buildCave(): BuiltModel {
   addShaft(model);
   addSlope(model, random);
   // Nothing reaches beyond the ground the model covers, nor below it.
-  const west: number = CAVE_MODEL_CENTER.x - HALF_LENGTH;
-  const east: number = CAVE_MODEL_CENTER.x + HALF_LENGTH;
+  const west: number = CAVE_MODEL_CENTER.x - HALF_WIDTH;
+  const east: number = CAVE_MODEL_CENTER.x + HALF_WIDTH;
+  const north: number = CAVE_MODEL_CENTER.z - HALF_LENGTH;
+  const south: number = CAVE_MODEL_CENTER.z + HALF_LENGTH;
   for (const { point } of model.listCorners()) {
     point.x = Math.min(Math.max(point.x, west), east);
-    point.z = Math.min(Math.max(point.z, -HALF_WIDTH), HALF_WIDTH);
+    point.z = Math.min(Math.max(point.z, north), south);
     point.y = Math.max(point.y, 0);
   }
   model.centerFootprint();

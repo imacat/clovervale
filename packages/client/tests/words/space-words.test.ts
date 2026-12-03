@@ -622,8 +622,8 @@ describe('describePrompt by the ways into and out of the cave', () => {
 
   /** A player in the cave by the rope, facing it. */
   const BY_ROPE: PlayerMotion = createMotion(
-    { x: CAVE_ROPE.x + 0.8, z: CAVE_ROPE.z },
-    -90,
+    { x: CAVE_ROPE.x, z: CAVE_ROPE.z + 0.8 },
+    180,
   );
 
   /** The wild dog, alive, a meter in front of a player in the burrow. */
@@ -724,7 +724,7 @@ describe('describePrompt by the ways into and out of the cave', () => {
 });
 
 describe('describePrompt in the cave', () => {
-  /** The prisoner in the north cell. */
+  /** The prisoner in the east cell. */
   const edwin = VILLAGERS.find(({ id }) => id === 'edwin');
 
   /** Where he stands, behind the bars. */
@@ -735,8 +735,8 @@ describe('describePrompt in the cave', () => {
 
   /** A player at the bars of his cell, before him, facing him. */
   const AT_BARS: PlayerMotion = createMotion(
-    { x: at.x, z: CAVE_PASSAGE.north + PLAYER_RADIUS + 0.1 },
-    180,
+    { x: CAVE_PASSAGE.east - PLAYER_RADIUS - 0.1, z: at.z },
+    90,
   );
 
   /** A full inventory. */
@@ -821,13 +821,13 @@ describe('describePrompt in the cave', () => {
   });
 
   it('tells a player at the bars it slashes at a living dog in front', () => {
-    const turned: PlayerMotion = { ...AT_BARS, yaw: 135 };
+    const turned: PlayerMotion = { ...AT_BARS, yaw: 45 };
     const dog: MonsterState = {
       id: 1,
       kind: 'cave-dog',
-      x: turned.x + 1,
-      z: turned.z,
-      yaw: -90,
+      x: turned.x,
+      z: turned.z + 1,
+      yaw: 180,
       action: 'Idle',
       actionCount: 0,
       health: 80,
@@ -988,10 +988,10 @@ describe('describePrompt in the cave', () => {
   });
 
   it('names the new items it picks up from the ground', async () => {
-    const motion: PlayerMotion = createMotion({ x: 9.25, z: 0 }, 0);
+    const motion: PlayerMotion = createMotion({ x: 0, z: 9.25 }, -90);
     const world = (kind: ItemKindId): WorldItems => ({
       clovers: [],
-      items: [{ id: 1, kind, x: 9.25, z: 0.6 }],
+      items: [{ id: 1, kind, x: -0.6, z: 9.25 }],
     });
     expect(
       describePrompt(

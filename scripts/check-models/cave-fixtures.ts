@@ -83,7 +83,7 @@ const EDWIN_SAMPLES = 48;
  * prisoner but his fists, along the ground, in meters: the radius of a bar.
  */
 const BAR_CLEARANCE = 0.036;
-/** The file name of the model of the prisoner in the north cell. */
+/** The file name of the model of the prisoner in the east cell. */
 const EDWIN_FILE: string = MODEL_FILES.edwin;
 
 /**
@@ -114,21 +114,21 @@ function measureShapes(
 }
 
 /**
- * Finds the axes of the bars of a cell, along X, as its model stands.
+ * Finds the axes of the bars of a cell, along Z, as its model stands.
  *
  * @param {Object3D} root - The model of the bars, standing in its place.
- * @returns {number[]} Where the axis of each bar stands along X, in order.
+ * @returns {number[]} Where the axis of each bar stands along Z, in order.
  */
 function findBarAxes(root: Object3D): number[] {
-  const xs: number[] = listMaterialVertices(root, BAR_MATERIAL)
-    .map((p: Vector3) => p.x)
+  const zs: number[] = listMaterialVertices(root, BAR_MATERIAL)
+    .map((p: Vector3) => p.z)
     .sort((a: number, b: number) => a - b);
   const axes: number[] = [];
-  let first: number | undefined = xs[0];
-  xs.forEach((x: number, index: number) => {
-    const next: number | undefined = xs[index + 1];
-    if (next === undefined || next - x > 0.05) {
-      axes.push(((first ?? x) + x) / 2);
+  let first: number | undefined = zs[0];
+  zs.forEach((z: number, index: number) => {
+    const next: number | undefined = zs[index + 1];
+    if (next === undefined || next - z > 0.05) {
+      axes.push(((first ?? z) + z) / 2);
       first = next;
     }
   });
@@ -139,7 +139,7 @@ function findBarAxes(root: Object3D): number[] {
  * Checks that each of the bars, the bones and the containers, shut and
  * open, standing in its place, reaches out to the edges of the ground it
  * takes up, and no farther; that the bars of each cell run across its
- * whole opening; and that the bones lean on the back wall of the south
+ * whole opening; and that the bones lean on the back wall of the west
  * cell.
  *
  * @param {string[]} failures - The requirements not met, to add to.
@@ -212,7 +212,7 @@ function isTakingUpShapes(box: Box3, shapes: readonly Shape[]): boolean {
 
 /**
  * Checks that the bars of a cell run across its whole opening, and that
- * the bones lean on the back wall of the south cell.
+ * the bones lean on the back wall of the west cell.
  *
  * @param {Placement} placement - Where the model stands.
  * @param {Box3} box - The box around the model, standing in its place.
@@ -221,16 +221,16 @@ function isTakingUpShapes(box: Box3, shapes: readonly Shape[]): boolean {
  */
 function findFixtureMisfit(placement: Placement, box: Box3): string | null {
   if (placement.model === 'cave-bars') {
-    const cell = CAVE_CELLS[placement.z < 0 ? 0 : 1];
+    const cell = CAVE_CELLS[placement.x > 0 ? 0 : 1];
     const isShort: boolean =
-      Math.abs(box.min.x - cell.west) > FOOTPRINT_TOLERANCE ||
-      Math.abs(box.max.x - cell.east) > FOOTPRINT_TOLERANCE;
+      Math.abs(box.min.z - cell.north) > FOOTPRINT_TOLERANCE ||
+      Math.abs(box.max.z - cell.south) > FOOTPRINT_TOLERANCE;
     return isShort ? 'does not close off the whole cell' : null;
   }
   if (placement.model === 'cave-skeleton') {
-    const wall: number = CAVE_CELLS[1].south;
+    const wall: number = CAVE_CELLS[1].west;
     const isAway: boolean =
-      box.max.z > wall || box.max.z < wall - FOOTPRINT_TOLERANCE;
+      box.min.x < wall || box.min.x > wall + FOOTPRINT_TOLERANCE;
     return isAway ? 'does not lean on the back wall of its cell' : null;
   }
   return null;
@@ -241,7 +241,7 @@ function findFixtureMisfit(placement: Placement, box: Box3): string | null {
  * how far the middle of the looser of his fists is from the bar it holds.
  *
  * @param {Object3D} root - The model of the prisoner, posed in his place.
- * @param {number} centerX - Where he stands along X, between his fists.
+ * @param {number} centerZ - Where he stands along Z, between his fists.
  * @param {(p: Vector3) => number} findBarDistance - Finds how far a point
  *   is from the nearest axis of a bar, along the ground, in meters.
  * @returns {number} The distance, in meters, or Infinity if he has no hand
@@ -249,14 +249,14 @@ function findFixtureMisfit(placement: Placement, box: Box3): string | null {
  */
 function measureFistGrip(
   root: Object3D,
-  centerX: number,
+  centerZ: number,
   findBarDistance: (p: Vector3) => number,
 ): number {
   const hands: Vector3[] = listMaterialVertices(root, HAND_MATERIAL);
   let loosest = 0;
   for (const side of [-1, 1]) {
     const fist: Vector3[] = hands.filter(
-      (p: Vector3) => Math.sign(p.x - centerX) === side,
+      (p: Vector3) => Math.sign(p.z - centerZ) === side,
     );
     const middle = new Vector3();
     for (const p of fist) {
@@ -304,7 +304,7 @@ function listBodyVertices(root: Object3D): Vector3[] {
 async function checkEdwinGrip(failures: string[]): Promise<Grip> {
   const edwinPlacement: Placement = findCavePlacement('edwin');
   const barsPlacement: Placement | undefined = CAVE_PLACEMENTS.find(
-    ({ model, z }: Placement) => model === 'cave-bars' && z < 0,
+    ({ model, x }: Placement) => model === 'cave-bars' && x > 0,
   );
   if (barsPlacement === undefined) {
     throw new Error('The cave has no place for cave-bars.');
@@ -315,9 +315,9 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
   const bars: GLTF = await loadAt(barsPlacement);
   const axes: number[] = findBarAxes(bars.scene);
   const barTop: number = new Box3().setFromObject(bars.scene).max.y;
-  const barZ: number = barsPlacement.z;
+  const barX: number = barsPlacement.x;
   const findBarDistance = (p: Vector3): number =>
-    Math.min(...axes.map((x: number) => Math.hypot(p.x - x, p.z - barZ)));
+    Math.min(...axes.map((z: number) => Math.hypot(p.x - barX, p.z - z)));
   const clip: AnimationClip | undefined = edwin.animations.find(
     (candidate: AnimationClip) => candidate.name === 'Idle',
   );
@@ -335,7 +335,7 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
     );
     const grip: number = measureFistGrip(
       edwin.scene,
-      edwinPlacement.x,
+      edwinPlacement.z,
       findBarDistance,
     );
     loosest = Math.max(loosest, grip);
@@ -345,7 +345,7 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
     for (const p of listBodyVertices(edwin.scene)) {
       const distance: number = findBarDistance(p);
       closest = Math.min(closest, distance);
-      if (p.z > barZ || (p.y < barTop && distance < BAR_CLEARANCE)) {
+      if (p.x < barX || (p.y < barTop && distance < BAR_CLEARANCE)) {
         isClear = false;
       }
     }
@@ -367,7 +367,7 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
  * Each of the bars, the bones and the containers, shut and open, standing
  * in its place, reaches out to the edges of the ground it takes up, and no
  * farther; the bars of each cell run across its whole opening; and the
- * bones lean on the back wall of the south cell.
+ * bones lean on the back wall of the west cell.
  * Through his idle clip, both fists of the prisoner close around a bar of
  * his cell, and nothing else of him passes into a bar or through the bars
  * into the passage.

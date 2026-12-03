@@ -22,9 +22,11 @@
  *   passage and chambers, where its models stand, what its store rooms hold,
  *   and the ground they take up.
  *
- * The cave has a frame of its own, apart from the village.  X runs east
+ * The cave has a frame of its own, apart from the village.  Z runs south
  * from the foot of the old well shaft, along the middle of the passage,
- * and Z runs south across it, so that north is -Z, as in the village.
+ * and X runs east across it, so that north is -Z, as in the village, and
+ * the passage runs from the well shaft to the burrow the way the village
+ * runs from the old well to the burrow.
  */
 
 import type { ItemKindId } from './items.ts';
@@ -57,52 +59,52 @@ export const CAVE_PASSAGE_HALF_WIDTH = 1.5;
 export const CAVE_CHAMBER_DEPTH = 3.5;
 
 /**
- * The radius of the round bottom of the old well shaft at the west end of
+ * The radius of the round bottom of the old well shaft at the north end of
  * the passage, around the foot of the shaft, in meters.
  */
 export const CAVE_SHAFT_RADIUS: number = CAVE_PASSAGE_HALF_WIDTH;
 
 /**
- * The passage, from the foot of the well shaft at its west end to the foot
- * of the slope down from the burrow at its east end.
+ * The passage, from the foot of the well shaft at its north end to the foot
+ * of the slope down from the burrow at its south end.
  */
 export const CAVE_PASSAGE: CaveRoom = {
-  west: 0,
-  east: CAVE_PASSAGE_LENGTH,
-  north: -CAVE_PASSAGE_HALF_WIDTH,
-  south: CAVE_PASSAGE_HALF_WIDTH,
+  west: -CAVE_PASSAGE_HALF_WIDTH,
+  east: CAVE_PASSAGE_HALF_WIDTH,
+  north: 0,
+  south: CAVE_PASSAGE_LENGTH,
 };
 
 /**
  * Makes the pair of side chambers that open off the passage between two
  * distances from the foot of the well shaft, one on either side.
  *
- * @param {number} west - The distance of their west walls, in meters.
- * @param {number} east - The distance of their east walls, in meters.
- * @returns {readonly [CaveRoom, CaveRoom]} The chamber on the north side,
- *   and the one on the south side.
+ * @param {number} north - The distance of their north walls, in meters.
+ * @param {number} south - The distance of their south walls, in meters.
+ * @returns {readonly [CaveRoom, CaveRoom]} The chamber on the east side,
+ *   and the one on the west side.
  */
 function makeChamberPair(
-  west: number,
-  east: number,
+  north: number,
+  south: number,
 ): readonly [CaveRoom, CaveRoom] {
   const edge: number = CAVE_PASSAGE_HALF_WIDTH;
   const far: number = edge + CAVE_CHAMBER_DEPTH;
   return [
-    { west, east, north: -far, south: -edge },
-    { west, east, north: edge, south: far },
+    { west: edge, east: far, north, south },
+    { west: -far, east: -edge, north, south },
   ];
 }
 
 /**
  * The pair of side chambers nearer the well shaft, which open wide onto the
- * passage, the one on the north first.
+ * passage, the one on the east first.
  */
 export const CAVE_STORE_ROOMS: readonly [CaveRoom, CaveRoom] =
   makeChamberPair(3.5, 7.5);
 
 /**
- * The pair of side chambers nearer the slope, the one on the north first,
+ * The pair of side chambers nearer the slope, the one on the east first,
  * which open onto the passage along their whole length.
  */
 export const CAVE_CELLS: readonly [CaveRoom, CaveRoom] = makeChamberPair(
@@ -113,20 +115,20 @@ export const CAVE_CELLS: readonly [CaveRoom, CaveRoom] = makeChamberPair(
 /**
  * Where a player arrives in the cave, and which way it faces: at the foot
  * of the slope down from the burrow, in the middle of the passage, facing
- * west along it.
+ * north along it.
  */
-export const CAVE_LANDING: Pose = { x: 18.2, z: 0, yaw: -90 };
+export const CAVE_LANDING: Pose = { x: 0, z: 18.2, yaw: 180 };
 
 /**
  * Where the wild dogs of the cave live and come back to life, and which way
- * each faces there: in the middle of the passage, facing east toward the
+ * each faces there: in the middle of the passage, facing south toward the
  * landing, the first by the cells, near enough to the landing to notice a
  * player who arrives there, and the second on the narrow stretch between
  * the cells and the store rooms.
  */
 export const CAVE_DOG_HOMES: readonly Pose[] = [
-  { x: 14.5, z: 0, yaw: 90 },
-  { x: 9.25, z: 0, yaw: 90 },
+  { x: 0, z: 14.5, yaw: 0 },
+  { x: 0, z: 9.25, yaw: 0 },
 ];
 
 /** Where the rope hangs down the old well shaft to the floor. */
@@ -156,17 +158,18 @@ const TORCH_DISTANCES: readonly number[] = [2, 9.25, 17.2];
 
 /**
  * Where the mouth of the burrow opens onto the world outside: the face of
- * the rock at the top of the slope at the east end of the passage, out of
+ * the rock at the top of the slope at the south end of the passage, out of
  * the reach of the players, in the middle of the passage.
  */
-export const CAVE_MOUTH: GroundVector = { x: 23, z: 0 };
+export const CAVE_MOUTH: GroundVector = { x: 0, z: 23 };
 
 /**
  * The outline of the opening of the mouth of the burrow in the face of the
  * rock, as it is seen from down the slope: points across the passage, from
- * north to south, and their heights, in meters, going around the opening
- * from the foot of its north side over its top to the foot of its south
- * side, the foot lying on the top of the slope.
+ * east to west, as how far west of the middle of the passage each lies,
+ * and their heights, in meters, going around the opening from the foot of
+ * its east side over its top to the foot of its west side, the foot lying
+ * on the top of the slope.
  */
 export const CAVE_MOUTH_OUTLINE: readonly (readonly [
   across: number,
@@ -260,65 +263,65 @@ function faceMiddle(at: GroundVector, room: CaveRoom): number {
 
 /**
  * The containers in the store rooms, numbered by their place in the list,
- * from 0, each along a wall with room to walk up to it: in the north store
+ * from 0, each along a wall with room to walk up to it: in the east store
  * room, a chest with a sword against its back wall, a barrel with a
- * four-leaf clover in its corner to the west of the chest, and a barrel
- * with no item but five silver coins against its east wall near the
- * passage; in the south store room,
+ * four-leaf clover in its corner to the north of the chest, and a barrel
+ * with no item but five silver coins against its south wall near the
+ * passage; in the west store room,
  * a chest with some leather armor against its back wall, a barrel with a
- * healing potion in its corner to the east of the chest, and a barrel with
- * a four-leaf clover against its west wall near the passage.
+ * healing potion in its corner to the south of the chest, and a barrel with
+ * a four-leaf clover against its north wall near the passage.
  */
 export const CAVE_CONTAINERS: readonly CaveContainer[] = (() => {
-  const [north, south] = CAVE_STORE_ROOMS;
-  const middle: number = (north.west + north.east) / 2;
+  const [east, west] = CAVE_STORE_ROOMS;
+  const middle: number = (east.north + east.south) / 2;
   const back: number = CAVE_CHAMBER_DEPTH + CAVE_PASSAGE_HALF_WIDTH;
-  const chestZ: number = back - CHEST_HALF_DEPTH - 0.05;
+  const chestX: number = back - CHEST_HALF_DEPTH - 0.05;
   const corner: number = back - 0.5;
-  const nearZ: number = CAVE_PASSAGE_HALF_WIDTH + 1.2;
-  const westX: number = north.west + 0.5;
-  const eastX: number = north.east - 0.5;
+  const nearX: number = CAVE_PASSAGE_HALF_WIDTH + 1.2;
+  const northZ: number = east.north + 0.5;
+  const southZ: number = east.south - 0.5;
   return [
-    { kind: 'chest', x: middle, z: -chestZ, yaw: 0, item: 'sword' },
+    { kind: 'chest', x: chestX, z: middle, yaw: -90, item: 'sword' },
     {
       kind: 'barrel',
-      x: westX,
-      z: -corner,
-      yaw: faceMiddle({ x: westX, z: -corner }, north),
+      x: corner,
+      z: northZ,
+      yaw: faceMiddle({ x: corner, z: northZ }, east),
       item: 'clover',
     },
     {
       kind: 'barrel',
-      x: eastX,
-      z: -nearZ,
-      yaw: -90,
+      x: nearX,
+      z: southZ,
+      yaw: 180,
       item: null,
       silver: 5,
     },
     {
       kind: 'chest',
-      x: middle,
-      z: chestZ,
-      yaw: 180,
+      x: -chestX,
+      z: middle,
+      yaw: 90,
       item: 'leather-armor',
     },
     {
       kind: 'barrel',
-      x: eastX,
-      z: corner,
-      yaw: faceMiddle({ x: eastX, z: corner }, south),
+      x: -corner,
+      z: southZ,
+      yaw: faceMiddle({ x: -corner, z: southZ }, west),
       item: 'healing-potion',
     },
-    { kind: 'barrel', x: westX, z: nearZ, yaw: 90, item: 'clover' },
+    { kind: 'barrel', x: -nearX, z: northZ, yaw: 0, item: 'clover' },
   ];
 })();
 
 /**
  * The middle of the ground the model of the cave covers, which it stands
- * on: from 2.75 m west of the foot of the well shaft to 23.25 m east of
+ * on: from 2.75 m north of the foot of the well shaft to 23.25 m south of
  * it, and 6.5 m either side of the passage.
  */
-export const CAVE_MODEL_CENTER: GroundVector = { x: 10.25, z: 0 };
+export const CAVE_MODEL_CENTER: GroundVector = { x: 0, z: 10.25 };
 
 /**
  * Where each torch on the walls of the passage stands, as the wall it hangs
@@ -327,37 +330,37 @@ export const CAVE_MODEL_CENTER: GroundVector = { x: 10.25, z: 0 };
  * facing across the passage.
  */
 const TORCH_SPOTS: readonly Pose[] = TORCH_DISTANCES.flatMap(
-  (x: number): Pose[] => {
-    const z: number = CAVE_PASSAGE_HALF_WIDTH - CAVE_TORCH_DEPTH / 2;
+  (z: number): Pose[] => {
+    const x: number = CAVE_PASSAGE_HALF_WIDTH - CAVE_TORCH_DEPTH / 2;
     return [
-      { x, z: -z, yaw: 0 },
-      { x, z, yaw: 180 },
+      { x, z, yaw: -90 },
+      { x: -x, z, yaw: 90 },
     ];
   },
 );
 
 /**
- * Where Edwin, the prisoner in the north cell, stands, and which way he
+ * Where Edwin, the prisoner in the east cell, stands, and which way he
  * faces: right behind the bars of his cell, halfway along them, facing
  * the passage.
  */
 export const CAVE_EDWIN_POST: Pose = {
-  x: (CAVE_CELLS[0].west + CAVE_CELLS[0].east) / 2,
-  z: CAVE_CELLS[0].south - CAVE_EDWIN_BEHIND_BARS,
-  yaw: 0,
+  x: CAVE_CELLS[0].west + CAVE_EDWIN_BEHIND_BARS,
+  z: (CAVE_CELLS[0].north + CAVE_CELLS[0].south) / 2,
+  yaw: -90,
 };
 
 /**
  * Where the models of the cave stand, but for its containers: the rock,
  * the floor and the stonework in one; the torches on the walls of the
  * passage; the bars across the opening of each cell, along the edge of the
- * passage; the prisoner in the north cell, right behind its bars, halfway
+ * passage; the prisoner in the east cell, right behind its bars, halfway
  * along them, facing the passage; and the bones of a dead prisoner in the
- * south cell, slumped against its back wall, facing the passage.
+ * west cell, slumped against its back wall, facing the passage.
  */
 export const CAVE_PLACEMENTS: readonly Placement[] = (() => {
-  const [northCell, southCell] = CAVE_CELLS;
-  const middle: number = (northCell.west + northCell.east) / 2;
+  const [eastCell, westCell] = CAVE_CELLS;
+  const middle: number = (eastCell.north + eastCell.south) / 2;
   const edge: number = CAVE_PASSAGE_HALF_WIDTH;
   return [
     {
@@ -369,14 +372,14 @@ export const CAVE_PLACEMENTS: readonly Placement[] = (() => {
     ...TORCH_SPOTS.map(
       (spot: Pose): Placement => ({ model: 'cave-torch', ...spot }),
     ),
-    { model: 'cave-bars', x: middle, z: -edge, yaw: 0 },
-    { model: 'cave-bars', x: middle, z: edge, yaw: 180 },
+    { model: 'cave-bars', x: edge, z: middle, yaw: -90 },
+    { model: 'cave-bars', x: -edge, z: middle, yaw: 90 },
     { model: 'edwin', ...CAVE_EDWIN_POST },
     {
       model: 'cave-skeleton',
-      x: middle + 0.6,
-      z: southCell.south - SKELETON_HALF_DEPTH,
-      yaw: 180,
+      x: westCell.west + SKELETON_HALF_DEPTH,
+      z: middle + 0.6,
+      yaw: 90,
     },
   ];
 })();
@@ -384,8 +387,8 @@ export const CAVE_PLACEMENTS: readonly Placement[] = (() => {
 /** Where the flame of each torch burns, above the floor of the passage. */
 export const CAVE_FLAMES: readonly GroundVector[] = TORCH_SPOTS.map(
   ({ x, z }: Pose): GroundVector => ({
-    x,
-    z: z - Math.sign(z) * CAVE_FLAME_AHEAD,
+    x: x - Math.sign(x) * CAVE_FLAME_AHEAD,
+    z,
   }),
 );
 
@@ -419,8 +422,8 @@ function makeBox(
  * well shaft, turned to face the foot of the shaft, its face meeting the
  * curve of the shaft.
  *
- * @param {number} side - -1 for the corner on the north, 1 for the one on
- *   the south.
+ * @param {number} side - -1 for the corner on the west, 1 for the one on
+ *   the east.
  * @returns {Shape} The square.
  */
 function makeShaftCorner(side: number): Shape {
@@ -428,11 +431,11 @@ function makeShaftCorner(side: number): Shape {
   const half: number = edge * Math.SQRT2 - CAVE_SHAFT_RADIUS;
   return {
     shape: 'box',
-    x: -edge,
-    z: side * edge,
+    x: side * edge,
+    z: -edge,
     halfWidth: half,
     halfDepth: half,
-    yaw: 45,
+    yaw: -45,
   };
 }
 
@@ -449,26 +452,26 @@ const ROCK_REACH = 4;
 const CAVE_SHAPES: readonly Shape[] = (() => {
   const edge: number = CAVE_PASSAGE_HALF_WIDTH;
   const far: number = edge + CAVE_CHAMBER_DEPTH;
-  const west: number = -edge - ROCK_REACH;
-  const east: number = CAVE_PASSAGE_LENGTH + ROCK_REACH;
+  const north: number = -edge - ROCK_REACH;
+  const south: number = CAVE_PASSAGE_LENGTH + ROCK_REACH;
   const shapes: Shape[] = [
-    makeBox(west, east, -far - ROCK_REACH * 2, -far),
-    makeBox(west, east, far, far + ROCK_REACH * 2),
+    makeBox(far, far + ROCK_REACH * 2, north, south),
+    makeBox(-far - ROCK_REACH * 2, -far, north, south),
     // The bottom of the well shaft, and the slope up to the burrow.
-    makeBox(west, -edge, -edge, edge),
-    makeShaftCorner(-1),
+    makeBox(-edge, edge, north, -edge),
     makeShaftCorner(1),
-    makeBox(CAVE_PASSAGE_LENGTH, east, -edge, edge),
+    makeShaftCorner(-1),
+    makeBox(-edge, edge, CAVE_PASSAGE_LENGTH, south),
     { shape: 'circle', x: CAVE_ROPE.x, z: CAVE_ROPE.z, radius: ROPE_RADIUS },
   ];
   // The rock on either side of the passage, between the side chambers.
   const stretches: readonly (readonly [number, number])[] = [
-    [west, CAVE_STORE_ROOMS[0].west],
-    [CAVE_STORE_ROOMS[0].east, CAVE_CELLS[0].west],
-    [CAVE_CELLS[0].east, east],
+    [north, CAVE_STORE_ROOMS[0].north],
+    [CAVE_STORE_ROOMS[0].south, CAVE_CELLS[0].north],
+    [CAVE_CELLS[0].south, south],
   ];
   for (const [from, to] of stretches) {
-    shapes.push(makeBox(from, to, -far, -edge), makeBox(from, to, edge, far));
+    shapes.push(makeBox(edge, far, from, to), makeBox(-far, -edge, from, to));
   }
   return shapes;
 })();
@@ -484,7 +487,7 @@ const CAVE_SHAPES: readonly Shape[] = (() => {
 export const CAVE_FIXTURE_FOOTPRINTS: Readonly<
   Partial<Record<ModelId, readonly Shape[]>>
 > = (() => {
-  const half: number = (CAVE_CELLS[0].east - CAVE_CELLS[0].west) / 2;
+  const half: number = (CAVE_CELLS[0].south - CAVE_CELLS[0].north) / 2;
   const { chest, barrel } = CAVE_CONTAINER_MODELS;
   const chestShape: Shape = makeBox(
     -CHEST_HALF_WIDTH,
@@ -527,7 +530,7 @@ const FIXTURE_SHAPES: readonly Shape[] = [
 );
 
 /** The circle on the ground around the cave that players cannot leave. */
-const CAVE_BOUNDARY: Boundary = { x: 9.25, z: 0, radius: 12 };
+const CAVE_BOUNDARY: Boundary = { x: 0, z: 9.25, radius: 12 };
 
 /**
  * The ground of the cave: the rock, the stonework, the slope and the rope;

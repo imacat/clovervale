@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module scripts/models/npc-edwin The prisoner in the north cell of the
+ * @module scripts/models/npc-edwin The prisoner in the east cell of the
  *   cave, a courier of a kingdom, who waits at the bars of his cell.
  */
 

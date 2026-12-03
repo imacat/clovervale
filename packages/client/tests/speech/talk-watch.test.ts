@@ -162,8 +162,8 @@ describe('TalkWatch', () => {
         ? { x: Number.NaN, z: Number.NaN }
         : locateVillager(edwin, 0, []);
     const before: PlayerMotion = createMotion(
-      { x: at.x, z: CAVE_PASSAGE.north + PLAYER_RADIUS + 0.1 },
-      180,
+      { x: CAVE_PASSAGE.east - PLAYER_RADIUS - 0.1, z: at.z },
+      90,
     );
     const talking: PlayerMotion = stepMotion(
       applyInput(before, { type: 'interact' }),
