@@ -17,7 +17,7 @@ documentation at <a href="https://clovervale.imacat.idv.tw/docs/">https://clover
 <h2 id="requirements" class="tsd-anchor-link">Requirements<a href="#requirements" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="https://nodejs.org/">Node.js</a> 24 or later, with npm.</li>
-<li><a href="https://www.mozilla.org/firefox/">Firefox</a>, only for the browser check.</li>
+<li>A GPU, only for the browser check.</li>
 </ul>
 <h2 id="commands" class="tsd-anchor-link">Commands<a href="#commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Run them all at the project root.</p>
@@ -44,7 +44,8 @@ ready to be packed.</p>
 <h3 id="_-9" class="tsd-anchor-link"><code>npm run test:watch</code><a href="#_-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p>Runs the tests again whenever a file changes.</p>
 <h3 id="_-10" class="tsd-anchor-link"><code>npm run test:browser</code><a href="#_-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<p>Builds everything and checks the client in Firefox.</p>
+<p>Builds everything and checks the client in Chromium.  Install Chromium for
+it once with <code>npm run install:browser</code>.</p>
 <h3 id="_-11" class="tsd-anchor-link"><code>npm run build:models</code><a href="#_-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p>Regenerates the 3D models of the client.</p>
 <h3 id="_-12" class="tsd-anchor-link"><code>npm run test:models</code><a href="#_-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -90,8 +91,6 @@ and <code>SERVER_URL</code> settings tell the same as the two options, which tak
 precedence over them.  A setting is an environment variable, or else a
 line of the <code>.env</code> file in the directory that the bots are run in,
 which is <code>packages/bots/.env</code> for <code>npm run dev:bots</code>.</p>
-<p>Firefox is run as <code>firefox</code>, or as the command in the <code>FIREFOX</code>
-environment variable.</p>
 <h2 id="license" class="tsd-anchor-link">License<a href="#license" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Copyright 2026 imacat.</p>
 <p>Licensed under the Apache License, Version 2.0.  See <a href="media/LICENSE">LICENSE</a>.</p>

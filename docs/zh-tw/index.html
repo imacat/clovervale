@@ -17,7 +17,7 @@
 <h2 id="需求" class="tsd-anchor-link">需求<a href="#需求" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="https://nodejs.org/">Node.js</a> 24 以上，附帶 npm。</li>
-<li><a href="https://www.mozilla.org/firefox/">Firefox</a>，只有瀏覽器檢查會用到。</li>
+<li>GPU，只有瀏覽器檢查會用到。</li>
 </ul>
 <h2 id="指令" class="tsd-anchor-link">指令<a href="#指令" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>以下指令都在專案根目錄執行。</p>
@@ -42,7 +42,8 @@
 <h3 id="_-9" class="tsd-anchor-link"><code>npm run test:watch</code><a href="#_-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p>檔案一有變動，就重跑測試。</p>
 <h3 id="_-10" class="tsd-anchor-link"><code>npm run test:browser</code><a href="#_-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<p>建置所有套件，然後在 Firefox 裡檢查用戶端。</p>
+<p>建置所有套件，然後在 Chromium 裡檢查用戶端。第一次跑之前，先用
+<code>npm run install:browser</code> 裝好 Chromium。</p>
 <h3 id="_-11" class="tsd-anchor-link"><code>npm run build:models</code><a href="#_-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p>重新產生用戶端的 3D 模型。</p>
 <h3 id="_-12" class="tsd-anchor-link"><code>npm run test:models</code><a href="#_-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -82,7 +83,6 @@
 設定可以是環境變數；沒設的話，就看執行機器人的那個目錄裡 <code>.env</code>
 檔案的對應那一行。用 <code>npm run dev:bots</code> 時，這個檔案就是
 <code>packages/bots/.env</code>。</p>
-<p>Firefox 預設用 <code>firefox</code> 指令執行，也可以用 <code>FIREFOX</code> 環境變數換成別的指令。</p>
 <h2 id="授權" class="tsd-anchor-link">授權<a href="#授權" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Copyright 2026 imacat.</p>
 <p>採用 Apache License 2.0 授權，詳見 <a href="media/LICENSE">LICENSE</a>。</p>
