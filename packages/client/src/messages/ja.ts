@@ -26,6 +26,8 @@ import type { MessageTable } from './en.ts';
 /** The text of the page in Japanese, by message. */
 export const JA_MESSAGES: MessageTable = {
   title: 'クローバーヴェイル',
+  author: 'imacat',
+  version: 'バージョン {version}',
 
   'server.connecting': '接続中',
   'server.connected': '接続済み（プロトコル {version}）',
@@ -241,9 +243,7 @@ export const JA_MESSAGES: MessageTable = {
   'notice.full': '村は人でいっぱいです。また後で来てくださいね。',
   'notice.lost': '接続が切れました。再接続しています…',
   'credits.title': 'クレジット',
-  'credits.version': 'バージョン {version}',
   'credits.author': '作者',
-  'credits.authorName': 'imacat',
   'credits.ai': 'AI 支援',
   'credits.music': '音楽',
   'credits.musicTitle': '「{title}」',

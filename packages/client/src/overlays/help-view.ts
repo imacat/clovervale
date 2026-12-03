@@ -717,11 +717,11 @@ export function createHelpView(
       arrow.classList.toggle('is-disabled', !isEnabled);
     }
     ok.textContent = translator.translate('help.ok');
-    version.textContent = translator.translate('credits.version', {
+    version.textContent = translator.translate('version', {
       version: gameVersion,
     });
     author.textContent = translator.translate('help.author', {
-      author: translator.translate('credits.authorName'),
+      author: translator.translate('author'),
     });
     sourceLabel.textContent = translator.translate('help.source');
     docsLink.textContent = translator.translate('help.docs');

@@ -27,6 +27,8 @@ import type { MessageTable } from './en.ts';
 /** The text of the page in Spanish, by message. */
 export const ES_MESSAGES: MessageTable = {
   title: 'Valtrébol',
+  author: 'imacat',
+  version: 'Versión {version}',
 
   'server.connecting': 'conectando',
   'server.connected': 'conectado (protocolo {version})',
@@ -256,9 +258,7 @@ export const ES_MESSAGES: MessageTable = {
   'notice.full': 'Hay demasiada gente en el pueblo. Vuelve más tarde.',
   'notice.lost': 'Se perdió la conexión. Reconectando…',
   'credits.title': 'Créditos',
-  'credits.version': 'Versión {version}',
   'credits.author': 'Autoría',
-  'credits.authorName': 'imacat',
   'credits.ai': 'Asistencia de IA',
   'credits.music': 'Música',
   'credits.musicTitle': '«{title}»',

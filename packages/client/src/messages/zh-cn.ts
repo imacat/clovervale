@@ -27,6 +27,8 @@ import type { MessageTable } from './en.ts';
 /** The text of the page in Simplified Chinese, by message. */
 export const ZH_CN_MESSAGES: MessageTable = {
   title: '四叶谷',
+  author: '依玛猫',
+  version: '版本 {version}',
 
   'server.connecting': '连接中',
   'server.connected': '已连接（协议 {version}）',
@@ -240,9 +242,7 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'notice.full': '村子里人太多了，请晚点再来。',
   'notice.lost': '连接断了，正在重新连接……',
   'credits.title': '制作名单',
-  'credits.version': '版本 {version}',
   'credits.author': '作者',
-  'credits.authorName': '依玛猫',
   'credits.ai': 'AI 辅助',
   'credits.music': '音乐',
   'credits.musicTitle': '《{title}》',

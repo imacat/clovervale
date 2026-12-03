@@ -27,6 +27,8 @@ import type { MessageTable } from './en.ts';
 /** The text of the page in Traditional Chinese, by message. */
 export const ZH_TW_MESSAGES: MessageTable = {
   title: '四葉谷',
+  author: '依瑪貓',
+  version: '版本 {version}',
 
   'server.connecting': '連線中',
   'server.connected': '已連線（協定 {version}）',
@@ -240,9 +242,7 @@ export const ZH_TW_MESSAGES: MessageTable = {
   'notice.full': '村子人太多了，請晚點再來。',
   'notice.lost': '連線中斷了，正在重新連線……',
   'credits.title': '製作名單',
-  'credits.version': '版本 {version}',
   'credits.author': '作者',
-  'credits.authorName': '依瑪貓',
   'credits.ai': 'AI 輔助',
   'credits.music': '音樂',
   'credits.musicTitle': '〈{title}〉',

@@ -32,6 +32,8 @@ import type { VillagerId } from '@clovervale/shared';
  */
 export const EN_MESSAGES = {
   title: 'Clovervale',
+  author: 'imacat',
+  version: 'Version {version}',
 
   'server.connecting': 'connecting',
   'server.connected': 'connected (protocol {version})',
@@ -255,9 +257,7 @@ export const EN_MESSAGES = {
   'notice.full': 'The village is too crowded. Please come back later.',
   'notice.lost': 'Lost connection. Reconnecting…',
   'credits.title': 'Credits',
-  'credits.version': 'Version {version}',
   'credits.author': 'Author',
-  'credits.authorName': 'imacat',
   'credits.ai': 'AI assistance',
   'credits.music': 'Music',
   'credits.musicTitle': '“{title}”',

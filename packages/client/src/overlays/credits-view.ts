@@ -70,7 +70,7 @@ export function drawCredits(translator: Translator): CreditsView {
     [name, () => translator.translate('title')],
     [
       version,
-      () => translator.translate('credits.version', { version: GAME_VERSION }),
+      () => translator.translate('version', { version: GAME_VERSION }),
     ],
   ];
   /**
@@ -103,7 +103,7 @@ export function drawCredits(translator: Translator): CreditsView {
   };
   const sections: HTMLElement[] = [
     addSection('is-author', 'credits.author', [
-      ['credits-line', () => translator.translate('credits.authorName')],
+      ['credits-line', () => translator.translate('author')],
     ]),
     addSection(
       'is-ai',
