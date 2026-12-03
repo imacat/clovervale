@@ -13,7 +13,7 @@ Requirements
 ------------
 
 - [Node.js] 24 or later, with npm.
-- [Firefox], only for the browser check.
+- A GPU, only for the browser check.
 
 
 Commands
@@ -65,7 +65,8 @@ Runs the tests again whenever a file changes.
 
 ### `npm run test:browser`
 
-Builds everything and checks the client in Firefox.
+Builds everything and checks the client in Chromium.  Install Chromium for
+it once with `npm run install:browser`.
 
 ### `npm run build:models`
 
@@ -127,9 +128,6 @@ precedence over them.  A setting is an environment variable, or else a
 line of the `.env` file in the directory that the bots are run in,
 which is `packages/bots/.env` for `npm run dev:bots`.
 
-Firefox is run as `firefox`, or as the command in the `FIREFOX`
-environment variable.
-
 
 License
 -------
@@ -142,6 +140,5 @@ The exception is the music, "Embers on the Flagstone" by Kaazoom, from
 [Pixabay], which is under the [Pixabay Content License].
 
 [Node.js]: https://nodejs.org/
-[Firefox]: https://www.mozilla.org/firefox/
 [Pixabay]: https://pixabay.com/
 [Pixabay Content License]: https://pixabay.com/service/license-summary/

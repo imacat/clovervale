@@ -18,7 +18,7 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module scripts/test-browser Checks the built client in headless Firefox.
+ * @module scripts/test-browser Checks the built client in headless Chromium.
  */
 
 import { existsSync } from 'node:fs';
@@ -83,11 +83,7 @@ import {
 } from './test-browser/page.ts';
 import type { PageState } from './test-browser/page.ts';
 import { checkPanelFolded } from './test-browser/panel.ts';
-import {
-  cleanUp,
-  startFirefox,
-  startGameServer,
-} from './test-browser/processes.ts';
+import { cleanUp, startGameServer } from './test-browser/processes.ts';
 import { checkSpeechEdges, checkTalk } from './test-browser/talk.ts';
 import { checkTobyQuest } from './test-browser/toby-quest.ts';
 import {
@@ -153,26 +149,22 @@ async function checkClient(): Promise<void> {
   }
   const serverPort: number = await startGameServer(['--hold-time', HELD_TIME]);
   const clientServer: ClientServer = await startClientServer();
-  const session: BidiSession = await BidiSession.connect(await startFirefox());
+  const session: BidiSession = await BidiSession.launch();
 
-  const tree = (await session.send('browsingContext.getTree', {})) as {
-    contexts: { context: string }[];
-  };
-  const first: string | undefined = tree.contexts[0]?.context;
-  if (first === undefined) {
-    throw new Error('Firefox has no page to load the client in.');
-  }
   const url: string = clientServer.addSite(
     'held',
     `ws://127.0.0.1:${String(serverPort)}`,
   );
   try {
+    const openPage = async (): Promise<string> => {
+      const created = (await session.send('browsingContext.create', {
+        type: 'window',
+      })) as { context: string };
+      return created.context;
+    };
+    const first: string = await openPage();
     await loadClient(session, first, url, 'The first page');
-    // A window of its own keeps the second page drawing like the first.
-    const created = (await session.send('browsingContext.create', {
-      type: 'window',
-    })) as { context: string };
-    const second: string = created.context;
+    const second: string = await openPage();
     await loadClient(session, second, url, 'The second page');
     // The checks walk the players with the keys along the ways of the world
     // they move them in under a camera that keeps its heading.
@@ -253,14 +245,12 @@ async function checkClient(): Promise<void> {
       '--day-length',
       String(RUNNING_DAY_MINUTES),
     ]);
-    const later = (await session.send('browsingContext.create', {
-      type: 'window',
-    })) as { context: string };
+    const later: string = await openPage();
     const dayUrl: string = clientServer.addSite(
       'day',
       `ws://127.0.0.1:${String(dayPort)}`,
     );
-    await checkDayAgreement(session, first, later.context, dayUrl);
+    await checkDayAgreement(session, first, later, dayUrl);
     const reloaded: HelpLook = await readHelpLook(session, first);
     if (reloaded.dotCount !== HELP_PAGE_COUNT) {
       throw new Error(

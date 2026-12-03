@@ -24,14 +24,9 @@
 
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import type { Readable } from 'node:stream';
 
-import { PAGE_LANGUAGE, serverFile } from './constants.ts';
-
-const firefoxCommand: string = process.env.FIREFOX ?? 'firefox';
+import { serverFile } from './constants.ts';
 
 /** How long a program may take to start, in milliseconds. */
 const START_TIMEOUT = 30_000;
@@ -226,43 +221,4 @@ export function startStoppableGameServer(
   port = 0,
 ): Promise<StoppableServer> {
   return launchGameServer(dayArgs, {}, port);
-}
-
-/**
- * Starts headless Firefox with a temporary profile and a free BiDi port,
- * silenced, so that the music of the page is not heard.
- *
- * @returns {Promise<string>} The WebSocket URL of its WebDriver BiDi server.
- */
-export async function startFirefox(): Promise<string> {
-  const profileDir: string = mkdtempSync(
-    path.join(tmpdir(), 'clovervale-firefox-'),
-  );
-  cleanups.push(() => {
-    rmSync(profileDir, { recursive: true, force: true, maxRetries: 5 });
-  });
-  writeFileSync(
-    path.join(profileDir, 'user.js'),
-    'user_pref("media.volume_scale", "0.0");\n' +
-      // The pages speak English, whatever language the system has.
-      `user_pref("intl.accept_languages", "${PAGE_LANGUAGE}");\n` +
-      // The pages see no gamepad connected to the machine, but only the
-      // fake one the checks give them.
-      'user_pref("dom.gamepad.enabled", false);\n',
-  );
-  const args: string[] = [
-    '--headless',
-    '--no-remote',
-    '--profile',
-    profileDir,
-    '--remote-debugging-port',
-    '0',
-    '--width',
-    '800',
-    '--height',
-    '600',
-  ];
-  const child: ChildProcess = startProgram(firefoxCommand, args);
-  const pattern = /WebDriver BiDi listening on (ws:\/\/\S+)/;
-  return await waitForOutput(child, child.stderr, pattern, 'Firefox');
 }

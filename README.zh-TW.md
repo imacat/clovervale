@@ -13,7 +13,7 @@
 ----
 
 - [Node.js] 24 以上，附帶 npm。
-- [Firefox]，只有瀏覽器檢查會用到。
+- GPU，只有瀏覽器檢查會用到。
 
 
 指令
@@ -63,7 +63,8 @@
 
 ### `npm run test:browser`
 
-建置所有套件，然後在 Firefox 裡檢查用戶端。
+建置所有套件，然後在 Chromium 裡檢查用戶端。第一次跑之前，先用
+`npm run install:browser` 裝好 Chromium。
 
 ### `npm run build:models`
 
@@ -121,8 +122,6 @@
 檔案的對應那一行。用 `npm run dev:bots` 時，這個檔案就是
 `packages/bots/.env`。
 
-Firefox 預設用 `firefox` 指令執行，也可以用 `FIREFOX` 環境變數換成別的指令。
-
 
 授權
 ----
@@ -135,6 +134,5 @@ Copyright 2026 imacat.
 [Pixabay Content License]。
 
 [Node.js]: https://nodejs.org/
-[Firefox]: https://www.mozilla.org/firefox/
 [Pixabay]: https://pixabay.com/
 [Pixabay Content License]: https://pixabay.com/service/license-summary/
