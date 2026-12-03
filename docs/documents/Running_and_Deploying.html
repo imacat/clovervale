@@ -40,6 +40,14 @@ there is nothing to install except <a href="https://nodejs.org/">Node.js</a> 24 
 <td>Example files for deploying on a web site.</td>
 </tr>
 <tr>
+<td><code>UPGRADE.md</code></td>
+<td>How to upgrade a deployed site.</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>The changes in each release.</td>
+</tr>
+<tr>
 <td><code>LICENSE</code></td>
 <td>The license of Clovervale.</td>
 </tr>
@@ -104,39 +112,39 @@ passing the WebSocket connections at <code>/ws</code> on to the game server
 through a Unix socket file, and with systemd running the game server.
 The bots are covered separately, in
 <a href="#deploying-the-bots-optional">Deploying the Bots</a> below.  Change the
-site name and the paths in the files to your own.  As root, with
-<code>rsync</code> installed:</p>
+site name and the paths in the files to your own.  Work as your own
+account, and run only the commands that need root with <code>sudo</code>, as shown:</p>
 <ol>
 <li>
 <p>Create the user and the group of the game server and the bots, and
 let Apache into the group.</p>
-<pre><code>adduser --system --group --no-create-home clovervale
-adduser www-data clovervale
+<pre><code>sudo adduser --system --group --no-create-home clovervale
+sudo adduser www-data clovervale
 </code></pre>
 </li>
 <li>
-<p>Unpack the release into a new temporary directory, and go there.</p>
-<pre><code>cd &quot;$(mktemp -d)&quot;
-tar -xzf /path/to/clovervale-*-bin.tar.gz --strip-components=1 \
-    --no-same-owner
+<p>Unpack the release, and go there.</p>
+<pre><code>tar -xzf /path/to/clovervale-X.Y.Z-bin.tar.gz
+cd clovervale-X.Y.Z
 </code></pre>
 </li>
 <li>
-<p>Copy the game server and the client to <code>/srv/www/clovervale</code>.</p>
-<pre><code>mkdir -p /srv/www/clovervale
-rsync -a --delete --exclude=/.env \
-    server/ /srv/www/clovervale/server/
-rsync -a --delete --exclude=/client.conf \
-    client/ /srv/www/clovervale/client/
+<p>Create <code>/srv/www/clovervale</code>, hand it to your own account, and copy
+the game server and the client there.</p>
+<pre><code>sudo mkdir -p /srv/www/clovervale
+sudo chown &quot;$USER&quot;: /srv/www/clovervale
+cp -Rp server client /srv/www/clovervale/
 </code></pre>
 </li>
 <li>
 <p>Copy the example settings files of the client and the game server to
 <code>/etc/node/</code>, and edit them.  The user of the game server must be
 able to read its file.</p>
-<pre><code>mkdir -p /etc/node
-cp support-files/.env.client /etc/node/clovervale.client.conf
-cp support-files/.env.server /etc/node/clovervale.server.conf
+<pre><code>sudo mkdir -p /etc/node
+sudo cp support-files/.env.client /etc/node/clovervale.client.conf
+sudo cp support-files/.env.server /etc/node/clovervale.server.conf
+sudo chgrp clovervale /etc/node/clovervale.server.conf
+sudo chmod 640 /etc/node/clovervale.server.conf
 </code></pre>
 </li>
 <li>
@@ -151,8 +159,9 @@ ln -s /etc/node/clovervale.server.conf \
 <li>
 <p>Copy <code>support-files/clovervale.service</code> to <code>/etc/systemd/system/</code>,
 edit it, and start the game server.</p>
-<pre><code>systemctl daemon-reload
-systemctl enable --now clovervale
+<pre><code>sudo cp support-files/clovervale.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now clovervale
 </code></pre>
 </li>
 <li>
@@ -160,33 +169,34 @@ systemctl enable --now clovervale
 <code>support-files/clovervale-apache2.conf</code> to
 <code>/etc/apache2/sites-available/clovervale.example.com.conf</code>, edit
 it, and enable the site.</p>
-<pre><code>mkdir -p /var/log/apache2/clovervale
-a2enmod ssl headers proxy proxy_http
-a2ensite clovervale.example.com
-systemctl restart apache2
+<pre><code>sudo cp support-files/clovervale-apache2.conf \
+    /etc/apache2/sites-available/clovervale.example.com.conf
+sudo mkdir -p /var/log/apache2/clovervale
+sudo a2enmod ssl headers proxy proxy_http
+sudo a2ensite clovervale.example.com
+sudo systemctl restart apache2
 </code></pre>
 </li>
 </ol>
-<p>To upgrade, repeat steps 2 and 3 with the new release, and run
-<code>systemctl restart clovervale</code>.  Step 3 removes the files that the new
-release no longer has, and keeps the links.</p>
+<p>To upgrade, see <a href="Upgrading.html">Upgrading</a>.</p>
 <h2 id="deploying-the-bots-optional" class="tsd-anchor-link">Deploying the Bots (Optional)<a href="#deploying-the-bots-optional" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Set up the bots after the site.  Here systemd runs the bots, and they
 connect through Apache, as the players do.  They may instead connect
 straight to the Unix socket file of the game server, if their user can;
-<code>support-files/.env.bots</code> shows how.  As root, in the directory of the
-unpacked release (see step 2 of <a href="#deploying">Deploying</a>):</p>
+<code>support-files/.env.bots</code> shows how.  In the directory of the unpacked
+release (see step 2 of <a href="#deploying">Deploying</a>), as your own account:</p>
 <ol>
 <li>
 <p>Copy the bots to <code>/srv/www/clovervale</code>.</p>
-<pre><code>rsync -a --delete --exclude=/.env \
-    bots/ /srv/www/clovervale/bots/
+<pre><code>cp -Rp bots /srv/www/clovervale/
 </code></pre>
 </li>
 <li>
 <p>Copy the example settings file of the bots to <code>/etc/node/</code>, and
 edit it.  The user of the bots must be able to read it.</p>
-<pre><code>cp support-files/.env.bots /etc/node/clovervale.bots.conf
+<pre><code>sudo cp support-files/.env.bots /etc/node/clovervale.bots.conf
+sudo chgrp clovervale /etc/node/clovervale.bots.conf
+sudo chmod 640 /etc/node/clovervale.bots.conf
 </code></pre>
 </li>
 <li>
@@ -198,15 +208,13 @@ edit it.  The user of the bots must be able to read it.</p>
 <li>
 <p>Copy <code>support-files/clovervale-bots.service</code> to
 <code>/etc/systemd/system/</code>, edit it, and start the bots.</p>
-<pre><code>systemctl daemon-reload
-systemctl enable --now clovervale-bots
+<pre><code>sudo cp support-files/clovervale-bots.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now clovervale-bots
 </code></pre>
 </li>
 </ol>
-<p>To upgrade the bots, upgrade the site first, then repeat step 1 above in
-the directory of the new release, and run
-<code>systemctl restart clovervale-bots</code>.  Step 1 removes the files that the
-new release no longer has, and keeps the link.</p>
+<p>To upgrade the bots, see <a href="Upgrading.html">Upgrading</a>.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

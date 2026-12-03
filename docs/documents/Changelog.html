@@ -1,0 +1,132 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Changelog | Clovervale</title><meta name="description" content="Documentation for Clovervale"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Clovervale</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<p><a href="../zh-tw/documents/更新紀錄.html">正體中文</a></p>
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="" aria-current="page">Changelog</a></li></ul></div>
+<div class="tsd-panel tsd-typography"><h1 id="changelog" class="tsd-anchor-link">Changelog<a href="#changelog" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<h2 id="030-2026123" class="tsd-anchor-link">0.3.0 (2026/12/3)<a href="#030-2026123" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Add fenced farm fields behind the village houses.</li>
+<li>Set the village in a valley among the mountains.</li>
+<li>Let players walk out across the valley to the foot of its slopes.</li>
+<li>Scatter clover patches over the open grass around the village.</li>
+<li>Remove the two paths behind the village.</li>
+<li>Show a welcome message to first-time players before Controls.</li>
+<li>Add links to the source code and the developer docs to Controls.</li>
+<li>Add a Traditional Chinese version of the documentation.</li>
+<li>Rename <code>og-image.jpg</code> to <code>cover.jpg</code>.</li>
+<li>Show the gamepad's button names in prompts and hints while a gamepad is
+in use.</li>
+<li>Keep the shadows of distant buildings, trees and characters.</li>
+<li>Create the game server's Unix socket file with its final permissions
+from the start.</li>
+<li>Remove the <code>?server=</code> parameter of the game page's URL.</li>
+<li>Stop players from dropping or using items during a dialogue.</li>
+<li>Limit the game server's connections with <code>MAX_CONNECTIONS</code>, 32 by
+default, and tell turned-away players the village is too crowded.</li>
+<li>Show a notice and reconnect every five seconds when the connection to
+the game server is lost.</li>
+<li>Make a dialogue line take effect when it is answered, not when it is
+shown.</li>
+<li>Keep a disconnected player for five minutes, and resume it when the same
+tab reconnects.</li>
+<li>Add Start over.</li>
+<li>Disconnect clients that send messages too fast.</li>
+<li>Update the hints when switching between touch and mouse.</li>
+<li>Give joining players one of the least-used looks at random.</li>
+<li>Have each bot rejoin as a new player every five to ten minutes.</li>
+<li>Stop printing the bots' player numbers at startup.</li>
+<li>Add Settings, opened by a gear button, Esc or the gamepad's START, with
+Controls, Language, Music, Volume and Start over.</li>
+<li>Remove the Controls button and the H key.</li>
+<li>Move Language, Music and Volume out of the debug panel.</li>
+<li>Let players change their Look in Settings.</li>
+<li>Add a stream down the valley past the village.</li>
+<li>Have the bots' systemd unit wait five seconds before restarting them.</li>
+<li>Add the &quot;Changelog&quot; and &quot;Upgrading&quot; documents.</li>
+</ul>
+<h2 id="021-20261125" class="tsd-anchor-link">0.2.1 (2026/11/25)<a href="#021-20261125" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Add a link preview with the concept art for when the game is shared.</li>
+<li>Use the placeholder site <code>clovervale.example.com</code> in <code>support-files/</code>,
+and rename the Apache example to <code>clovervale-apache2.conf</code>.</li>
+<li>Move setting up the bots to an optional section of its own in the
+deployment guide.</li>
+<li>Let the bots connect to the game server's Unix socket file with a
+<code>ws+unix:</code> URL.</li>
+<li>Move the release's README to <code>docs/deploy.md</code>, titled &quot;Running and
+Deploying&quot;.</li>
+</ul>
+<h2 id="020-20261124" class="tsd-anchor-link">0.2.0 (2026/11/24)<a href="#020-20261124" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Replace the cottage at the back of the village with the village chief's
+two-story house.</li>
+<li>Add Martha, the village chief.</li>
+<li>Add Toby.</li>
+<li>Add the debug panel switches Smooth corrections and Foresee pushes.</li>
+<li>Let players talk to Emma the blacksmith.</li>
+<li>Add a trailing camera.</li>
+<li>Add an Inventory of sixteen slots.</li>
+<li>Add four-leaf clovers, a short sword, leather armor, healing potions
+and silver coins.</li>
+<li>Make Space slash at a nearby monster first, rather than talk to a
+villager.</li>
+<li>Make the clover patches three-leaf.</li>
+<li>Make the dialogue more colloquial in all languages.</li>
+<li>Make the arrow keys turn the view; W, A, S and D walk.</li>
+<li>Add the Controls help, shown on the first visit.</li>
+<li>Add gamepad controls.</li>
+<li>Add touch controls.</li>
+<li>Keep speech bubbles on the screen.</li>
+<li>Have Nancy welcome players the first time they talk to her.</li>
+<li>Add Basil.</li>
+<li>Have the bots stroll around the village and say a line now and then.</li>
+<li>Add the story's ending and the credits.</li>
+<li>Start the debug panel collapsed.</li>
+<li>Add nearby chat.</li>
+<li>Add Spanish.</li>
+<li>List the languages in the Unicode order of their names.</li>
+<li>Let the bots read <code>SERVER_URL</code> and <code>BOT_COUNT</code> from a <code>.env</code> file or
+the environment.</li>
+<li>Add a systemd unit for the bots.</li>
+<li>Use a placeholder host in the client's example settings.</li>
+<li>Harden the game server's networking.</li>
+<li>Change English to American spelling and usage.</li>
+<li>Replace <code>npm run release</code> with <code>npm run release:stage</code>, which only
+stages the release and no longer packs the archives.</li>
+<li>Rename the game server and bots bundles from <code>server/server.cjs</code> and
+<code>bots/bots.cjs</code> to <code>server/server.mjs</code> and <code>bots/bots.mjs</code>.</li>
+</ul>
+<h2 id="010-20261119" class="tsd-anchor-link">0.1.0 (2026/11/19)<a href="#010-20261119" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>First release.</li>
+</ul>
+</div></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#changelog"><span>Changelog</span></a><a href="#030-2026123"><span>0.3.0 (2026/12/3)</span></a><a href="#021-20261125"><span>0.2.1 (2026/11/25)</span></a><a href="#020-20261124"><span>0.2.0 (2026/11/24)</span></a><a href="#010-20261119"><span>0.1.0 (2026/11/19)</span></a></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>

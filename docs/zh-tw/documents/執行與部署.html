@@ -40,6 +40,14 @@
 <td>架設網站用的範例檔案。</td>
 </tr>
 <tr>
+<td><code>UPGRADE.zh-TW.md</code></td>
+<td>已部署網站的升級作法。</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.zh-TW.md</code></td>
+<td>每個版本的變更。</td>
+</tr>
+<tr>
 <td><code>LICENSE</code></td>
 <td>四葉谷的授權條款。</td>
 </tr>
@@ -89,37 +97,37 @@
 <p><code>support-files/</code> 裡的檔案，是部署在 <code>https://clovervale.example.com/</code>
 的範例：Apache 負責提供用戶端，並把 <code>/ws</code> 的 WebSocket 連線透過 Unix socket
 檔案轉給遊戲伺服器，systemd 則負責執行遊戲伺服器。機器人另外寫在下面的
-<a href="#%E9%83%A8%E7%BD%B2%E6%A9%9F%E5%99%A8%E4%BA%BA">部署機器人</a>。請把檔案裡的網站名稱和路徑改成你自己的。用 root
-身分，裝好 <code>rsync</code> 之後：</p>
+<a href="#%E9%83%A8%E7%BD%B2%E6%A9%9F%E5%99%A8%E4%BA%BA">部署機器人</a>。請把檔案裡的網站名稱和路徑改成你自己的。用你自己
+的帳號做，只有需要 root 的指令才加 <code>sudo</code>，如下：</p>
 <ol>
 <li>
 <p>建立遊戲伺服器和機器人用的使用者和群組，再把 Apache 加進這個群組。</p>
-<pre><code>adduser --system --group --no-create-home clovervale
-adduser www-data clovervale
+<pre><code>sudo adduser --system --group --no-create-home clovervale
+sudo adduser www-data clovervale
 </code></pre>
 </li>
 <li>
-<p>把發行版解開到一個新的暫存目錄，然後切換過去。</p>
-<pre><code>cd &quot;$(mktemp -d)&quot;
-tar -xzf /path/to/clovervale-*-bin.tar.gz --strip-components=1 \
-    --no-same-owner
+<p>把發行版解開，然後切換過去。</p>
+<pre><code>tar -xzf /path/to/clovervale-X.Y.Z-bin.tar.gz
+cd clovervale-X.Y.Z
 </code></pre>
 </li>
 <li>
-<p>把遊戲伺服器和用戶端複製到 <code>/srv/www/clovervale</code>。</p>
-<pre><code>mkdir -p /srv/www/clovervale
-rsync -a --delete --exclude=/.env \
-    server/ /srv/www/clovervale/server/
-rsync -a --delete --exclude=/client.conf \
-    client/ /srv/www/clovervale/client/
+<p>建立 <code>/srv/www/clovervale</code>，交給你自己的帳號，再把遊戲伺服器和用戶端
+複製過去。</p>
+<pre><code>sudo mkdir -p /srv/www/clovervale
+sudo chown &quot;$USER&quot;: /srv/www/clovervale
+cp -Rp server client /srv/www/clovervale/
 </code></pre>
 </li>
 <li>
 <p>把用戶端和遊戲伺服器的範例設定檔複製到 <code>/etc/node/</code>，再改成你要的內容。
 遊戲伺服器的使用者必須讀得到它的設定檔。</p>
-<pre><code>mkdir -p /etc/node
-cp support-files/.env.client /etc/node/clovervale.client.conf
-cp support-files/.env.server /etc/node/clovervale.server.conf
+<pre><code>sudo mkdir -p /etc/node
+sudo cp support-files/.env.client /etc/node/clovervale.client.conf
+sudo cp support-files/.env.server /etc/node/clovervale.server.conf
+sudo chgrp clovervale /etc/node/clovervale.server.conf
+sudo chmod 640 /etc/node/clovervale.server.conf
 </code></pre>
 </li>
 <li>
@@ -133,39 +141,42 @@ ln -s /etc/node/clovervale.server.conf \
 <li>
 <p>把 <code>support-files/clovervale.service</code> 複製到 <code>/etc/systemd/system/</code>，
 改好之後啟動遊戲伺服器。</p>
-<pre><code>systemctl daemon-reload
-systemctl enable --now clovervale
+<pre><code>sudo cp support-files/clovervale.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now clovervale
 </code></pre>
 </li>
 <li>
 <p>幫網站申請 TLS 憑證。把 <code>support-files/clovervale-apache2.conf</code> 複製成
 <code>/etc/apache2/sites-available/clovervale.example.com.conf</code>，改好之後
 啟用網站。</p>
-<pre><code>mkdir -p /var/log/apache2/clovervale
-a2enmod ssl headers proxy proxy_http
-a2ensite clovervale.example.com
-systemctl restart apache2
+<pre><code>sudo cp support-files/clovervale-apache2.conf \
+    /etc/apache2/sites-available/clovervale.example.com.conf
+sudo mkdir -p /var/log/apache2/clovervale
+sudo a2enmod ssl headers proxy proxy_http
+sudo a2ensite clovervale.example.com
+sudo systemctl restart apache2
 </code></pre>
 </li>
 </ol>
-<p>要升級的話，用新的發行版重做第 2、3 步，再執行 <code>systemctl restart clovervale</code>。
-第 3 步會刪掉新發行版裡已經沒有的檔案，連結都會留著。</p>
+<p>升級的作法見<a href="%E5%8D%87%E7%B4%9A.html">升級</a>。</p>
 <h2 id="部署機器人" class="tsd-anchor-link">部署機器人<a href="#部署機器人" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>這一段可以略過。要裝機器人，請先把網站架好。這裡由 systemd 執行機器人，它們跟
 玩家一樣透過 Apache 連線。如果機器人的使用者有權限，也可以直接連遊戲伺服器的
-Unix socket 檔案，作法見 <code>support-files/.env.bots</code>。用 root 身分，在解開發行版
-的目錄裡（見<a href="#%E9%83%A8%E7%BD%B2">部署</a>第 2 步）：</p>
+Unix socket 檔案，作法見 <code>support-files/.env.bots</code>。用你自己的帳號，在解開
+發行版的目錄裡（見<a href="#%E9%83%A8%E7%BD%B2">部署</a>第 2 步）：</p>
 <ol>
 <li>
 <p>把機器人複製到 <code>/srv/www/clovervale</code>。</p>
-<pre><code>rsync -a --delete --exclude=/.env \
-    bots/ /srv/www/clovervale/bots/
+<pre><code>cp -Rp bots /srv/www/clovervale/
 </code></pre>
 </li>
 <li>
 <p>把機器人的範例設定檔複製到 <code>/etc/node/</code>，再改成你要的內容。機器人的使用者
 必須讀得到這個檔案。</p>
-<pre><code>cp support-files/.env.bots /etc/node/clovervale.bots.conf
+<pre><code>sudo cp support-files/.env.bots /etc/node/clovervale.bots.conf
+sudo chgrp clovervale /etc/node/clovervale.bots.conf
+sudo chmod 640 /etc/node/clovervale.bots.conf
 </code></pre>
 </li>
 <li>
@@ -177,14 +188,13 @@ Unix socket 檔案，作法見 <code>support-files/.env.bots</code>。用 root �
 <li>
 <p>把 <code>support-files/clovervale-bots.service</code> 複製到
 <code>/etc/systemd/system/</code>，改好之後啟動機器人。</p>
-<pre><code>systemctl daemon-reload
-systemctl enable --now clovervale-bots
+<pre><code>sudo cp support-files/clovervale-bots.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now clovervale-bots
 </code></pre>
 </li>
 </ol>
-<p>要升級機器人，先升級網站，然後在新發行版的目錄裡重做上面第 1 步，再執行
-<code>systemctl restart clovervale-bots</code>。第 1 步會刪掉新發行版裡已經沒有的檔案，
-連結則會留著。</p>
+<p>機器人的升級作法見<a href="%E5%8D%87%E7%B4%9A.html">升級</a>。</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

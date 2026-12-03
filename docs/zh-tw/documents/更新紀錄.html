@@ -1,0 +1,120 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>更新紀錄 | 四葉谷</title><meta name="description" content="Documentation for 四葉谷"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">四葉谷</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<p><a href="../../documents/Changelog.html">English</a></p>
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="" aria-current="page">更新紀錄</a></li></ul></div>
+<div class="tsd-panel tsd-typography"><h1 id="更新紀錄" class="tsd-anchor-link">更新紀錄<a href="#更新紀錄" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<h2 id="030-2026123" class="tsd-anchor-link">0.3.0 (2026/12/3)<a href="#030-2026123" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>村子的房子後面新增圍起來的農田。</li>
+<li>村子改成坐落在群山之間的山谷裡。</li>
+<li>玩家可以走出村子，一直走到山谷邊的山腳。</li>
+<li>村子周圍的空地多了一片片幸運草叢。</li>
+<li>移除村子後面的兩條小路。</li>
+<li>第一次來的玩家會先看到歡迎訊息，再看到操作說明。</li>
+<li>操作說明加上原始碼和開發者文件的連結。</li>
+<li>新增正體中文版的文件。</li>
+<li><code>og-image.jpg</code> 改名為 <code>cover.jpg</code>。</li>
+<li>使用搖桿時，提示和說明會顯示搖桿的按鈕名稱。</li>
+<li>遠處的建築、樹木和角色不會再沒有影子。</li>
+<li>遊戲伺服器的 Unix socket 檔案一建立就是最終的權限。</li>
+<li>移除遊戲網頁網址的 <code>?server=</code> 參數。</li>
+<li>對話中不能丟棄或使用物品。</li>
+<li>用 <code>MAX_CONNECTIONS</code> 限制遊戲伺服器的連線數，預設 32，被擋下的玩家會看到
+村子人太多的通知。</li>
+<li>跟遊戲伺服器斷線時會顯示通知，每五秒重新連線一次。</li>
+<li>對話的台詞在玩家回應時才生效，而不是一顯示就生效。</li>
+<li>斷線的玩家會保留五分鐘，同一個分頁重新連上時可以接著玩。</li>
+<li>新增重新開始。</li>
+<li>傳訊息太快的用戶端會被斷線。</li>
+<li>在觸控和滑鼠之間切換時，提示會跟著更新。</li>
+<li>新加入的玩家會從最少人用的外觀中隨機分到一個。</li>
+<li>每個機器人每五到十分鐘會以新玩家的身分重新加入。</li>
+<li>機器人啟動時不再印出玩家編號。</li>
+<li>新增設定，用齒輪按鈕、Esc 或搖桿的 START 打開，裡面有操作說明、語言、
+音樂、音量和重新開始。</li>
+<li>移除操作說明按鈕和 H 鍵。</li>
+<li>語言、音樂和音量從除錯面板移走。</li>
+<li>玩家可以在設定裡換外觀。</li>
+<li>新增一條流過村子、沿山谷而下的小溪。</li>
+<li>機器人的 systemd unit 會等五秒再重新啟動機器人。</li>
+<li>新增「更新紀錄」和「升級」文件。</li>
+</ul>
+<h2 id="021-20261125" class="tsd-anchor-link">0.2.1 (2026/11/25)<a href="#021-20261125" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>新增分享遊戲連結時附概念圖的預覽。</li>
+<li><code>support-files/</code> 改用 <code>clovervale.example.com</code> 當範例網站，Apache 範例檔
+改名為 <code>clovervale-apache2.conf</code>。</li>
+<li>部署說明裡機器人的設定移到獨立的選用一節。</li>
+<li>機器人可以用 <code>ws+unix:</code> 網址連遊戲伺服器的 Unix socket 檔案。</li>
+<li>發行版的 README 移到 <code>docs/deploy.md</code>，標題改成「執行與部署」。</li>
+</ul>
+<h2 id="020-20261124" class="tsd-anchor-link">0.2.0 (2026/11/24)<a href="#020-20261124" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>村子後方的小屋換成村長的兩層樓房子。</li>
+<li>新增村長瑪莎。</li>
+<li>新增托比。</li>
+<li>除錯面板新增平滑修正和預判推開開關。</li>
+<li>鐵匠艾瑪可以交談了。</li>
+<li>新增鏡頭尾隨。</li>
+<li>新增十六格的物品欄。</li>
+<li>新增四葉幸運草、短劍、皮甲、治療藥水和銀幣。</li>
+<li>空白鍵改成優先砍附近的怪物，而不是跟村民說話。</li>
+<li>草叢的幸運草改成三葉。</li>
+<li>所有語言的台詞改得更口語。</li>
+<li>方向鍵改成轉視角，W、A、S、D 走路。</li>
+<li>新增操作說明，第一次進來時自動打開。</li>
+<li>新增搖桿操作。</li>
+<li>新增觸控操作。</li>
+<li>對話泡泡不會跑出畫面。</li>
+<li>南茜會在玩家第一次跟她說話時打招呼。</li>
+<li>新增巴索。</li>
+<li>機器人會在村子裡閒逛，偶爾說句話。</li>
+<li>新增故事的結局和製作名單。</li>
+<li>除錯面板一開始收合。</li>
+<li>新增附近聊天。</li>
+<li>新增西班牙文。</li>
+<li>語言依名稱的 Unicode 順序排列。</li>
+<li>機器人可以從 <code>.env</code> 檔或環境變數讀取 <code>SERVER_URL</code> 和 <code>BOT_COUNT</code>。</li>
+<li>新增機器人的 systemd unit。</li>
+<li>用戶端的範例設定改用假的主機名稱。</li>
+<li>加強遊戲伺服器的網路處理。</li>
+<li>英文改用美式拼法和用法。</li>
+<li><code>npm run release</code> 改成 <code>npm run release:stage</code>，只準備發行版，不再打包
+壓縮檔。</li>
+<li>遊戲伺服器和機器人的檔案從 <code>server/server.cjs</code> 和 <code>bots/bots.cjs</code> 改名為
+<code>server/server.mjs</code> 和 <code>bots/bots.mjs</code>。</li>
+</ul>
+<h2 id="010-20261119" class="tsd-anchor-link">0.1.0 (2026/11/19)<a href="#010-20261119" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>第一個發行版。</li>
+</ul>
+</div></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#更新紀錄"><span>更新紀錄</span></a><a href="#030-2026123"><span>0.3.0 (2026/12/3)</span></a><a href="#021-20261125"><span>0.2.1 (2026/11/25)</span></a><a href="#020-20261124"><span>0.2.0 (2026/11/24)</span></a><a href="#010-20261119"><span>0.1.0 (2026/11/19)</span></a></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="../modules.html">四葉谷</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>
