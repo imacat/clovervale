@@ -18,6 +18,8 @@ Contents
 | `client/`                  | The browser client, as static files.        |
 | `bots/bots.mjs`            | The headless bots.                          |
 | `support-files/`           | Example files for deploying on a web site.  |
+| `UPGRADE.md`               | How to upgrade a deployed site.             |
+| `CHANGELOG.md`             | The changes in each release.                |
 | `LICENSE`                  | The license of Clovervale.                  |
 | `THIRD-PARTY-LICENSES.txt` | The licenses of the bundled dependencies.   |
 
@@ -141,9 +143,7 @@ site name and the paths in the files to your own.  As root, with
         a2ensite clovervale.example.com
         systemctl restart apache2
 
-To upgrade, repeat steps 2 and 3 with the new release, and run
-`systemctl restart clovervale`.  Step 3 removes the files that the new
-release no longer has, and keeps the links.
+To upgrade, see [Upgrading](upgrade.md).
 
 Deploying the Bots (Optional)
 -----------------------------
@@ -175,9 +175,6 @@ unpacked release (see step 2 of [Deploying](#deploying)):
         systemctl daemon-reload
         systemctl enable --now clovervale-bots
 
-To upgrade the bots, upgrade the site first, then repeat step 1 above in
-the directory of the new release, and run
-`systemctl restart clovervale-bots`.  Step 1 removes the files that the
-new release no longer has, and keeps the link.
+To upgrade the bots, see [Upgrading](upgrade.md).
 
 [Node.js]: https://nodejs.org/

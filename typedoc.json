@@ -8,7 +8,11 @@
     "entryPoints": ["src"],
     "disableSources": true
   },
-  "projectDocuments": ["docs/deploy.md"],
+  "projectDocuments": [
+    "docs/deploy.md",
+    "docs/upgrade.md",
+    "docs/changelog.md"
+  ],
   "plugin": [
     "./scripts/typedoc-module-summary.ts",
     "./scripts/typedoc-language-links.ts"
@@ -17,7 +21,9 @@
     "name": "正體中文",
     "root": "zh-tw/",
     "pages": {
-      "documents/Running_and_Deploying.html": "documents/執行與部署.html"
+      "documents/Running_and_Deploying.html": "documents/執行與部署.html",
+      "documents/Upgrading.html": "documents/升級.html",
+      "documents/Changelog.html": "documents/更新紀錄.html"
     }
   },
   "out": "docs/api",

@@ -54,9 +54,13 @@ const programs: string[] = ['server', 'client', 'bots'];
 /** The directory of the files that ship with a release as they are. */
 const supportDir = 'support-files';
 /** The documents that go to the top of a release, by their names there. */
-const readmeFiles: Readonly<Record<string, string>> = {
+const releaseDocuments: Readonly<Record<string, string>> = {
   'README.md': 'docs/deploy.md',
   'README.zh-TW.md': 'docs/deploy.zh-TW.md',
+  'UPGRADE.md': 'docs/upgrade.md',
+  'UPGRADE.zh-TW.md': 'docs/upgrade.zh-TW.md',
+  'CHANGELOG.md': 'docs/changelog.md',
+  'CHANGELOG.zh-TW.md': 'docs/changelog.zh-TW.md',
 };
 
 /**
@@ -168,15 +172,21 @@ function copyBuilt(source: string, target: string): void {
 }
 
 /**
- * Composes a README of a release from its document, without the front
- * matter that only the API documentation uses.
+ * Composes a document of a release from its source, without the front
+ * matter that only the API documentation uses, and with its links to the
+ * other release documents pointing to their names in the release.
  *
  * @param {string} document - The document, relative to the project root.
- * @returns {string} The README of the release.
+ * @returns {string} The document of the release.
  */
-function composeReadme(document: string): string {
-  const text: string = readFileSync(path.join(rootDir, document), 'utf8');
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n(?:\r?\n)*/, '');
+function composeDocument(document: string): string {
+  let text: string = readFileSync(path.join(rootDir, document), 'utf8');
+  text = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n(?:\r?\n)*/, '');
+  for (const [name, source] of Object.entries(releaseDocuments)) {
+    text = text.replaceAll(`](${path.basename(source)})`, `](${name})`);
+    text = text.replaceAll(`](${path.basename(source)}#`, `](${name}#`);
+  }
+  return text;
 }
 
 /**
@@ -195,8 +205,8 @@ function stageRelease(): void {
   copyBuilt('packages/bots/dist/bots.mjs', `${stageDir}/bots/bots.mjs`);
   copyBuilt('packages/client/dist', `${stageDir}/client`);
   copyBuilt('LICENSE', `${stageDir}/LICENSE`);
-  for (const [name, document] of Object.entries(readmeFiles)) {
-    writeFileSync(path.join(stageDir, name), composeReadme(document));
+  for (const [name, document] of Object.entries(releaseDocuments)) {
+    writeFileSync(path.join(stageDir, name), composeDocument(document));
   }
   copyBuilt(supportDir, `${stageDir}/${supportDir}`);
   writeFileSync(

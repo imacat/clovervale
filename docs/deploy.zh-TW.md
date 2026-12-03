@@ -18,6 +18,8 @@ title: 執行與部署
 | `client/`                  | 瀏覽器用戶端，全是靜態檔案。   |
 | `bots/bots.mjs`            | 不用開畫面的機器人。           |
 | `support-files/`           | 架設網站用的範例檔案。         |
+| `UPGRADE.zh-TW.md`         | 已部署網站的升級作法。         |
+| `CHANGELOG.zh-TW.md`       | 每個版本的變更。               |
 | `LICENSE`                  | 四葉谷的授權條款。             |
 | `THIRD-PARTY-LICENSES.txt` | 打包進來的相依套件的授權條款。 |
 
@@ -122,8 +124,7 @@ title: 執行與部署
         a2ensite clovervale.example.com
         systemctl restart apache2
 
-要升級的話，用新的發行版重做第 2、3 步，再執行 `systemctl restart clovervale`。
-第 3 步會刪掉新發行版裡已經沒有的檔案，連結都會留著。
+升級的作法見[升級](upgrade.zh-TW.md)。
 
 部署機器人
 ----------
@@ -154,8 +155,6 @@ Unix socket 檔案，作法見 `support-files/.env.bots`。用 root 身分，在
         systemctl daemon-reload
         systemctl enable --now clovervale-bots
 
-要升級機器人，先升級網站，然後在新發行版的目錄裡重做上面第 1 步，再執行
-`systemctl restart clovervale-bots`。第 1 步會刪掉新發行版裡已經沒有的檔案，
-連結則會留著。
+機器人的升級作法見[升級](upgrade.zh-TW.md)。
 
 [Node.js]: https://nodejs.org/
