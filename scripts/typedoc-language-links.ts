@@ -31,11 +31,6 @@ interface OtherLanguage {
   readonly name: string;
   /** The root of the copy, relative to the root of this copy. */
   readonly root: string;
-  /**
-   * The URLs of the pages of the copy, relative to its root, by the URLs
-   * of the same pages in this copy, for the pages whose URLs differ.
-   */
-  readonly pages: Readonly<Record<string, string>>;
 }
 
 /** The option that describes the copy in the other language. */
@@ -51,16 +46,10 @@ function isOtherLanguage(value: unknown): value is OtherLanguage {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
-  const { name, root, pages } = value as Partial<
+  const { name, root } = value as Partial<
     Record<keyof OtherLanguage, unknown>
   >;
-  return (
-    typeof name === 'string' &&
-    typeof root === 'string' &&
-    typeof pages === 'object' &&
-    pages !== null &&
-    Object.values(pages).every((url: unknown) => typeof url === 'string')
-  );
+  return typeof name === 'string' && typeof root === 'string';
 }
 
 /**
@@ -74,14 +63,12 @@ function drawLanguageLink(
   context: DefaultThemeRenderContext,
   other: OtherLanguage,
 ): JSX.Element {
-  const { url } = context.page;
-  const otherUrl: string = other.pages[url] ?? url;
   return JSX.createElement(
     'p',
     null,
     JSX.createElement(
       'a',
-      { href: context.relativeURL(other.root + otherUrl) },
+      { href: context.relativeURL(other.root + context.page.url) },
       other.name,
     ),
   );
@@ -100,7 +87,7 @@ export function load(app: Application): void {
     validate: (value: unknown) => {
       if (value !== undefined && !isOtherLanguage(value)) {
         throw new Error(
-          `${OPTION_NAME} must have a name, a root, and the URLs of pages.`,
+          `${OPTION_NAME} must have a name and a root.`,
         );
       }
     },

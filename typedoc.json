@@ -15,16 +15,13 @@
   ],
   "plugin": [
     "./scripts/typedoc-module-summary.ts",
-    "./scripts/typedoc-language-links.ts"
+    "./scripts/typedoc-language-links.ts",
+    "./scripts/typedoc-document-router.ts"
   ],
+  "router": "document-file",
   "otherLanguage": {
     "name": "正體中文",
-    "root": "zh-tw/",
-    "pages": {
-      "documents/Running_and_Deploying.html": "documents/執行與部署.html",
-      "documents/Upgrading.html": "documents/升級.html",
-      "documents/Changelog.html": "documents/更新紀錄.html"
-    }
+    "root": "zh-tw/"
   },
   "out": "docs/api",
   "treatWarningsAsErrors": true

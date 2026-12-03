@@ -10,12 +10,7 @@
   ],
   "otherLanguage": {
     "name": "English",
-    "root": "../",
-    "pages": {
-      "documents/執行與部署.html": "documents/Running_and_Deploying.html",
-      "documents/升級.html": "documents/Upgrading.html",
-      "documents/更新紀錄.html": "documents/Changelog.html"
-    }
+    "root": "../"
   },
   "out": "docs/api/zh-tw"
 }
