@@ -73,34 +73,34 @@ title: 執行與部署
 `support-files/` 裡的檔案，是部署在 `https://clovervale.example.com/`
 的範例：Apache 負責提供用戶端，並把 `/ws` 的 WebSocket 連線透過 Unix socket
 檔案轉給遊戲伺服器，systemd 則負責執行遊戲伺服器。機器人另外寫在下面的
-[部署機器人](#部署機器人)。請把檔案裡的網站名稱和路徑改成你自己的。用 root
-身分，裝好 `rsync` 之後：
+[部署機器人](#部署機器人)。請把檔案裡的網站名稱和路徑改成你自己的。用你自己
+的帳號做，只有需要 root 的指令才加 `sudo`，如下：
 
  1. 建立遊戲伺服器和機器人用的使用者和群組，再把 Apache 加進這個群組。
 
-        adduser --system --group --no-create-home clovervale
-        adduser www-data clovervale
+        sudo adduser --system --group --no-create-home clovervale
+        sudo adduser www-data clovervale
 
- 2. 把發行版解開到一個新的暫存目錄，然後切換過去。
+ 2. 把發行版解開，然後切換過去。
 
-        cd "$(mktemp -d)"
-        tar -xzf /path/to/clovervale-*-bin.tar.gz --strip-components=1 \
-            --no-same-owner
+        tar -xzf /path/to/clovervale-X.Y.Z-bin.tar.gz
+        cd clovervale-X.Y.Z
 
- 3. 把遊戲伺服器和用戶端複製到 `/srv/www/clovervale`。
+ 3. 建立 `/srv/www/clovervale`，交給你自己的帳號，再把遊戲伺服器和用戶端
+    複製過去。
 
-        mkdir -p /srv/www/clovervale
-        rsync -a --delete --exclude=/.env \
-            server/ /srv/www/clovervale/server/
-        rsync -a --delete --exclude=/client.conf \
-            client/ /srv/www/clovervale/client/
+        sudo mkdir -p /srv/www/clovervale
+        sudo chown "$USER": /srv/www/clovervale
+        cp -Rp server client /srv/www/clovervale/
 
  4. 把用戶端和遊戲伺服器的範例設定檔複製到 `/etc/node/`，再改成你要的內容。
     遊戲伺服器的使用者必須讀得到它的設定檔。
 
-        mkdir -p /etc/node
-        cp support-files/.env.client /etc/node/clovervale.client.conf
-        cp support-files/.env.server /etc/node/clovervale.server.conf
+        sudo mkdir -p /etc/node
+        sudo cp support-files/.env.client /etc/node/clovervale.client.conf
+        sudo cp support-files/.env.server /etc/node/clovervale.server.conf
+        sudo chgrp clovervale /etc/node/clovervale.server.conf
+        sudo chmod 640 /etc/node/clovervale.server.conf
 
  5. 把設定檔連結到用戶端和遊戲伺服器會去找的位置。
 
@@ -112,17 +112,20 @@ title: 執行與部署
  6. 把 `support-files/clovervale.service` 複製到 `/etc/systemd/system/`，
     改好之後啟動遊戲伺服器。
 
-        systemctl daemon-reload
-        systemctl enable --now clovervale
+        sudo cp support-files/clovervale.service /etc/systemd/system/
+        sudo systemctl daemon-reload
+        sudo systemctl enable --now clovervale
 
  7. 幫網站申請 TLS 憑證。把 `support-files/clovervale-apache2.conf` 複製成
     `/etc/apache2/sites-available/clovervale.example.com.conf`，改好之後
     啟用網站。
 
-        mkdir -p /var/log/apache2/clovervale
-        a2enmod ssl headers proxy proxy_http
-        a2ensite clovervale.example.com
-        systemctl restart apache2
+        sudo cp support-files/clovervale-apache2.conf \
+            /etc/apache2/sites-available/clovervale.example.com.conf
+        sudo mkdir -p /var/log/apache2/clovervale
+        sudo a2enmod ssl headers proxy proxy_http
+        sudo a2ensite clovervale.example.com
+        sudo systemctl restart apache2
 
 升級的作法見[升級](upgrade.zh-TW.md)。
 
@@ -131,18 +134,19 @@ title: 執行與部署
 
 這一段可以略過。要裝機器人，請先把網站架好。這裡由 systemd 執行機器人，它們跟
 玩家一樣透過 Apache 連線。如果機器人的使用者有權限，也可以直接連遊戲伺服器的
-Unix socket 檔案，作法見 `support-files/.env.bots`。用 root 身分，在解開發行版
-的目錄裡（見[部署](#部署)第 2 步）：
+Unix socket 檔案，作法見 `support-files/.env.bots`。用你自己的帳號，在解開
+發行版的目錄裡（見[部署](#部署)第 2 步）：
 
  1. 把機器人複製到 `/srv/www/clovervale`。
 
-        rsync -a --delete --exclude=/.env \
-            bots/ /srv/www/clovervale/bots/
+        cp -Rp bots /srv/www/clovervale/
 
  2. 把機器人的範例設定檔複製到 `/etc/node/`，再改成你要的內容。機器人的使用者
     必須讀得到這個檔案。
 
-        cp support-files/.env.bots /etc/node/clovervale.bots.conf
+        sudo cp support-files/.env.bots /etc/node/clovervale.bots.conf
+        sudo chgrp clovervale /etc/node/clovervale.bots.conf
+        sudo chmod 640 /etc/node/clovervale.bots.conf
 
  3. 把設定檔連結到機器人會去找的位置。
 
@@ -152,8 +156,9 @@ Unix socket 檔案，作法見 `support-files/.env.bots`。用 root 身分，在
  4. 把 `support-files/clovervale-bots.service` 複製到
     `/etc/systemd/system/`，改好之後啟動機器人。
 
-        systemctl daemon-reload
-        systemctl enable --now clovervale-bots
+        sudo cp support-files/clovervale-bots.service /etc/systemd/system/
+        sudo systemctl daemon-reload
+        sudo systemctl enable --now clovervale-bots
 
 機器人的升級作法見[升級](upgrade.zh-TW.md)。
 
