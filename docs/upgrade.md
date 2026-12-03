@@ -39,6 +39,20 @@ commands that need root with `sudo`, as shown:
 Upgrades with Extra Steps
 -------------------------
 
+### 0.2.1 → 0.3.0
+
+ 1. Before step 3, if `/srv/www/clovervale` belongs to root, hand it to
+    your own account.
+
+        sudo chown -R "$USER": /srv/www/clovervale
+
+ 2. Before step 3, if the bots are set up, have systemd wait five seconds
+    before restarting them, and reload systemd.
+
+        sudo sed -i '/^Restart=always$/a RestartSec=5' \
+            /etc/systemd/system/clovervale-bots.service
+        sudo systemctl daemon-reload
+
 ### 0.1.0 → 0.2.0
 
  1. Before step 3, if `/srv/www/clovervale` belongs to root, hand it to

@@ -36,6 +36,20 @@ title: 升級
 需要額外步驟的升級
 ------------------
 
+### 0.2.1 → 0.3.0
+
+ 1. 在第 3 步之前，如果 `/srv/www/clovervale` 是 root 的，把它交給你自己的
+    帳號。
+
+        sudo chown -R "$USER": /srv/www/clovervale
+
+ 2. 在第 3 步之前，如果有裝機器人，讓 systemd 等五秒再重新啟動它們，然後讓
+    systemd 重新載入設定。
+
+        sudo sed -i '/^Restart=always$/a RestartSec=5' \
+            /etc/systemd/system/clovervale-bots.service
+        sudo systemctl daemon-reload
+
 ### 0.1.0 → 0.2.0
 
  1. 在第 3 步之前，如果 `/srv/www/clovervale` 是 root 的，把它交給你自己的

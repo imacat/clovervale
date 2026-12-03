@@ -5,6 +5,49 @@ title: Changelog
 Changelog
 =========
 
+0.3.0 (2026/12/3)
+-----------------
+
+- Add fenced farm fields behind the village houses.
+- Let players walk out across the valley to the foot of its slopes.
+- Scatter clover patches over the open grass around the village.
+- Remove the two paths behind the village.
+- Show a welcome message to first-time players before Controls.
+- Add links to the source code and the developer docs to Controls.
+- Add a Traditional Chinese version of the documentation.
+- Rename `og-image.jpg` to `cover.jpg`.
+- Show the gamepad's button names in prompts and hints while a gamepad is
+  in use.
+- Keep the shadows of distant buildings, trees and characters.
+- Create the game server's Unix socket file with its final permissions
+  from the start.
+- Remove the `?server=` parameter of the game page's URL.
+- Stop players from dropping or using items during a dialogue.
+- Limit the game server's connections with `MAX_CONNECTIONS`, 32 by
+  default, and tell turned-away players the village is too crowded.
+- Show a notice and reconnect every five seconds when the connection to
+  the game server is lost.
+- Make a dialogue line take effect when it is answered, not when it is
+  shown.
+- Keep a disconnected player for five minutes, and resume it when the same
+  tab reconnects.
+- Add Start over.
+- Disconnect clients that send messages too fast.
+- Update the hints when switching between touch and mouse.
+- Set the village in a valley among the mountains.
+- Give joining players one of the least-used looks at random.
+- Have each bot rejoin as a new player every five to ten minutes.
+- Stop printing the bots' player numbers at startup.
+- Add Settings, opened by a gear button, Esc or the gamepad's START, with
+  Controls, Language, Music, Volume and Start over.
+- Remove the Controls button and the H key.
+- Move Language, Music and Volume out of the debug panel.
+- Let players change their Look in Settings.
+- Add a stream down the valley past the village.
+- Have the bots' systemd unit wait five seconds before restarting them.
+- Add the "Changelog" and "Upgrading" documents.
+- Show the game's version and author in Controls.
+
 0.2.1 (2026/11/25)
 ------------------
 
