@@ -92,6 +92,10 @@ export class BagController implements Overlay {
           }
           this.#view.render();
         },
+        close: () => {
+          this.close();
+          this.#view.render();
+        },
       },
       cues,
     );

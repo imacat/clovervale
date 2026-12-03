@@ -32,7 +32,7 @@ import { drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import type { HelpSheet } from './help-sheet.ts';
 import {
-  drawBag,
+  drawBackpack,
   drawChatIcon,
   drawGear,
   drawHand,
@@ -440,7 +440,7 @@ function drawTouchPicture(badge: TouchBadge): HTMLDivElement {
   } else {
     picture.classList.add('is-wide');
     for (const draw of [
-      drawBag,
+      drawBackpack,
       drawMap,
       drawJournal,
       drawChatIcon,

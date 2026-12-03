@@ -210,7 +210,7 @@ canvas {
 /*
  * The dialogue box of the player at the foot of the page in the middle,
  * over the prompt: the name of the villager, what it says, and the replies
- * with their cursor, styled like the bag.
+ * with their cursor, on a dark glass.
  */
 .dialogue {
   position: fixed;
@@ -263,30 +263,6 @@ canvas {
   font-size: 12px;
 }
 
-/*
- * The bag of the player in the bottom left corner, clear of the prompt at
- * the foot of the page and of the panel on the right, and above its icon,
- * while it is open, its slots and the menu of an item.
- */
-.bag {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  color: #f0f4e8;
-  font: 14px sans-serif;
-  pointer-events: none;
-  user-select: none;
-}
-
-.bag-icon,
-.bag-window {
-  pointer-events: auto;
-}
-
 .bag-icon,
 .radar-button,
 .journal-button,
@@ -315,19 +291,68 @@ canvas {
   height: 100%;
 }
 
-.bag-icon-body,
-.bag-icon-neck {
+/*
+ * The icon of the bag in the bottom left corner, clear of the prompt at the
+ * foot of the page and of the panel on the right.
+ */
+.bag-icon {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  user-select: none;
+}
+
+/* The icon of the bag while the bag is open. */
+.bag-icon[aria-expanded='true'] {
+  border-color: rgb(240 244 232 / 85%);
+  background: rgb(60 52 30 / 70%);
+}
+
+.bag-icon-handle {
+  fill: none;
+  stroke: #5c3a1c;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.bag-icon-body {
+  fill: #6e4426;
+  stroke: #3e2412;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.bag-icon-pocket {
+  fill: #8a5a30;
+  stroke: #3e2412;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.bag-icon-flap {
   fill: #c08a4e;
   stroke: #5c3a1c;
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
-.bag-icon-tie {
+.bag-icon-stitch {
+  fill: none;
+  stroke: #5c3a1c;
+  stroke-width: 1.2;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.bag-icon-strap {
+  fill: #8a4b2a;
+  stroke: #4a2614;
+  stroke-width: 1.5;
+}
+
+.bag-icon-buckle {
   fill: none;
   stroke: #e8c46a;
-  stroke-width: 3;
-  stroke-linecap: round;
+  stroke-width: 2.5;
 }
 
 /*
@@ -355,24 +380,237 @@ canvas {
   text-align: center;
 }
 
+/*
+ * The open bag: a clear veil over the whole page but the panel, as that of
+ * the journal, and a backpack of leather in the middle of the page, over
+ * the panel too, its picture 961 by 939 pixels.  Its slots stand on its
+ * flap, the menu of an item over them, and the silver coins, the name of
+ * the item and the line that tells the keys stand in light words beside
+ * the backpack, on a screen held on its side, or below it, on one held
+ * upright, or, where the page has room, on the flap inside its stitching:
+ * the coins at its top right, and the name and the line under the slots.
+ * The slots grow no larger than the flap holds them.
+ */
+.bag {
+  position: fixed;
+  inset: 0;
+}
+
 .bag-window {
-  padding: 8px;
+  --bag-width: min(480px, calc((100dvh - 16px) * 961 / 939));
+  --bag-height: calc(var(--bag-width) * 939 / 961);
+  --bag-side: clamp(120px, calc(100vw - var(--bag-width) - 48px), 240px);
+  --bag-gap: 4px;
+  --bag-slot: min(
+    40px,
+    calc((var(--bag-width) * 0.55 - 3 * var(--bag-gap)) / 4)
+  );
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1002;
+  display: grid;
+  grid-template-columns: var(--bag-width) var(--bag-side);
+  grid-template-rows: 1fr auto 1fr;
+  grid-template-areas:
+    'pack .'
+    'pack notes'
+    'pack .';
+  column-gap: 12px;
+  box-sizing: border-box;
+  width: max-content;
+  height: var(--bag-height);
+  transform: translate(-50%, -50%);
+  background-position: left top;
+  background-repeat: no-repeat;
+  background-size: var(--bag-width) var(--bag-height);
+  color: #fbf0d6;
+  font: 14px sans-serif;
+  user-select: none;
+}
+
+.bag-window[hidden] {
+  display: none;
+}
+
+/* Below the backpack on a screen held upright. */
+@media (orientation: portrait) {
+  .bag-window {
+    --bag-width: min(480px, calc(100vw - 24px));
+    grid-template-columns: var(--bag-width);
+    grid-template-rows: var(--bag-height) auto;
+    grid-template-areas:
+      'pack'
+      'notes';
+    row-gap: 10px;
+    height: auto;
+  }
+
+  .bag-notes {
+    justify-self: center;
+  }
+}
+
+/*
+ * On a screen held on its side and cut short, the picture cut off at the
+ * top and the foot of the screen, past its handle and its buckle, its flap
+ * in the middle of the screen, so that the flap holds slots large enough
+ * to tap.
+ */
+@media (orientation: landscape) and (height < 362px) {
+  .bag-window {
+    --bag-width: 356px;
+    --bag-side: clamp(120px, calc(100vw - var(--bag-width) - 48px), 220px);
+    height: 100dvh;
+    background-position:
+      left 0 top calc(50dvh - var(--bag-height) * 0.481);
+  }
+
+  .bag-window .bag-body {
+    margin-bottom: 0;
+  }
+}
+
+/*
+ * On the flap, inside its stitching, where the page has room: the backpack
+ * no wider than 450 pixels.  Its slots and, at their top right, the silver
+ * coins, given room for four digits and growing to the left, stand as one
+ * group in the middle of the flap, with a margin on either side, the slots
+ * as large as that leaves room for, up to 60 pixels, and as the flap holds
+ * them with the two lines under them.  Under them, in the middle, the name
+ * of an item takes one line, and the line that tells the keys, narrower,
+ * up to two, the longest in any language, its lines balanced.
+ */
+@media (width >= 640px) and (height >= 640px) {
+  .bag-window,
+  html.is-touch .bag-window {
+    --bag-width: min(
+      450px,
+      calc(100vw - 32px),
+      calc((100dvh - 32px) * 961 / 939)
+    );
+    --bag-flap: calc(var(--bag-width) * 0.596);
+    --bag-margin: 9px;
+    --bag-coins: 58px;
+    --bag-coins-gap: 8px;
+    --bag-slot: min(
+      60px,
+      calc((var(--bag-width) * 0.56 - 60px - 3 * var(--bag-gap)) / 4),
+      calc(
+        (
+          var(--bag-flap) - 2 * var(--bag-margin) - var(--bag-coins) -
+            var(--bag-coins-gap) - 3 * var(--bag-gap)
+        ) / 4
+      )
+    );
+  }
+
+  .bag-window {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'pack'
+      'name'
+      'hint';
+    row-gap: 0;
+    width: var(--bag-width);
+    height: var(--bag-height);
+    padding:
+      calc(var(--bag-width) * 0.19)
+      calc(var(--bag-width) * 0.183)
+      calc(var(--bag-width) * 0.228)
+      calc(var(--bag-width) * 0.221);
+    text-align: center;
+  }
+
+  /*
+   * The slots at the left of the group, the room of the coins and the
+   * margin on either side splitting what is left of the width of the flap.
+   */
+  .bag-window .bag-body {
+    place-self: start;
+    margin: 0 0 0
+      calc(
+        (
+          var(--bag-flap) - 4 * var(--bag-slot) - 3 * var(--bag-gap) -
+            var(--bag-coins-gap) - var(--bag-coins)
+        ) / 2
+      );
+  }
+
+  .bag-window .bag-silver {
+    position: absolute;
+    grid-area: auto;
+    top: calc(var(--bag-width) * 0.19);
+    right: calc(
+      var(--bag-width) * 0.183 +
+        (
+          var(--bag-flap) - 4 * var(--bag-slot) - 3 * var(--bag-gap) -
+            var(--bag-coins-gap) - var(--bag-coins)
+        ) / 2
+    );
+    font-size: 14px;
+  }
+
+  .bag-window .bag-notes {
+    display: contents;
+    text-align: center;
+  }
+
+  .bag-window .bag-hint {
+    margin-right: 20px;
+    margin-left: 20px;
+    color: #fbf0d6;
+    text-shadow:
+      0 1px 1px #2a1606,
+      0 0 2px #2a1606,
+      0 0 3px #2a1606,
+      0 0 5px rgb(42 22 6 / 80%);
+  }
+}
+
+/*
+ * The cross that closes the bag, as the red tab of the help sheet, at the
+ * top right of the backpack.
+ */
+.bag-window .bag-close {
+  top: calc(var(--bag-width) * 0.02);
+  right: auto;
+  left: calc(var(--bag-width) * 0.98);
+  transform: translateX(-100%);
+}
+
+/*
+ * The coins, the name of the item and the line that tells the keys, where
+ * they stand off the flap: together, at the left of a dark panel as the
+ * box of the chat, so that they read well over any scene.
+ */
+.bag-notes {
+  display: flex;
+  grid-area: notes;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px 12px 10px;
   border: 1px solid rgb(240 244 232 / 40%);
   border-radius: 6px;
   background: rgb(0 0 0 / 60%);
+  text-align: left;
 }
 
-/* The title of the bag, with the silver coins of the player beside it. */
-.bag-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.bag-title {
-  font-weight: bold;
+/*
+ * The words of the bag, cream with a dark brown edge, so that they read
+ * well on the light and the dark facets of the leather and over the game
+ * alike.
+ */
+.bag-silver,
+.bag-item-name,
+.bag-hint {
+  text-shadow:
+    0 1px 1px #2a1606,
+    0 0 2px #2a1606,
+    0 0 4px rgb(42 22 6 / 70%);
 }
 
 /* The silver coins, as a small coin followed by their number. */
@@ -390,6 +628,7 @@ canvas {
   display: block;
   width: 18px;
   height: 18px;
+  filter: drop-shadow(0 1px 1px rgb(42 22 6 / 80%));
 }
 
 .bag-coin-rim {
@@ -415,25 +654,30 @@ canvas {
   stroke-linecap: round;
 }
 
+/*
+ * The slots, in the middle of the flap, which lies a little right of and
+ * above the middle of the picture, and the menu of an item over them.
+ */
 .bag-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  position: relative;
+  grid-area: pack;
+  place-self: center;
+  margin: 0 0 calc(var(--bag-width) * 0.04) calc(var(--bag-width) * 0.04);
 }
 
 .bag-slots {
   display: grid;
-  gap: 4px;
+  gap: var(--bag-gap);
 }
 
 .bag-slot {
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
+  width: var(--bag-slot);
+  height: var(--bag-slot);
   padding: 4px;
-  border: 1px solid rgb(240 244 232 / 30%);
+  border: 1px solid rgb(255 236 200 / 45%);
   border-radius: 4px;
-  background: rgb(255 255 255 / 8%);
+  background: rgb(40 22 8 / 35%);
   cursor: pointer;
 }
 
@@ -443,46 +687,71 @@ canvas {
   padding: 3px;
 }
 
+/*
+ * The menu of an item, a dark panel as the box of the chat, opened over
+ * the other slots, below the slot of the item or above it, as the slots
+ * have room for it.  The action the cursor is on is shown inverted, dark
+ * on light.
+ */
 .bag-menu {
-  padding: 4px 0;
+  position: absolute;
+  z-index: 1;
+  padding: 4px;
   border: 1px solid rgb(240 244 232 / 40%);
-  border-radius: 4px;
+  border-radius: 6px;
   background: rgb(20 28 20 / 92%);
+  color: #f0f4e8;
+  text-shadow: none;
 }
 
 .bag-action {
   padding: 4px 14px;
+  border-radius: 3px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .bag-action.is-cursor {
-  background: #ffe14d;
+  background: #f0f4e8;
   color: #1a1a1a;
 }
 
-/* An action that cannot be chosen now, grayed out, the cursor on it too. */
+/*
+ * An action that cannot be chosen now, faded, and with the cursor on it,
+ * faded on a fainter light.
+ */
 .bag-action.is-disabled {
-  color: #8a8a8a;
+  color: rgb(240 244 232 / 40%);
   cursor: default;
 }
 
 .bag-action.is-disabled.is-cursor {
-  background: #505050;
-  color: #c8c8c8;
+  background: rgb(240 244 232 / 40%);
+  color: rgb(26 26 26 / 60%);
 }
 
-/* The name of the item the cursor is on, its line kept for an empty slot. */
+/*
+ * The name of the item the cursor is on, its line kept for an empty slot,
+ * and, a little apart from it, the line that tells the keys, smaller, and
+ * fainter but on the flap.
+ */
 .bag-item-name {
-  min-height: 1.2em;
+  grid-area: name;
+  min-height: 1.25em;
+  overflow-wrap: anywhere;
   margin-top: 6px;
-  line-height: 1.2em;
+  font-size: 15px;
+  line-height: 1.25em;
 }
 
 .bag-hint {
-  margin-top: 6px;
-  color: rgb(240 244 232 / 75%);
-  font-size: 12px;
+  grid-area: hint;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: rgb(251 240 214 / 75%);
+  font-size: 11.5px;
+  line-height: 1.3;
 }
 
 .bag-clover-leaflet {
@@ -830,8 +1099,9 @@ canvas {
 }
 
 /*
- * The box a line is typed in, above the buttons, styled like the bag: the
- * line, the button that sends it, and the cross that closes the box.
+ * The box a line is typed in, above the buttons, styled like the dialogue
+ * box: the line, the button that sends it, and the cross that closes the
+ * box.
  */
 .chat-box {
   position: fixed;
@@ -996,12 +1266,13 @@ canvas {
 }
 
 /*
- * The cross that closes the sheet, and those of the settings menu and the
- * journal, as a red tab at its top right.
+ * The cross that closes the sheet, and those of the settings menu, the
+ * journal and the bag, as a red tab at its top right.
  */
 .help-close,
 .settings-close,
-.journal-close {
+.journal-close,
+.bag-close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -1019,7 +1290,9 @@ canvas {
 .settings-close::before,
 .settings-close::after,
 .journal-close::before,
-.journal-close::after {
+.journal-close::after,
+.bag-close::before,
+.bag-close::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -1032,13 +1305,15 @@ canvas {
 
 .help-close::before,
 .settings-close::before,
-.journal-close::before {
+.journal-close::before,
+.bag-close::before {
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
 .help-close::after,
 .settings-close::after,
-.journal-close::after {
+.journal-close::after,
+.bag-close::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
@@ -2150,10 +2425,9 @@ canvas {
  * screen held upright; the buttons of the bag, the chat and the settings
  * menu at the top left, without their keys, in a row along the top on a
  * screen held on its side and in a column down the left side on one held
- * upright, the bag opening beside or below its icon over the others,
- * which are hidden while it is open; the panel at the top right, clear of
- * the action button; and every slot, action, reply, arrow and button large
- * enough to tap.
+ * upright, the others hidden while the bag is open; the panel at the top
+ * right, clear of the action button; and every slot, action, reply, arrow
+ * and button large enough to tap.
  */
 .is-touch body {
   user-select: none;
@@ -2189,19 +2463,16 @@ canvas {
   display: none;
 }
 
-.is-touch .bag {
+.is-touch .bag-icon {
   top: calc(12px + env(safe-area-inset-top, 0px));
   bottom: auto;
   left: calc(12px + env(safe-area-inset-left, 0px));
-  flex-direction: row-reverse;
-  justify-content: flex-end;
 }
 
 /*
  * The radar button, the journal button, the chat button and the settings
- * button, the last of the buttons, in a row right of the bag along the
- * top, where the open bag would cover them, so they are hidden while the
- * bag is open; and the chat box along the top of the page, over the
+ * button, the last of the buttons, in a row right of the icon of the bag
+ * along the top; and the chat box along the top of the page, over the
  * buttons and the panel, clear of the device's keyboard.
  */
 .is-touch .radar-button {
@@ -2282,22 +2553,18 @@ canvas {
   );
 }
 
-.is-touch .bag-slots {
-  gap: 6px;
-}
-
-.is-touch .bag-slot {
-  width: 48px;
-  height: 48px;
+/* Slots as large as the flap holds, up to 48 pixels, to tap. */
+.is-touch .bag-window {
+  --bag-gap: 6px;
+  --bag-slot: min(
+    48px,
+    calc((var(--bag-width) * 0.55 - 3 * var(--bag-gap)) / 4)
+  );
 }
 
 .is-touch .bag-action {
   padding: 12px 20px;
   font-size: 16px;
-}
-
-.is-touch .bag-hint {
-  max-width: 216px;
 }
 
 .is-touch .dialogue {
@@ -2362,6 +2629,11 @@ canvas {
 .is-touch .journal-close {
   top: 8px;
   right: 8px;
+  width: 44px;
+  height: 44px;
+}
+
+.is-touch .bag-close {
   width: 44px;
   height: 44px;
 }
@@ -2499,15 +2771,11 @@ canvas {
     );
   }
 
-  .is-touch .bag {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-  }
-
   /*
    * The radar button, the journal button, the chat button and the settings
-   * button, the last of the buttons, in a column below the bag down the
-   * left side, the row beside it having no room left beside the panel.
+   * button, the last of the buttons, in a column below the icon of the bag
+   * down the left side, the row beside it having no room left beside the
+   * panel.
    */
   .is-touch .radar-button {
     top: calc(72px + env(safe-area-inset-top, 0px));

@@ -19,8 +19,8 @@
 
 /**
  * @module client/overlays/bag-view Showing the bag of the player of the page:
- *   its icon in a corner of the page, and, while it is open, its slots and the
- *   menu of an item.
+ *   its icon in a corner of the page, and, while it is open, a backpack in
+ *   the middle of the page with its slots and the menu of an item.
  */
 
 import { INVENTORY_SIZE } from '@clovervale/shared';
@@ -29,15 +29,16 @@ import type { ItemKindId } from '@clovervale/shared';
 import type { PlainMessageId } from '../messages/en.ts';
 import { nameItem } from '../words/item-words.ts';
 import type { Translator } from '../words/translator.ts';
-import { drawBag } from './icons.ts';
+import { drawBackpack } from './icons.ts';
 import { BAG_COLUMNS, ITEM_ACTIONS } from './inventory-bag.ts';
 import type { InventoryBag, MenuEntry } from './inventory-bag.ts';
 import {
   createClickable,
+  createModal,
   createSvgElement,
   drawPicture,
 } from './view-elements.ts';
-import type { ButtonCues } from './view-elements.ts';
+import type { ButtonCues, Modal } from './view-elements.ts';
 
 /** The bag as the page shows it. */
 export interface BagView {
@@ -71,6 +72,8 @@ export interface BagActions {
    * @param {number} index - The place of the action in the menu, from 0.
    */
   readonly clickAction: (index: number) => void;
+  /** Called when the cross that closes the bag is clicked. */
+  readonly close: () => void;
 }
 
 /** A slot of the inventory, as it is shown. */
@@ -83,6 +86,9 @@ export interface SlotView {
    */
   readonly name: string | null;
 }
+
+/** The picture of the open bag, a backpack of leather. */
+const BACKPACK_URL = `${import.meta.env.BASE_URL}images/backpack.webp`;
 
 /** The outline of a heart-shaped leaflet of a clover, pointing up. */
 const LEAFLET_PATH =
@@ -372,6 +378,59 @@ function drawSilverCoin(): SVGElement {
   ]);
 }
 
+/** The room between the menu of an item and the slot it is open on. */
+const MENU_SPACING = 4;
+
+/**
+ * Keeps a number within a range, the low end winning over the high.
+ *
+ * @param {number} value - The number.
+ * @param {number} low - The low end of the range.
+ * @param {number} high - The high end of the range.
+ * @returns {number} The nearest number within the range.
+ */
+function clampWithin(value: number, low: number, high: number): number {
+  return Math.max(low, Math.min(value, high));
+}
+
+/**
+ * Places the menu of an item over the slots: below the slot it is open on,
+ * if it fits within the slots there, or else above the slot, if it fits
+ * there, or else as near below it as the slots allow; and starting at the
+ * left of the slot, as far as the slots allow.
+ *
+ * @param {HTMLElement} menu - The menu, shown.
+ * @param {HTMLElement} slot - The slot it is open on.
+ * @param {HTMLElement} grid - The slots, beside which the menu and the slot
+ *   are placed alike.
+ */
+function placeMenu(
+  menu: HTMLElement,
+  slot: HTMLElement,
+  grid: HTMLElement,
+): void {
+  const height: number = menu.offsetHeight;
+  const gridTop: number = grid.offsetTop;
+  const gridBottom: number = gridTop + grid.offsetHeight;
+  const below: number = slot.offsetTop + slot.offsetHeight + MENU_SPACING;
+  const above: number = slot.offsetTop - MENU_SPACING - height;
+  let top: number = below;
+  if (below + height > gridBottom) {
+    top =
+      above >= gridTop
+        ? above
+        : clampWithin(below, gridTop, gridBottom - height);
+  }
+  const gridLeft: number = grid.offsetLeft;
+  const left: number = clampWithin(
+    slot.offsetLeft,
+    gridLeft,
+    gridLeft + grid.offsetWidth - menu.offsetWidth,
+  );
+  menu.style.top = `${String(top)}px`;
+  menu.style.left = `${String(left)}px`;
+}
+
 /**
  * Describes the slots of the inventory of the player of the page.
  *
@@ -394,20 +453,27 @@ export function describeSlots(
 }
 
 /**
- * Creates the bag of the player of the page: its icon in the bottom left
- * corner, or the top left on a touch device, with the key that opens it, I,
- * on it, shown only while it is offered, and next to it, while the bag is
- * open, its title, with the silver coins of the player in the corner
- * beside it, drawn as a small silver coin followed by their number, none
- * as well, its slots in a square grid, each item drawn small as what it
- * is, with its cursor, the menu of the item the cursor is on while it is
- * open, with the actions that cannot be chosen now grayed out, a line
- * under the slots that names the item the cursor is on, blank for an empty
- * slot, and a line that tells the keys, or what to tap on a touch device.
- * A click on the icon, a slot or an action of the menu is left to the
- * caller; no click on any part of the bag reaches the game underneath.
- * What the bag shows is worded again in each language the page comes to
- * speak.
+ * Creates the backpack of the player of the page: its icon, a backpack, in the
+ * bottom left corner, or the top left on a touch device, with the key that
+ * opens it, I, on it, or Y while the gamepad is played with, and neither on a
+ * touch device, shown only while it is offered, and lying over the veil of the
+ * backpack, so that a click on it closes the backpack again.  While the
+ * backpack is open, a picture of it stands in the middle of the page, named by
+ * its title to assistive technology alone, with a cross that closes it at its
+ * top right, and its slots in a square grid on its flap, each item drawn small
+ * as what it is, with its cursor, and the menu of the item the cursor is on
+ * while it is open, over the other slots, below the slot or, where the slots
+ * have no room for it there, above it, with the actions that cannot be chosen
+ * now grayed out.  In light words, on the flap where the page has room for
+ * them, and beside or below the backpack, together on a dark backing, where it
+ * does not, are the silver coins of the player, drawn as a small silver coin
+ * followed by their number, none as well, at the top right of the flap, and,
+ * under the slots, a line that names the item the cursor is on, blank for an
+ * empty slot, and, a little apart from it, a smaller line that tells the keys,
+ * or the buttons of the gamepad, or what to tap on a touch device.  A click on
+ * the icon, a slot, an action of the menu or the cross is left to the caller;
+ * no click on any part of the backpack reaches the game underneath.  What the
+ * backpack shows is worded again in each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the bag is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -429,28 +495,18 @@ export function createBagView(
   actions: BagActions,
   cues: ButtonCues,
 ): BagView {
-  const { clickIcon, clickSlot, clickAction }: BagActions = actions;
+  const { clickIcon, clickSlot, clickAction, close }: BagActions = actions;
   const { isTouch, isPad, isOffered }: ButtonCues = cues;
   let shown: readonly ItemKindId[] = [];
   let shownSilver = 0;
-  const root: HTMLDivElement = document.createElement('div');
-  root.className = 'bag';
-  root.addEventListener('wheel', (event: WheelEvent) => {
-    event.stopPropagation();
-  });
-  const frame: HTMLDivElement = document.createElement('div');
-  frame.className = 'bag-window';
-  frame.addEventListener('pointerdown', (event: PointerEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-  });
-  frame.addEventListener('click', (event: MouseEvent) => {
-    event.stopPropagation();
-  });
-  const header: HTMLDivElement = document.createElement('div');
-  header.className = 'bag-header';
-  const title: HTMLDivElement = document.createElement('div');
-  title.className = 'bag-title';
+  const { veil, frame }: Modal = createModal(
+    parent,
+    'bag',
+    'bag-window',
+    'dialog',
+  );
+  frame.style.backgroundImage = `url("${BACKPACK_URL}")`;
+  const cross: HTMLDivElement = createClickable('bag-close', close);
   const silver: HTMLDivElement = document.createElement('div');
   silver.className = 'bag-silver';
   silver.setAttribute('role', 'img');
@@ -458,7 +514,6 @@ export function createBagView(
   silverCount.className = 'bag-silver-count';
   silverCount.setAttribute('aria-hidden', 'true');
   silver.append(drawSilverCoin(), silverCount);
-  header.append(title, silver);
   const body: HTMLDivElement = document.createElement('div');
   body.className = 'bag-body';
   const grid: HTMLDivElement = document.createElement('div');
@@ -491,7 +546,12 @@ export function createBagView(
   itemName.className = 'bag-item-name';
   const hint: HTMLDivElement = document.createElement('div');
   hint.className = 'bag-hint';
-  frame.append(header, body, itemName, hint);
+  // The coins, the name of the item and the line that tells the keys, kept
+  // together where they stand off the flap.
+  const notes: HTMLDivElement = document.createElement('div');
+  notes.className = 'bag-notes';
+  notes.append(silver, itemName, hint);
+  frame.append(cross, body, notes);
   const icon: HTMLDivElement = createClickable('bag-icon', clickIcon);
   const key: HTMLSpanElement = document.createElement('span');
   key.className = 'bag-key';
@@ -501,12 +561,11 @@ export function createBagView(
   const padKey: HTMLElement = document.createElement('kbd');
   padKey.className = 'help-pad-face is-y bag-pad-key';
   padKey.textContent = 'Y';
-  icon.append(drawBag(), key, padKey);
-  root.append(frame, icon);
-  parent.append(root);
+  icon.append(drawBackpack(), key, padKey);
+  // After the veil, so that the icon lies over it.
+  parent.append(icon);
 
   const render = (): void => {
-    const name: string = translator.translate('inventory.title');
     const isPadShown: boolean = !isTouch() && isPad();
     const label: string = translator.translate(
       isPadShown ? 'inventory.padIcon' : 'inventory.icon',
@@ -514,8 +573,12 @@ export function createBagView(
     icon.title = label;
     icon.setAttribute('aria-label', label);
     icon.setAttribute('aria-expanded', String(bag.isOpen));
+    veil.hidden = !bag.isOpen;
     frame.hidden = !bag.isOpen;
-    title.textContent = name;
+    frame.setAttribute('aria-label', translator.translate('inventory.title'));
+    const closeLabel: string = translator.translate('help.close');
+    cross.title = closeLabel;
+    cross.setAttribute('aria-label', closeLabel);
     const coins: string =
       shownSilver === 1
         ? translator.translate('inventory.silverOne')
@@ -559,9 +622,6 @@ export function createBagView(
       },
     );
     menu.hidden = bag.menuCursor === null;
-    // The menu stands beside the row of the slot it is open on.
-    const top: number = (slots[bag.cursor]?.offsetTop ?? 0) - grid.offsetTop;
-    menu.style.marginTop = `${String(top)}px`;
     const listed: readonly MenuEntry[] = bag.menuEntries;
     menu.replaceChildren(...entries.slice(0, listed.length));
     listed.forEach((listing: MenuEntry, index: number) => {
@@ -574,6 +634,10 @@ export function createBagView(
       entry.classList.toggle('is-disabled', !listing.isEnabled);
       entry.setAttribute('aria-disabled', String(!listing.isEnabled));
     });
+    const slot: HTMLDivElement | undefined = slots[bag.cursor];
+    if (!menu.hidden && slot !== undefined) {
+      placeMenu(menu, slot, grid);
+    }
   };
   render();
   translator.addListener(render);

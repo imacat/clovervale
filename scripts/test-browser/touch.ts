@@ -100,11 +100,12 @@ const PLAY_APART: readonly (readonly [string, string])[] = [
   ['settingsButton', 'panel'],
   ['prompt', 'panel'],
 ];
-/** The pairs of what is shown that are not to overlap with the bag open. */
+/**
+ * The pairs of what is shown that are not to overlap with the bag open, in
+ * the middle of the page, over the panel, as the other sheets are.
+ */
 const OPEN_APART: readonly (readonly [string, string])[] = [
   ['bag', 'bagIcon'],
-  ['bag', 'panel'],
-  ['silver', 'panel'],
 ];
 
 /** How a page used by touch shows itself. */
@@ -193,8 +194,8 @@ const TOUCH_EXPRESSION = `(() => {
     '.radar-button, .journal-button, .chat-button, .chat-send, ' +
     '.chat-cancel, .settings-item, ' +
     '.settings-quieter, .settings-louder, .settings-close, ' +
-    '.bag-action, .dialogue-reply, .help-previous, .help-next, ' +
-    '.help-close, .help-ok';
+    '.bag-action, .bag-close, .dialogue-reply, .help-previous, ' +
+    '.help-next, .help-close, .help-ok';
   for (const element of document.querySelectorAll(targets)) {
     if (isShown(element)) {
       const box = element.getBoundingClientRect();
@@ -565,10 +566,11 @@ async function checkTouchHelp(page: TouchPage, name: string): Promise<void> {
 }
 
 /**
- * Checks that the bag of a page used by touch opens and closes by tapping,
- * showing no silver coins, laid out well, holding the controls and hiding
- * the chat and the settings buttons while open, which are shown again once
- * it closes.
+ * Checks that the bag of a page used by touch opens by tapping its icon and
+ * closes by tapping its cross, held upright, or its icon again, held on its
+ * side, showing no silver coins, laid out well, holding the controls and
+ * hiding the chat and the settings buttons while open, which are shown
+ * again once it closes.
  *
  * @param {TouchPage} page - The page.
  * @param {string} name - How the phone is held.
@@ -593,7 +595,12 @@ async function checkTouchBag(page: TouchPage, name: string): Promise<void> {
   );
   await saveView(page.session, page.context, `touch-bag-${name}.png`);
   expectLaidOut(bag, `the bag open, held ${name}`, OPEN_APART);
-  await tapOn(page, 'bagIcon');
+  const isCrossed: boolean = name === 'portrait';
+  if (isCrossed) {
+    await tapElement(page, '.bag-close');
+  } else {
+    await tapOn(page, 'bagIcon');
+  }
   await expectLook(
     page,
     (seen: TouchLook) =>
@@ -601,8 +608,8 @@ async function checkTouchBag(page: TouchPage, name: string): Promise<void> {
       !seen.isHeld &&
       seen.boxes.chatButton !== undefined &&
       seen.boxes.settingsButton !== undefined,
-    `its bag icon tapped again, held ${name}, showing the chat and the ` +
-      'settings buttons again',
+    `${isCrossed ? 'the cross of its bag' : 'its bag icon'} tapped, held ` +
+      `${name}, showing the chat and the settings buttons again`,
   );
 }
 
@@ -937,10 +944,13 @@ async function checkTouchTurn(
  * Checks that the radar of a page used by touch, opened by tapping on a
  * phone held on its side with the bars of the browser cutting its view
  * short, keeps clear of the action button and within the view, and closes
- * by tapping again.
+ * by tapping again; and that its bag opens and closes there as on a phone
+ * held otherwise, its slots as large to tap and within the view, as
+ * {@link checkTouchBag} tells.
  *
  * @param {TouchPage} page - The page.
- * @returns {Promise<void>} A promise settled once the radar is closed again.
+ * @returns {Promise<void>} A promise settled once the radar and the bag
+ *   are closed again.
  * @throws {Error} If the page does not do so.
  */
 async function checkTouchShortRadar(page: TouchPage): Promise<void> {
@@ -971,6 +981,7 @@ async function checkTouchShortRadar(page: TouchPage): Promise<void> {
     (seen: TouchLook) => seen.boxes.radar === undefined,
     'its radar button tapped again, held on its side with a short view',
   );
+  await checkTouchBag(page, 'landscape-short');
 }
 
 /**
@@ -990,8 +1001,9 @@ async function checkTouchShortRadar(page: TouchPage): Promise<void> {
  * the controls while open; and that turning the phone around lays the
  * page out again at once and lets go of a finger held on the stick; and
  * that the radar, opened by tapping on a phone held on its side whose view
- * the bars of the browser cut short, keeps clear of the action button.  Each
- * layout is saved, if the environment names a directory to.
+ * the bars of the browser cut short, keeps clear of the action button, and
+ * that the bag opens and closes there, laid out well.  Each layout is
+ * saved, if the environment names a directory to.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} url - The address of the client.

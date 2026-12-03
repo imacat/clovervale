@@ -131,12 +131,12 @@ export const EN_MESSAGES = {
   'prompt.drink': 'Press Space to drink from the fountain',
   'prompt.talk': 'Press Space to talk to {name}',
   'prompt.pick': 'Press Space to pick up {item}',
-  'prompt.full': 'Your inventory is full, so you cannot pick up {item}',
+  'prompt.full': 'Your backpack is full, so you cannot pick up {item}',
   'prompt.enter': 'Press Space to go down the burrow',
   'prompt.climb': 'Press Space to climb up the rope',
   'prompt.open': 'Press Space to open the {container}',
   'prompt.fullContainer':
-    'Your inventory is full, so you cannot take anything from the {container}',
+    'Your backpack is full, so you cannot take anything from the {container}',
   'prompt.empty': 'The {container} is empty',
   'touchPrompt.drink': 'Tap the action button to drink from the fountain',
   'touchPrompt.talk': 'Tap the action button to talk to {name}',
@@ -155,22 +155,22 @@ export const EN_MESSAGES = {
   'spaceKey.talk': 'talk to {name}',
   'spaceKey.nothing': 'nothing',
   'spaceKey.pick': 'pick up {item}',
-  'spaceKey.full': 'nothing, as the inventory is full',
+  'spaceKey.full': 'nothing, as the backpack is full',
   'spaceKey.enter': 'go down the burrow',
   'spaceKey.climb': 'climb up the rope',
   'spaceKey.open': 'open the {container}',
   'spaceKey.empty': 'nothing, as the {container} is empty',
 
-  'inventory.title': 'Inventory',
-  'inventory.icon': 'Inventory (I)',
-  'inventory.padIcon': 'Inventory (Y)',
+  'inventory.title': 'Backpack',
+  'inventory.icon': 'Backpack (I)',
+  'inventory.padIcon': 'Backpack (Y)',
   'inventory.silverOne': '1 silver coin',
   'inventory.silver': '{count} silver coins',
   'inventory.hint': 'Arrow keys to choose, Enter to use, Esc or I to close',
   'dialogue.hint': 'Arrow keys to choose, Enter to reply',
   'dialogue.hintEnd': 'Enter to close',
   'inventory.touchHint':
-    'Tap an item to choose what to do with it, tap the bag to close',
+    'Tap an item for options; tap the backpack at top left to close',
   'dialogue.touchHint': 'Tap a reply to answer',
   'dialogue.touchHintEnd': 'Tap here to close',
   'inventory.padHint': 'Left stick to choose, A to use, B or Y to close',
@@ -237,14 +237,14 @@ export const EN_MESSAGES = {
   'help.mouse': 'Drag to turn the view, scroll to zoom',
   'help.interact': 'Interact, talk, attack',
   'help.chat': 'Say something to the players nearby',
-  'help.bag': 'Open the inventory',
-  'help.choose': 'Choose and confirm in the inventory and in dialogues',
-  'help.escape': 'Close the inventory, this help or the settings',
+  'help.bag': 'Open the backpack',
+  'help.choose': 'Choose and confirm in the backpack and in dialogues',
+  'help.escape': 'Close the backpack, this help or the settings',
   'help.settings': "Open the settings, or close what's open",
   'help.keyboard': 'Keyboard and mouse',
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interact, talk, attack, or close this help',
-  'help.padBag': 'Open or close the inventory',
+  'help.padBag': 'Open or close the backpack',
   'help.radar': 'Show or hide the minimap',
   'help.journal': 'Open the quest list',
   'help.padJournal': 'Open or close the quest list',
@@ -258,9 +258,9 @@ export const EN_MESSAGES = {
   'help.touchZoom': 'Pinch with two fingers to zoom in or out',
   'help.touchAction':
     'Tap the action button at the bottom right to interact, talk, attack',
-  'help.touchChoose': 'Tap to choose in the inventory and in dialogues',
+  'help.touchChoose': 'Tap to choose in the backpack and in dialogues',
   'help.touchButtons':
-    'The buttons at the top left open the inventory, the minimap, the ' +
+    'The buttons at the top left open the backpack, the minimap, the ' +
     'quests, the chat and the settings',
   'help.credits': 'Credits',
   'help.source': 'Source code: ',
@@ -399,7 +399,7 @@ export const EN_MESSAGES = {
   'dialogue.basil.short':
     "Oh, you're a bit short on silver. Sorry, but I've got to eat too…",
   'dialogue.basil.full':
-    'Looks like your bag is full. Sort it out a bit and come back!',
+    'Looks like your backpack is full. Sort it out a bit and come back!',
   'dialogue.basil.farewell': 'Okay! Come find me whenever you need one!',
   'dialogue.guard.showToken':
     "Wait, look at this token! The village chief's an enemy spy, and " +

@@ -126,12 +126,12 @@ export const ES_MESSAGES: MessageTable = {
   'prompt.drink': 'Presiona Espacio para beber de la fuente',
   'prompt.talk': 'Presiona Espacio para hablar con {name}',
   'prompt.pick': 'Presiona Espacio para recoger {item}',
-  'prompt.full': 'Tu inventario está lleno: no puedes recoger {item}',
+  'prompt.full': 'Tu mochila está llena: no puedes recoger {item}',
   'prompt.enter': 'Presiona Espacio para bajar por la madriguera',
   'prompt.climb': 'Presiona Espacio para subir por la cuerda',
   'prompt.open': 'Presiona Espacio para abrir el {container}',
   'prompt.fullContainer':
-    'Tu inventario está lleno: no puedes sacar nada del {container}',
+    'Tu mochila está llena: no puedes sacar nada del {container}',
   'prompt.empty': 'El {container} está vacío',
   'touchPrompt.drink': 'Toca el botón de acción para beber de la fuente',
   'touchPrompt.talk': 'Toca el botón de acción para hablar con {name}',
@@ -150,22 +150,23 @@ export const ES_MESSAGES: MessageTable = {
   'spaceKey.talk': 'hablar con {name}',
   'spaceKey.nothing': 'nada',
   'spaceKey.pick': 'recoger {item}',
-  'spaceKey.full': 'nada, porque el inventario está lleno',
+  'spaceKey.full': 'nada, porque la mochila está llena',
   'spaceKey.enter': 'bajar por la madriguera',
   'spaceKey.climb': 'subir por la cuerda',
   'spaceKey.open': 'abrir el {container}',
   'spaceKey.empty': 'nada, porque el {container} está vacío',
 
-  'inventory.title': 'Inventario',
-  'inventory.icon': 'Inventario (I)',
-  'inventory.padIcon': 'Inventario (Y)',
+  'inventory.title': 'Mochila',
+  'inventory.icon': 'Mochila (I)',
+  'inventory.padIcon': 'Mochila (Y)',
   'inventory.silverOne': '1 moneda de plata',
   'inventory.silver': '{count} monedas de plata',
   'inventory.hint': 'Flechas para elegir, Enter para usar, Esc o I para cerrar',
   'dialogue.hint': 'Flechas para elegir, Enter para responder',
   'dialogue.hintEnd': 'Enter para cerrar',
   'inventory.touchHint':
-    'Toca un objeto para elegir qué hacer con él; toca la bolsa para cerrar',
+    'Toca un objeto para elegir; para cerrar, toca la mochila arriba a la ' +
+    'izquierda',
   'dialogue.touchHint': 'Toca una respuesta para contestar',
   'dialogue.touchHintEnd': 'Toca aquí para cerrar',
   'inventory.padHint':
@@ -240,14 +241,14 @@ export const ES_MESSAGES: MessageTable = {
   'help.mouse': 'Arrastra para girar la vista; rueda para acercar o alejar',
   'help.interact': 'Interactuar, hablar, atacar',
   'help.chat': 'Decir algo a los jugadores cercanos',
-  'help.bag': 'Abrir el inventario',
-  'help.choose': 'Elegir y confirmar en el inventario y en los diálogos',
-  'help.escape': 'Cerrar el inventario, esta ayuda o los ajustes',
+  'help.bag': 'Abrir la mochila',
+  'help.choose': 'Elegir y confirmar en la mochila y en los diálogos',
+  'help.escape': 'Cerrar la mochila, esta ayuda o los ajustes',
   'help.settings': 'Abrir los ajustes, o cerrar lo que esté abierto',
   'help.keyboard': 'Teclado y ratón',
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interactuar, hablar, atacar o cerrar esta ayuda',
-  'help.padBag': 'Abrir o cerrar el inventario',
+  'help.padBag': 'Abrir o cerrar la mochila',
   'help.radar': 'Mostrar u ocultar el minimapa',
   'help.journal': 'Abrir la lista de misiones',
   'help.padJournal': 'Abrir o cerrar la lista de misiones',
@@ -263,9 +264,9 @@ export const ES_MESSAGES: MessageTable = {
   'help.touchZoom': 'Pellizca con dos dedos para acercar o alejar',
   'help.touchAction':
     'Toca el botón de acción, abajo a la derecha, para interactuar, hablar o atacar',
-  'help.touchChoose': 'Toca para elegir en el inventario y en los diálogos',
+  'help.touchChoose': 'Toca para elegir en la mochila y en los diálogos',
   'help.touchButtons':
-    'Los botones de la esquina superior izquierda abren el inventario, ' +
+    'Los botones de la esquina superior izquierda abren la mochila, ' +
     'el minimapa, las misiones, el chat y los ajustes',
   'help.credits': 'Créditos',
   'help.source': 'Código fuente: ',
@@ -407,7 +408,7 @@ export const ES_MESSAGES: MessageTable = {
   'dialogue.basil.short':
     'Uy, te faltan monedas de plata. Lo siento, es que yo también tengo que comer…',
   'dialogue.basil.full':
-    'Parece que ya no te cabe nada en la bolsa. ¡Haz un poco de espacio y vuelve!',
+    'Parece que ya no te cabe nada en la mochila. ¡Haz un poco de espacio y vuelve!',
   'dialogue.basil.farewell': '¡Bueno! ¡Aquí estaré cuando necesites una!',
   'dialogue.guard.showToken':
     '¡Espere, mire esta insignia! La alcaldesa es espía del enemigo, y ' +

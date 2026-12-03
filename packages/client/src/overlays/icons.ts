@@ -24,13 +24,6 @@
 
 import { createSvgElement, drawPicture } from './view-elements.ts';
 
-/** The outline of the body of the bag on its icon. */
-const BAG_BODY_PATH =
-  'M24 22 C14 30 10 44 14 52 C17 58 47 58 50 52 C54 44 50 30 40 22Z';
-
-/** The outline of the neck of the bag on its icon, tied up. */
-const BAG_NECK_PATH = 'M22 12 L42 12 L38 22 L26 22Z';
-
 /** The number of teeth of the gear on the button. */
 const GEAR_TEETH = 8;
 
@@ -47,15 +40,60 @@ const GEAR_TOOTH: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * Draws a small bag, tied at its neck, as on the icon of the bag.
+ * Draws a backpack of leather, seen from the front, 64 units square, as on
+ * the icon of the bag: its handle on top, its body, a pocket at its foot,
+ * and its flap, stitched round its edge and buckled shut with a strap down
+ * its middle.
  *
- * @returns {SVGElement} The bag.
+ * @returns {SVGElement} The backpack.
  */
-export function drawBag(): SVGElement {
+export function drawBackpack(): SVGElement {
   return drawPicture([
-    createSvgElement('path', { d: BAG_BODY_PATH, class: 'bag-icon-body' }),
-    createSvgElement('path', { d: BAG_NECK_PATH, class: 'bag-icon-neck' }),
-    createSvgElement('path', { d: 'M24 22 L40 22', class: 'bag-icon-tie' }),
+    createSvgElement('path', {
+      d: 'M24 13 C24 5 40 5 40 13',
+      class: 'bag-icon-handle',
+    }),
+    createSvgElement('rect', {
+      x: '11',
+      y: '12',
+      width: '42',
+      height: '47',
+      rx: '8',
+      class: 'bag-icon-body',
+    }),
+    createSvgElement('path', {
+      d:
+        'M19 46 L45 46 L45 54 C45 56 44 57 42 57 L22 57 C20 57 19 56 19 54Z',
+      class: 'bag-icon-pocket',
+    }),
+    createSvgElement('path', {
+      d:
+        'M14 18 C14 14 16 12 20 12 L44 12 C48 12 50 14 50 18 L50 34 ' +
+        'C50 38 47 41 43 41 L21 41 C17 41 14 38 14 34Z',
+      class: 'bag-icon-flap',
+    }),
+    createSvgElement('path', {
+      d:
+        'M18 19 C18 17 19 16 21 16 L43 16 C45 16 46 17 46 19 L46 33 ' +
+        'C46 35 45 37 42 37 L22 37 C19 37 18 35 18 33Z',
+      class: 'bag-icon-stitch',
+    }),
+    createSvgElement('rect', {
+      x: '29',
+      y: '35',
+      width: '6',
+      height: '13',
+      rx: '1',
+      class: 'bag-icon-strap',
+    }),
+    createSvgElement('rect', {
+      x: '27',
+      y: '40',
+      width: '10',
+      height: '7',
+      rx: '1.5',
+      class: 'bag-icon-buckle',
+    }),
   ]);
 }
 

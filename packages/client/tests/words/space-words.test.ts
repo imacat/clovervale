@@ -483,7 +483,7 @@ describe('describePrompt by a patch of clover', () => {
     ).toBe('Presiona Espacio para recoger el trébol de cuatro hojas');
   });
 
-  it('tells the player its inventory is full, in every language', async () => {
+  it('tells the player its backpack is full, in every language', async () => {
     expect(
       describePrompt(
         EN,
@@ -492,7 +492,7 @@ describe('describePrompt by a patch of clover', () => {
         false,
       ),
     ).toBe(
-      'Your inventory is full, so you cannot pick up the four-leaf clover',
+      'Your backpack is full, so you cannot pick up the four-leaf clover',
     );
     expect(
       describeSpaceKey(
@@ -500,7 +500,7 @@ describe('describePrompt by a patch of clover', () => {
         findAction(BY_PATCH, { world: WITH_CLOVER, inventory: FULL }),
       ),
     ).toBe(
-      'nothing, as the inventory is full',
+      'nothing, as the backpack is full',
     );
     const zhTw: Translator = await createTranslator('zh-TW');
     expect(
@@ -510,7 +510,7 @@ describe('describePrompt by a patch of clover', () => {
         [],
         false,
       ),
-    ).toBe('物品欄已滿，無法拾取四葉幸運草');
+    ).toBe('背包已滿，無法拾取四葉幸運草');
     const zhCn: Translator = await createTranslator('zh-CN');
     expect(
       describePrompt(
@@ -519,7 +519,7 @@ describe('describePrompt by a patch of clover', () => {
         [],
         false,
       ),
-    ).toBe('物品栏已满，无法拾取四叶幸运草');
+    ).toBe('背包已满，无法拾取四叶幸运草');
     const ja: Translator = await createTranslator('ja');
     expect(
       describePrompt(
@@ -528,7 +528,7 @@ describe('describePrompt by a patch of clover', () => {
         [],
         false,
       ),
-    ).toBe('持ち物がいっぱいで四つ葉のクローバーを拾えない');
+    ).toBe('リュックがいっぱいで四つ葉のクローバーを拾えない');
     const es: Translator = await createTranslator('es');
     expect(
       describePrompt(
@@ -538,7 +538,7 @@ describe('describePrompt by a patch of clover', () => {
         false,
       ),
     ).toBe(
-      'Tu inventario está lleno: no puedes recoger el trébol de cuatro hojas',
+      'Tu mochila está llena: no puedes recoger el trébol de cuatro hojas',
     );
   });
 
@@ -920,12 +920,12 @@ describe('describePrompt in the cave', () => {
   it('tells a player with a full inventory it can take nothing', async () => {
     const before: PlayerMotion = standBefore(findContainer('barrel'));
     expect(describeBoth(EN, before, [], FULL)).toEqual([
-      'Your inventory is full, so you cannot take anything from the barrel',
-      'nothing, as the inventory is full',
+      'Your backpack is full, so you cannot take anything from the barrel',
+      'nothing, as the backpack is full',
     ]);
     expect(
       describeBoth(await createTranslator('zh-TW'), before, [], FULL),
-    ).toEqual(['物品欄已滿，無法從木桶拿取物品', '無（物品欄已滿）']);
+    ).toEqual(['背包已滿，無法從木桶拿取物品', '無（背包已滿）']);
   });
 
   it('tells a player before the barrel of silver coins it can open it, however full its inventory', async () => {

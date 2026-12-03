@@ -326,9 +326,9 @@ export class PlayControls {
       },
     );
     // The button of the radar, between the icon of the bag and the button
-    // of the journal, goes under the open bag on a touch device, as that of
-    // the chat does, so it is shown only while the bag is closed; and, as
-    // the icon of the bag, only while the box of the chat is.
+    // of the journal, is made after the bag and would lie over its veil, as
+    // that of the chat would, so it is shown only while the bag is closed;
+    // and, as the icon of the bag, only while the box of the chat is.
     this.#radarButton = createRadarButton(
       parent,
       translator,
@@ -340,8 +340,8 @@ export class PlayControls {
           !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
       },
     );
-    // The button of the chat goes under the open bag on a touch device, so
-    // it is shown only while the bag is closed.
+    // The button of the chat is made after the bag and would lie over its
+    // veil, so it is shown only while the bag is closed.
     this.#chat = new ChatController(
       parent,
       translator,
@@ -351,11 +351,11 @@ export class PlayControls {
       () => !this.#bag.isOpen() && !this.#look.isOpen(),
     );
     // The button of the journal, between the button of the radar and that
-    // of the chat, goes under the open bag on a touch device, as they do, so
-    // it is shown only while the bag is closed; and, as the icon of the bag,
-    // only while the box of the chat is.  Made after the buttons before it,
-    // so that the veil of the open journal lies over them, but not over its
-    // own button, which closes it again.
+    // of the chat, would lie over the veil of the open bag, as they would,
+    // so it is shown only while the bag is closed; and, as the icon of the
+    // bag, only while the box of the chat is.  Made after the buttons before
+    // it, so that the veil of the open journal lies over them, but not over
+    // its own button, which closes it again.
     this.#journal = new JournalController(
       parent,
       translator,
@@ -383,9 +383,9 @@ export class PlayControls {
       hooks.restart,
     );
     // The button of the menu, the last of the buttons, after that of the
-    // chat on the page too, goes under the open bag on a touch device, as
-    // that of the chat does, so it is shown only while the bag is closed;
-    // and, as the icon of the bag, only while the box of the chat is.
+    // chat on the page too, would lie over the veil of the open bag, as that
+    // of the chat would, so it is shown only while the bag is closed; and,
+    // as the icon of the bag, only while the box of the chat is.
     this.#settings = new SettingsController(
       parent,
       translator,
