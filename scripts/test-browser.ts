@@ -84,6 +84,7 @@ import {
 import type { PageState } from './test-browser/page.ts';
 import { checkPanelFolded } from './test-browser/panel.ts';
 import { cleanUp, startGameServer } from './test-browser/processes.ts';
+import { checkRadar } from './test-browser/radar.ts';
 import { checkSpeechEdges, checkTalk } from './test-browser/talk.ts';
 import { checkTobyQuest } from './test-browser/toby-quest.ts';
 import {
@@ -128,9 +129,11 @@ import { checkTouch } from './test-browser/touch.ts';
  * page whose server stops tells the connection is lost, and plays on once
  * a server starts again on the same address, and that a page whose
  * connection drops while its server runs on has its player back once it
- * connects again, where it stood, with the same bag, and that a page whose
- * player walks diagonally under the trailing camera stays connected.  The
- * server
+ * connects again, where it stood, with the same bag, that a page shows
+ * its radar with M, the wild dog and the player of another page marked on
+ * it, keeps it shown once its connection drops and comes back, and hides
+ * it with M again, and that a page whose player walks diagonally under the
+ * trailing camera stays connected.  The server
  * holds its clock at noon, which both pages tell, and a page that previews
  * midnight in its panel shows the village clearly darker, yet far from
  * black, while the other goes on showing noon.  On another server, whose
@@ -239,6 +242,7 @@ async function checkClient(): Promise<void> {
     await checkFullServer(session, clientServer);
     await checkLostServer(session, clientServer);
     await checkDroppedConnection(session, clientServer);
+    await checkRadar(session, clientServer);
     await checkTrailingWalk(session, clientServer);
 
     const dayPort: number = await startGameServer([

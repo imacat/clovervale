@@ -26,7 +26,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PITCHFORK_BONE } from '@clovervale/models';
 import { MONSTER_KINDS } from '@clovervale/shared';
-import type { MonsterState } from '@clovervale/shared';
+import type { MonsterAttitude, MonsterState } from '@clovervale/shared';
 
 import type { FigureFrame } from '../../src/figures/figure-set.ts';
 import { MonsterFigures } from '../../src/figures/monster-figures.ts';
@@ -69,13 +69,18 @@ function createFigure(): Figure {
  * Makes a frame that shows the monsters.
  *
  * @param {readonly MonsterState[]} monsters - The monsters.
+ * @param {ReadonlyMap<number, MonsterAttitude>} attitudes - How each
+ *   monster stands toward the player of the page, by its identifier.
  * @returns {FigureFrame} The frame.
  */
-function makeMonsterFrame(monsters: readonly MonsterState[]): FigureFrame {
+function makeMonsterFrame(
+  monsters: readonly MonsterState[],
+  attitudes: ReadonlyMap<number, MonsterAttitude> = new Map(),
+): FigureFrame {
   return {
     map: 'village',
     ownId: null,
-    view: { players: [], monsters, lag: 0, time: null },
+    view: { players: [], monsters, attitudes, lag: 0, time: null },
     latestMonsters: null,
     shownStep: null,
     items: null,
@@ -102,6 +107,24 @@ function findOnly(figures: MonsterFigures): MonsterView {
 }
 
 describe('MonsterFigures', () => {
+  it('marks each monster on the radar as it stands toward the player', () => {
+    const figures = new MonsterFigures(new Object3D(), createFigure);
+    const second: MonsterState = { ...MONSTER, id: 2, x: -4, z: 3 };
+    const unknown: MonsterState = { ...MONSTER, id: 3 };
+    const frame: FigureFrame = makeMonsterFrame(
+      [MONSTER, second, unknown],
+      new Map<number, MonsterAttitude>([
+        [1, 'hostile'],
+        [2, 'defeated'],
+      ]),
+    );
+    figures.show(frame);
+    expect(figures.listRadarMarks(frame)).toEqual([
+      { x: 10, z: 8, kind: 'hostile' },
+      { x: -4, z: 3, kind: 'defeated' },
+    ]);
+  });
+
   it('shows a monster where it is told, as it is told', () => {
     const scene = new Object3D();
     const figures = new MonsterFigures(scene, createFigure);

@@ -25,11 +25,15 @@
 import type { Object3D } from 'three';
 
 import { MONSTER_KINDS, isFighting } from '@clovervale/shared';
-import type { MonsterKindId, MonsterState } from '@clovervale/shared';
+import type {
+  MonsterAttitude,
+  MonsterKindId,
+  MonsterState,
+} from '@clovervale/shared';
 
 import { MONSTER_MODELS } from '../models/model-catalog.ts';
 import { Actor } from './actor.ts';
-import type { FigureFrame, FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import { HealthBar } from './health-bar.ts';
 import type { Figure } from './player-figures.ts';
 
@@ -174,6 +178,31 @@ export class MonsterFigures implements FigureSet {
       this.#parent.remove(shown.root);
     }
     this.#shown.clear();
+  }
+
+  /**
+   * Lists the marks of the monsters shown on the radar, each where it is
+   * shown, as it stands toward the player of the page in the snapshot it
+   * is shown from: friendly, hostile or defeated.  A monster whose attitude
+   * the snapshot does not tell is not marked.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks of the monsters.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    const marks: RadarMark[] = [];
+    for (const [id, shown] of this.#shown) {
+      const attitude: MonsterAttitude | undefined =
+        frame.view.attitudes.get(id);
+      if (attitude !== undefined) {
+        marks.push({
+          x: shown.root.position.x,
+          z: shown.root.position.z,
+          kind: attitude,
+        });
+      }
+    }
+    return marks;
   }
 
   /**

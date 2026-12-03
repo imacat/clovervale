@@ -35,7 +35,7 @@ import type {
 
 import type { Viewport } from '../camera/viewport.ts';
 import type { PanelReadouts } from '../debug/panel-readouts.ts';
-import type { FigureFrame } from '../figures/figure-set.ts';
+import type { FigureFrame, RadarMark } from '../figures/figure-set.ts';
 import type { SpaceAction } from '../input/space-action.ts';
 import type { MapScene } from '../maps/map-scene.ts';
 import type { DrawnPusherStep } from '../netcode/drawn-pusher-step.ts';
@@ -46,6 +46,7 @@ import { placeOwnPlayer } from '../netcode/prediction.ts';
 import type { PlayerPrediction } from '../netcode/prediction.ts';
 import type { PlayersView } from '../netcode/snapshot-timeline.ts';
 import type { BackgroundMusic } from '../page/background-music.ts';
+import type { Radar } from '../radar/radar.ts';
 import { findShownTime } from '../scenery/day-clock.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import type { ClientSettings } from '../settings.ts';
@@ -99,6 +100,14 @@ export interface FrameStage {
    */
   show(frame: FigureFrame): void;
   /**
+   * Lists the marks of every set of figures on the radar, as they are
+   * shown at a frame.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[];
+  /**
    * Moves the numbers, the bubbles and every set of figures on.
    *
    * @param {number} seconds - The time since the last frame, in seconds.
@@ -139,7 +148,13 @@ export interface PresenterParts {
   readonly stage: FrameStage;
   /** Each map, as it is shown whoever is connected. */
   readonly scenes: Readonly<
-    Record<MapId, Pick<MapScene, 'centerShadows' | 'update' | 'showTimeOfDay'>>
+    Record<
+      MapId,
+      Pick<
+        MapScene,
+        'centerShadows' | 'update' | 'showTimeOfDay' | 'readLightLevel'
+      >
+    >
   >;
   /** The controls of play, and the sheets and the boxes over play. */
   readonly controls: Pick<
@@ -160,7 +175,12 @@ export interface PresenterParts {
   /** The outlines of the obstacles of every map. */
   readonly outlines: readonly Pick<Object3D, 'visible'>[];
   /** The view the page shows. */
-  readonly viewport: Pick<Viewport, 'getFocus' | 'follow' | 'showCloseUp'>;
+  readonly viewport: Pick<
+    Viewport,
+    'getFocus' | 'getHeading' | 'follow' | 'showCloseUp'
+  >;
+  /** The radar of the page. */
+  readonly radar: Pick<Radar, 'show'>;
   /** What a frame has the input of the player of the page do. */
   readonly input: FrameInput;
 }
@@ -203,7 +223,8 @@ export class FramePresenter {
    * settings have them shown, with what the panel reads of how the players
    * are shown, the prompt of the space bar, and the camera on the player
    * the settings have it follow, as it is shown, with the shadows cast
-   * around what the camera looks at; then the ending sheet, the
+   * around what the camera looks at, and the radar around the player of
+   * the page, as {@link Radar.show} tells; then the ending sheet, the
    * time of day, the outlines of the obstacles and the music, and last
    * everything moves on by the time since the last frame.
    *
@@ -231,6 +252,7 @@ export class FramePresenter {
     readouts.showFrame(frame, stage.latestPlayers, ownPlayer.prediction);
     this.#showPrompt(frame, now);
     this.#followCamera(frame);
+    this.#showRadar(frame, seconds);
     const focus: GroundVector = viewport.getFocus();
     for (const scene of Object.values(scenes)) {
       scene.centerShadows(focus);
@@ -359,6 +381,32 @@ export class FramePresenter {
     }
     viewport.showCloseUp(
       isLookOpen && followed !== undefined ? followed.yaw : null,
+    );
+  }
+
+  /**
+   * Shows the radar as things are at a frame: around the player of the
+   * page as it is shown, with the way the camera looks up, the marks of
+   * every set of figures, and the base dimmed to the light of the map.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @param {number} seconds - The time since the last frame, in seconds.
+   */
+  #showRadar(frame: FigureFrame, seconds: number): void {
+    const { stage, scenes, viewport, radar } = this.#parts;
+    const own: PlayerState | undefined = frame.view.players.find(
+      (player: PlayerState) => player.id === frame.ownId,
+    );
+    radar.show(
+      {
+        map: frame.map,
+        own: own ?? null,
+        focus: viewport.getFocus(),
+        heading: viewport.getHeading(),
+        marks: stage.listRadarMarks(frame),
+        lightLevel: scenes[frame.map].readLightLevel(),
+      },
+      seconds,
     );
   }
 

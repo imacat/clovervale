@@ -28,7 +28,7 @@ import { LYING_PITCHFORK_FILE, MODEL_FILES } from '@clovervale/models';
 import { getVillager } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
-import type { FigureFrame } from './figure-set.ts';
+import type { FigureFrame, RadarMark } from './figure-set.ts';
 import { findStandingHead } from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
 
@@ -144,6 +144,16 @@ export class MarthaFigure implements VillagerFigure {
   /** Does nothing over time. */
   update(): void {
     // Martha is shown among the monsters.
+  }
+
+  /**
+   * Lists no marks of her own on the radar: Martha is shown among the
+   * monsters, which mark her as she stands toward the player of the page.
+   *
+   * @returns {readonly RadarMark[]} No marks.
+   */
+  listRadarMarks(): readonly RadarMark[] {
+    return [];
   }
 
   /**

@@ -56,7 +56,13 @@ const PLAYERS: readonly PlayerState[] = [
 ];
 
 /** A view that shows nobody, to show players with. */
-const EMPTY: PlayersView = { players: [], monsters: [], lag: 0, time: null };
+const EMPTY: PlayersView = {
+  players: [],
+  monsters: [],
+  attitudes: new Map(),
+  lag: 0,
+  time: null,
+};
 
 describe('describeSnapshot', () => {
   it('tells nothing before the server has said anything', () => {

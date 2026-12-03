@@ -32,6 +32,7 @@ import type {
   PitchforkView,
 } from '../figures/martha-figure.ts';
 import type { TobyFigure, TobyView } from '../figures/toby-figure.ts';
+import type { Radar, RadarDescription } from '../radar/radar.ts';
 import type { CaveScene } from '../scenery/cave-scene.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import { findLanguage, LANGUAGES } from '../words/language.ts';
@@ -53,6 +54,8 @@ export interface DebugParts {
   readonly toby: TobyFigure;
   /** Martha, as the page shows her, with her pitchfork. */
   readonly martha: MarthaFigure;
+  /** The radar of the page. */
+  readonly radar: Radar;
   /** The time of day of the world, as the page reckons it. */
   readonly dayClock: DayClock;
   /**
@@ -86,7 +89,8 @@ export interface DebugParts {
  * @param {DebugParts} parts - What the page lays out.
  */
 export function exposeDebugHook(parts: DebugParts): void {
-  const { viewport, stage, cave, controls, toby, martha, dayClock } = parts;
+  const { viewport, stage, cave, controls, toby, martha, radar, dayClock } =
+    parts;
   const hook: DebugHook = {
     describeCamera: (): GroundVector => viewport.getFocus(),
     describeHeading: (): number => viewport.getHeading(),
@@ -100,6 +104,7 @@ export function exposeDebugHook(parts: DebugParts): void {
     ...controls.createDebugDescriptions(),
     describeToby: (): TobyView | null => toby.describe(),
     describePitchfork: (): PitchforkView => martha.describe(),
+    describeRadar: (): RadarDescription => radar.describe(),
     describeTimeOfDay: (): TimeOfDayView => ({
       world: dayClock.read(performance.now()),
       shown: parts.readShownTime(),

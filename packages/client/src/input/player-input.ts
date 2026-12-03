@@ -41,9 +41,12 @@ const KEY_COMMANDS: Readonly<Record<string, KeyCommand>> = {
   Space: 'interact',
 };
 
+/** The code of the key that shows and hides the radar. */
+export const RADAR_KEY = 'KeyM';
+
 /**
  * The codes of the keys the game uses anywhere: the walking keys, the space
- * bar, the arrow keys, I, Enter, and Esc.
+ * bar, the arrow keys, I, M, Enter, and Esc.
  */
 const GAME_KEYS: ReadonlySet<string> = new Set([
   ...Object.keys(KEY_COMMANDS),
@@ -52,6 +55,7 @@ const GAME_KEYS: ReadonlySet<string> = new Set([
   'ArrowLeft',
   'ArrowRight',
   'KeyI',
+  RADAR_KEY,
   'Enter',
   'NumpadEnter',
   'Escape',

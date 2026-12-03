@@ -125,6 +125,13 @@ export interface PreparedViewport extends Viewport {
     holds: readonly CameraHold[],
     update: (seconds: number) => void,
   ) => void;
+  /**
+   * Gives what draws the scenes, to draw other pictures with between the
+   * frames.
+   *
+   * @returns {WebGLRenderer} What draws the scenes.
+   */
+  readonly getRenderer: () => WebGLRenderer;
 }
 
 /**
@@ -327,6 +334,7 @@ export function prepareViewport(
         renderer.render(shown, camera);
       });
     },
+    getRenderer: (): WebGLRenderer => renderer,
     getHeading: readHeading,
     getFocus: (): GroundVector => ({
       x: controls.target.x,

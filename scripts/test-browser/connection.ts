@@ -524,7 +524,7 @@ function readPlayerId(state: PageState): number {
 }
 
 /** A relay between the pages and a game server, which can cut them off. */
-interface Relay {
+export interface Relay {
   /** The port the relay listens on. */
   readonly port: number;
   /** Cuts off every connection through the relay, which goes on listening. */
@@ -538,7 +538,7 @@ interface Relay {
  * @param {number} target - The port the game server listens on.
  * @returns {Promise<Relay>} The relay, once it listens.
  */
-async function startRelay(target: number): Promise<Relay> {
+export async function startRelay(target: number): Promise<Relay> {
   const sockets = new Set<Socket>();
   const relay: Server = createServer((incoming: Socket) => {
     const outgoing: Socket = connect(target, '127.0.0.1');

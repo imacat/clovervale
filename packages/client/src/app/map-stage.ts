@@ -43,7 +43,11 @@ import type { DebugHook } from '../debug/debug-contract.ts';
 import { EventDisplay } from '../figures/event-display.ts';
 import { FigureRegistry } from '../figures/figure-registry.ts';
 import type { FigureDescriptions } from '../figures/figure-registry.ts';
-import type { FigureFrame, FigureSet } from '../figures/figure-set.ts';
+import type {
+  FigureFrame,
+  FigureSet,
+  RadarMark,
+} from '../figures/figure-set.ts';
 import { findFigureTop } from '../figures/head-top.ts';
 import type { MonsterSource } from '../figures/monster-figures.ts';
 import type { FigureSource } from '../figures/player-figures.ts';
@@ -333,6 +337,17 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
     this.#figures.show(frame);
     this.#followSaid();
     this.#events.show(frame.view, frame.ownId);
+  }
+
+  /**
+   * Lists the marks of every set of figures on the radar, as they are
+   * shown at a frame, as {@link FigureRegistry.listRadarMarks} tells.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return this.#figures.listRadarMarks(frame);
   }
 
   /**

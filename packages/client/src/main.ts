@@ -86,6 +86,7 @@ import { fetchClientConfig } from './page/client-config.ts';
 import type { ClientConfig } from './page/client-config.ts';
 import { findPageStorage, findTabStorage } from './page/page-storage.ts';
 import type { PageStorage } from './page/page-storage.ts';
+import { Radar } from './radar/radar.ts';
 import { createCaveScene } from './scenery/cave-scene.ts';
 import type { CaveScene } from './scenery/cave-scene.ts';
 import { DayClock } from './scenery/day-clock.ts';
@@ -150,6 +151,11 @@ const viewport: PreparedViewport = prepareViewport(
   findSpawnPoint(0),
   settings.trailingCamera,
 );
+/**
+ * The radar, hidden until shown, under the controls and the sheets and the
+ * boxes over play on the page.
+ */
+const radar = new Radar(document.body, translator);
 /** The controls of play, and the sheets and the boxes over play. */
 const controls: PlayControls = new PlayControls(
   document.body,
@@ -191,6 +197,10 @@ const controls: PlayControls = new PlayControls(
     },
     readHeading: viewport.getHeading,
     zoom: viewport.zoom,
+    toggleRadar: () => {
+      radar.toggle();
+    },
+    isRadarOpen: () => radar.isOpen,
   },
 );
 /** The notices of the items and the silver coins the player gets. */
@@ -270,6 +280,7 @@ const presenter = new FramePresenter({
   dayClock,
   outlines,
   viewport,
+  radar,
   input: sender,
 });
 /** The connection to the game server, as it comes and goes. */
@@ -323,6 +334,7 @@ exposeDebugHook({
   controls,
   toby,
   martha,
+  radar,
   dayClock,
   readShownTime: () => presenter.shownTime,
   switchLanguage,
@@ -330,8 +342,9 @@ exposeDebugHook({
 });
 
 /**
- * Shows the available models in every map, and reports those that cannot
- * be shown in the panel.
+ * Shows the available models in every map, draws the base of the radar of
+ * every map with them, and reports those that cannot be shown in the
+ * panel.
  *
  * @returns {Promise<void>} A promise settled once the models are shown.
  */
@@ -340,6 +353,7 @@ async function showModels(): Promise<void> {
   for (const scene of Object.values(scenes)) {
     scene.populate(models.models);
   }
+  radar.drawBases(viewport.getRenderer(), scenes);
   stage.useItemModels(models.models);
   story.useModels(scenes);
   readouts.showModels(models.models.length, problems);

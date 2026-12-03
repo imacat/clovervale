@@ -28,7 +28,7 @@ import type { Object3D } from 'three';
 import type { MapId } from '@clovervale/shared';
 
 import type { LoadedModel } from '../models/model-loader.ts';
-import type { FigureFrame, FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import { ItemFigures } from './item-figures.ts';
 import type { ItemsView } from './item-figures.ts';
 import { MonsterFigures } from './monster-figures.ts';
@@ -61,7 +61,7 @@ export interface FigureDescriptions {
 /**
  * Every set of figures shown, the items, the players and the monsters
  * first, and then the others, in the order they were given, each shown,
- * moved on and cleared as {@link FigureSet} tells.
+ * moved on, cleared and marked on the radar as {@link FigureSet} tells.
  */
 export class FigureRegistry {
   /** The figures of the players. */
@@ -128,6 +128,19 @@ export class FigureRegistry {
     for (const figures of this.#sets) {
       figures.clear(map);
     }
+  }
+
+  /**
+   * Lists the marks of every set of figures on the radar, as
+   * {@link FigureSet.listRadarMarks} tells.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return this.#sets.flatMap((figures: FigureSet) =>
+      figures.listRadarMarks(frame),
+    );
   }
 
   /**

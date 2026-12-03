@@ -182,6 +182,10 @@ export const EN_MESSAGES = {
   'chat.input': 'Say something to the players nearby',
   'chat.send': 'Say it',
   'chat.cancel': 'Cancel',
+  'radar.icon': 'Minimap (M)',
+  'radar.padIcon': 'Minimap (BACK)',
+  'radar.title': 'Minimap',
+  'radar.north': 'N',
   'restart.question': 'Leave this journey behind and start over?',
   'settings.icon': 'Settings (Esc)',
   'settings.padIcon': 'Settings (START)',
@@ -223,6 +227,7 @@ export const EN_MESSAGES = {
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interact, talk, attack, or close this help',
   'help.padBag': 'Open or close the inventory',
+  'help.radar': 'Show or hide the minimap',
   'help.zoom': 'Zoom out / in, or turn the pages of this help',
   'help.previous': 'Previous page (← or LB)',
   'help.next': 'Next page (→ or RB)',
@@ -235,8 +240,8 @@ export const EN_MESSAGES = {
     'Tap the action button at the bottom right to interact, talk, attack',
   'help.touchChoose': 'Tap to choose in the inventory and in dialogues',
   'help.touchButtons':
-    'The buttons at the top left open the inventory, the chat and the ' +
-    'settings',
+    'The buttons at the top left open the inventory, the minimap, the ' +
+    'chat and the settings',
   'help.credits': 'Credits',
   'help.source': 'Source code: ',
   'help.docs': 'Developer docs',

@@ -60,13 +60,18 @@ const OWN: InputProgress = {
  * Makes a frame that shows the players.
  *
  * @param {readonly PlayerState[]} players - The players.
+ * @param {number | null} ownId - The identifier of the player of the page,
+ *   or `null` if it has none.
  * @returns {FigureFrame} The frame.
  */
-function makePlayerFrame(players: readonly PlayerState[]): FigureFrame {
+function makePlayerFrame(
+  players: readonly PlayerState[],
+  ownId: number | null = null,
+): FigureFrame {
   return {
     map: 'village',
-    ownId: null,
-    view: { players, monsters: [], lag: 0, time: null },
+    ownId,
+    view: { players, monsters: [], attitudes: new Map(), lag: 0, time: null },
     latestMonsters: null,
     shownStep: null,
     items: null,
@@ -189,6 +194,16 @@ describe('PlayerFigures', () => {
     expect(scene.children.map((root: Object3D) => root.position.x)).toEqual(
       [1.5, 4, 6],
     );
+  });
+
+  it('marks the other players on the radar, but not its own', () => {
+    const figures = new PlayerFigures(new Object3D(), createFigure);
+    const other: PlayerState = { ...PLAYER, id: 6, x: 4, z: 2 };
+    const frame: FigureFrame = makePlayerFrame([PLAYER, other], PLAYER.id);
+    figures.show(frame);
+    expect(figures.listRadarMarks(frame)).toEqual([
+      { x: 4, z: 2, kind: 'player' },
+    ]);
   });
 
   it('puts a player exactly where the latest snapshot tells', () => {

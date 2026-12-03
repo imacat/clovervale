@@ -41,7 +41,7 @@ import { CLOVER_PATCHES, FIELD_FLOOR_HEIGHT } from '@clovervale/shared';
 import type { GroundItem, WorldItems } from '@clovervale/shared';
 
 import type { LoadedModel } from '../models/model-loader.ts';
-import type { FigureFrame, FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 
 /** What is shown of the items in the world. */
 export interface ItemsView {
@@ -306,6 +306,15 @@ export class ItemFigures implements FigureSet {
   /** Shows nothing, as the player of the page leaves its map. */
   clear(): void {
     this.#showItems(null);
+  }
+
+  /**
+   * Lists no marks on the radar: the items are not marked.
+   *
+   * @returns {readonly RadarMark[]} No marks.
+   */
+  listRadarMarks(): readonly RadarMark[] {
+    return [];
   }
 
   /**

@@ -25,6 +25,7 @@
 import type { Scene, Vector3 } from 'three';
 
 import { MODEL_FILES } from '@clovervale/models';
+import { locateVillager } from '@clovervale/shared';
 import type { MonsterState, Villager } from '@clovervale/shared';
 
 import type { Viewport } from '../camera/viewport.ts';
@@ -32,7 +33,7 @@ import type { PlainMessageId } from '../messages/en.ts';
 import type { ModelLibrary } from '../models/model-library.ts';
 import type { PlayerRecord } from '../netcode/player-record.ts';
 import type { SpeechView } from '../speech/speech-bubble.ts';
-import type { FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import { findHeadTop } from './head-top.ts';
 
 /** The bubble the villagers say their lines in. */
@@ -164,6 +165,31 @@ export function findStandingHead(
 }
 
 /**
+ * Lists the mark of a villager on the radar, as a friend where it stands
+ * in its map, as {@link locateVillager} tells, while the page shows that
+ * map.
+ *
+ * @param {Villager} villager - The villager.
+ * @param {FigureFrame} frame - How things are shown at the frame.
+ * @returns {readonly RadarMark[]} The mark of the villager, or none while
+ *   the page shows another map.
+ */
+export function markStandingVillager(
+  villager: Villager,
+  frame: FigureFrame,
+): readonly RadarMark[] {
+  if (frame.map !== villager.map) {
+    return [];
+  }
+  const { x, z } = locateVillager(
+    villager,
+    frame.shownStep ?? 0,
+    frame.view.monsters,
+  );
+  return [{ x, z, kind: 'friendly' }];
+}
+
+/**
  * The figure of a villager who has nothing to show of its own: it stands
  * as the models of its map have it, or among the monsters if it fights as
  * one, and says any line it is told to.
@@ -220,6 +246,18 @@ export class StandingFigure implements VillagerFigure {
   /** Has nothing to forget. */
   clear(): void {
     // The figure shows nothing of its own.
+  }
+
+  /**
+   * Lists the mark of the villager on the radar, as
+   * {@link markStandingVillager} tells.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The mark, or none while the page shows
+   *   another map.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return markStandingVillager(this.#villager, frame);
   }
 
   /**

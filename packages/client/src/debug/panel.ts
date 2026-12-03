@@ -459,6 +459,7 @@ function addReadoutFolders(
       ...describeDisplay(null, null, {
         players: [],
         monsters: [],
+        attitudes: new Map(),
         lag: 0,
         time: null,
       }),

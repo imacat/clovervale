@@ -152,7 +152,7 @@ export const HELP_PAGE_COUNT = 3;
 /** The page of the credits of the help sheet, once the ending is shown. */
 export const CREDITS_PAGE = 3;
 /** How many controls the help sheet lists on the page of the keyboard. */
-export const KEYBOARD_CONTROL_COUNT = 8;
+export const KEYBOARD_CONTROL_COUNT = 9;
 /** The version of the game, as its package tells. */
 export const GAME_VERSION: string = (
   JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8')) as {

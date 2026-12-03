@@ -29,6 +29,7 @@ import { VILLAGERS, getVillager } from '@clovervale/shared';
 import type { MapId, Villager, VillagerId } from '@clovervale/shared';
 
 import type { Viewport } from '../../src/camera/viewport.ts';
+import type { RadarMark } from '../../src/figures/figure-set.ts';
 import { StoryFigures } from '../../src/figures/story-figures.ts';
 import type {
   FigureContext,
@@ -96,6 +97,15 @@ class SceneTakingFigure implements VillagerFigure {
   /** Forgets nothing. */
   clear(): void {
     // Nothing was shown.
+  }
+
+  /**
+   * Marks nothing on the radar.
+   *
+   * @returns {readonly RadarMark[]} No marks.
+   */
+  listRadarMarks(): readonly RadarMark[] {
+    return [];
   }
 }
 

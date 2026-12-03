@@ -54,6 +54,13 @@ export interface MapScene {
    */
   readonly showTimeOfDay: (time: number) => void;
   /**
+   * Tells how bright the map looks in its light now, against the village at
+   * noon, as the eye sees it on the screen.
+   *
+   * @returns {number} The brightness, from 0 for black up to 1.
+   */
+  readonly readLightLevel: () => number;
+  /**
    * Casts the shadows of the light of the sky around a point from now on,
    * if the map has any.
    *

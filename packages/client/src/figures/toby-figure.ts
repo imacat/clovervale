@@ -50,7 +50,7 @@ import type {
 import { isOnScreen } from '../camera/on-screen.ts';
 import { hasTobyFound } from '../netcode/toby-finds.ts';
 import { createVillagerFigure } from './figure-copies.ts';
-import type { FigureFrame } from './figure-set.ts';
+import type { FigureFrame, RadarMark } from './figure-set.ts';
 import { createHeldClover } from './item-figures.ts';
 import type { Figure } from './player-figures.ts';
 import { findStandingHead } from './villager-figure.ts';
@@ -350,6 +350,25 @@ export class TobyFigure implements VillagerFigure {
   /** Has nothing to forget: he goes on as his course has him. */
   clear(): void {
     // Toby is shown wholly by the step of the server.
+  }
+
+  /**
+   * Lists the mark of Toby on the radar, as a friend where he is shown,
+   * while the page shows his map at a step of the server.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} His mark, or none while the page shows
+   *   another map or no step.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    if (frame.map !== this.villager.map) {
+      return [];
+    }
+    const head: Vector3 | null = this.findHeadTop(
+      frame.shownStep,
+      frame.view.monsters,
+    );
+    return head === null ? [] : [{ x: head.x, z: head.z, kind: 'friendly' }];
   }
 
   /**

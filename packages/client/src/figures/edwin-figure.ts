@@ -30,8 +30,11 @@ import type { MonsterState, Villager } from '@clovervale/shared';
 
 import { isOnScreen } from '../camera/on-screen.ts';
 import { EdwinCall, areDogsDead } from './edwin-call.ts';
-import type { FigureFrame } from './figure-set.ts';
-import { findStandingHead } from './villager-figure.ts';
+import type { FigureFrame, RadarMark } from './figure-set.ts';
+import {
+  findStandingHead,
+  markStandingVillager,
+} from './villager-figure.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
 
 /** Edwin, the prisoner of the cave, as a villager. */
@@ -122,6 +125,18 @@ export class EdwinFigure implements VillagerFigure {
   /** Forgets how long the dogs have been dead and when Edwin last called. */
   clear(): void {
     this.#call = new EdwinCall();
+  }
+
+  /**
+   * Lists the mark of Edwin on the radar, as {@link markStandingVillager}
+   * tells.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} His mark, or none while the page shows
+   *   another map.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return markStandingVillager(EDWIN_VILLAGER, frame);
   }
 
   /**

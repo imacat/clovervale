@@ -152,6 +152,9 @@ describe('PlayInput while the camera turns as the player walks', () => {
         openChat: () => {
           // The box of the chat does not open.
         },
+        toggleRadar: () => {
+          // The radar is not shown.
+        },
       },
     );
   });

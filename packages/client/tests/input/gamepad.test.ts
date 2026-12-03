@@ -135,6 +135,7 @@ describe('reading the buttons of the gamepads', () => {
         'y',
         'lb',
         'rb',
+        'back',
         'start',
         'dpadUp',
         'dpadDown',
@@ -142,7 +143,7 @@ describe('reading the buttons of the gamepads', () => {
         'dpadRight',
       ],
     });
-    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'start']);
+    expect(all).toEqual(['a', 'b', 'y', 'lb', 'rb', 'back', 'start']);
   });
 
   it('does not repeat a button held', () => {
@@ -409,6 +410,7 @@ describe('the keys the buttons act as', () => {
   it('acts as the keys of play while nothing is open', () => {
     expect(findPadKey('a', 'play')).toBe('Space');
     expect(findPadKey('y', 'play')).toBe('KeyI');
+    expect(findPadKey('back', 'play')).toBe('KeyM');
     expect(findPadKey('start', 'play')).toBe('Escape');
     for (const button of [
       'b',

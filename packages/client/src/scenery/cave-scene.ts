@@ -60,6 +60,7 @@ import type {
   CaveContainer,
   CaveContainerModels,
   GroundVector,
+  Placement,
 } from '@clovervale/shared';
 
 import { Actor } from '../figures/actor.ts';
@@ -67,6 +68,7 @@ import type { MapScene } from '../maps/map-scene.ts';
 import type { LoadedModel } from '../models/model-loader.ts';
 import { createModelPlacer } from '../models/model-placement.ts';
 import type { ModelPlacer } from '../models/model-placement.ts';
+import { showModelOnRadar } from '../radar/radar-base.ts';
 import { findDaylight } from './daylight.ts';
 import type { DaylightLook } from './daylight.ts';
 
@@ -212,7 +214,20 @@ export interface CaveScene extends MapScene {
    * @param {number} time - The time of day, from 0 up to 1.
    */
   readonly showTimeOfDay: (time: number) => void;
+  /**
+   * Tells how bright the cave looks, as {@link CAVE_LIGHT_LEVEL} tells.
+   *
+   * @returns {number} The brightness, from 0 for black up to 1.
+   */
+  readonly readLightLevel: () => number;
 }
+
+/**
+ * How bright the cave looks, against the village at noon, as the eye sees
+ * it on the screen: dim, and alike at every time of day, as its torches
+ * light it alike.
+ */
+export const CAVE_LIGHT_LEVEL = 0.55;
 
 /** How strong the light of the sun is at noon, to measure it by. */
 const NOON_STRENGTH: number = findDaylight(NOON).lightIntensity;
@@ -381,8 +396,15 @@ export function createCaveScene(): CaveScene {
     scene,
     populate: (models: readonly LoadedModel[]): void => {
       // The models of the cave cast no shadows, which the torches do not
-      // cast.
-      const stand: ModelPlacer = createModelPlacer(scene, models);
+      // cast.  They are drawn on the base of the radar, but the prisoner.
+      const place: ModelPlacer = createModelPlacer(scene, models);
+      const stand: ModelPlacer = (placement: Placement): LoadedModel | null => {
+        const model: LoadedModel | null = place(placement);
+        if (model !== null) {
+          showModelOnRadar(placement.model, model.root);
+        }
+        return model;
+      };
       for (const placement of CAVE_PLACEMENTS) {
         const model: LoadedModel | null = stand(placement);
         if (model === null) {
@@ -440,6 +462,7 @@ export function createCaveScene(): CaveScene {
       spill.color.copy(color);
       spill.intensity = SPILL_INTENSITY * strength;
     },
+    readLightLevel: (): number => CAVE_LIGHT_LEVEL,
     centerShadows: (): void => {
       // The cave has no light of the sky to cast shadows.
     },

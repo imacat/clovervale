@@ -45,6 +45,7 @@ import type { LoadedModel } from '../models/model-loader.ts';
 import { createModelPlacer } from '../models/model-placement.ts';
 import type { ModelPlacer } from '../models/model-placement.ts';
 import { castFarShadows } from '../models/shadow-layers.ts';
+import { showModelOnRadar, showOnRadar } from '../radar/radar-base.ts';
 import {
   EARTH_PATCHES,
   EARTH_PATHS,
@@ -52,7 +53,7 @@ import {
 } from './bare-earth.ts';
 import type { EarthPatch, EarthPath, EarthStrip } from './bare-earth.ts';
 import { createCloverCover } from './clover-cover.ts';
-import { Daylight } from './daylight.ts';
+import { Daylight, findLightLevel } from './daylight.ts';
 import type { DaylightLook } from './daylight.ts';
 import { createFarShoreTrees } from './far-shore-trees.ts';
 import { createStrip } from './flat-pieces.ts';
@@ -104,6 +105,14 @@ export interface VillageScene extends MapScene {
    * @param {number} time - The time of day, from 0 up to 1.
    */
   readonly showTimeOfDay: (time: number) => void;
+  /**
+   * Tells how bright the village looks at the time of day it was last
+   * shown at, as {@link findLightLevel} tells, at noon until it is shown
+   * at any.
+   *
+   * @returns {number} The brightness, from 0 for black up to 1.
+   */
+  readonly readLightLevel: () => number;
 }
 
 /** The color of the grass. */
@@ -266,11 +275,17 @@ export function createVillageScene(): VillageScene {
     new TintedStream(stream),
   ];
   scene.add(...skyTinted.map((scenery: SkyTinted) => scenery.object));
+  // The ground and the scenery around it are drawn on the base of the
+  // radar, with the models that stand in the village but the villagers.
+  for (const scenery of scene.children) {
+    showOnRadar(scenery);
+  }
   const daylight = new Daylight(scene, fog, skyTinted);
   const actors: Actor[] = [];
   let fountainGlow: FountainGlow | null = null;
   let forgeGlow: ForgeGlow | null = null;
   let windowGlow: WindowGlow | null = null;
+  let lightLevel = 1;
   return {
     scene,
     daylight,
@@ -309,7 +324,9 @@ export function createVillageScene(): VillageScene {
     showTimeOfDay: (time: number): void => {
       const look: DaylightLook = daylight.show(time);
       windowGlow?.show(look.windows);
+      lightLevel = findLightLevel(look);
     },
+    readLightLevel: (): number => lightLevel,
     showLooted: (): void => {
       // The village has no containers to loot.
     },
@@ -340,6 +357,7 @@ function populateVillage(
       continue;
     }
     prepareModel(model.root);
+    showModelOnRadar(placement.model, model.root);
     if (
       FAR_SHADOW_MODELS.has(placement.model) ||
       VILLAGER_MODELS.has(placement.model)

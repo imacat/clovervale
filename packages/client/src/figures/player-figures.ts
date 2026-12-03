@@ -27,7 +27,7 @@ import { PLAYER_HEALTH } from '@clovervale/shared';
 import type { PlayerState } from '@clovervale/shared';
 
 import { Actor } from './actor.ts';
-import type { FigureFrame, FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import { HealthBar } from './health-bar.ts';
 
 /** The color of the health bars of the players. */
@@ -157,6 +157,23 @@ export class PlayerFigures implements FigureSet {
       this.#parent.remove(shown.root);
     }
     this.#shown.clear();
+  }
+
+  /**
+   * Lists the marks of the players shown on the radar, each where it is
+   * shown, but for the player of the page.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks of the other players.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return [...this.#shown]
+      .filter(([id]: [number, ShownPlayer]) => id !== frame.ownId)
+      .map(([, shown]: [number, ShownPlayer]): RadarMark => ({
+        x: shown.root.position.x,
+        z: shown.root.position.z,
+        kind: 'player',
+      }));
   }
 
   /**

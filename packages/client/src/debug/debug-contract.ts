@@ -40,6 +40,7 @@ import type { MonsterView } from '../figures/monster-figures.ts';
 import type { FigureView } from '../figures/player-figures.ts';
 import type { TobyView } from '../figures/toby-figure.ts';
 import type { DialogueShown } from '../overlays/dialogue-view.ts';
+import type { RadarDescription } from '../radar/radar.ts';
 import type { SaidView, SpeechView } from '../speech/speech-bubble.ts';
 
 export type { ItemsView } from '../figures/item-figures.ts';
@@ -48,6 +49,8 @@ export type { MonsterView } from '../figures/monster-figures.ts';
 export type { FigureView } from '../figures/player-figures.ts';
 export type { TobyView } from '../figures/toby-figure.ts';
 export type { DialogueShown } from '../overlays/dialogue-view.ts';
+export type { RadarDescription } from '../radar/radar.ts';
+export type { PlottedMark, RadarPoint } from '../radar/radar-plot.ts';
 export type { SpeechScreen } from '../speech/bubble-sprite.ts';
 export type { SaidView, SpeechView } from '../speech/speech-bubble.ts';
 export { CLIENT_CONFIG_FILE } from '../page/client-config.ts';
@@ -193,6 +196,12 @@ export interface DebugHook {
    * @returns {PitchforkView} The pitchfork.
    */
   readonly describePitchfork: () => PitchforkView;
+  /**
+   * Describes the radar as it is shown.
+   *
+   * @returns {RadarDescription} The radar.
+   */
+  readonly describeRadar: () => RadarDescription;
   /**
    * Tells the time of day, as the world tells it and as the page shows it.
    *

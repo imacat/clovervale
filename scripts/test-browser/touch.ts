@@ -80,6 +80,11 @@ const PLAY_APART: readonly (readonly [string, string])[] = [
   ['stick', 'panel'],
   ['action', 'panel'],
   ['bagIcon', 'settingsButton'],
+  ['radarButton', 'bagIcon'],
+  ['radarButton', 'chatButton'],
+  ['radarButton', 'settingsButton'],
+  ['radarButton', 'stick'],
+  ['radarButton', 'panel'],
   ['chatButton', 'bagIcon'],
   ['chatButton', 'settingsButton'],
   ['chatButton', 'stick'],
@@ -108,7 +113,8 @@ interface TouchLook {
   /** Whether the panel is folded up. */
   readonly isPanelClosed: boolean;
   /**
-   * Whether a key cap is shown on the bag, the settings or the chat button.
+   * Whether a key cap is shown on the bag, the radar, the settings or the
+   * chat button.
    */
   readonly isKeyShown: boolean;
   /** Whether the keyboard is with the line of the box of the chat. */
@@ -153,6 +159,7 @@ const TOUCH_EXPRESSION = `(() => {
     action: '.touch-action',
     bagIcon: '.bag-icon',
     settingsButton: '.settings-button',
+    radarButton: '.radar-button',
     chatButton: '.chat-button',
     menu: '.settings-menu',
     chatBox: '.chat-box',
@@ -174,7 +181,7 @@ const TOUCH_EXPRESSION = `(() => {
   let leastTarget = Infinity;
   let leastTargetName = '';
   const targets = '.touch-action, .bag-icon, .settings-button, .bag-slot, ' +
-    '.chat-button, .chat-send, .chat-cancel, .settings-item, ' +
+    '.radar-button, .chat-button, .chat-send, .chat-cancel, .settings-item, ' +
     '.settings-quieter, .settings-louder, .settings-close, ' +
     '.bag-action, .dialogue-reply, .help-previous, .help-next, ' +
     '.help-close, .help-ok';
@@ -199,7 +206,7 @@ const TOUCH_EXPRESSION = `(() => {
       !isShown(document.querySelector('.panel-contents')),
     isKeyShown: [
       ...document.querySelectorAll(
-        '.bag-key, .settings-key, .chat-key',
+        '.bag-key, .radar-key, .settings-key, .chat-key',
       ),
     ].some(isShown),
     isChatFocused: document.activeElement !== null &&

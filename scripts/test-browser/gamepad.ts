@@ -43,7 +43,7 @@ import { chooseLanguage } from './language.ts';
 import { evaluateInPage, saveView, waitFor } from './page.ts';
 
 /** How many controls the help sheet lists on the page of the gamepad. */
-const HELP_CONTROL_COUNT = 8;
+const HELP_CONTROL_COUNT = 9;
 /** The places of the buttons of a gamepad of the standard mapping. */
 const PAD_BUTTONS = {
   a: 0,

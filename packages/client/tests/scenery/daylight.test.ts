@@ -38,7 +38,11 @@ import { NOON, VILLAGE_PLACEMENTS, findPhaseTime } from '@clovervale/shared';
 import type { Placement } from '@clovervale/shared';
 
 import { castFarShadows } from '../../src/models/shadow-layers.ts';
-import { findDaylight } from '../../src/scenery/daylight.ts';
+import {
+  findDaylight,
+  findLightLevel,
+  measureLight,
+} from '../../src/scenery/daylight.ts';
 import type { DaylightLook } from '../../src/scenery/daylight.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 
@@ -74,28 +78,6 @@ function listNumbers(look: DaylightLook): number[] {
     look.windows,
     look.mountainTint,
   ];
-}
-
-/**
- * Measures how much light falls on level ground, from the sky, the ground
- * and the sun or the moon together.
- *
- * @param {DaylightLook} look - The look.
- * @returns {number} The light, as the brightness of white ground.
- */
-function measureLight(look: DaylightLook): number {
-  const measureLuminance = (color: Color): number =>
-    0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
-  const ambient: number =
-    (look.ambient *
-      (measureLuminance(look.skyLight) +
-        measureLuminance(look.groundLight))) /
-    2;
-  const direct: number =
-    look.lightIntensity *
-    look.lightDirection.y *
-    measureLuminance(look.lightColor);
-  return ambient + direct;
 }
 
 /**
@@ -195,6 +177,13 @@ describe('findDaylight', () => {
     expect(measureLight(findDaylight(MIDNIGHT))).toBeLessThan(noon / 2);
     // Even at its darkest, the village is far from black.
     expect(Math.min(...lights)).toBeGreaterThan(noon / 6);
+  });
+
+  it('tells the light in full at noon, and dimmer at night', () => {
+    expect(findLightLevel(findDaylight(NOON))).toBeCloseTo(1, 6);
+    const midnight: number = findLightLevel(findDaylight(MIDNIGHT));
+    expect(midnight).toBeLessThan(0.75);
+    expect(midnight).toBeGreaterThan(0.4);
   });
 
   it('sends the sun up on one side and down on the other', () => {

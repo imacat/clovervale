@@ -178,6 +178,10 @@ export const ES_MESSAGES: MessageTable = {
   'chat.input': 'Di algo a quien esté cerca',
   'chat.send': 'Decir',
   'chat.cancel': 'Cancelar',
+  'radar.icon': 'Minimapa (M)',
+  'radar.padIcon': 'Minimapa (BACK)',
+  'radar.title': 'Minimapa',
+  'radar.north': 'N',
   'restart.question': '¿Quieres dejar tu viaje aquí y empezar de cero?',
   'settings.icon': 'Ajustes (Esc)',
   'settings.padIcon': 'Ajustes (START)',
@@ -222,6 +226,7 @@ export const ES_MESSAGES: MessageTable = {
   'help.gamepad': 'Gamepad',
   'help.padInteract': 'Interactuar, hablar, atacar o cerrar esta ayuda',
   'help.padBag': 'Abrir o cerrar el inventario',
+  'help.radar': 'Mostrar u ocultar el minimapa',
   'help.zoom': 'Alejar / acercar, o pasar las páginas de esta ayuda',
   'help.previous': 'Página anterior (← o LB)',
   'help.next': 'Página siguiente (→ o RB)',
@@ -237,7 +242,7 @@ export const ES_MESSAGES: MessageTable = {
   'help.touchChoose': 'Toca para elegir en el inventario y en los diálogos',
   'help.touchButtons':
     'Los botones de la esquina superior izquierda abren el inventario, ' +
-    'el chat y los ajustes',
+    'el minimapa, el chat y los ajustes',
   'help.credits': 'Créditos',
   'help.source': 'Código fuente: ',
   'help.docs': 'Documentación para desarrolladores',

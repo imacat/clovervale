@@ -75,7 +75,7 @@ const OWN: InputProgress = {
  * Creates a snapshot message that tells of the players, the monsters and
  * the inputs alone: with no slash judged, nothing to pick, nothing carried,
  * no silver coins, no dialogue, no acquaintances, no quests, and every
- * monster friendly.
+ * monster of the same attitude, friendly unless told otherwise.
  *
  * @param {number} step - The number of simulation steps the world has
  *   taken.
@@ -83,6 +83,8 @@ const OWN: InputProgress = {
  * @param {readonly MonsterState[]} monsters - The monsters.
  * @param {InputProgress} own - How far the player of the peer has gotten
  *   with the inputs of the peer.
+ * @param {MonsterAttitude} attitude - How every monster stands toward the
+ *   player of the peer.
  * @returns {SnapshotMessage} The snapshot message.
  */
 function createPlainSnapshot(
@@ -90,6 +92,7 @@ function createPlainSnapshot(
   players: readonly PlayerState[],
   monsters: readonly MonsterState[],
   own: InputProgress,
+  attitude: MonsterAttitude = 'friendly',
 ): SnapshotMessage {
   return createSnapshotMessage({
     step,
@@ -106,7 +109,7 @@ function createPlainSnapshot(
       quests: [],
       isEndingReached: false,
       isEndingSeen: false,
-      attitudes: monsters.map((): MonsterAttitude => 'friendly'),
+      attitudes: monsters.map((): MonsterAttitude => attitude),
     },
   });
 }
@@ -243,7 +246,13 @@ describe('SnapshotTimeline', () => {
   it('has nothing to show before the first snapshot', () => {
     const timeline = new SnapshotTimeline();
     expect(timeline.latest).toBeNull();
-    const nobody = { players: [], monsters: [], lag: 0, time: null };
+    const nobody = {
+      players: [],
+      monsters: [],
+      attitudes: new Map(),
+      lag: 0,
+      time: null,
+    };
     expect(timeline.readLatest()).toEqual(nobody);
     expect(timeline.readPast(1000, 200)).toEqual(nobody);
   });
@@ -257,6 +266,7 @@ describe('SnapshotTimeline', () => {
     expect(timeline.readLatest()).toEqual({
       players: [moved],
       monsters: [],
+      attitudes: new Map(),
       lag: 0,
       time: 4 * STEP,
     });
@@ -377,12 +387,14 @@ describe('SnapshotTimeline', () => {
     expect(timeline.readPast(400, 200)).toEqual({
       players: [moved],
       monsters: [],
+      attitudes: new Map(),
       lag: 0,
       time: 200,
     });
     expect(timeline.readPast(900, 200)).toEqual({
       players: [moved],
       monsters: [],
+      attitudes: new Map(),
       lag: 0,
       time: 700,
     });
@@ -504,6 +516,7 @@ describe('SnapshotTimeline', () => {
     expect(timeline.readPast(400, 200)).toEqual({
       players: [],
       monsters: [],
+      attitudes: new Map(),
       lag: 0,
       time: null,
     });
@@ -539,6 +552,35 @@ describe('SnapshotTimeline', () => {
     expect(view.monsters[0]?.x).toBeCloseTo(10.05);
     expect(view.monsters[0]?.yaw).toBeCloseTo(45);
     expect(view.monsters[0]?.health).toBe(40);
+  });
+
+  it('tells how each monster stands as the earlier snapshot tells', () => {
+    const timeline = new SnapshotTimeline();
+    const monster: MonsterState = {
+      id: 1,
+      kind: 'village-dog',
+      x: 10,
+      z: 8,
+      yaw: 0,
+      action: 'Die',
+      actionCount: 1,
+      health: 0,
+      mode: 'idle',
+    };
+    timeline.addSnapshot(
+      createPlainSnapshot(2, [PLAYER], [monster], OWN, 'hostile'),
+      2 * STEP,
+    );
+    timeline.addSnapshot(
+      createPlainSnapshot(4, [PLAYER], [monster], OWN, 'defeated'),
+      4 * STEP,
+    );
+    expect(timeline.readPast(350, 200).attitudes).toEqual(
+      new Map([[1, 'hostile']]),
+    );
+    expect(timeline.readLatest().attitudes).toEqual(
+      new Map([[1, 'defeated']]),
+    );
   });
 
   it('leaves out a monster that the earlier snapshot leaves out', () => {

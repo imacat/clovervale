@@ -174,6 +174,10 @@ export const JA_MESSAGES: MessageTable = {
   'chat.input': '近くのプレイヤーにひとこと',
   'chat.send': '送信',
   'chat.cancel': 'キャンセル',
+  'radar.icon': 'ミニマップ (M)',
+  'radar.padIcon': 'ミニマップ (BACK)',
+  'radar.title': 'ミニマップ',
+  'radar.north': '北',
   'restart.question':
     '今の旅はここまでにして、はじめからやり直しますか？',
   'settings.icon': '設定 (Esc)',
@@ -213,6 +217,7 @@ export const JA_MESSAGES: MessageTable = {
   'help.gamepad': 'ゲームパッド',
   'help.padInteract': '調べる・話す・攻撃、この説明を閉じる',
   'help.padBag': '持ち物を開く・閉じる',
+  'help.radar': 'ミニマップを出す・しまう',
   'help.zoom': 'ズームアウト・イン、説明のページ切り替え',
   'help.previous': '前のページ（← か LB）',
   'help.next': '次のページ（→ か RB）',
@@ -223,7 +228,8 @@ export const JA_MESSAGES: MessageTable = {
   'help.touchZoom': '2本指でつまんでズームイン・アウト',
   'help.touchAction': '右下のアクションボタンで調べる・話す・攻撃',
   'help.touchChoose': '持ち物や会話ではタップして選ぶ',
-  'help.touchButtons': '左上のボタンで持ち物・チャット・設定を開く',
+  'help.touchButtons':
+    '左上のボタンで持ち物・ミニマップ・チャット・設定を開く',
   'help.credits': 'クレジット',
   'help.source': 'ソースコード：',
   'help.docs': '開発者向けドキュメント',

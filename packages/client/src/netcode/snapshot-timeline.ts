@@ -29,6 +29,7 @@ import {
   measurePushReach,
 } from '@clovervale/shared';
 import type {
+  MonsterAttitude,
   MonsterState,
   PlayerState,
   SnapshotMessage,
@@ -67,6 +68,11 @@ export interface PlayersView {
   /** The monsters, as they are shown. */
   readonly monsters: readonly MonsterState[];
   /**
+   * How each monster shown stands toward the player of the page, by the
+   * identifier of the monster, as the snapshot it is shown from tells.
+   */
+  readonly attitudes: ReadonlyMap<number, MonsterAttitude>;
+  /**
    * How long before the latest snapshot the players were as they are shown,
    * in milliseconds.
    */
@@ -86,12 +92,18 @@ interface TimedSnapshot {
   readonly players: readonly PlayerState[];
   /** The monsters in the snapshot. */
   readonly monsters: readonly MonsterState[];
+  /**
+   * How each monster in the snapshot stands toward the player of the page,
+   * by the identifier of the monster.
+   */
+  readonly attitudes: ReadonlyMap<number, MonsterAttitude>;
 }
 
 /** The view that shows nobody. */
 const EMPTY_VIEW: PlayersView = {
   players: [],
   monsters: [],
+  attitudes: new Map(),
   lag: 0,
   time: null,
 };
@@ -219,10 +231,19 @@ export class SnapshotTimeline {
       return;
     }
     this.#clock.observe(time, arrivalTime);
+    // The snapshot tells the attitudes in the order of the monsters.
+    const attitudes = new Map<number, MonsterAttitude>();
+    snapshot.monsters.forEach((monster: MonsterState, index: number) => {
+      const attitude: MonsterAttitude | undefined = snapshot.attitudes[index];
+      if (attitude !== undefined) {
+        attitudes.set(monster.id, attitude);
+      }
+    });
     this.#snapshots.push({
       time,
       players: snapshot.players,
       monsters: snapshot.monsters,
+      attitudes,
     });
     if (this.#snapshots.length > HISTORY_LIMIT) {
       this.#snapshots.shift();
@@ -241,8 +262,8 @@ export class SnapshotTimeline {
     if (newest === undefined) {
       return EMPTY_VIEW;
     }
-    const { players, monsters, time } = newest;
-    return { players, monsters, lag: 0, time };
+    const { players, monsters, attitudes, time } = newest;
+    return { players, monsters, attitudes, lag: 0, time };
   }
 
   /**
@@ -256,7 +277,8 @@ export class SnapshotTimeline {
    * tells so.  A player that has moved farther than its walk and a
    * villager's push together could have taken it stays where it was until
    * the time of the later snapshot.  So does a monster that has moved
-   * farther than it can walk.
+   * farther than it can walk.  Each monster stands toward the player of
+   * the page as the earlier one tells.
    *
    * Past the latest snapshot, everyone stays as it tells them.  Before the
    * earliest snapshot that is kept, there is nobody.
@@ -281,11 +303,12 @@ export class SnapshotTimeline {
     const before: TimedSnapshot | undefined = this.#snapshots[index];
     const after: TimedSnapshot | undefined = this.#snapshots[index + 1];
     if (before === undefined) {
-      return { players: [], monsters: [], lag, time };
+      return { ...EMPTY_VIEW, lag, time };
     }
+    const { attitudes } = before;
     if (after === undefined) {
       const { players, monsters } = before;
-      return { players, monsters, lag, time };
+      return { players, monsters, attitudes, lag, time };
     }
     const span: number = after.time - before.time;
     const fraction: number = (time - before.time) / span;
@@ -304,6 +327,7 @@ export class SnapshotTimeline {
         fraction,
         span,
       ),
+      attitudes,
       lag,
       time,
     };

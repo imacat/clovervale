@@ -60,6 +60,33 @@ export function drawBag(): SVGElement {
 }
 
 /**
+ * Draws a map folded in three, with a dashed way across it to a cross, 64
+ * units square, as on the button of the radar.
+ *
+ * @returns {SVGElement} The map.
+ */
+export function drawMap(): SVGElement {
+  return drawPicture([
+    createSvgElement('path', {
+      d: 'M6 14 L22 8 L42 14 L58 8 L58 50 L42 56 L22 50 L6 56Z',
+      class: 'map-icon-sheet',
+    }),
+    createSvgElement('path', {
+      d: 'M22 8 L22 50 M42 14 L42 56',
+      class: 'map-icon-fold',
+    }),
+    createSvgElement('path', {
+      d: 'M12 46 C18 36 26 42 32 32 C36 26 42 26 46 22',
+      class: 'map-icon-way',
+    }),
+    createSvgElement('path', {
+      d: 'M45 15 L53 23 M53 15 L45 23',
+      class: 'map-icon-cross',
+    }),
+  ]);
+}
+
+/**
  * Draws a speech bubble with three dots in it, 64 units square, as on the
  * button of the chat.
  *

@@ -513,6 +513,44 @@ function createFarLight(): DirectionalLight {
 }
 
 /**
+ * Measures how much light falls on level ground, from the sky, the ground
+ * and the sun or the moon together.
+ *
+ * @param {DaylightLook} look - How the village looks.
+ * @returns {number} The light, as the brightness of white ground.
+ */
+export function measureLight(look: DaylightLook): number {
+  const measureLuminance = (color: Color): number =>
+    0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  const ambient: number =
+    (look.ambient *
+      (measureLuminance(look.skyLight) +
+        measureLuminance(look.groundLight))) /
+    2;
+  const direct: number =
+    look.lightIntensity *
+    look.lightDirection.y *
+    measureLuminance(look.lightColor);
+  return ambient + direct;
+}
+
+/** How much light falls on level ground at noon, to measure the light by. */
+const NOON_LIGHT: number = measureLight(findDaylight(NOON));
+
+/**
+ * Finds how bright the village looks in the light of a look, against how
+ * it looks at noon, as the eye sees it on the screen.
+ *
+ * @param {DaylightLook} look - How the village looks.
+ * @returns {number} The brightness, from 0 for black up to 1 for noon or
+ *   brighter.
+ */
+export function findLightLevel(look: DaylightLook): number {
+  const share: number = Math.min(measureLight(look) / NOON_LIGHT, 1);
+  return new Color(share, share, share).convertLinearToSRGB().r;
+}
+
+/**
  * The light and the colors of the village through the day: the sky and
  * the fog, the light of the sky and the ground, the light of the sun or of
  * the moon with its shadows, the stars, the sun and the moon in the sky,

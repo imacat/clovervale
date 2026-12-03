@@ -36,7 +36,7 @@ import { TalkWatch } from '../speech/talk-watch.ts';
 import { isMessageId } from '../words/translator.ts';
 import type { Translator } from '../words/translator.ts';
 import { describeVillager } from '../words/villager-words.ts';
-import type { FigureFrame, FigureSet } from './figure-set.ts';
+import type { FigureFrame, FigureSet, RadarMark } from './figure-set.ts';
 import type { FigureContext, VillagerFigure } from './villager-figure.ts';
 
 /** The figure of every villager of the game, by its identifier. */
@@ -141,6 +141,19 @@ export class StoryFigures implements FigureSet {
       }
     }
     this.#shownMonsters = [];
+  }
+
+  /**
+   * Lists the marks of the villagers on the radar, as each figure marks
+   * its villager, as {@link FigureSet.listRadarMarks} tells.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[] {
+    return [...this.#figures.values()].flatMap(
+      (figure: VillagerFigure) => figure.listRadarMarks(frame),
+    );
   }
 
   /**

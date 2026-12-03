@@ -33,7 +33,7 @@ import type {
   GameCommand,
   InputDevice,
 } from './input-device.ts';
-import { findKeyCommand } from './player-input.ts';
+import { RADAR_KEY, findKeyCommand } from './player-input.ts';
 import type { KeyCommand } from './player-input.ts';
 
 /**
@@ -109,6 +109,8 @@ export interface PlayInputHooks {
   readonly canChat: () => boolean;
   /** Opens the box of the chat, if it can be opened. */
   readonly openChat: () => void;
+  /** Shows the radar if it is hidden, and hides it if it is shown. */
+  readonly toggleRadar: () => void;
 }
 
 /**
@@ -230,8 +232,9 @@ export class PlayInput implements CommandTarget {
   /**
    * Carries out a command: whatever is open over play takes it first, as
    * {@link PlayOverlays.pressKey} tells, and play otherwise: the arrow keys
-   * turn the camera, the walking keys walk the player, and the space bar
-   * has it do what the prompt tells.
+   * turn the camera, the walking keys walk the player, the space bar has it
+   * do what the prompt tells, and M shows or hides the radar, but not held
+   * down and repeating.
    *
    * @param {GameCommand} command - The command.
    * @returns {CommandOutcome} What came of it.
@@ -243,6 +246,12 @@ export class PlayInput implements CommandTarget {
     }
     if (isCameraKey(command.code)) {
       return 'play';
+    }
+    if (command.code === RADAR_KEY) {
+      if (!command.isRepeat) {
+        this.#hooks.toggleRadar();
+      }
+      return 'taken';
     }
     const keyCommand: KeyCommand | null = findKeyCommand(command.code);
     if (keyCommand === null) {

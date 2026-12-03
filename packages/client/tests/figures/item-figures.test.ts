@@ -46,7 +46,13 @@ function makeItemFrame(items: WorldItems | null): FigureFrame {
   return {
     map: 'village',
     ownId: null,
-    view: { players: [], monsters: [], lag: 0, time: null },
+    view: {
+      players: [],
+      monsters: [],
+      attitudes: new Map(),
+      lag: 0,
+      time: null,
+    },
     latestMonsters: null,
     shownStep: null,
     items,

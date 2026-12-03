@@ -53,8 +53,8 @@ export interface PadState {
 
 /**
  * A button of a gamepad the game reads: A, B and Y; LB and RB, the left and
- * right shoulder buttons; Start; and the left stick pushed up, down, left or
- * right, which tells as a button too, for choosing.
+ * right shoulder buttons; Back; Start; and the left stick pushed up, down,
+ * left or right, which tells as a button too, for choosing.
  */
 export type PadButton =
   | 'a'
@@ -62,6 +62,7 @@ export type PadButton =
   | 'y'
   | 'lb'
   | 'rb'
+  | 'back'
   | 'start'
   | 'up'
   | 'down'
@@ -112,6 +113,7 @@ const BUTTON_PLACES: readonly (readonly [PadButton, number])[] = [
   ['y', 3],
   ['lb', 4],
   ['rb', 5],
+  ['back', 8],
   ['start', 9],
 ];
 
@@ -149,6 +151,7 @@ const PLAY_KEYS: Readonly<Partial<Record<PadButton, string | null>>> = {
 const BUTTON_KEYS: Readonly<Partial<Record<PadButton, string>>> = {
   b: 'Escape',
   y: 'KeyI',
+  back: 'KeyM',
   start: 'Escape',
 };
 
@@ -381,10 +384,10 @@ export class Gamepads implements CameraHold {
 /**
  * Finds the key a button pressed acts as: A as the space bar, or as Enter
  * on the help sheet, in the bag, in dialogues and in the settings menu; B
- * as Esc, but as nothing while nothing is open; Start as Esc; Y as I; the
- * left stick pushed as the arrow keys in the bag, in dialogues and in the
- * settings menu; and LB and RB as the left and right arrows on the help
- * sheet.
+ * as Esc, but as nothing while nothing is open; Start as Esc; Y as I; Back
+ * as M; the left stick pushed as the arrow keys in the bag, in dialogues
+ * and in the settings menu; and LB and RB as the left and right arrows on
+ * the help sheet.
  *
  * @param {PadButton} button - The button.
  * @param {PadScreen} screen - What is open on the page.

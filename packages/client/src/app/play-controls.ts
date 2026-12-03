@@ -19,10 +19,11 @@
 
 /**
  * @module client/app/play-controls The controls of play: the keys, the
- *   gamepads and the fingers on the screen, and the bag, the box of the
- *   chat, the settings menu, the help sheet, the picker of the look, the
- *   question whether to start over, the ending sheet and the dialogue box
- *   they open and work over play, under the notice of the connection.
+ *   gamepads and the fingers on the screen, the button of the radar, and the
+ *   bag, the box of the chat, the settings menu, the help sheet, the picker
+ *   of the look, the question whether to start over, the ending sheet and
+ *   the dialogue box they open and work over play, under the notice of the
+ *   connection.
  */
 
 import type {
@@ -64,6 +65,8 @@ import { createTouchView } from '../overlays/touch-view.ts';
 import type { TouchView } from '../overlays/touch-view.ts';
 import type { MusicSettings } from '../page/background-music.ts';
 import type { PageStorage } from '../page/page-storage.ts';
+import { createRadarButton } from '../radar/radar-button.ts';
+import type { RadarButton } from '../radar/radar-button.ts';
 import type { LanguageCode } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
 
@@ -183,13 +186,23 @@ export interface PlayHooks {
    * @param {number} factor - How much farther the camera is to be.
    */
   readonly zoom: (factor: number) => void;
+  /** Shows the radar if it is hidden, and hides it if it is shown. */
+  readonly toggleRadar: () => void;
+  /**
+   * Tells whether the radar is shown.
+   *
+   * @returns {boolean} Whether it is.
+   */
+  readonly isRadarOpen: () => boolean;
 }
 
 /**
- * The controls of play, and the sheets and the boxes over play: the bag,
- * the box of the chat, the settings menu, the help sheet, the picker of
- * the look, the question whether to start over, the ending sheet, the
- * dialogue box, and the prompt of what the space bar does.
+ * The controls of play, the button of the radar, which shows and hides it
+ * as M and Back on the gamepad do, without holding play, and the sheets and
+ * the boxes over play: the bag, the box of the chat, the settings menu, the
+ * help sheet, the picker of the look, the question whether to start over,
+ * the ending sheet, the dialogue box, and the prompt of what the space bar
+ * does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -204,6 +217,8 @@ export class PlayControls {
   readonly #touchView: TouchView;
   /** The bag of the player of the page, over play. */
   readonly #bag: BagController;
+  /** The button of the radar. */
+  readonly #radarButton: RadarButton;
   /** The box of the chat, over play. */
   readonly #chat: ChatController;
   /** The help sheet, over play. */
@@ -295,6 +310,21 @@ export class PlayControls {
         // as the buttons of the chat and the menu are while the bag is, and
         // all of them while the look is chosen.
         isOffered: () => !this.#chat.isOpen() && !this.#look.isOpen(),
+      },
+    );
+    // The button of the radar, between the icon of the bag and the button
+    // of the chat, goes under the open bag on a touch device, as that of
+    // the chat does, so it is shown only while the bag is closed; and, as
+    // the icon of the bag, only while the box of the chat is.
+    this.#radarButton = createRadarButton(
+      parent,
+      translator,
+      { click: hooks.toggleRadar, isOpen: hooks.isRadarOpen },
+      {
+        isTouch,
+        isPad,
+        isOffered: () =>
+          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
       },
     );
     // The button of the chat goes under the open bag on a touch device, so
@@ -404,6 +434,7 @@ export class PlayControls {
         openChat: () => {
           this.#chat.open();
         },
+        toggleRadar: hooks.toggleRadar,
       },
     );
     this.cameraHolds = this.#input.devices;
@@ -592,9 +623,9 @@ export class PlayControls {
 
   /**
    * Reads the devices at a frame, as {@link PlayInput.update} tells, shows
-   * the touch controls, the icon of the bag and the buttons of the chat and
-   * the settings menu as they are now, and tells the server which way the
-   * devices walk the player, if that has changed.
+   * the touch controls, the icon of the bag and the buttons of the radar,
+   * the chat and the settings menu as they are now, and tells the server
+   * which way the devices walk the player, if that has changed.
    *
    * @param {number} seconds - The time since the last frame, in seconds.
    */
@@ -603,6 +634,7 @@ export class PlayControls {
     this.#touchView.render();
     this.#chat.render();
     this.#bag.renderIcon();
+    this.#radarButton.renderButton();
     this.#settings.renderButton();
     this.#input.sendMove();
   }
@@ -668,12 +700,14 @@ export class PlayControls {
   }
 
   /**
-   * Shows the bag, the settings menu, the picker of the look, the help
-   * sheet and the dialogue box again, so that their hints tell of the
-   * device played with and whether the page is shown on a touch device.
+   * Shows the bag, the button of the radar, the settings menu, the picker
+   * of the look, the help sheet and the dialogue box again, so that their
+   * hints tell of the device played with and whether the page is shown on
+   * a touch device.
    */
   #renderDeviceHints(): void {
     this.#bag.render();
+    this.#radarButton.render();
     this.#settings.render();
     this.#look.render();
     this.#help.render();

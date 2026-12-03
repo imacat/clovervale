@@ -19,8 +19,8 @@
 
 /**
  * @module client/figures/figure-set What every set of figures the page shows
- *   goes by: shown as things are at each frame, moved on over time, and cleared
- *   as the player of the page leaves its map.
+ *   goes by: shown as things are at each frame, moved on over time, cleared as
+ *   the player of the page leaves its map, and marked on the radar.
  */
 
 import type {
@@ -72,6 +72,23 @@ export interface FigureFrame {
   readonly areMonstersPaused: boolean;
 }
 
+/**
+ * How a figure is marked on the radar: as another player, as a villager or
+ * a monster friendly or hostile toward the player of the page, or as one
+ * defeated.
+ */
+export type RadarMarkKind = 'player' | 'friendly' | 'hostile' | 'defeated';
+
+/** A figure as the radar marks it. */
+export interface RadarMark {
+  /** Where the figure is shown along the X axis, in meters. */
+  readonly x: number;
+  /** Where the figure is shown along the Z axis, in meters. */
+  readonly z: number;
+  /** How the figure is marked. */
+  readonly kind: RadarMarkKind;
+}
+
 /** A set of figures the page shows. */
 export interface FigureSet {
   /**
@@ -97,4 +114,14 @@ export interface FigureSet {
    * @param {MapId} map - The map left.
    */
   clear(map: MapId): void;
+
+  /**
+   * Lists the marks of the figures on the radar, where they are shown in
+   * the map the page shows, once they are shown at a frame.  The player of
+   * the page is not among them.
+   *
+   * @param {FigureFrame} frame - How things are shown at the frame.
+   * @returns {readonly RadarMark[]} The marks.
+   */
+  listRadarMarks(frame: FigureFrame): readonly RadarMark[];
 }
