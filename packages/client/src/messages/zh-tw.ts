@@ -28,7 +28,7 @@ import type { MessageTable } from './en.ts';
 export const ZH_TW_MESSAGES: MessageTable = {
   title: '四葉谷',
   author: '依瑪貓',
-  version: '版本 {version}',
+  version: '{version} 版',
 
   'server.connecting': '連線中',
   'server.connected': '已連線（協定 {version}）',

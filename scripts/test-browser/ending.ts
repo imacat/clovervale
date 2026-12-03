@@ -174,7 +174,7 @@ const ZH_TW_ENDING_WORDS = {
   title: '製作名單',
   lines: [
     '四葉谷',
-    `版本 ${GAME_VERSION}`,
+    `${GAME_VERSION} 版`,
     '作者',
     '依瑪貓',
     'AI 輔助',
