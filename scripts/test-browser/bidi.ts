@@ -63,6 +63,21 @@ const SPECIAL_KEYS: Readonly<Record<string, string>> = {
   ' ': 'Space',
 };
 
+/** The names of the software renderers Chromium falls back to. */
+const SOFTWARE_RENDERER_PATTERN = /SwiftShader|llvmpipe|softpipe|lavapipe/i;
+
+/** Reads the name of the WebGL renderer of a page, or `null` if none. */
+const RENDERER_EXPRESSION = `(() => {
+  const gl = document.createElement('canvas').getContext('webgl');
+  if (gl === null) {
+    return null;
+  }
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(
+    gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+  );
+})()`;
+
 /** The mouse buttons, by their WebDriver numbers. */
 const MOUSE_BUTTONS = ['left', 'middle', 'right'] as const;
 
@@ -205,6 +220,32 @@ function nameKey(value: string | undefined): string {
 }
 
 /**
+ * Makes sure a browser draws WebGL on the GPU, not on a software renderer.
+ *
+ * @param {BrowserContext} context - A browser context of the browser.
+ * @returns {Promise<void>} A promise settled once the renderer is known to
+ *   be on the GPU.
+ * @throws {Error} If the browser has no WebGL, or draws it on a software
+ *   renderer.
+ */
+async function requireGpu(context: BrowserContext): Promise<void> {
+  const page: Page = await context.newPage();
+  const renderer: unknown = await page.evaluate(RENDERER_EXPRESSION);
+  await page.close();
+  if (typeof renderer !== 'string') {
+    throw new Error(
+      'The browser check needs a GPU, but the browser has no WebGL.',
+    );
+  }
+  if (SOFTWARE_RENDERER_PATTERN.test(renderer)) {
+    throw new Error(
+      'The browser check needs a GPU, but the browser draws on the ' +
+        `software renderer "${renderer}".`,
+    );
+  }
+}
+
+/**
  * A session with headless Chromium that takes the WebDriver BiDi commands
  * the checks send.
  */
@@ -229,6 +270,8 @@ export class BidiSession {
    * page is not heard, to be closed on cleanup.
    *
    * @returns {Promise<BidiSession>} The session, with no page open.
+   * @throws {Error} If the browser draws WebGL on a software renderer, or
+   *   has no WebGL, for want of a GPU.
    */
   static async launch(): Promise<BidiSession> {
     const browser: Browser = await chromium.launch({
@@ -241,6 +284,7 @@ export class BidiSession {
       viewport: VIEW_SIZE,
       locale: PAGE_LANGUAGE,
     });
+    await requireGpu(context);
     return new BidiSession(context);
   }
 
