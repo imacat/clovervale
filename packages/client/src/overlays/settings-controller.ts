@@ -36,7 +36,11 @@ import type {
 import type { SettingsPage } from './settings-page.ts';
 import { createSettingsView } from './settings-view.ts';
 import type { SettingsView } from './settings-view.ts';
-import type { ButtonCues } from './view-elements.ts';
+import type {
+  ButtonCues,
+  DeviceHintView,
+  OnScreenButton,
+} from './view-elements.ts';
 
 /** What the settings menu leads to outside itself. */
 export interface SettingsHooks {
@@ -59,7 +63,9 @@ export interface SettingsHooks {
 }
 
 /** The settings menu, over play. */
-export class SettingsController implements Overlay {
+export class SettingsController
+  implements Overlay, DeviceHintView, OnScreenButton
+{
   /** What the buttons of the gamepads do while the menu is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The menu. */

@@ -31,10 +31,14 @@ import type { BagView } from './bag-view.ts';
 import { InventoryBag } from './inventory-bag.ts';
 import type { BagResponse, ItemRequest } from './inventory-bag.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
-import type { ButtonCues } from './view-elements.ts';
+import type {
+  ButtonCues,
+  DeviceHintView,
+  OnScreenButton,
+} from './view-elements.ts';
 
 /** The bag of the player of the page, over play. */
-export class BagController implements Overlay {
+export class BagController implements Overlay, DeviceHintView, OnScreenButton {
   /** What the buttons of the gamepads do while the bag is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The bag, which the person at the page opens. */
@@ -147,7 +151,7 @@ export class BagController implements Overlay {
   }
 
   /** Shows or hides the icon of the bag as it is offered now. */
-  renderIcon(): void {
+  renderButton(): void {
     this.#view.renderIcon();
   }
 

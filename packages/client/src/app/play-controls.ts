@@ -66,6 +66,10 @@ import { RestartController } from '../overlays/restart-controller.ts';
 import { SettingsController } from '../overlays/settings-controller.ts';
 import { createTouchView } from '../overlays/touch-view.ts';
 import type { TouchView } from '../overlays/touch-view.ts';
+import type {
+  DeviceHintView,
+  OnScreenButton,
+} from '../overlays/view-elements.ts';
 import type { MusicSettings } from '../page/background-music.ts';
 import type { PageStorage } from '../page/page-storage.ts';
 import { createRadarButton } from '../radar/radar-button.ts';
@@ -247,6 +251,10 @@ export class PlayControls {
   readonly #dialogue: DialogueController;
   /** The notice of the connection, over everything else. */
   readonly #connectionNotice: ConnectionNoticeController;
+  /** The buttons on the screen over play. */
+  readonly #buttons: readonly OnScreenButton[];
+  /** The views over play whose hints tell of the device played with. */
+  readonly #hintViews: readonly DeviceHintView[];
   /** The sheets and the boxes over play. */
   readonly #overlays: OverlayStack;
   /** What the devices give, taken to the sheets and the boxes, and play. */
@@ -301,7 +309,16 @@ export class PlayControls {
     const isTouch = (): boolean => this.#inputMode.isTouch;
     const isPad = (): boolean => this.#inputMode.isPad;
     this.prompt = createPrompt(parent);
-    // Made before the buttons, which are hidden while it is open.
+    // Each sheet, box and button is added to the page as it is made, and
+    // lies over those made before it.  The picker of the look and the bag
+    // are made before the buttons, which ask whether they are open to tell
+    // whether they are offered.  The buttons made after the bag would lie
+    // over its veil, so they are offered only while it is closed; and, as
+    // the icon of the bag, only while the box of the chat and the picker of
+    // the look are.  The veil of the journal lies over the buttons made
+    // before it, but not over its own button, which closes it again.  The
+    // notice of the connection is made last, so that its veil lies over
+    // everything else.
     this.#look = new LookController(
       parent,
       translator,
@@ -322,10 +339,6 @@ export class PlayControls {
         isOffered: () => this.#isButtonOffered(this.#bag),
       },
     );
-    // The button of the radar, between the icon of the bag and the button
-    // of the journal, is made after the bag and would lie over its veil, as
-    // that of the chat would, so it is shown only while the bag is closed;
-    // and, as the icon of the bag, only while the box of the chat is.
     this.#radarButton = createRadarButton(
       parent,
       translator,
@@ -336,8 +349,6 @@ export class PlayControls {
         isOffered: () => this.#isButtonOffered(null),
       },
     );
-    // The button of the chat is made after the bag and would lie over its
-    // veil, so it is shown only while the bag is closed.
     this.#chat = new ChatController(
       parent,
       translator,
@@ -346,12 +357,6 @@ export class PlayControls {
       hooks.hasPlayer,
       () => this.#isButtonOffered(this.#chat),
     );
-    // The button of the journal, between the button of the radar and that
-    // of the chat, would lie over the veil of the open bag, as they would,
-    // so it is shown only while the bag is closed; and, as the icon of the
-    // bag, only while the box of the chat is.  Made after the buttons before
-    // it, so that the veil of the open journal lies over them, but not over
-    // its own button, which closes it again.
     this.#journal = new JournalController(
       parent,
       translator,
@@ -376,10 +381,6 @@ export class PlayControls {
       host,
       hooks.restart,
     );
-    // The button of the menu, the last of the buttons, after that of the
-    // chat on the page too, would lie over the veil of the open bag, as that
-    // of the chat would, so it is shown only while the bag is closed; and,
-    // as the icon of the bag, only while the box of the chat is.
     this.#settings = new SettingsController(
       parent,
       translator,
@@ -408,12 +409,27 @@ export class PlayControls {
       hooks.sendInput,
       { isTouch, isPad },
     );
-    // Shown after everything else, so that its veil lies over all of it.
     this.#connectionNotice = new ConnectionNoticeController(
       parent,
       translator,
       host,
     );
+    this.#buttons = [
+      this.#bag,
+      this.#radarButton,
+      this.#chat,
+      this.#journal,
+      this.#settings,
+    ];
+    this.#hintViews = [
+      this.#bag,
+      this.#radarButton,
+      this.#journal,
+      this.#settings,
+      this.#look,
+      this.#help,
+      this.#dialogue,
+    ];
     this.#overlays = new OverlayStack(
       [
         this.#connectionNotice,
@@ -667,11 +683,9 @@ export class PlayControls {
   update(seconds: number): void {
     this.#input.update(seconds);
     this.#touchView.render();
-    this.#chat.render();
-    this.#bag.renderIcon();
-    this.#radarButton.renderButton();
-    this.#journal.renderButton();
-    this.#settings.renderButton();
+    for (const button of this.#buttons) {
+      button.renderButton();
+    }
     this.#input.sendMove();
   }
 
@@ -750,13 +764,9 @@ export class PlayControls {
    * the page is shown on a touch device.
    */
   #renderDeviceHints(): void {
-    this.#bag.render();
-    this.#radarButton.render();
-    this.#journal.render();
-    this.#settings.render();
-    this.#look.render();
-    this.#help.render();
-    this.#dialogue.render();
+    for (const view of this.#hintViews) {
+      view.render();
+    }
   }
 
   /**

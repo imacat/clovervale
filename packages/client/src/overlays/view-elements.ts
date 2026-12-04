@@ -149,6 +149,30 @@ export interface ButtonCues extends DeviceCues {
   readonly isOffered: () => boolean;
 }
 
+/**
+ * A view over play whose hints tell of the device played with, as its
+ * {@link DeviceCues} tell.
+ */
+export interface DeviceHintView {
+  /**
+   * Shows the view as it is now, its hints telling of the device played
+   * with and whether the page is shown on a touch device.
+   */
+  readonly render: () => void;
+}
+
+/**
+ * A button on the screen over play, shown only while it is offered, as its
+ * {@link ButtonCues} tell.
+ */
+export interface OnScreenButton {
+  /**
+   * Shows the button as it is now, and shows or hides it as it is offered
+   * now.
+   */
+  readonly renderButton: () => void;
+}
+
 /** A sheet of the page shown over the game, and the veil around it. */
 export interface Modal {
   /** The veil over the whole page but the panel. */

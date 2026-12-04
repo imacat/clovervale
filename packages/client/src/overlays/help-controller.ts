@@ -37,7 +37,7 @@ import type { HelpView } from './help-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
 import { WayBack } from './settings-page.ts';
 import type { SettingsPage } from './settings-page.ts';
-import type { DeviceCues } from './view-elements.ts';
+import type { DeviceCues, DeviceHintView } from './view-elements.ts';
 
 /**
  * The page of the help sheet that tells the controls of each kind of
@@ -50,7 +50,7 @@ const HELP_PAGES: Readonly<Record<InputSource, number>> = {
 };
 
 /** The help sheet that tells the controls of the game, over play. */
-export class HelpController implements Overlay, SettingsPage {
+export class HelpController implements Overlay, SettingsPage, DeviceHintView {
   /** What the buttons of the gamepads do while the sheet is open. */
   readonly padScreen: Overlay['padScreen'] = 'help';
   /** The sheet. */

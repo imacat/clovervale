@@ -24,11 +24,15 @@
 
 import { drawMap } from '../overlays/icons.ts';
 import { createClickable } from '../overlays/view-elements.ts';
-import type { ButtonCues } from '../overlays/view-elements.ts';
+import type {
+  ButtonCues,
+  DeviceHintView,
+  OnScreenButton,
+} from '../overlays/view-elements.ts';
 import type { Translator } from '../words/translator.ts';
 
 /** The button of the radar as the page shows it. */
-export interface RadarButton {
+export interface RadarButton extends DeviceHintView, OnScreenButton {
   /**
    * Shows the button as it is now: its label, for the device played with,
    * whether it is pressed, as the radar is shown, and whether it is shown,

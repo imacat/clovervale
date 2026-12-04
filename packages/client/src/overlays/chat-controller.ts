@@ -28,9 +28,10 @@ import type { ChatKey, ChatResponse } from './chat-box.ts';
 import { createChatView } from './chat-view.ts';
 import type { ChatView } from './chat-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import type { OnScreenButton } from './view-elements.ts';
 
 /** The box a line is typed in for the player of the page to say. */
-export class ChatController implements Overlay {
+export class ChatController implements Overlay, OnScreenButton {
   /** What the buttons of the gamepads do while the box is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The box. */
@@ -126,6 +127,14 @@ export class ChatController implements Overlay {
 
   /** Shows the box and its button as they are now. */
   render(): void {
+    this.#view.render();
+  }
+
+  /**
+   * Shows or hides the button of the box as it is offered now, and shows
+   * the box as it is now.
+   */
+  renderButton(): void {
     this.#view.render();
   }
 

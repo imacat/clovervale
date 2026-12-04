@@ -36,10 +36,16 @@ import type { JournalView } from './journal-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
 import { QuestJournal, listQuests } from './quest-journal.ts';
 import type { JournalResponse, ListedQuest } from './quest-journal.ts';
-import type { ButtonCues } from './view-elements.ts';
+import type {
+  ButtonCues,
+  DeviceHintView,
+  OnScreenButton,
+} from './view-elements.ts';
 
 /** The journal of the quests of the player of the page, over play. */
-export class JournalController implements Overlay {
+export class JournalController
+  implements Overlay, DeviceHintView, OnScreenButton
+{
   /** What the buttons of the gamepads do while the journal is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The journal, which the person at the page opens. */

@@ -33,7 +33,7 @@ import type { LookView } from './look-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
 import { WayBack } from './settings-page.ts';
 import type { SettingsPage } from './settings-page.ts';
-import type { DeviceCues } from './view-elements.ts';
+import type { DeviceCues, DeviceHintView } from './view-elements.ts';
 
 /** What the picker of the look acts on outside itself. */
 export interface LookHooks {
@@ -53,7 +53,7 @@ export interface LookHooks {
 }
 
 /** The picker of the look of the player of the page, over play. */
-export class LookController implements Overlay, SettingsPage {
+export class LookController implements Overlay, SettingsPage, DeviceHintView {
   /** What the buttons of the gamepads do while the picker is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The picker. */

@@ -31,10 +31,10 @@ import type { DialogueRequest, DialogueResponse } from './dialogue-box.ts';
 import { createDialogueView } from './dialogue-view.ts';
 import type { DialogueBoxView, DialogueShown } from './dialogue-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
-import type { DeviceCues } from './view-elements.ts';
+import type { DeviceCues, DeviceHintView } from './view-elements.ts';
 
 /** The dialogue the player of the page is in, over play. */
-export class DialogueController implements Overlay {
+export class DialogueController implements Overlay, DeviceHintView {
   /** What the buttons of the gamepads do while the box is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The dialogue, and the reply chosen. */
