@@ -95,58 +95,32 @@ import {
 import { checkTouch } from './test-browser/touch.ts';
 
 /**
- * Checks the built client in two pages connected to one server: that each
- * draws its scene, shows the models it has and connects, that what the
- * player of one page does with the keyboard shows in the other page,
- * smoothly or snapshot by snapshot as the panel of that page is set, that
- * a look chosen in the settings menu of one page shows in that page alone,
- * close up, until it is confirmed, and then in the other page too, that
- * a page shows its own player ahead of a slow connection, or behind it, as
- * its panel is set, that an obstacle stops a player, in both pages
- * alike and without a correction behind a slow connection, that a slash
- * of a player near the monster lowers its health in both pages, each of
- * which shows the hit once, that a hurt player that drinks from the
- * fountain gets health back in both pages, each of which shows the heal
- * once, without a correction behind a slow connection, that both pages
- * show Toby going around his course alike, and finding a four-leaf clover
- * alike, behind a slow connection or not, that a player that talks to
- * Nancy sees what she says above her head in its own page alone, for a
- * while, without a slash or a correction, that a page words its text in
- * the language chosen in its panel at once, that a player that picks a
- * four-leaf clover sees it in its slots, and that once it puts the clover
- * down, the player of the other page sees it on the ground, picks it up and
- * sees it in its own slots, that a player plays the quest of Toby, hurt,
- * through, taking Martha's ointment to him, and finds the quest, and what
- * was said in it, the reply it chose included, in the journal it opens
- * with J, marked new, as the button of the journal is, until it reads it,
- * and read for good, before and after its page is loaded again, that the
- * farm fields behind the houses of Martha, Toby and Basil let a player in
- * through their gates and stop it at their fences, that a player that holds
- * Edwin's message and Martha's token sees the ending and the credits once
- * the gate guard on the mountain road lets it through the gate, and goes
- * back and forth through it, and
- * that the camera of a page follows the player of the other page when its
- * panel is set to, until that player leaves, that a page whose site
- * names no server it can connect to tells it is disconnected, that a
- * page a full server turns away tells the village is full, and that a
- * page whose server stops tells the connection is lost, and plays on once
- * a server starts again on the same address, and that a page whose
- * connection drops while its server runs on has its player back once it
- * connects again, where it stood, with the same bag, that a page shows
- * its radar with M, the wild dog and the player of another page marked on
- * it, keeps it shown once its connection drops and comes back, and hides
- * it with M again, and that a page whose player walks diagonally under the
- * trailing camera stays connected.  The server
- * holds its clock at noon, which both pages tell, and a page that previews
- * midnight in its panel shows the village clearly darker, yet far from
- * black, while the other goes on showing noon.  On another server, whose
- * day runs, two pages, one joining later than the other, tell the same
- * time of day as it goes on.
+ * A step of the browser check, run in turn after the pages connect.
+ */
+interface Step {
+  /**
+   * What the clients are found to do once the step passes, worded to
+   * follow "two clients" in the success message.
+   */
+  description: string;
+  /**
+   * Runs the step.
+   *
+   * @returns {Promise<void>} A promise settled once the step has passed.
+   */
+  run: () => Promise<void>;
+}
+
+/**
+ * Checks the built client in two pages connected to one server, and in
+ * further pages and servers where a step needs its own, with each step in
+ * turn.
  *
- * @returns {Promise<void>} A promise settled once the client has passed.
+ * @returns {Promise<string[]>} A promise of what the clients were found to
+ * do, one description per step, in the order the steps ran.
  * @throws {Error} If the client fails the check, or the check cannot run.
  */
-async function checkClient(): Promise<void> {
+async function checkClient(): Promise<string[]> {
   for (const built of [clientDir, serverFile]) {
     if (!existsSync(built)) {
       const missing: string = path.relative(rootDir, built);
@@ -206,65 +180,196 @@ async function checkClient(): Promise<void> {
       );
     }
 
-    await checkPanelFolded(session, first);
-    await checkHelp(session, first, second, id);
-    await checkLook(session, first, second, id);
-    await checkChat(session, first, id);
-    await checkToby(session, first, second);
-    await checkTobyFind(session, first, second);
-    await checkNight(session, first, second);
-    await checkWalk(session, first, second, id);
-    await checkMotion(session, first, second, id, false, 'd');
-    await checkMotion(session, first, second, id, true, 'a');
-    await checkSlash(session, first, second, id);
-    await checkCompensation(session, first);
-    await checkPrediction(session, first, second, id, false, 'd');
-    await checkPrediction(session, first, second, id, true, 'a');
-    await checkObstacle(session, first, second, id);
-    await checkMonster(session, first, second, id);
-    await checkFountain(session, first, second, id);
-    await checkTalk(session, first, second, id);
-    await checkSpeechEdges(session, first, id);
-    await checkLanguage(session, first);
-    const other: PageState = await readPageState(session, second);
-    const otherId = Number(/^#(\d+)/.exec(other.panel.player ?? '')?.[1]);
-    await checkInventory(session, first, second, id, otherId);
-    await checkCave(session, first, second, id);
-    await checkMartha(session, first, second, id);
-    await checkEnding(session, first, id);
-    await checkTobyExclamation(session, first, id);
-    await checkTobyQuest(session, first, id);
-    await checkApothecary(session, first, id);
-    await checkFarmFields(session, first, id);
-    await checkCamera(session, first, id, second, otherId);
-    await checkCameraKeys(session, first, id);
-    await checkGamepad(session, first, id);
-    await checkCreditsByTouch(session, first);
-    await checkTouch(session, url);
-    await checkUnusableServer(session, clientServer);
-    await checkFullServer(session, clientServer);
-    await checkLostServer(session, clientServer);
-    await checkDroppedConnection(session, clientServer);
-    await checkRadar(session, clientServer);
-    await checkTrailingWalk(session, clientServer);
-
-    const dayPort: number = await startGameServer([
-      '--day-length',
-      String(RUNNING_DAY_MINUTES),
-    ]);
-    const later: string = await openPage();
-    const dayUrl: string = clientServer.addSite(
-      'day',
-      `ws://127.0.0.1:${String(dayPort)}`,
-    );
-    await checkDayAgreement(session, first, later, dayUrl);
-    const reloaded: HelpLook = await readHelpLook(session, first);
-    if (reloaded.dotCount !== HELP_PAGE_COUNT) {
-      throw new Error(
-        'Loaded again, the first page tells ' +
-          `${describeHelpLook(reloaded)}, before any ending.`,
-      );
+    let otherId = Number.NaN;
+    const steps: Step[] = [
+      {
+        description: 'fold and unfold their panels',
+        run: () => checkPanelFolded(session, first),
+      },
+      {
+        description: 'show the controls',
+        run: () => checkHelp(session, first, second, id),
+      },
+      {
+        description: 'choose a look close up',
+        run: () => checkLook(session, first, second, id),
+      },
+      {
+        description: 'say a line typed in a bubble',
+        run: () => checkChat(session, first, id),
+      },
+      {
+        description: 'show Toby going around and finding a clover alike',
+        run: async () => {
+          await checkToby(session, first, second);
+          await checkTobyFind(session, first, second);
+        },
+      },
+      {
+        description: 'darken at night and preview a time of day on their own',
+        run: () => checkNight(session, first, second),
+      },
+      {
+        description: 'show each other what their players do',
+        run: async () => {
+          await checkWalk(session, first, second, id);
+          await checkMotion(session, first, second, id, false, 'd');
+          await checkMotion(session, first, second, id, true, 'a');
+        },
+      },
+      {
+        description: 'have their slashes judged on what they showed',
+        run: async () => {
+          await checkSlash(session, first, second, id);
+          await checkCompensation(session, first);
+        },
+      },
+      {
+        description: 'predict their own players',
+        run: async () => {
+          await checkPrediction(session, first, second, id, false, 'd');
+          await checkPrediction(session, first, second, id, true, 'a');
+        },
+      },
+      {
+        description: 'stop their players at obstacles',
+        run: () => checkObstacle(session, first, second, id),
+      },
+      {
+        description: 'hurt the monster and show each hit once',
+        run: () => checkMonster(session, first, second, id),
+      },
+      {
+        description: 'heal at the fountain',
+        run: () => checkFountain(session, first, second, id),
+      },
+      {
+        description: 'hear what Nancy says',
+        run: async () => {
+          await checkTalk(session, first, second, id);
+          await checkSpeechEdges(session, first, id);
+        },
+      },
+      {
+        description: 'speak the language chosen',
+        run: () => checkLanguage(session, first),
+      },
+      {
+        description: 'pick, carry and put down a clover',
+        run: async () => {
+          const other: PageState = await readPageState(session, second);
+          otherId = Number(/^#(\d+)/.exec(other.panel.player ?? '')?.[1]);
+          await checkInventory(session, first, second, id, otherId);
+        },
+      },
+      {
+        description:
+          'go down into a cave of their own, kill its two wild dogs, talk ' +
+          'to the prisoner through his bars, and on after a reload, loot ' +
+          'the store rooms, count the silver coins of a barrel in the bag, ' +
+          'use a healing potion and climb back up',
+        run: () => checkCave(session, first, second, id),
+      },
+      {
+        description: 'have Martha come over, talk with her and beat her',
+        run: () => checkMartha(session, first, second, id),
+      },
+      {
+        description:
+          'show her token to the gate guard to be let through, reach the ' +
+          'ending, see the credits and be let back in',
+        run: () => checkEnding(session, first, id),
+      },
+      {
+        description: 'show what Toby exclaims only while he is on screen',
+        run: () => checkTobyExclamation(session, first, id),
+      },
+      {
+        description: "take Martha's ointment to a hurt Toby",
+        run: () => checkTobyQuest(session, first, id),
+      },
+      {
+        description: 'buy healing potions from Basil until short of silver',
+        run: () => checkApothecary(session, first, id),
+      },
+      {
+        description:
+          'walk into the farm fields behind the houses through their gates',
+        run: () => checkFarmFields(session, first, id),
+      },
+      {
+        description: 'have the camera follow another player',
+        run: () => checkCamera(session, first, id, second, otherId),
+      },
+      {
+        description: 'turn the camera with the arrow keys',
+        run: () => checkCameraKeys(session, first, id),
+      },
+      {
+        description: 'play with a gamepad',
+        run: () => checkGamepad(session, first, id),
+      },
+      {
+        description:
+          'play by touch on a phone held either way, the credits included',
+        run: async () => {
+          await checkCreditsByTouch(session, first);
+          await checkTouch(session, url);
+        },
+      },
+      {
+        description:
+          'tell they are disconnected from a server they cannot connect to',
+        run: () => checkUnusableServer(session, clientServer),
+      },
+      {
+        description:
+          'tell the village is full on a server that turns them away',
+        run: () => checkFullServer(session, clientServer),
+      },
+      {
+        description: 'connect again to a server that comes back',
+        run: () => checkLostServer(session, clientServer),
+      },
+      {
+        description: 'have their players back once their connections drop',
+        run: () => checkDroppedConnection(session, clientServer),
+      },
+      {
+        description: 'show their radars with M',
+        run: () => checkRadar(session, clientServer),
+      },
+      {
+        description: 'stay connected while walking under the trailing camera',
+        run: () => checkTrailingWalk(session, clientServer),
+      },
+      {
+        description: 'agree on the time of day',
+        run: async () => {
+          const dayPort: number = await startGameServer([
+            '--day-length',
+            String(RUNNING_DAY_MINUTES),
+          ]);
+          const later: string = await openPage();
+          const dayUrl: string = clientServer.addSite(
+            'day',
+            `ws://127.0.0.1:${String(dayPort)}`,
+          );
+          await checkDayAgreement(session, first, later, dayUrl);
+          const reloaded: HelpLook = await readHelpLook(session, first);
+          if (reloaded.dotCount !== HELP_PAGE_COUNT) {
+            throw new Error(
+              'Loaded again, the first page tells ' +
+                `${describeHelpLook(reloaded)}, before any ending.`,
+            );
+          }
+        },
+      },
+    ];
+    for (const step of steps) {
+      await step.run();
     }
+    return steps.map((step: Step) => step.description);
   } catch (error: unknown) {
     const reason: string =
       error instanceof Error ? error.message : String(error);
@@ -284,36 +389,11 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 }
 
 try {
-  await checkClient();
+  const passed: string[] = await checkClient();
+  const last: string = passed.pop() ?? '';
   console.log(
-    'Browser check passed: two clients draw their scenes, connect, show ' +
-      'each other what their players do, predict their own, have their ' +
-      'slashes judged on what they showed, stop them at obstacles, hurt ' +
-      'the monster, show each hit once, heal at the fountain, show Toby ' +
-      'alike, finding a clover, hear what Nancy says, speak the language ' +
-      'chosen, show the controls, choose a look close up, say a line ' +
-      'typed in a bubble, pick, ' +
-      'carry and put down a clover, go down into a cave of their own, kill ' +
-      'its two wild dogs, talk ' +
-      'to the prisoner through his bars, and on after a reload, loot ' +
-      'the store rooms, count ' +
-      'the silver coins of a barrel in the bag, use a ' +
-      'healing potion, and climb back up, have Martha come over, talk ' +
-      'with her and beat her, show her token to the gate guard to be ' +
-      'let through, reach the ending and see the credits, be let back ' +
-      'in, ' +
-      'take her ointment to a hurt Toby, buy ' +
-      'healing potions from Basil until short of silver, walk into the ' +
-      'farm fields behind the houses through their gates, have the ' +
-      'camera follow another player, turn the camera with the arrow keys, ' +
-      'play with a gamepad, play by touch on a phone held either way, ' +
-      'darken at night, preview a time of ' +
-      'day on their own, agree on the time of day, tell they are ' +
-      'disconnected from a server they cannot connect to, tell the ' +
-      'village is full on a server that turns them away, connect ' +
-      'again to a server that comes back, have their players back ' +
-      'once their connections drop, and stay connected while walking ' +
-      'under the trailing camera.',
+    'Browser check passed: two clients draw their scenes, connect, ' +
+      `${[...passed, `and ${last}`].join(', ')}.`,
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);
