@@ -548,13 +548,13 @@ function drawPage(
  * the sheet offers the credits of the game, a fourth page tells them, and
  * before that there is no trace of it.  While the sheet shows the welcome to
  * the game, a smaller sheet of the same parchment stands in the middle of
- * the page in its place, with the welcome as its title, a few lines under
- * it that tell the world the player has entered, and at its foot, in
- * smaller words, a line that tells to press any key or, on a touch device,
- * to tap to go on, and a click or a tap anywhere on the page outside the
- * panel moves on to the sheet.  While the sheet is open, no click on the
- * page outside the panel reaches the game underneath.  What the sheet shows
- * is worded again in each language the page comes to speak.
+ * the page in its place.  It has the welcome as its title and a few lines
+ * under it that tell the world the player has entered.  At its foot, in
+ * smaller words, a line tells to press any key or, on a touch device, to
+ * tap to go on.  While it stands, a click or a tap anywhere on the page
+ * outside the panel moves on to the sheet.  While the sheet is open, no
+ * click on the page outside the panel reaches the game underneath.  What
+ * the sheet shows is worded again in each language the page comes to speak.
  *
  * @param {HTMLElement} parent - What the sheet is added to.
  * @param {Translator} translator - The translator of the text of the page.

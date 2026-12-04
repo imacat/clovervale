@@ -351,7 +351,7 @@ function placeCorner(corner: Corner, cornerCut: CornerCut): TornPoint[] {
  * Tears notches and rips along an edge of a sheet, with the edge between
  * them a little uneven, clear of the corners kept.  The tears are kept
  * clear of each other and of the corners, and of the tears along the edges
- * beside, and those with no room left are left out.
+ * beside, and those that no longer fit are dropped.
  *
  * @param {Edge} edge - The edge.
  * @param {TearRoom} room - The room along the edge.

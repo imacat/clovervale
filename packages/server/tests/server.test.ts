@@ -792,29 +792,23 @@ describe('the game server', () => {
     expect(speaker.isClosed).toBe(false);
   });
 
-  it('keeps a peer that tells its player has seen the ending', async () => {
-    const [peer, id] = await connectPeer();
-    peer.send(createEndingSeenMessage());
-    peer.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
-    const snapshot: TimedSnapshot = await peer.receiveSnapshotWhere(
-      (players: readonly PlayerState[]) =>
-        players.some((player: PlayerState) => player.action === 'Walk'),
-    );
-    expect(findPlayer(snapshot, id).action).toBe('Walk');
-    expect(peer.isClosed).toBe(false);
-  });
-
-  it('keeps a peer that tells its player has read a quest', async () => {
-    const [peer, id] = await connectPeer();
-    peer.send(createQuestReadMessage('toby-hurt'));
-    peer.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
-    const snapshot: TimedSnapshot = await peer.receiveSnapshotWhere(
-      (players: readonly PlayerState[]) =>
-        players.some((player: PlayerState) => player.action === 'Walk'),
-    );
-    expect(findPlayer(snapshot, id).action).toBe('Walk');
-    expect(peer.isClosed).toBe(false);
-  });
+  it.each([
+    ['seen the ending', createEndingSeenMessage()],
+    ['read a quest', createQuestReadMessage('toby-hurt')],
+  ])(
+    'keeps a peer that tells its player has %s',
+    async (_name: string, message: ClientMessage) => {
+      const [peer, id] = await connectPeer();
+      peer.send(message);
+      peer.send(createMoveMessage({ sequence: 1, after: 0 }, { x: 0, z: 1 }));
+      const snapshot: TimedSnapshot = await peer.receiveSnapshotWhere(
+        (players: readonly PlayerState[]) =>
+          players.some((player: PlayerState) => player.action === 'Walk'),
+      );
+      expect(findPlayer(snapshot, id).action).toBe('Walk');
+      expect(peer.isClosed).toBe(false);
+    },
+  );
 
   it('shows every peer the look a player takes on', async () => {
     const [changer, changerId] = await connectPeer();

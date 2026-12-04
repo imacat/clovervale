@@ -168,8 +168,8 @@ export class Referee {
    * and only while she chases it.  A slash that beats what it hits gives
    * the player its spoils: from none up to the most silver coins it gives,
    * each number as likely as any other, if it gives any, and the item it
-   * gives, if any, laid at the feet of the player as if put down if its
-   * inventory has no room for it.
+   * gives, if any, laid at the feet of the player, as if put down, when
+   * its inventory has no room for it.
    *
    * @param {Slasher} slasher - The player that slashes, and the time the
    *   slash names.

@@ -210,11 +210,12 @@ const MAIN_RIDGE_ON: readonly CrestPoint[] = [
 
 /**
  * The points the crest of the spur on the west side of the valley runs
- * through, from the junction with the main ridge behind the head of the
- * valley, where the two meet in a Y, straight down to the side of the
- * valley, along it, standing back from the stream down the valley from the
- * village as far as the floor widens there, past the palisade gate, and
- * out into the mountain lake, where it falls into the water.
+ * through.  It starts at the junction with the main ridge behind the head
+ * of the valley, where the two meet in a Y, and runs straight down to the
+ * side of the valley.  It then runs along it, standing back from the
+ * stream down the valley from the village as far as the floor widens
+ * there, past the palisade gate, and out into the mountain lake, where it
+ * falls into the water.
  */
 const WEST_SPUR: readonly CrestPoint[] = [
   [1, -89, 10.5],

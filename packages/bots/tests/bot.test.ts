@@ -136,6 +136,25 @@ function watchServer(url: string): Watcher {
   };
 }
 
+/** A bot as a watcher sees it. */
+interface WatchedBot {
+  /** The watcher. */
+  readonly watcher: Watcher;
+  /** Finds the bot in the latest snapshot, if it is there. */
+  readonly findBot: () => PlayerState | undefined;
+}
+
+/**
+ * How many snapshots a watcher had gotten when a bot arrived at a point and
+ * when it set off again.
+ */
+interface Stay {
+  /** The number of snapshots once the bot had arrived. */
+  readonly arrival: number;
+  /** The number of snapshots once the bot had set off again. */
+  readonly departure: number;
+}
+
 /**
  * Waits until something is true.
  *
@@ -251,20 +270,51 @@ describe('startBot', () => {
     return bot;
   };
 
+  /**
+   * Watches a bot, with the watcher closed after the test.
+   *
+   * @param {RunningBot} bot - The bot.
+   * @returns {WatchedBot} The bot as the watcher sees it.
+   */
+  const watchBot = (bot: RunningBot): WatchedBot => {
+    const watcher: Watcher = watchServer(url);
+    cleanups.push(watcher.close);
+    return {
+      watcher,
+      findBot: (): PlayerState | undefined =>
+        findPlayer(watcher.snapshots.at(-1), bot.playerId),
+    };
+  };
+
+  /**
+   * Waits until a bot arrives at a point and sets off again.
+   *
+   * @param {WatchedBot} watched - The bot as a watcher sees it.
+   * @param {GroundVector} point - The point.
+   * @returns {Promise<Stay>} A promise fulfilled with the snapshot counts
+   *   at its arrival and departure, or rejected if it does not arrive and
+   *   set off in time.
+   */
+  const waitForStay = async (
+    { watcher, findBot }: WatchedBot,
+    point: GroundVector,
+  ): Promise<Stay> => {
+    await waitUntil(() => isIdleAt(findBot(), point));
+    const arrival: number = watcher.snapshots.length;
+    await waitUntil(() => findBot()?.action === 'Walk');
+    const departure: number = watcher.snapshots.length;
+    return { arrival, departure };
+  };
+
   it(
     'walks straight to a point, stays there, and walks on to another',
     async () => {
       const bot: RunningBot = await startTestBot(PATROL);
-      const watcher: Watcher = watchServer(url);
-      cleanups.push(watcher.close);
+      const watched: WatchedBot = watchBot(bot);
+      const { watcher, findBot }: WatchedBot = watched;
       const [first, second] = POINTS as [GroundVector, GroundVector];
-      const findBot = (): PlayerState | undefined =>
-        findPlayer(watcher.snapshots.at(-1), bot.playerId);
 
-      await waitUntil(() => isIdleAt(findBot(), first));
-      const arrival: number = watcher.snapshots.length;
-      await waitUntil(() => findBot()?.action === 'Walk');
-      const departure: number = watcher.snapshots.length;
+      const { arrival, departure }: Stay = await waitForStay(watched, first);
       await waitUntil(() => isIdleAt(findBot(), second));
 
       // Half a second is about five snapshots.
@@ -320,11 +370,8 @@ describe('startBot', () => {
         ...PATROL,
         thirstyHealth: PLAYER_HEALTH,
       });
-      const watcher: Watcher = watchServer(url);
-      cleanups.push(watcher.close);
+      const { watcher, findBot }: WatchedBot = watchBot(bot);
       const [first] = POINTS as [GroundVector];
-      const findBot = (): PlayerState | undefined =>
-        findPlayer(watcher.snapshots.at(-1), bot.playerId);
 
       await waitUntil(() => findBot()?.action === 'Drink');
       await waitUntil(() => isIdleAt(findBot(), first));
@@ -354,15 +401,10 @@ describe('startBot', () => {
           second,
         ],
       });
-      const watcher: Watcher = watchServer(url);
-      cleanups.push(watcher.close);
-      const findBot = (): PlayerState | undefined =>
-        findPlayer(watcher.snapshots.at(-1), bot.playerId);
+      const watched: WatchedBot = watchBot(bot);
+      const { watcher }: WatchedBot = watched;
 
-      await waitUntil(() => isIdleAt(findBot(), first));
-      const arrival: number = watcher.snapshots.length;
-      await waitUntil(() => findBot()?.action === 'Walk');
-      const departure: number = watcher.snapshots.length;
+      const { arrival, departure }: Stay = await waitForStay(watched, first);
       await waitUntil(() => watcher.phrases.length === 2);
 
       expect(
@@ -391,18 +433,12 @@ describe('startBot', () => {
         points: [{ ...first, lines: [['swordPrice'], ['askEmma']] }, second],
         drawRandom: () => SPEAK_CHANCE,
       });
-      const watcher: Watcher = watchServer(url);
-      cleanups.push(watcher.close);
-      const findBot = (): PlayerState | undefined =>
-        findPlayer(watcher.snapshots.at(-1), bot.playerId);
+      const watched: WatchedBot = watchBot(bot);
+      const { watcher, findBot }: WatchedBot = watched;
 
-      await waitUntil(() => isIdleAt(findBot(), first));
-      const arrival: number = watcher.snapshots.length;
-      await waitUntil(() => findBot()?.action === 'Walk');
-      const departure: number = watcher.snapshots.length;
+      const { arrival, departure }: Stay = await waitForStay(watched, first);
       await waitUntil(() => isIdleAt(findBot(), second));
-      await waitUntil(() => isIdleAt(findBot(), first));
-      await waitUntil(() => findBot()?.action === 'Walk');
+      await waitForStay(watched, first);
 
       expect(watcher.phrases).toEqual([]);
       // Half a second is about five snapshots, where a bot that speaks

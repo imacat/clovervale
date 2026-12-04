@@ -525,8 +525,8 @@ export class World extends EventTarget implements QuestWorld {
    * within the reach of its slash.  A talk that starts at the step to a
    * villager opens as {@link Talks.start} tells, and a reply that comes
    * into effect at the step, while the player is in a dialogue, is
-   * answered as {@link Talks.answer} tells; what a line brings about comes
-   * about as the player answers it, or at once for a line said in passing,
+   * answered as {@link Talks.answer} tells; the effects of a line take
+   * place as the player answers it, or at once for a line said in passing,
    * as {@link Talks} tells.  A player that dies leaves its dialogue, and
    * nothing comes of the line it has not answered.  A player in a dialogue
    * at the start of a step is held in place at the step, picks nothing,
@@ -620,13 +620,13 @@ export class World extends EventTarget implements QuestWorld {
    * @returns {WorldNews} Every player in the world and every monster that
    *   is to be seen, as {@link World.listPlayers} and
    *   {@link World.listMonsters} tell, what there is to pick, as
-   *   {@link World.describeItems} tells, the events that have happened
-   *   since the news was last taken, in the order they happened, and for
-   *   each player, in the order they came in, what it alone is told of
-   *   itself, as {@link World.describePrivateView} tells, what the
-   *   villagers have said to it in passing, or within its hearing, and what
-   *   was said within its hearing, since the news was last taken, each in
-   *   the order it was said, and its whole journal.
+   *   {@link World.describeItems} tells, and the events that have happened
+   *   since the news was last taken, in the order they happened.  For each
+   *   player, in the order they came in, it also holds what the player
+   *   alone is told of itself, as {@link World.describePrivateView} tells;
+   *   what the villagers have said to it in passing, or within its hearing,
+   *   and what was said within its hearing, since the news was last taken,
+   *   each in the order it was said; and its whole journal.
    */
   takeNews(): WorldNews {
     return {

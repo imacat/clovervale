@@ -227,8 +227,8 @@ export class ItemKeeper {
   }
 
   /**
-   * Gives a player an item, which is laid at its feet as if put down if
-   * its inventory has no room for it.
+   * Gives a player an item, which is laid at its feet, as if put down,
+   * when its inventory has no room for it.
    *
    * @param {Player} player - The player.
    * @param {ItemKindId} kind - The kind of the item.

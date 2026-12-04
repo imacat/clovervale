@@ -1240,19 +1240,19 @@ async function checkPotionUse(
  * shows in the bag, and the space bar does nothing more there.  It loots
  * the barrel with a clover in the corner, then the barrel by the passage,
  * whose five silver coins the bag counts beside its coin, told in a notice
- * and filling no slot, and the chest of the west store room and the barrel
- * with the healing potion in its corner, and opens its bag, which shows the
- * sword, the leather armor and a clover, worded in Traditional Chinese for
- * a moment, with the name of the sword under the slots once its slot is
- * clicked.  Once the slot of the potion is clicked, the menu of the potion
- * offers to use it and to drop it.  If the fights have left the player
- * hurt, both can be chosen, and with Enter, the potion is gone from the
- * bag, and the player gets health back, as much as a potion gives or as it
- * lacks, shown as a heal.  If they have not, using it is grayed out, and
- * Enter leaves the potion in the bag, the menu open and the player at full
- * health.  It closes the bag.  Each item looted is told in a notice, in
- * Traditional Chinese too once it is chosen.  It ends in the middle of the
- * passage, before the store rooms.
+ * and filling no slot.  It then loots the chest of the west store room and
+ * the barrel with the healing potion in its corner, and opens its bag.  The
+ * bag shows the sword, the leather armor and a clover, worded in
+ * Traditional Chinese for a moment, with the name of the sword under the
+ * slots once its slot is clicked.  Once the slot of the potion is
+ * clicked, the menu of the potion offers to use it and to drop it.  If the
+ * fights have left the player hurt, both can be chosen, and with Enter,
+ * the potion is gone from the bag, and the player gets health back, as
+ * much as a potion gives or as it lacks, shown as a heal.  If they have
+ * not, using it is grayed out, and Enter leaves the potion in the bag, the
+ * menu open and the player at full health.  It closes the bag.  Each item
+ * looted is told in a notice, in Traditional Chinese too once it is chosen.
+ * It ends in the middle of the passage, before the store rooms.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the

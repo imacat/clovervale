@@ -456,6 +456,23 @@ function inventInputs(random: () => number, count: number): TimedInput[] {
   return inputs;
 }
 
+/**
+ * Makes up a link: delays of up to 400 milliseconds each way, any phase,
+ * a frame of 5 to 44 milliseconds, and a server that steps first or not.
+ *
+ * @param {() => number} random - Gives the next random number.
+ * @returns {Link} The link.
+ */
+function inventLink(random: () => number): Link {
+  return {
+    uplink: Math.floor(random() * 400),
+    downlink: Math.floor(random() * 400),
+    phase: Math.floor(random() * STEP),
+    frame: 5 + Math.floor(random() * 40),
+    stepsFirst: random() < 0.5,
+  };
+}
+
 /** The links the inputs are played over: the delays, and the timing. */
 const LINKS: readonly Link[] = [0, 1, 37, 50, 120, 250, 500].flatMap(
   (uplink: number) =>
@@ -986,13 +1003,7 @@ describe('a prediction set right by the server', () => {
     const random: () => number = createRandom(2026);
     for (let run = 0; run < 300; run++) {
       const inputs: TimedInput[] = inventInputs(random, 40);
-      const link: Link = {
-        uplink: Math.floor(random() * 400),
-        downlink: Math.floor(random() * 400),
-        phase: Math.floor(random() * STEP),
-        frame: 5 + Math.floor(random() * 40),
-        stepsFirst: random() < 0.5,
-      };
+      const link: Link = inventLink(random);
       const end: number = (inputs.at(-1)?.time ?? 0) + 2000;
       const outcome: Outcome = play(link, inputs, end);
       const told = `run ${String(run)}: ${JSON.stringify(link)}`;
@@ -1441,13 +1452,7 @@ describe('a prediction set right by the server, by Toby', () => {
       let hinderedCount = 0;
       for (let run = 0; run < 100; run++) {
         const inputs: TimedInput[] = inventInputs(random, 40);
-        const link: Link = {
-          uplink: Math.floor(random() * 400),
-          downlink: Math.floor(random() * 400),
-          phase: Math.floor(random() * STEP),
-          frame: 5 + Math.floor(random() * 40),
-          stepsFirst: random() < 0.5,
-        };
+        const link: Link = inventLink(random);
         const starts: PlayerMotion[] = [
           BY_TOBY_SPAWN,
           ...BY_TOBY.map(
