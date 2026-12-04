@@ -26,9 +26,41 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { assertNever } from '@clovervale/shared';
 
 import { createRotation } from './geometry.ts';
-import type { Triple } from './geometry.ts';
+import type { Pair, Triple } from './geometry.ts';
 import { getItem } from './items.ts';
 import type { Bone, Model, Track } from './model.ts';
+
+/** How a foot walks. */
+export interface Gait {
+  /** The share of the cycle spent on the ground. */
+  readonly duty: number;
+  /** The distance walked per cycle. */
+  readonly stride: number;
+  /** The swing height. */
+  readonly lift: number;
+  /** The height of the ankle above the sole. */
+  readonly ankle: number;
+  /** The distance from the ankle to the heel end of the sole. */
+  readonly heel: number;
+  /** The distance from the ankle to the toe end of the sole. */
+  readonly toe: number;
+  /** The foot pitch in degrees at landing. */
+  readonly strike: number;
+  /** The foot pitch in degrees at lift-off. */
+  readonly push: number;
+  /** The middle of the ground contact. */
+  readonly center: number;
+}
+
+/** Where a walking foot is. */
+export interface Step {
+  /** The height of the ankle. */
+  readonly y: number;
+  /** How far forward the ankle is. */
+  readonly z: number;
+  /** The foot pitch in degrees. */
+  readonly pitch: number;
+}
 
 /** How a move speeds up and slows down. */
 type Ease = 'linear' | 'smooth' | 'in' | 'out';
@@ -114,6 +146,15 @@ interface SolvedPose {
   /** The orientation of every bone. */
   readonly rotations: Quaternion[];
 }
+
+/** One degree, in radians. */
+const DEG: number = Math.PI / 180;
+
+/** The suffixes of the bones of both sides, with the sign of their X. */
+export const SIDES: readonly (readonly [string, number])[] = [
+  ['L', 1],
+  ['R', -1],
+];
 
 /**
  * Eases a value in [0, 1].
@@ -609,4 +650,61 @@ export class Rig {
     }
     return corners;
   }
+}
+
+/**
+ * Computes where a foot is on the ground at a point of its cycle.
+ *
+ * @param {number} v - The phase of the cycle, within the share spent on the
+ *   ground.
+ * @param {Gait} gait - The gait.
+ * @returns {Step} The ankle position and the foot pitch.
+ */
+function computeStance(v: number, gait: Gait): Step {
+  const { duty, stride, ankle, heel, toe, strike, push, center } = gait;
+  const travel: number = stride * duty;
+  const contact: number = center + travel / 2 - (travel * v) / duty;
+  let pitch = 0;
+  if (v < 0.25 * duty) {
+    pitch = -strike * (1 - v / (0.25 * duty));
+  } else if (v > 0.6 * duty) {
+    pitch = push * easeProgress((v - 0.6 * duty) / (0.4 * duty));
+  }
+  const [sin, cos]: Pair = [Math.sin(pitch * DEG), Math.cos(pitch * DEG)];
+  const [py, pz]: Pair = pitch < 0 ? [ankle, heel] : [ankle, -toe];
+  const pivot: number = pitch < 0 ? contact - heel : contact + toe;
+  return { y: py * cos - pz * sin, z: pivot + py * sin + pz * cos, pitch };
+}
+
+/**
+ * Computes where a walking foot is at a point of its cycle.
+ *
+ * The foot lands at phase zero, rolls from the heel to the toe while it
+ * moves backward on the ground at the walking speed, then swings forward.
+ *
+ * @param {number} phase - The phase of the cycle; any real number.
+ * @param {Gait} gait - The gait.
+ * @returns {Step} The ankle position and the foot pitch.
+ */
+export function computeStep(phase: number, gait: Gait): Step {
+  const u: number = phase - Math.floor(phase);
+  const { duty, stride, lift } = gait;
+  if (u < duty) {
+    return computeStance(u, gait);
+  }
+  const s: number = (u - duty) / (1 - duty);
+  const a: Step = computeStance(duty, gait);
+  const b: Step = computeStance(0, gait);
+  const speed: number = -stride * (1 - duty);
+  const h: number = s * s * (3 - 2 * s);
+  const z: number =
+    (2 * s ** 3 - 3 * s ** 2 + 1) * a.z +
+    (s ** 3 - 2 * s ** 2 + s) * speed +
+    (-2 * s ** 3 + 3 * s ** 2) * b.z +
+    (s ** 3 - s ** 2) * speed;
+  return {
+    y: a.y + (b.y - a.y) * h + lift * Math.sin(Math.PI * s) ** 2,
+    z,
+    pitch: a.pitch + (b.pitch - a.pitch) * easeProgress(s * 1.3),
+  };
 }

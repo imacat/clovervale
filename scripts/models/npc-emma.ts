@@ -25,17 +25,6 @@
 import { Vector3 } from 'three';
 
 import {
-  HEAD_CENTER,
-  SIDES,
-  SKINS,
-  addHead,
-  addNpcBones,
-  addNpcLegs,
-  createHair,
-  setFaceMaterials,
-} from './characters.ts';
-import type { Hair } from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createExtrusion,
@@ -45,13 +34,23 @@ import {
   place,
 } from './geometry.ts';
 import type { Placement, Shape, Triple } from './geometry.ts';
+import {
+  ARMS,
+  HEAD_CENTER,
+  LEGS,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  addNpcLegs,
+  createHair,
+  setFaceMaterials,
+} from './humanoid.ts';
+import type { Hair } from './humanoid.ts';
 import { Model } from './model.ts';
-import { Rig } from './rig.ts';
+import { Rig, SIDES } from './rig.ts';
 import type {
-  ArmBones,
   BuiltModel,
   ClipReport,
-  LegBones,
   Pose,
   PoseKey,
   PoseSample,
@@ -130,18 +129,6 @@ const TONGS_TURN: Triple = [10, -30, 0];
  * frame is lifted and the hammer lands where it is aimed.
  */
 const ANKLE_HEIGHT = 0.082;
-
-/** The bones of the arms. */
-const ARMS: Readonly<Record<'L' | 'R', ArmBones>> = {
-  L: ['UpperArmL', 'ForeArmL', 'HandL'],
-  R: ['UpperArmR', 'ForeArmR', 'HandR'],
-};
-
-/** The bones of the legs. */
-const LEGS: Readonly<Record<'L' | 'R', LegBones>> = {
-  L: ['ThighL', 'ShinL', 'FootL'],
-  R: ['ThighR', 'ShinR', 'FootR'],
-};
 
 /**
  * Finds where a wrist goes for a point held in the hand to be at a target.
@@ -656,7 +643,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
 export function buildNpcEmma(): BuiltModel {
   const model = new Model('NpcEmma');
   setMaterials(model);
-  addNpcBones(model);
+  addHumanoidBones(model);
   addHeadAndKerchief(model);
   addBody(model);
   addArms(model);

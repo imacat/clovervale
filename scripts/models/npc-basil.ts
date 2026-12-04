@@ -25,17 +25,6 @@
 import { Vector3 } from 'three';
 
 import {
-  SIDES,
-  SKINS,
-  addHead,
-  addNpcBones,
-  addNpcLegs,
-  createHair,
-  findHeadPoint,
-  setFaceMaterials,
-} from './characters.ts';
-import type { Hair } from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createLathe,
@@ -44,29 +33,23 @@ import {
   place,
 } from './geometry.ts';
 import type { Placement, Shape, Triple } from './geometry.ts';
+import {
+  ARMS,
+  GROWN_UP,
+  LEGS,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  addNpcLegs,
+  createHair,
+  findHeadPoint,
+  setFaceMaterials,
+} from './humanoid.ts';
+import type { Hair } from './humanoid.ts';
 import { getItem } from './items.ts';
 import { Model } from './model.ts';
-import { Rig, easeProgress } from './rig.ts';
-import type {
-  ArmBones,
-  BuiltModel,
-  ClipReport,
-  LegBones,
-  Pose,
-  PoseSample,
-} from './rig.ts';
-
-/** The bones of the arms. */
-const ARMS: Readonly<Record<'L' | 'R', ArmBones>> = {
-  L: ['UpperArmL', 'ForeArmL', 'HandL'],
-  R: ['UpperArmR', 'ForeArmR', 'HandR'],
-};
-
-/** The bones of the legs. */
-const LEGS: Readonly<Record<'L' | 'R', LegBones>> = {
-  L: ['ThighL', 'ShinL', 'FootL'],
-  R: ['ThighR', 'ShinR', 'FootR'],
-};
+import { Rig, SIDES, easeProgress } from './rig.ts';
+import type { BuiltModel, ClipReport, Pose, PoseSample } from './rig.ts';
 
 /** The height of the shoulders, in meters. */
 const SHOULDER_HEIGHT = 0.9;
@@ -778,11 +761,14 @@ function animate(
 export function buildNpcBasil(): BuiltModel {
   const model = new Model('NpcBasil');
   setMaterials(model);
-  addNpcBones(model, {
-    x: SHOULDER_X,
-    shoulder: SHOULDER_HEIGHT,
-    elbow: ELBOW_HEIGHT,
-    wrist: WRIST_HEIGHT,
+  addHumanoidBones(model, {
+    ...GROWN_UP,
+    arm: {
+      x: SHOULDER_X,
+      shoulder: SHOULDER_HEIGHT,
+      elbow: ELBOW_HEIGHT,
+      wrist: WRIST_HEIGHT,
+    },
   });
   addFace(model);
   addBody(model);

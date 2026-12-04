@@ -25,17 +25,6 @@
 import { CAVE_EDWIN_BEHIND_BARS } from '@clovervale/shared';
 
 import {
-  SIDES,
-  SKINS,
-  addHead,
-  addNpcBones,
-  addNpcLegs,
-  createHair,
-  findHeadPoint,
-  setFaceMaterials,
-} from './characters.ts';
-import type { Hair } from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createExtrusion,
@@ -44,30 +33,28 @@ import {
   place,
 } from './geometry.ts';
 import type { Placement, Shape, Triple } from './geometry.ts';
+import {
+  ARMS,
+  LEGS,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  addNpcLegs,
+  createHair,
+  findHeadPoint,
+  setFaceMaterials,
+} from './humanoid.ts';
+import type { Hair } from './humanoid.ts';
 import { getItem } from './items.ts';
 import { Model } from './model.ts';
-import { Rig } from './rig.ts';
+import { Rig, SIDES } from './rig.ts';
 import type {
-  ArmBones,
   BuiltModel,
   ClipReport,
-  LegBones,
   Pose,
   PoseKey,
   PoseSample,
 } from './rig.ts';
-
-/** The bones of the arms. */
-const ARMS: Readonly<Record<'L' | 'R', ArmBones>> = {
-  L: ['UpperArmL', 'ForeArmL', 'HandL'],
-  R: ['UpperArmR', 'ForeArmR', 'HandR'],
-};
-
-/** The bones of the legs. */
-const LEGS: Readonly<Record<'L' | 'R', LegBones>> = {
-  L: ['ThighL', 'ShinL', 'FootL'],
-  R: ['ThighR', 'ShinR', 'FootR'],
-};
 
 /**
  * The height of the ankles above the ground, which keeps the soles about
@@ -522,7 +509,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
 export function buildNpcEdwin(): BuiltModel {
   const model = new Model('NpcEdwin');
   setMaterials(model);
-  addNpcBones(model);
+  addHumanoidBones(model);
   addFace(model);
   addBody(model);
   addArms(model);

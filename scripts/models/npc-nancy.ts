@@ -25,15 +25,6 @@
 import type { Quaternion } from 'three';
 
 import {
-  HEAD_CENTER,
-  SIDES,
-  SKINS,
-  addHead,
-  createHair,
-  setFaceMaterials,
-} from './characters.ts';
-import type { Hair } from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createLathe,
@@ -41,9 +32,20 @@ import {
   place,
 } from './geometry.ts';
 import type { Placement, Shape, Triple } from './geometry.ts';
+import {
+  GROWN_UP,
+  GROWN_UP_ARM,
+  HEAD_CENTER,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  createHair,
+  setFaceMaterials,
+} from './humanoid.ts';
+import type { Hair } from './humanoid.ts';
 import { getItem } from './items.ts';
 import { Model } from './model.ts';
-import { Rig } from './rig.ts';
+import { Rig, SIDES } from './rig.ts';
 import type { BuiltModel, Pose, PoseKey, PoseSample, PoseSpec } from './rig.ts';
 
 /**
@@ -65,14 +67,13 @@ export function buildNpcNancy(): BuiltModel {
   model.setMaterial('shoe', '#6a4226');
   model.setMaterial('apple', '#e2463c');
 
-  model.addBone('Hips', null, [0, 0.56, 0]);
-  model.addBone('Chest', 'Hips', [0, 0.66, 0]);
-  model.addBone('Head', 'Chest', [0, 0.98, 0]);
-  for (const [side, x] of SIDES) {
-    model.addBone(`UpperArm${side}`, 'Chest', [0.24 * x, 0.9, 0]);
-    model.addBone(`ForeArm${side}`, `UpperArm${side}`, [0.24 * x, 0.73, 0]);
-    model.addBone(`Hand${side}`, `ForeArm${side}`, [0.24 * x, 0.57, 0]);
-  }
+  // A little narrower at the shoulders than a grown-up NPC, with no legs
+  // under her long dress.
+  addHumanoidBones(model, {
+    ...GROWN_UP,
+    arm: { ...GROWN_UP_ARM, x: 0.24 },
+    leg: null,
+  });
 
   addHead(model);
   const hair: Hair = createHair('braid');

@@ -22,8 +22,6 @@
  *   outside the valley.
  */
 
-import { SIDES, computeStep } from './characters.ts';
-import type { Gait, Step } from './characters.ts';
 import {
   createBox,
   createCone,
@@ -35,15 +33,17 @@ import {
 } from './geometry.ts';
 import type { Pair, Placement, Shape, Triple } from './geometry.ts';
 import { Model } from './model.ts';
-import { Rig, easeProgress } from './rig.ts';
+import { Rig, SIDES, computeStep, easeProgress } from './rig.ts';
 import type {
   BuiltModel,
   ClipReport,
+  Gait,
   LegBones,
   Pose,
   PoseKey,
   PoseSample,
   PoseSpec,
+  Step,
 } from './rig.ts';
 
 /** A leg of the dog. */

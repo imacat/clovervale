@@ -31,17 +31,6 @@ import {
 } from '@clovervale/shared';
 
 import {
-  SIDES,
-  SKINS,
-  addHead,
-  computeStep,
-  createHair,
-  findHeadPoint,
-  fitToHead,
-  setFaceMaterials,
-} from './characters.ts';
-import type { Gait, Hair, HeadFit, Step } from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createExtrusion,
@@ -49,17 +38,29 @@ import {
   place,
 } from './geometry.ts';
 import type { Placement, Shape, Triple } from './geometry.ts';
+import {
+  ARMS,
+  LEGS,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  createHair,
+  findHeadPoint,
+  fitToHead,
+  setFaceMaterials,
+} from './humanoid.ts';
+import type { Hair, HeadFit } from './humanoid.ts';
 import { getItem } from './items.ts';
 import { Model } from './model.ts';
-import { Rig, easeProgress } from './rig.ts';
+import { Rig, SIDES, computeStep, easeProgress } from './rig.ts';
 import type {
-  ArmBones,
   BakeOptions,
   BuiltModel,
-  LegBones,
+  Gait,
   Pose,
   PoseSample,
   PoseSpec,
+  Step,
 } from './rig.ts';
 
 /**
@@ -152,18 +153,6 @@ const RUN_GAIT: Gait = {
   strike: 8,
   push: 26,
   center: 0.02,
-};
-
-/** The bones of the legs. */
-const LEGS: Readonly<Record<'L' | 'R', LegBones>> = {
-  L: ['ThighL', 'ShinL', 'FootL'],
-  R: ['ThighR', 'ShinR', 'FootR'],
-};
-
-/** The bones of the arms. */
-const ARMS: Readonly<Record<'L' | 'R', ArmBones>> = {
-  L: ['UpperArmL', 'ForeArmL', 'HandL'],
-  R: ['UpperArmR', 'ForeArmR', 'HandR'],
 };
 
 /** How he bends his elbows as he stands at ease. */
@@ -263,21 +252,13 @@ function buildBody(): Model {
   model.setMaterial('sock', '#eee9dd');
   model.setMaterial('shoe', '#5b3923');
 
-  model.addBone('Hips', null, [0, 0.34, 0]);
-  model.addBone('Chest', 'Hips', [0, 0.43, 0]);
-  model.addBone('Head', 'Chest', [0, 0.615, 0]);
-  for (const [side, x] of SIDES) {
-    model.addBone(`UpperArm${side}`, 'Chest', [SHOULDER_X * x, 0.58, 0]);
-    model.addBone(`ForeArm${side}`, `UpperArm${side}`, [
-      SHOULDER_X * x,
-      0.475,
-      0,
-    ]);
-    model.addBone(`Hand${side}`, `ForeArm${side}`, [SHOULDER_X * x, 0.37, 0]);
-    model.addBone(`Thigh${side}`, 'Hips', [STANCE.x * x, 0.33, 0]);
-    model.addBone(`Shin${side}`, `Thigh${side}`, [STANCE.x * x, 0.195, 0]);
-    model.addBone(`Foot${side}`, `Shin${side}`, [STANCE.x * x, 0.06, 0]);
-  }
+  addHumanoidBones(model, {
+    hips: 0.34,
+    chest: 0.43,
+    neck: 0.615,
+    arm: { x: SHOULDER_X, shoulder: 0.58, elbow: 0.475, wrist: 0.37 },
+    leg: { x: STANCE.x, hip: 0.33, knee: 0.195, ankle: 0.06 },
+  });
 
   // The big round head of a child, with freckles across the nose and the
   // cheeks, and short, tousled hair.

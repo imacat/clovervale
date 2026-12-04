@@ -23,16 +23,6 @@
  */
 
 import {
-  HEAD_CENTER,
-  SIDES,
-  SKINS,
-  addHead,
-  addNpcBones,
-  addNpcLegs,
-  createHair,
-  setFaceMaterials,
-} from './characters.ts';
-import {
   createBox,
   createEllipsoid,
   createExtrusion,
@@ -40,10 +30,19 @@ import {
   place,
 } from './geometry.ts';
 import type { Pair, Placement, Shape, Triple } from './geometry.ts';
+import {
+  ARMS,
+  HEAD_CENTER,
+  SKINS,
+  addHead,
+  addHumanoidBones,
+  addNpcLegs,
+  createHair,
+  setFaceMaterials,
+} from './humanoid.ts';
 import { Model } from './model.ts';
-import { Rig } from './rig.ts';
+import { Rig, SIDES } from './rig.ts';
 import type {
-  ArmBones,
   BuiltModel,
   ClipReport,
   Pose,
@@ -69,9 +68,6 @@ const SPEAR_POINT = 2.02;
  * below.
  */
 const SPEAR_WRIST: Triple = [SPEAR_FOOT[0], 0.7, SPEAR_FOOT[1]];
-
-/** The bones of her right arm, which holds the spear. */
-const RIGHT_ARM: ArmBones = ['UpperArmR', 'ForeArmR', 'HandR'];
 
 /** How long a round of her idling lasts, in seconds. */
 const IDLE_DURATION = 4;
@@ -443,7 +439,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
       const pose: Pose = rig.createPose(spec);
       overreach = Math.max(
         overreach,
-        rig.reachArm(pose, RIGHT_ARM, SPEAR_WRIST, { pitch: 0, yaw: 0 }),
+        rig.reachArm(pose, ARMS.R, SPEAR_WRIST, { pitch: 0, yaw: 0 }),
       );
       return { pose };
     },
@@ -466,7 +462,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
 export function buildNpcGateGuard(): BuiltModel {
   const model = new Model('NpcGateGuard');
   setMaterials(model);
-  addNpcBones(model);
+  addHumanoidBones(model);
   addHeadAndHelmet(model);
   addBody(model);
   addArms(model);
