@@ -40,7 +40,6 @@ import type {
 import type { ChatView, DebugHook } from '../debug/debug-contract.ts';
 import type { CameraHold } from '../input/camera-keys.ts';
 import { GamepadDevice } from '../input/gamepad-device.ts';
-import type { InputSource } from '../input/input-device.ts';
 import { InputMode } from '../input/input-mode.ts';
 import type { InputKind } from '../input/input-mode.ts';
 import { KeyboardDevice } from '../input/keyboard-device.ts';
@@ -288,6 +287,8 @@ export class PlayControls {
       holdPlayUnder: (opened: Overlay) => {
         this.#overlays.holdPlayUnder(opened);
       },
+      openBy: <T>(overlay: Overlay, act: () => T | null): T | null =>
+        this.#overlays.openBy(overlay, act),
     };
     this.#touchView = createTouchView(
       parent,
@@ -385,15 +386,7 @@ export class PlayControls {
       host,
       hooks.music,
       {
-        openHelp: (source: InputSource, comeBack: () => void) => {
-          this.#help.open(source, comeBack);
-        },
-        openRestart: (comeBack: () => void) => {
-          this.#restart.open(comeBack);
-        },
-        openLook: (comeBack: () => void) => {
-          this.#look.open(comeBack);
-        },
+        pages: { help: this.#help, look: this.#look, restart: this.#restart },
         chooseLanguage: hooks.chooseLanguage,
       },
       {

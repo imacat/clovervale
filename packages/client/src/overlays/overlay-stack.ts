@@ -71,6 +71,17 @@ export interface OverlayHost {
    * @param {Overlay} opened - The sheet or the box that has opened.
    */
   readonly holdPlayUnder: (opened: Overlay) => void;
+  /**
+   * Carries out something by which a sheet or a box may open, as
+   * {@link OverlayStack.openBy} tells.
+   *
+   * @template T - What comes of it.
+   * @param {Overlay} overlay - The sheet or the box.
+   * @param {() => T | null} act - Carries it out.
+   * @returns {T | null} What came of it, or `null` if nothing was carried
+   *   out or nothing came of it.
+   */
+  readonly openBy: <T>(overlay: Overlay, act: () => T | null) => T | null;
 }
 
 /**
@@ -129,6 +140,38 @@ export class OverlayStack implements PlayOverlays {
       }
     }
     this.#holdPlay();
+  }
+
+  /**
+   * Carries out something by which a sheet or a box may open, such as a
+   * key or a click on its button, unless it is closed and a sheet or a box
+   * before it is open.  Unless nothing comes of it, once the sheet or the
+   * box has opened by it, whatever is open after it closes, shown closed,
+   * and the controls of play are held; and the sheet or the box is shown as
+   * it is then.
+   *
+   * @template T - What comes of it.
+   * @param {Overlay} overlay - The sheet or the box.
+   * @param {() => T | null} act - Carries it out, and tells what came of
+   *   it, or `null` if nothing did, which leaves the sheet or the box as it
+   *   was.
+   * @returns {T | null} What came of it, or `null` if it was not carried
+   *   out or nothing came of it.
+   */
+  openBy<T>(overlay: Overlay, act: () => T | null): T | null {
+    const wasOpen: boolean = overlay.isOpen();
+    if (!wasOpen && !this.canOpen(overlay)) {
+      return null;
+    }
+    const result: T | null = act();
+    if (result === null) {
+      return null;
+    }
+    if (!wasOpen && overlay.isOpen()) {
+      this.holdPlayUnder(overlay);
+    }
+    overlay.render();
+    return result;
   }
 
   /**

@@ -169,23 +169,37 @@ export class EndingController implements Overlay {
    * it, such as a dialogue, is open.
    */
   preview(): void {
-    if (this.#sheet.isOpen || !this.#host.canOpen(this)) {
+    if (this.#sheet.isOpen) {
       return;
     }
-    this.#open();
-    this.#isPreview = true;
+    const isOpened: boolean | null = this.#host.openBy(this, () => {
+      this.#unroll();
+      return true;
+    });
+    if (isOpened !== null) {
+      this.#isPreview = true;
+    }
   }
 
   /**
    * Opens the sheet, closing what is open after it, and holds the controls
    * of play.  It unrolls, unless the person at the page asks for little
-   * motion.
+   * motion.  It opens even while a sheet or a box before it is open, as the
+   * story tells it to.
    */
   #open(): void {
+    this.#unroll();
+    this.#host.holdPlayUnder(this);
+    this.#view.render();
+  }
+
+  /**
+   * Opens the sheet, not as a preview.  It unrolls, unless the person at
+   * the page asks for little motion.
+   */
+  #unroll(): void {
     this.#isPreview = false;
     this.#sheet.rollDuration = prefersReducedMotion() ? 0 : ROLL_DURATION;
     this.#sheet.open(performance.now());
-    this.#host.holdPlayUnder(this);
-    this.#view.render();
   }
 }

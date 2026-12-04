@@ -33,6 +33,7 @@ import type {
   SettingsItem,
   SettingsResponse,
 } from './settings-menu.ts';
+import type { SettingsPage } from './settings-page.ts';
 import { createSettingsView } from './settings-view.ts';
 import type { SettingsView } from './settings-view.ts';
 import type { ButtonCues } from './view-elements.ts';
@@ -40,28 +41,12 @@ import type { ButtonCues } from './view-elements.ts';
 /** What the settings menu leads to outside itself. */
 export interface SettingsHooks {
   /**
-   * Opens the help sheet, at the page that tells the controls of a kind of
-   * device.
-   *
-   * @param {InputSource} source - The kind of device.
-   * @param {() => void} comeBack - Opens the menu again, called once the
-   *   sheet is left.
+   * What each item that the menu closes for leads to: the help sheet, which
+   * opens at the page that tells the controls of the device that chose it,
+   * the bar that chooses the look of the player of the page, and the
+   * question whether to start the game over.
    */
-  readonly openHelp: (source: InputSource, comeBack: () => void) => void;
-  /**
-   * Opens the question whether to start the game over.
-   *
-   * @param {() => void} comeBack - Opens the menu again, called once the
-   *   question is answered no.
-   */
-  readonly openRestart: (comeBack: () => void) => void;
-  /**
-   * Opens the bar that chooses the look of the player of the page.
-   *
-   * @param {() => void} comeBack - Opens the menu again, called once the
-   *   choice is canceled.
-   */
-  readonly openLook: (comeBack: () => void) => void;
+  readonly pages: Readonly<Record<SettingsChoice, SettingsPage>>;
   /**
    * Has the page speak a language, and remembers the choice, once the page
    * speaks it.
@@ -171,21 +156,16 @@ export class SettingsController implements Overlay {
    *   for a command other than Esc while the menu is closed.
    */
   pressKey({ code, isRepeat, source }: GameCommand): boolean | null {
-    const wasOpen: boolean = this.#menu.isOpen;
-    if (!wasOpen) {
-      if (!this.#host.canOpen(this)) {
-        return null;
+    const response: SettingsResponse | null = this.#host.openBy(this, () => {
+      if (!this.#menu.isOpen) {
+        this.#menu.language = this.#translator.language;
       }
-      this.#menu.language = this.#translator.language;
-    }
-    const response: SettingsResponse = this.#menu.pressKey(code, isRepeat);
-    if (response.isHandled === null) {
+      const pressed: SettingsResponse = this.#menu.pressKey(code, isRepeat);
+      return pressed.isHandled === null ? null : pressed;
+    });
+    if (response === null) {
       return null;
     }
-    if (this.#menu.isOpen && !wasOpen) {
-      this.#host.holdPlayUnder(this);
-    }
-    this.#view.render();
     this.#carryOut(response.choice, source);
     return response.isHandled;
   }
@@ -213,13 +193,11 @@ export class SettingsController implements Overlay {
    * @param {SettingsItem} item - The item.
    */
   #open(item: SettingsItem): void {
-    if (!this.#host.canOpen(this)) {
-      return;
-    }
-    this.#menu.language = this.#translator.language;
-    this.#menu.open(item);
-    this.#host.holdPlayUnder(this);
-    this.#view.render();
+    this.#host.openBy(this, () => {
+      this.#menu.language = this.#translator.language;
+      this.#menu.open(item);
+      return true;
+    });
   }
 
   /**
@@ -233,18 +211,10 @@ export class SettingsController implements Overlay {
    * @param {InputSource} source - The kind of device that chose it.
    */
   #carryOut(choice: SettingsChoice | null, source: InputSource): void {
-    if (choice === 'help') {
-      this.#hooks.openHelp(source, () => {
-        this.#open('help');
-      });
-    } else if (choice === 'look') {
-      this.#hooks.openLook(() => {
-        this.#open('look');
-      });
-    } else if (choice === 'restart') {
-      this.#hooks.openRestart(() => {
-        this.#open('restart');
-      });
+    if (choice !== null) {
+      this.#hooks.pages[choice].open(() => {
+        this.#open(choice);
+      }, source);
     }
     const chosen: LanguageCode = this.#menu.language;
     if (chosen !== this.#translator.language) {

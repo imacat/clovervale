@@ -35,6 +35,8 @@ import {
 import { createHelpView } from './help-view.ts';
 import type { HelpView } from './help-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import { WayBack } from './settings-page.ts';
+import type { SettingsPage } from './settings-page.ts';
 import type { DeviceCues } from './view-elements.ts';
 
 /**
@@ -48,7 +50,7 @@ const HELP_PAGES: Readonly<Record<InputSource, number>> = {
 };
 
 /** The help sheet that tells the controls of the game, over play. */
-export class HelpController implements Overlay {
+export class HelpController implements Overlay, SettingsPage {
   /** What the buttons of the gamepads do while the sheet is open. */
   readonly padScreen: Overlay['padScreen'] = 'help';
   /** The sheet. */
@@ -57,11 +59,8 @@ export class HelpController implements Overlay {
   readonly #view: HelpView;
   /** What the sheet opens among the others by. */
   readonly #host: OverlayHost;
-  /**
-   * What is called once the sheet, opened from somewhere to come back to,
-   * is left, or `null` if there is nowhere to come back to.
-   */
-  #comeBack: (() => void) | null = null;
+  /** The way back to where the sheet was opened from, once it is left. */
+  readonly #wayBack = new WayBack();
 
   /**
    * Shows the sheet on the page, open on the first visit with the welcome
@@ -91,7 +90,7 @@ export class HelpController implements Overlay {
         close: () => {
           this.#sheet.close();
           this.#view.render();
-          this.#leave();
+          this.#wayBack.follow();
         },
         moveOn: () => {
           this.#sheet.moveOn();
@@ -141,7 +140,7 @@ export class HelpController implements Overlay {
     this.#view.render();
     // Read afresh, as the key may have closed the sheet.
     if (!this.isOpen()) {
-      this.#leave();
+      this.#wayBack.follow();
     }
     return isTaken;
   }
@@ -152,7 +151,7 @@ export class HelpController implements Overlay {
    */
   close(): void {
     this.#sheet.close();
-    this.#comeBack = null;
+    this.#wayBack.forget();
   }
 
   /** Shows the sheet as it is now. */
@@ -180,24 +179,17 @@ export class HelpController implements Overlay {
    * goes back to where it was opened from; closed otherwise, as by
    * something that opens before it, it does not.
    *
-   * @param {InputSource} source - The kind of device.
    * @param {() => void} comeBack - Goes back to where the sheet was opened
    *   from, called once the sheet is left.
+   * @param {InputSource} source - The kind of device.
    */
-  open(source: InputSource, comeBack: () => void): void {
-    if (!this.#host.canOpen(this)) {
-      return;
+  open(comeBack: () => void, source: InputSource): void {
+    const isOpened: boolean | null = this.#host.openBy(this, () => {
+      this.#sheet.open(HELP_PAGES[source]);
+      return true;
+    });
+    if (isOpened !== null) {
+      this.#wayBack.keep(comeBack);
     }
-    this.#sheet.open(HELP_PAGES[source]);
-    this.#host.holdPlayUnder(this);
-    this.#view.render();
-    this.#comeBack = comeBack;
-  }
-
-  /** Goes back to where the sheet was opened from, if anywhere, once. */
-  #leave(): void {
-    const comeBack: (() => void) | null = this.#comeBack;
-    this.#comeBack = null;
-    comeBack?.();
   }
 }

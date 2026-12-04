@@ -121,19 +121,17 @@ export class BagController implements Overlay {
    *   for a command the bag does not take while it is closed.
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
-    const wasOpen: boolean = this.#bag.isOpen;
-    const response: BagResponse = this.#bag.pressKey(code, isRepeat);
-    if (response.isHandled === null) {
-      return null;
-    }
-    if (response.request !== null) {
-      this.#carryOut(response.request);
-    }
-    if (this.#bag.isOpen && !wasOpen) {
-      this.#host.holdPlayUnder(this);
-    }
-    this.#view.render();
-    return response.isHandled;
+    const response: BagResponse | null = this.#host.openBy(this, () => {
+      const pressed: BagResponse = this.#bag.pressKey(code, isRepeat);
+      if (pressed.isHandled === null) {
+        return null;
+      }
+      if (pressed.request !== null) {
+        this.#carryOut(pressed.request);
+      }
+      return pressed;
+    });
+    return response === null ? null : response.isHandled;
   }
 
   /** Closes the bag, if it is open, without showing it closed. */
@@ -182,13 +180,9 @@ export class BagController implements Overlay {
    * icon does, unless a sheet or a box before it is open over the icon.
    */
   #clickIcon(): void {
-    if (!this.#host.canOpen(this)) {
-      return;
-    }
-    this.#bag.clickIcon();
-    if (this.#bag.isOpen) {
-      this.#host.holdPlayUnder(this);
-    }
-    this.#view.render();
+    this.#host.openBy(this, () => {
+      this.#bag.clickIcon();
+      return true;
+    });
   }
 }

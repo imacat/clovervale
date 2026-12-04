@@ -128,15 +128,13 @@ export class JournalController implements Overlay {
    *   for a command the journal does not take while it is closed.
    */
   pressKey({ code, isRepeat }: GameCommand): boolean | null {
-    const wasOpen: boolean = this.#journal.isOpen;
-    const response: JournalResponse = this.#journal.pressKey(code, isRepeat);
-    if (response.isHandled === null) {
+    const response: JournalResponse | null = this.#host.openBy(this, () => {
+      const pressed: JournalResponse = this.#journal.pressKey(code, isRepeat);
+      return pressed.isHandled === null ? null : pressed;
+    });
+    if (response === null) {
       return null;
     }
-    if (this.#journal.isOpen && !wasOpen) {
-      this.#host.holdPlayUnder(this);
-    }
-    this.#view.render();
     this.#view.scroll(response.scroll);
     return response.isHandled;
   }
@@ -190,13 +188,9 @@ export class JournalController implements Overlay {
    * its button does, unless a sheet or a box before it is open.
    */
   #clickButton(): void {
-    if (!this.#host.canOpen(this)) {
-      return;
-    }
-    this.#journal.toggle();
-    if (this.#journal.isOpen) {
-      this.#host.holdPlayUnder(this);
-    }
-    this.#view.render();
+    this.#host.openBy(this, () => {
+      this.#journal.toggle();
+      return true;
+    });
   }
 }

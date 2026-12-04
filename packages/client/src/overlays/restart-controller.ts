@@ -29,9 +29,11 @@ import { RestartConfirm } from './restart-confirm.ts';
 import type { RestartResponse } from './restart-confirm.ts';
 import { createRestartView } from './restart-view.ts';
 import type { RestartView } from './restart-view.ts';
+import { WayBack } from './settings-page.ts';
+import type { SettingsPage } from './settings-page.ts';
 
 /** The question whether to start the game over, over play. */
-export class RestartController implements Overlay {
+export class RestartController implements Overlay, SettingsPage {
   /** What the buttons of the gamepads do while the question is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The question. */
@@ -43,10 +45,10 @@ export class RestartController implements Overlay {
   /** Starts the game over, with a new player. */
   readonly #restart: () => void;
   /**
-   * What is called once the question, opened from somewhere to come back
-   * to, is answered no, or `null` if there is nowhere to come back to.
+   * The way back to where the question was opened from, once it is
+   * answered no.
    */
-  #comeBack: (() => void) | null = null;
+  readonly #wayBack = new WayBack();
 
   /**
    * Shows the question on the page, closed.
@@ -72,7 +74,7 @@ export class RestartController implements Overlay {
       cancel: () => {
         this.#question.close();
         this.#view.render();
-        this.#leave();
+        this.#wayBack.follow();
       },
     });
   }
@@ -103,10 +105,10 @@ export class RestartController implements Overlay {
     }
     this.#view.render();
     if (response.isConfirmed) {
-      this.#comeBack = null;
+      this.#wayBack.forget();
       this.#restart();
     } else if (!this.#question.isOpen) {
-      this.#leave();
+      this.#wayBack.follow();
     }
     return response.isHandled;
   }
@@ -117,7 +119,7 @@ export class RestartController implements Overlay {
    */
   close(): void {
     this.#question.close();
-    this.#comeBack = null;
+    this.#wayBack.forget();
   }
 
   /** Shows the question as it is now. */
@@ -136,13 +138,13 @@ export class RestartController implements Overlay {
    *   opened from, called once it is answered no.
    */
   open(comeBack: () => void): void {
-    if (!this.#host.canOpen(this)) {
-      return;
+    const isOpened: boolean | null = this.#host.openBy(this, () => {
+      this.#question.open();
+      return true;
+    });
+    if (isOpened !== null) {
+      this.#wayBack.keep(comeBack);
     }
-    this.#question.open();
-    this.#host.holdPlayUnder(this);
-    this.#view.render();
-    this.#comeBack = comeBack;
   }
 
   /**
@@ -153,15 +155,8 @@ export class RestartController implements Overlay {
     const isConfirmed: boolean = this.#question.confirm();
     this.#view.render();
     if (isConfirmed) {
-      this.#comeBack = null;
+      this.#wayBack.forget();
       this.#restart();
     }
-  }
-
-  /** Goes back to where the question was opened from, if anywhere, once. */
-  #leave(): void {
-    const comeBack: (() => void) | null = this.#comeBack;
-    this.#comeBack = null;
-    comeBack?.();
   }
 }

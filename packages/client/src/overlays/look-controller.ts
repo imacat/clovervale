@@ -31,6 +31,8 @@ import type { LookAction, LookResponse } from './look-picker.ts';
 import { createLookView } from './look-view.ts';
 import type { LookView } from './look-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import { WayBack } from './settings-page.ts';
+import type { SettingsPage } from './settings-page.ts';
 import type { DeviceCues } from './view-elements.ts';
 
 /** What the picker of the look acts on outside itself. */
@@ -51,7 +53,7 @@ export interface LookHooks {
 }
 
 /** The picker of the look of the player of the page, over play. */
-export class LookController implements Overlay {
+export class LookController implements Overlay, SettingsPage {
   /** What the buttons of the gamepads do while the picker is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
   /** The picker. */
@@ -62,11 +64,8 @@ export class LookController implements Overlay {
   readonly #host: OverlayHost;
   /** What the picker acts on outside itself. */
   readonly #hooks: LookHooks;
-  /**
-   * What is called once the picker, opened from somewhere to come back to,
-   * is canceled, or `null` if there is nowhere to come back to.
-   */
-  #comeBack: (() => void) | null = null;
+  /** The way back to where the picker was opened from, once it is canceled. */
+  readonly #wayBack = new WayBack();
 
   /**
    * Shows the picker on the page, closed.
@@ -147,7 +146,7 @@ export class LookController implements Overlay {
    */
   close(): void {
     this.#picker.cancel();
-    this.#comeBack = null;
+    this.#wayBack.forget();
   }
 
   /** Shows the picker as it is now. */
@@ -168,18 +167,18 @@ export class LookController implements Overlay {
    *   from, called once it is canceled.
    */
   open(comeBack: () => void): void {
-    if (!this.#host.canOpen(this)) {
-      return;
+    const isOpened: boolean | null = this.#host.openBy(this, () => {
+      const appearance: number | null = this.#hooks.readLook();
+      if (appearance === null) {
+        comeBack();
+        return null;
+      }
+      this.#picker.open(appearance);
+      return true;
+    });
+    if (isOpened !== null) {
+      this.#wayBack.keep(comeBack);
     }
-    const appearance: number | null = this.#hooks.readLook();
-    if (appearance === null) {
-      comeBack();
-      return;
-    }
-    this.#picker.open(appearance);
-    this.#host.holdPlayUnder(this);
-    this.#view.render();
-    this.#comeBack = comeBack;
   }
 
   /**
@@ -209,9 +208,8 @@ export class LookController implements Overlay {
    * @param {LookAction} action - Whether to confirm or to cancel.
    */
   #carryOut(action: LookAction): void {
-    const comeBack: (() => void) | null = this.#comeBack;
-    this.#comeBack = null;
     if (action === 'confirm') {
+      this.#wayBack.forget();
       const chosen: number | null = this.#picker.confirm(performance.now());
       this.#view.render();
       if (chosen !== null) {
@@ -221,6 +219,6 @@ export class LookController implements Overlay {
     }
     this.#picker.cancel();
     this.#view.render();
-    comeBack?.();
+    this.#wayBack.follow();
   }
 }
