@@ -132,12 +132,12 @@ export class QuestBook {
    * Starts the book of a player, in no world.
    *
    * @param {number} player - The identifier of the player.
-   * @param {readonly Quest[]} [quests] - The quests the player has opened,
+   * @param {readonly Quest[]} quests - The quests the player has opened,
    *   as the book lists them, those it is still on in the order it opened
-   *   them, and then those it has done in the order it did them, none by
-   *   default.  The journal starts empty.
+   *   them, and then those it has done in the order it did them.  The
+   *   journal starts empty.
    */
-  constructor(player: number, quests: readonly Quest[] = []) {
+  constructor(player: number, quests: readonly Quest[]) {
     this.#player = player;
     this.#quests = [...quests];
   }
