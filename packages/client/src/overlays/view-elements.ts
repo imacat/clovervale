@@ -132,15 +132,19 @@ export function createClickable(
   return element;
 }
 
-/**
- * What a view with a button over play asks of the page as it is shown: how
- * the page is used, and whether the button is to be shown now.
- */
-export interface ButtonCues {
+/** What a view over play asks of the page as it is shown: how it is used. */
+export interface DeviceCues {
   /** Tells whether the page is used by touch. */
   readonly isTouch: () => boolean;
   /** Tells whether the page is played with a gamepad. */
   readonly isPad: () => boolean;
+}
+
+/**
+ * What a view with a button over play asks of the page as it is shown: how
+ * the page is used, and whether the button is to be shown now.
+ */
+export interface ButtonCues extends DeviceCues {
   /** Tells whether the button is to be shown now. */
   readonly isOffered: () => boolean;
 }

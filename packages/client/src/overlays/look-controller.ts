@@ -31,6 +31,7 @@ import type { LookAction, LookResponse } from './look-picker.ts';
 import { createLookView } from './look-view.ts';
 import type { LookView } from './look-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import type { DeviceCues } from './view-elements.ts';
 
 /** What the picker of the look acts on outside itself. */
 export interface LookHooks {
@@ -74,18 +75,15 @@ export class LookController implements Overlay {
    * @param {Translator} translator - The translator of the page.
    * @param {OverlayHost} host - What it opens among the others by.
    * @param {LookHooks} hooks - What it acts on outside itself.
-   * @param {() => boolean} isTouch - Tells whether the page is shown on a
-   *   touch device.
-   * @param {() => boolean} isPad - Tells whether the page is played with a
-   *   gamepad.
+   * @param {DeviceCues} cues - Tell whether the page is shown on a touch
+   *   device, and whether it is played with a gamepad.
    */
   constructor(
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
     hooks: LookHooks,
-    isTouch: () => boolean,
-    isPad: () => boolean,
+    cues: DeviceCues,
   ) {
     this.#host = host;
     this.#hooks = hooks;
@@ -105,8 +103,8 @@ export class LookController implements Overlay {
           this.#carryOut('cancel');
         },
       },
-      isTouch,
-      isPad,
+      cues.isTouch,
+      cues.isPad,
     );
   }
 

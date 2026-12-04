@@ -31,6 +31,7 @@ import type { DialogueRequest, DialogueResponse } from './dialogue-box.ts';
 import { createDialogueView } from './dialogue-view.ts';
 import type { DialogueBoxView, DialogueShown } from './dialogue-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import type { DeviceCues } from './view-elements.ts';
 
 /** The dialogue the player of the page is in, over play. */
 export class DialogueController implements Overlay {
@@ -55,18 +56,15 @@ export class DialogueController implements Overlay {
    * @param {OverlayHost} host - What it opens among the others by.
    * @param {(input: PlayerInput) => boolean} sendInput - Gives the player
    *   of the page an input.
-   * @param {() => boolean} isTouch - Tells whether the page is shown on a
-   *   touch device.
-   * @param {() => boolean} isPad - Tells whether the page is played with a
-   *   gamepad.
+   * @param {DeviceCues} cues - Tell whether the page is shown on a touch
+   *   device, and whether it is played with a gamepad.
    */
   constructor(
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
     sendInput: (input: PlayerInput) => boolean,
-    isTouch: () => boolean,
-    isPad: () => boolean,
+    cues: DeviceCues,
   ) {
     this.#host = host;
     this.#sendInput = sendInput;
@@ -83,8 +81,8 @@ export class DialogueController implements Overlay {
           this.#view.render();
         },
       },
-      isTouch,
-      isPad,
+      cues.isTouch,
+      cues.isPad,
     );
   }
 

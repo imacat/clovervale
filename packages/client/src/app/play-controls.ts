@@ -306,8 +306,7 @@ export class PlayControls {
       translator,
       host,
       { readLook: hooks.readLook, chooseLook: hooks.chooseLook },
-      isTouch,
-      isPad,
+      { isTouch, isPad },
     );
     this.#bag = new BagController(
       parent,
@@ -367,8 +366,7 @@ export class PlayControls {
       parent,
       translator,
       host,
-      isTouch,
-      isPad,
+      { isTouch, isPad },
       storage,
     );
     this.#restart = new RestartController(
@@ -415,8 +413,7 @@ export class PlayControls {
       translator,
       host,
       hooks.sendInput,
-      isTouch,
-      isPad,
+      { isTouch, isPad },
     );
     // Shown after everything else, so that its veil lies over all of it.
     this.#connectionNotice = new ConnectionNoticeController(

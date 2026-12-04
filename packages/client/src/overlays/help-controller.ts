@@ -35,6 +35,7 @@ import {
 import { createHelpView } from './help-view.ts';
 import type { HelpView } from './help-view.ts';
 import type { Overlay, OverlayHost } from './overlay-stack.ts';
+import type { DeviceCues } from './view-elements.ts';
 
 /**
  * The page of the help sheet that tells the controls of each kind of
@@ -69,10 +70,8 @@ export class HelpController implements Overlay {
    * @param {HTMLElement} parent - What it is shown in.
    * @param {Translator} translator - The translator of the page.
    * @param {OverlayHost} host - What it opens among the others by.
-   * @param {() => boolean} isTouch - Tells whether the page is shown on a
-   *   touch device.
-   * @param {() => boolean} isPad - Tells whether the page is played with a
-   *   gamepad.
+   * @param {DeviceCues} cues - Tell whether the page is shown on a touch
+   *   device, and whether it is played with a gamepad.
    * @param {PageStorage | null} storage - Where the browser lets the page
    *   remember whether the sheet has been opened before.
    */
@@ -80,8 +79,7 @@ export class HelpController implements Overlay {
     parent: HTMLElement,
     translator: Translator,
     host: OverlayHost,
-    isTouch: () => boolean,
-    isPad: () => boolean,
+    cues: DeviceCues,
     storage: PageStorage | null,
   ) {
     this.#host = host;
@@ -104,13 +102,13 @@ export class HelpController implements Overlay {
           this.#view.render();
         },
       },
-      isTouch,
-      isPad,
+      cues.isTouch,
+      cues.isPad,
     );
     openHelpOnFirstVisit(
       this.#sheet,
       storage,
-      isTouch() ? TOUCH_PAGE : KEYBOARD_PAGE,
+      cues.isTouch() ? TOUCH_PAGE : KEYBOARD_PAGE,
     );
     this.#view.render();
   }
