@@ -22,8 +22,6 @@
  *   it speaks.
  */
 
-import { assertNever } from '@clovervale/shared';
-
 import { EN_MESSAGES, EN_OPTIONAL_MESSAGES } from '../messages/en.ts';
 import type {
   MessageId,
@@ -32,7 +30,7 @@ import type {
   OptionalMessageId,
   PlainMessageId,
 } from '../messages/en.ts';
-import { DEFAULT_LANGUAGE } from './language.ts';
+import { DEFAULT_LANGUAGE, findLanguage } from './language.ts';
 import type { LanguageCode } from './language.ts';
 
 /** The text of the page in English, by message. */
@@ -58,18 +56,7 @@ export type MessageLoader = (code: LoadedLanguageCode) => Promise<MessageTable>;
 export async function loadMessages(
   code: LoadedLanguageCode,
 ): Promise<MessageTable> {
-  switch (code) {
-    case 'zh-TW':
-      return (await import('../messages/zh-tw.ts')).ZH_TW_MESSAGES;
-    case 'zh-CN':
-      return (await import('../messages/zh-cn.ts')).ZH_CN_MESSAGES;
-    case 'ja':
-      return (await import('../messages/ja.ts')).JA_MESSAGES;
-    case 'es':
-      return (await import('../messages/es.ts')).ES_MESSAGES;
-    default:
-      return assertNever(code);
-  }
+  return findLanguage(code).loadMessages();
 }
 
 /**

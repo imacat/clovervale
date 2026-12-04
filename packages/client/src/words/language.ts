@@ -22,15 +22,20 @@
  *   the one it speaks to the person at it.
  */
 
+import type { MessageTable } from '../messages/en.ts';
 import type { PageStorage } from '../page/page-storage.ts';
 
 /** A language the page speaks, by its language tag. */
 export type LanguageCode = 'en' | 'es' | 'ja' | 'zh-TW' | 'zh-CN';
 
-/** A language the page speaks. */
-export interface Language {
+/**
+ * A language the page speaks, of a given language tag.
+ *
+ * @template Code
+ */
+export interface LanguageOf<Code extends LanguageCode> {
   /** The language tag of the language. */
-  readonly code: LanguageCode;
+  readonly code: Code;
   /** The name of the language, in the language itself. */
   readonly name: string;
   /**
@@ -38,42 +43,30 @@ export interface Language {
    * so that its characters take the forms the language gives them.
    */
   readonly fontFamily: string;
+  /**
+   * Tells whether a language tag, as the browser tells it, asks for the
+   * language.
+   *
+   * @param {string} primary - The primary subtag, in lower case.
+   * @param {readonly string[]} rest - The subtags after it, in lower case.
+   * @returns {boolean} Whether the tag asks for the language.
+   */
+  readonly matches: (primary: string, rest: readonly string[]) => boolean;
+  /**
+   * Loads the text of the page in the language, or `null` for the default
+   * language, whose text the page always has.
+   *
+   * @returns {Promise<MessageTable>} The text, by message.
+   */
+  readonly loadMessages: Code extends typeof DEFAULT_LANGUAGE
+    ? null
+    : () => Promise<MessageTable>;
 }
 
-/**
- * The languages the page speaks, in the code point order of their names.
- */
-export const LANGUAGES: readonly Language[] = [
-  { code: 'en', name: 'English', fontFamily: 'sans-serif' },
-  { code: 'es', name: 'Español', fontFamily: 'sans-serif' },
-  {
-    code: 'ja',
-    name: '日本語',
-    fontFamily:
-      '"Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", ' +
-      '"Hiragino Sans", "Yu Gothic", Meiryo, sans-serif',
-  },
-  {
-    code: 'zh-TW',
-    name: '正體中文',
-    fontFamily:
-      '"Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", ' +
-      '"PingFang TC", "Microsoft JhengHei", sans-serif',
-  },
-  {
-    code: 'zh-CN',
-    name: '简体中文',
-    fontFamily:
-      '"Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", ' +
-      '"PingFang SC", "Microsoft YaHei", sans-serif',
-  },
-];
-
-/** The language the page speaks without anything else to go by. */
-export const DEFAULT_LANGUAGE = 'en' satisfies LanguageCode;
-
-/** The key the choice of a language is remembered by. */
-const STORAGE_KEY = 'clovervale.language';
+/** A language the page speaks. */
+export type Language = {
+  [Code in LanguageCode]: LanguageOf<Code>;
+}[LanguageCode];
 
 /** The regions whose Chinese is written in Traditional characters. */
 const TRADITIONAL_REGIONS: ReadonlySet<string> = new Set(['tw', 'hk', 'mo']);
@@ -82,16 +75,117 @@ const TRADITIONAL_REGIONS: ReadonlySet<string> = new Set(['tw', 'hk', 'mo']);
 const SIMPLIFIED_REGIONS: ReadonlySet<string> = new Set(['cn', 'sg']);
 
 /**
+ * Tells whether the subtags after `zh` ask for Traditional Chinese.
+ *
+ * @param {readonly string[]} rest - The subtags, in lower case.
+ * @returns {boolean} Whether they name Traditional characters, or else,
+ *   unless they name Simplified characters, a region whose Chinese is
+ *   written in Traditional characters.
+ */
+function isTraditionalChinese(rest: readonly string[]): boolean {
+  if (rest.includes('hant')) {
+    return true;
+  }
+  if (rest.includes('hans')) {
+    return false;
+  }
+  return TRADITIONAL_REGIONS.has(rest[0] ?? '');
+}
+
+/**
+ * Tells whether the subtags after `zh` ask for Simplified Chinese.
+ *
+ * @param {readonly string[]} rest - The subtags, in lower case.
+ * @returns {boolean} Whether, without naming Traditional characters, they
+ *   name Simplified characters, say nothing more, or name a region whose
+ *   Chinese is written in Simplified characters.
+ */
+function isSimplifiedChinese(rest: readonly string[]): boolean {
+  if (rest.includes('hant')) {
+    return false;
+  }
+  if (rest.includes('hans') || rest.length === 0) {
+    return true;
+  }
+  return SIMPLIFIED_REGIONS.has(rest[0] ?? '');
+}
+
+/**
+ * The languages the page speaks, by their language tags, in the code point
+ * order of their names.
+ */
+const LANGUAGE_TABLE: {
+  readonly [Code in LanguageCode]: LanguageOf<Code>;
+} = {
+  en: {
+    code: 'en',
+    name: 'English',
+    fontFamily: 'sans-serif',
+    matches: (primary: string) => primary === 'en',
+    loadMessages: null,
+  },
+  es: {
+    code: 'es',
+    name: 'Español',
+    fontFamily: 'sans-serif',
+    matches: (primary: string) => primary === 'es',
+    loadMessages: async () => (await import('../messages/es.ts')).ES_MESSAGES,
+  },
+  ja: {
+    code: 'ja',
+    name: '日本語',
+    fontFamily:
+      '"Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", ' +
+      '"Hiragino Sans", "Yu Gothic", Meiryo, sans-serif',
+    matches: (primary: string) => primary === 'ja',
+    loadMessages: async () => (await import('../messages/ja.ts')).JA_MESSAGES,
+  },
+  'zh-TW': {
+    code: 'zh-TW',
+    name: '正體中文',
+    fontFamily:
+      '"Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", ' +
+      '"PingFang TC", "Microsoft JhengHei", sans-serif',
+    matches: (primary: string, rest: readonly string[]) =>
+      primary === 'zh' && isTraditionalChinese(rest),
+    loadMessages: async () =>
+      (await import('../messages/zh-tw.ts')).ZH_TW_MESSAGES,
+  },
+  'zh-CN': {
+    code: 'zh-CN',
+    name: '简体中文',
+    fontFamily:
+      '"Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", ' +
+      '"PingFang SC", "Microsoft YaHei", sans-serif',
+    matches: (primary: string, rest: readonly string[]) =>
+      primary === 'zh' && isSimplifiedChinese(rest),
+    loadMessages: async () =>
+      (await import('../messages/zh-cn.ts')).ZH_CN_MESSAGES,
+  },
+};
+
+/**
+ * The languages the page speaks, in the code point order of their names.
+ */
+export const LANGUAGES: readonly Language[] = Object.values(LANGUAGE_TABLE);
+
+/** The language the page speaks without anything else to go by. */
+export const DEFAULT_LANGUAGE = 'en' satisfies LanguageCode;
+
+/** The key the choice of a language is remembered by. */
+const STORAGE_KEY = 'clovervale.language';
+
+/**
  * Finds a language the page speaks.
  *
- * @param {LanguageCode} code - The language tag of the language.
- * @returns {Language} The language.
+ * @param {Code} code - The language tag of the language.
+ * @returns {LanguageOf<Code>} The language.
+ * @template Code
  */
-export function findLanguage(code: LanguageCode): Language {
-  return (
-    LANGUAGES.find((language: Language) => language.code === code) ??
-    findLanguage(DEFAULT_LANGUAGE)
-  );
+export function findLanguage<Code extends LanguageCode>(
+  code: Code,
+): LanguageOf<Code> {
+  return LANGUAGE_TABLE[code];
 }
 
 /**
@@ -107,33 +201,11 @@ export function findLanguage(code: LanguageCode): Language {
  *   else.
  */
 export function matchLanguage(tag: string): LanguageCode | null {
-  const [primary, ...rest] = tag.toLowerCase().split('-');
-  if (primary === 'en') {
-    return 'en';
-  }
-  if (primary === 'ja') {
-    return 'ja';
-  }
-  if (primary === 'es') {
-    return 'es';
-  }
-  if (primary !== 'zh') {
-    return null;
-  }
-  if (rest.includes('hant')) {
-    return 'zh-TW';
-  }
-  if (rest.includes('hans') || rest.length === 0) {
-    return 'zh-CN';
-  }
-  const [region = ''] = rest;
-  if (TRADITIONAL_REGIONS.has(region)) {
-    return 'zh-TW';
-  }
-  if (SIMPLIFIED_REGIONS.has(region)) {
-    return 'zh-CN';
-  }
-  return null;
+  const [primary = '', ...rest] = tag.toLowerCase().split('-');
+  const matched: Language | undefined = LANGUAGES.find(
+    (language: Language) => language.matches(primary, rest),
+  );
+  return matched?.code ?? null;
 }
 
 /**
