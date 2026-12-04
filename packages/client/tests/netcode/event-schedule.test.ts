@@ -60,17 +60,6 @@ describe('EventSchedule', () => {
     expect(schedule.takeDue(10 * STEP)).toEqual([hit]);
   });
 
-  it('ignores an event it has taken in before', () => {
-    const schedule = new EventSchedule();
-    const first: GameEvent = makeHit(1, 10);
-    const second: GameEvent = makeHit(2, 11);
-    schedule.receive([first]);
-    schedule.receive([first, second]);
-    expect(schedule.takeDue(20 * STEP)).toEqual([first, second]);
-    schedule.receive([first, second]);
-    expect(schedule.takeDue(30 * STEP)).toEqual([]);
-  });
-
   it(
     'hands out the events in the order they happened, as they come due',
     () => {
@@ -86,13 +75,10 @@ describe('EventSchedule', () => {
     },
   );
 
-  it('forgets everything once cleared, and starts counting over', () => {
+  it('forgets every event once cleared', () => {
     const schedule = new EventSchedule();
     schedule.receive([makeHit(7, 10)]);
     schedule.clear();
     expect(schedule.takeDue(20 * STEP)).toEqual([]);
-    const restarted: GameEvent = makeHit(1, 2);
-    schedule.receive([restarted]);
-    expect(schedule.takeDue(20 * STEP)).toEqual([restarted]);
   });
 });

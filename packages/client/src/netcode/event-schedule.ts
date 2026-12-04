@@ -27,25 +27,16 @@ import type { GameEvent } from '@clovervale/shared';
 
 /** The events from the server that are yet to be shown. */
 export class EventSchedule {
-  #lastId = 0;
   #waiting: GameEvent[] = [];
 
   /**
    * Takes in events that have arrived, to wait for their moment.
    *
-   * An event whose number is no higher than that of an event taken in
-   * before is ignored, so that no event is shown twice.
-   *
    * @param {readonly GameEvent[]} events - The events, in the order they
    *   happened.
    */
   receive(events: readonly GameEvent[]): void {
-    for (const event of events) {
-      if (event.id > this.#lastId) {
-        this.#lastId = event.id;
-        this.#waiting.push(event);
-      }
-    }
+    this.#waiting.push(...events);
   }
 
   /**
@@ -66,12 +57,8 @@ export class EventSchedule {
     return this.#waiting.splice(0, count === -1 ? this.#waiting.length : count);
   }
 
-  /**
-   * Forgets every event, and every number of the events taken in, as for a
-   * server that starts counting over.
-   */
+  /** Forgets every event. */
   clear(): void {
-    this.#lastId = 0;
     this.#waiting = [];
   }
 }

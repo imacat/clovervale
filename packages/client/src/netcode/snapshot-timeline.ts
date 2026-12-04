@@ -218,7 +218,7 @@ export class SnapshotTimeline {
   }
 
   /**
-   * Adds a snapshot that has arrived, unless it is no newer than the latest.
+   * Adds a snapshot that has arrived.
    *
    * @param {SnapshotMessage} snapshot - The snapshot.
    * @param {number} arrivalTime - When it arrived, on the clock of the page,
@@ -226,10 +226,6 @@ export class SnapshotTimeline {
    */
   addSnapshot(snapshot: SnapshotMessage, arrivalTime: number): void {
     const time: number = snapshot.step * STEP_MILLISECONDS;
-    const newest: TimedSnapshot | undefined = this.#snapshots.at(-1);
-    if (newest !== undefined && time <= newest.time) {
-      return;
-    }
     this.#clock.observe(time, arrivalTime);
     // The snapshot tells the attitudes in the order of the monsters.
     const attitudes = new Map<number, MonsterAttitude>();

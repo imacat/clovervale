@@ -475,14 +475,6 @@ describe('SnapshotTimeline', () => {
     expect(timeline.readPast(1998 * STEP, 1997 * STEP).players).toEqual([]);
   });
 
-  it('leaves out a snapshot that is no newer than the latest', () => {
-    const timeline = new SnapshotTimeline();
-    receiveAtOnce(timeline, 4, [PLAYER]);
-    receiveAtOnce(timeline, 4, [{ ...PLAYER, x: 7 }]);
-    receiveAtOnce(timeline, 2, [{ ...PLAYER, x: 8 }]);
-    expect(timeline.latest).toEqual([PLAYER]);
-  });
-
   it('names the time of what it shows in the past, without moving', () => {
     const timeline = new SnapshotTimeline();
     expect(timeline.findViewTime(400, 200)).toBeNull();
