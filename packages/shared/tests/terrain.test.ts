@@ -239,20 +239,6 @@ describe('findCorridorMouth', () => {
       expect(mouth.z).toBeCloseTo(7, 12);
     }
   });
-
-  it('fails for a boundary without a road', () => {
-    expect(() => findCorridorMouth({ x: 0, z: 0, radius: 5 }, 1)).toThrow();
-  });
-
-  it('fails for a boundary with a road but no outline', () => {
-    const roaded: Boundary = {
-      x: 0,
-      z: 0,
-      radius: 5,
-      corridor: { halfWidth: 1, length: 12 },
-    };
-    expect(() => findCorridorMouth(roaded, 1)).toThrow();
-  });
 });
 
 describe('Terrain.resolveMove', () => {

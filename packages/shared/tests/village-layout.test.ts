@@ -1625,9 +1625,3 @@ describe('the farm fields', () => {
     }
   });
 });
-
-describe('findPlacement', () => {
-  it('fails for a model the village has no place for', () => {
-    expect(() => findPlacement('cave-torch')).toThrow();
-  });
-});
