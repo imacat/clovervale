@@ -21,6 +21,7 @@
  * @module client/maps/map-views How the page shows each map a player can be in.
  */
 
+import { CAVE_LANDING } from '@clovervale/shared';
 import type { MapId } from '@clovervale/shared';
 
 import { VILLAGE_LEAST_ELEVATION } from '../camera/viewport.ts';
@@ -32,14 +33,22 @@ export interface MapView {
    * in degrees.
    */
   readonly leastElevation: number;
+  /**
+   * The way the camera looks along the ground as the player of the page
+   * comes into the map, as the turn around the Y axis from +Z toward +X, in
+   * degrees, or `null` for the camera to look the way the player faces.
+   */
+  readonly arrivalHeading: number | null;
 }
 
 /**
  * How the page shows each map: the village, with the camera low behind the
- * player; and the cave, with the camera looking down steeply enough to look
- * over the walls of the passage.
+ * player, looking the way it faces as it comes in, beside the old well or
+ * at a spawn point; and the cave, with the camera looking down steeply
+ * enough to look over the walls of the passage, and up the passage as the
+ * player comes in, whichever way it has turned since.
  */
 export const MAP_VIEWS: Readonly<Record<MapId, MapView>> = {
-  village: { leastElevation: VILLAGE_LEAST_ELEVATION },
-  cave: { leastElevation: 40 },
+  village: { leastElevation: VILLAGE_LEAST_ELEVATION, arrivalHeading: null },
+  cave: { leastElevation: 40, arrivalHeading: CAVE_LANDING.yaw },
 };

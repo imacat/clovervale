@@ -92,7 +92,8 @@ export interface Viewport {
    * looks at there, looking along a heading, at the distance it had, and
    * looking down on it at {@link SWITCH_ELEVATION} at least, so that what
    * stands around it hides it seldom.  The trailing camera starts afresh,
-   * so that nothing it did in the scene before carries over.
+   * and the camera stops turning the way the owner last turned it, so that
+   * nothing done in the scene before carries over.
    *
    * @param {Scene} scene - The scene to show.
    * @param {GroundVector} focus - Where what the camera looks at stands in
@@ -368,6 +369,11 @@ export function prepareViewport(
       heading: number,
       leastElevation: number,
     ): void => {
+      // What is left of the owner's last turn of the camera is spent at
+      // once, before the camera is placed, so that it turns it no more.
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
       shown = next;
       shownLeastElevation = leastElevation;
       // The camera goes into the scene as the owner had it.

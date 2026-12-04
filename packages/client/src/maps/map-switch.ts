@@ -31,6 +31,7 @@ import type { Viewport } from '../camera/viewport.ts';
 import type { MapFade } from './map-fade.ts';
 import type { MapScene } from './map-scene.ts';
 import { MAP_VIEWS } from './map-views.ts';
+import type { MapView } from './map-views.ts';
 
 /**
  * Which map the page shows, the village at first, and the map the server
@@ -111,8 +112,9 @@ export class MapSwitch {
   /**
    * Shows a map the player of the page is in now, as the first snapshot
    * there tells of the player.  The view darkens for a moment and shows that
-   * map, with the camera at once on the player, looking the way it faces,
-   * and down on it as steeply as the map has it.
+   * map, with the camera at once on the player, looking the way the map has
+   * it look as the player comes in, or else the way the player faces, and
+   * down on it as steeply as the map has it.
    *
    * @param {MapId} map - The map.
    * @param {InputProgress} own - How far the player had gotten with the
@@ -123,11 +125,12 @@ export class MapSwitch {
     this.#shownMap = map;
     const shown: Scene = this.#scenes[map].scene;
     shown.add(this.#stage);
+    const view: MapView = MAP_VIEWS[map];
     this.#readViewport().switchScene(
       shown,
       own.motion,
-      own.motion.yaw,
-      MAP_VIEWS[map].leastElevation,
+      view.arrivalHeading ?? own.motion.yaw,
+      view.leastElevation,
     );
     this.#fade.darken();
   }
