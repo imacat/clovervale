@@ -67,7 +67,10 @@ export class ServerLink {
   readonly #sayQueue = new SayQueue();
   /** Handles a message from the server, once the page has connected. */
   #receive: ((data: string) => void) | null = null;
-  /** Whether the player of the page has left the game. */
+  /**
+   * Whether the page is done with the server: its player has left the
+   * game, or the page has closed the connection for good.
+   */
   #hasLeft = false;
 
   /**
@@ -101,7 +104,8 @@ export class ServerLink {
    * Opens the connection to a game server, in place of any closed before,
    * handing back the token a server last welcomed the page with, if any,
    * for the server to give the page its player back.  Once the player of
-   * the page has left the game, nothing is opened.
+   * the page has left the game, or the page has closed the connection for
+   * good, nothing is opened.
    *
    * @param {string} url - The address of the server.
    * @param {string | null} resumeToken - The token, or `null` if the page
@@ -110,7 +114,8 @@ export class ServerLink {
    *   server, once it has been held back.
    * @param {(isFull: boolean) => void} close - Called once the connection
    *   closes, told whether the server turned the page away for being full,
-   *   unless the player of the page has left the game by then.
+   *   unless by then the player of the page has left the game, or the page
+   *   has closed the connection for good.
    * @throws {SyntaxError} If the address names no server a page can
    *   connect to.
    */
@@ -167,6 +172,17 @@ export class ServerLink {
         resolve();
       });
     });
+  }
+
+  /**
+   * Closes the connection for good, if it is open.  Every message held
+   * back either way is dropped, and from then on the page neither connects
+   * nor hears from the server, nor hears that the connection has closed.
+   */
+  close(): void {
+    this.#hasLeft = true;
+    this.forget();
+    this.#socket?.close();
   }
 
   /**

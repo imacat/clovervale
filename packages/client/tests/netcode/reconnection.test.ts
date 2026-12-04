@@ -59,6 +59,9 @@ describe('a reconnection', () => {
       reload: () => {
         done.push('reload');
       },
+      closeConnection: () => {
+        done.push('close connection');
+      },
     });
   });
 
@@ -148,14 +151,12 @@ describe('a reconnection', () => {
     expect(done).toEqual(['disconnected null']);
   });
 
-  it('stays on an incompatible server it first connects to', () => {
+  it('hangs up on an incompatible server it first connects to', () => {
     reconnection.start(connect);
     done = [];
     reconnection.noticeWelcome(false);
-    expect(done).toEqual(['close notice']);
-    reconnection.noticeClose(false);
     vi.advanceTimersByTime(RECONNECT_DELAY * 3);
-    expect(done).toEqual(['close notice', 'disconnected null']);
+    expect(done).toEqual(['close notice', 'close connection']);
   });
 
   it('stops on an incompatible server it has never played on', () => {
@@ -164,9 +165,8 @@ describe('a reconnection', () => {
     vi.advanceTimersByTime(RECONNECT_DELAY);
     done = [];
     reconnection.noticeWelcome(false);
-    reconnection.noticeClose(false);
     vi.advanceTimersByTime(RECONNECT_DELAY * 3);
-    expect(done).toEqual(['close notice', 'disconnected null']);
+    expect(done).toEqual(['close notice', 'close connection']);
   });
 
   it('reloads the page on an incompatible server it comes back to', () => {

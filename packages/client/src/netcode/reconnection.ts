@@ -49,6 +49,11 @@ export interface ReconnectionHooks {
   readonly closeNotice: () => void;
   /** Reloads the page. */
   readonly reload: () => void;
+  /**
+   * Closes the connection for good, with nothing from the server heard
+   * from then on, nor that the connection has closed.
+   */
+  readonly closeConnection: () => void;
 }
 
 /**
@@ -59,10 +64,10 @@ export interface ReconnectionHooks {
  * a server that still keeps the player of the page welcomes it back with
  * that player.  A server that turns the page away for being full has the
  * notice tell so, and the page tries no more.  A server whose protocol
- * does not match the page has the page stay on it, or, once the page has
- * played on another, reload, for the client of that server.  An address
- * that names no server a page can connect to leaves the page disconnected
- * for good.
+ * does not match the page has the page close the connection to it and stay
+ * as it is, or, once the page has played on another, reload, for the
+ * client of that server.  An address that names no server a page can
+ * connect to leaves the page disconnected for good.
  */
 export class Reconnection {
   /** What the page does as its connection comes and goes. */
@@ -101,8 +106,9 @@ export class Reconnection {
   /**
    * Takes note that a server has welcomed the page, which closes the
    * notice that the connection is lost.  A server whose protocol does not
-   * match leaves the page on it, trying no more, or reloads the page if a
-   * server whose protocol matched has welcomed it before.
+   * match has the page close the connection to it, trying no more, or
+   * reloads the page if a server whose protocol matched has welcomed it
+   * before.
    *
    * @param {boolean} isCompatible - Whether the protocol of the server
    *   matches that of the page.
@@ -119,6 +125,9 @@ export class Reconnection {
       this.#isStopped = true;
     }
     this.#hooks.closeNotice();
+    if (!isCompatible) {
+      this.#hooks.closeConnection();
+    }
   }
 
   /**

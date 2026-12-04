@@ -301,6 +301,9 @@ const reconnection = new Reconnection({
   reload: () => {
     window.location.reload();
   },
+  closeConnection: () => {
+    link.close();
+  },
 });
 /** What the page does with every message from the game server. */
 const router = new MessageRouter({
