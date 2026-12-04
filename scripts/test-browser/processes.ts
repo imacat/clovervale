@@ -137,14 +137,14 @@ async function stopProcessGroup(child: ChildProcess): Promise<void> {
  *
  * @param {string} command - The program to run.
  * @param {string[]} args - The arguments of the program.
- * @param {Readonly<Record<string, string>>} [variables] - The environment
- *   variables the program has beside those of the check, if any.
+ * @param {Readonly<Record<string, string>>} variables - The environment
+ *   variables the program has beside those of the check.
  * @returns {ChildProcess} The running program.
  */
 function startProgram(
   command: string,
   args: string[],
-  variables: Readonly<Record<string, string>> = {},
+  variables: Readonly<Record<string, string>>,
 ): ChildProcess {
   const child: ChildProcess = spawn(command, args, {
     detached: true,
