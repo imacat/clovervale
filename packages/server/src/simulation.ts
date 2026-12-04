@@ -38,12 +38,19 @@ import type { Realm } from './realm.ts';
 const STEPS_PER_SNAPSHOT: number = SIMULATION_RATE / SNAPSHOT_RATE;
 
 /**
+ * The most simulation steps one catch-up may take, so that a stalled server
+ * does not block everything else to replay the stall.
+ */
+const CATCH_UP_LIMIT: number = SIMULATION_RATE;
+
+/**
  * Keeps the simulation of the worlds going at its fixed rate, and sends
  * every peer what the realm composes for its player at the snapshot rate,
  * as {@link Realm.composeMessages} tells.  A message that
  * several peers are sent alike is encoded once.  A peer that has more than
  * its limit waiting to be sent when it is due another snapshot is dropped
- * instead.
+ * instead.  When the server has fallen more than a second behind, as after
+ * a stall, the time beyond that is skipped instead of simulated.
  *
  * @param {Realm} realm - The worlds to simulate.
  * @param {ReadonlyMap<WebSocket, number>} playerIds - The identifiers of
@@ -57,12 +64,17 @@ export function runSimulation(
   playerIds: ReadonlyMap<WebSocket, number>,
   unsentLimit: number,
 ): () => void {
-  const startTime: number = performance.now();
+  let startTime: number = performance.now();
   let timer: NodeJS.Timeout;
   const catchUp = (): void => {
-    const dueCount: number = Math.floor(
+    let dueCount: number = Math.floor(
       (performance.now() - startTime) / STEP_MILLISECONDS,
     );
+    const excess: number = dueCount - realm.stepCount - CATCH_UP_LIMIT;
+    if (excess > 0) {
+      startTime += excess * STEP_MILLISECONDS;
+      dueCount -= excess;
+    }
     let isSnapshotDue = false;
     while (realm.stepCount < dueCount) {
       realm.step();
