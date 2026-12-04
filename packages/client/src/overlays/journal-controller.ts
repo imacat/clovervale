@@ -90,6 +90,11 @@ export class JournalController implements Overlay {
           this.#journal.clickQuest(index);
           this.#view.render();
         },
+        pointAtQuest: (index: number) => {
+          if (this.#journal.pointAtQuest(index)) {
+            this.#view.render();
+          }
+        },
         goBack: () => {
           this.#journal.goBack();
           this.#view.render();

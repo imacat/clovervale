@@ -198,6 +198,26 @@ export class SettingsMenu {
   }
 
   /**
+   * Puts the cursor of the open menu on an item, as the mouse moves over
+   * it.  A closed menu leaves its cursor where it is.
+   *
+   * @param {number} index - The place of the item, from 0; nothing happens
+   *   for a place with no item.
+   * @returns {boolean} Whether the cursor moved.
+   */
+  pointAtItem(index: number): boolean {
+    if (
+      !this.#isOpen ||
+      index === this.#cursor ||
+      SETTINGS_ITEMS[index] === undefined
+    ) {
+      return false;
+    }
+    this.#cursor = index;
+    return true;
+  }
+
+  /**
    * Turns the volume of the music of the open menu down or up, from silent
    * to full, and puts the cursor on the volume.  A closed menu changes
    * nothing.

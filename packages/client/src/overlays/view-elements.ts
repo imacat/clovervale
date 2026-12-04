@@ -23,6 +23,9 @@
  *   sheets shown over the game with a veil around them.
  */
 
+import { tearOnOpening } from './torn-edge.ts';
+import type { Corner } from './torn-edge.ts';
+
 /** The namespace of the elements of SVG. */
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -190,4 +193,24 @@ export function createModal(
     frame.hidden = !isOpen;
   };
   return { veil, frame, show };
+}
+
+/**
+ * Lays a sheet of parchment that is already on the page on a layer of its
+ * own over the whole page, which casts the shadow of the sheet and draws
+ * its outline along its torn edge, and which lets events of the pointer
+ * through around the sheet.  Its edge is torn anew each time it opens.
+ *
+ * @param {HTMLElement} sheet - The sheet.
+ * @param {readonly Corner[]} keptCorners - The corners of the sheet that
+ *   hold a button, left whole.
+ */
+export function layParchment(
+  sheet: HTMLElement,
+  keptCorners: readonly Corner[] = [],
+): void {
+  const layer: HTMLDivElement = createElement('div', 'parchment-layer');
+  sheet.replaceWith(layer);
+  layer.append(sheet);
+  tearOnOpening(sheet, keptCorners);
 }

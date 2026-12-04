@@ -299,6 +299,28 @@ export class QuestJournal {
     }
   }
 
+  /**
+   * Puts the cursor of the open journal on a quest in the list, as the
+   * mouse moves over it.  A closed journal, or one that shows what was said
+   * in a quest, leaves its cursor where it is.
+   *
+   * @param {number} index - The place of the quest among the
+   *   {@link quests}, from 0; nothing happens for a place with no quest.
+   * @returns {boolean} Whether the cursor moved.
+   */
+  pointAtQuest(index: number): boolean {
+    if (
+      !this.#isOpen ||
+      this.#isReading ||
+      index === this.#cursor ||
+      this.#quests[index] === undefined
+    ) {
+      return false;
+    }
+    this.#cursor = index;
+    return true;
+  }
+
   /** Has the open journal show the list again, the cursor on its quest. */
   goBack(): void {
     this.#isReading = false;

@@ -374,6 +374,27 @@ describe('the settings menu', () => {
     expect(menu.isOpen).toBe(false);
   });
 
+  it('moves its cursor to an item the mouse is over, choosing nothing', () => {
+    const music: MusicSettings = { isEnabled: true, volume: 0.3 };
+    const menu: SettingsMenu = openMenu(music);
+    expect(menu.pointAtItem(SETTINGS_ITEMS.indexOf('music'))).toBe(true);
+    expect(menu.item).toBe('music');
+    expect(music.isEnabled).toBe(true);
+    expect(menu.isOpen).toBe(true);
+    expect(menu.pointAtItem(SETTINGS_ITEMS.indexOf('music'))).toBe(false);
+    expect(menu.pointAtItem(SETTINGS_ITEMS.length)).toBe(false);
+    expect(menu.item).toBe('music');
+    menu.pressKey('ArrowDown', false);
+    expect(menu.item).toBe('volume');
+  });
+
+  it('keeps its cursor where it is as the mouse moves while closed', () => {
+    const menu: SettingsMenu = createMenu();
+    expect(menu.pointAtItem(SETTINGS_ITEMS.indexOf('restart'))).toBe(false);
+    menu.open();
+    expect(menu.item).toBe('help');
+  });
+
   it('turns the volume by the steps told, its cursor on the volume', () => {
     const music: MusicSettings = { isEnabled: true, volume: 0.3 };
     const menu: SettingsMenu = openMenu(music);

@@ -32,9 +32,14 @@ import type { PlainMessageId } from '../messages/en.ts';
 import { wordDialogueText } from '../words/dialogue-words.ts';
 import type { Translator } from '../words/translator.ts';
 import { describeVillager } from '../words/villager-words.ts';
-import { drawJournal } from './icons.ts';
+import { drawClover, drawJournal } from './icons.ts';
 import type { ListedQuest, QuestJournal } from './quest-journal.ts';
-import { createClickable, createModal } from './view-elements.ts';
+import {
+  createClickable,
+  createElement,
+  createModal,
+  layParchment,
+} from './view-elements.ts';
 import type { ButtonCues, Modal } from './view-elements.ts';
 
 /** The journal as the page shows it. */
@@ -78,6 +83,12 @@ export interface JournalActions {
    * @param {number} index - The place of the quest in the list, from 0.
    */
   readonly clickQuest: (index: number) => void;
+  /**
+   * Called when the mouse moves over a quest in the list.
+   *
+   * @param {number} index - The place of the quest in the list, from 0.
+   */
+  readonly pointAtQuest: (index: number) => void;
   /** Called when the arrow back to the list is clicked. */
   readonly goBack: () => void;
   /** Called when the cross that closes the journal is clicked. */
@@ -245,17 +256,27 @@ export function createJournalView(
   actions: JournalActions,
   cues: ButtonCues,
 ): JournalView {
-  const { clickButton, clickQuest, goBack, close }: JournalActions = actions;
+  const {
+    clickButton,
+    clickQuest,
+    pointAtQuest,
+    goBack,
+    close,
+  }: JournalActions = actions;
   const { isTouch, isPad, isOffered }: ButtonCues = cues;
   let shownEntries: readonly JournalEntry[] = [];
   let shownAcquaintances: readonly VillagerId[] = [];
   let readQuest: QuestId | null = null;
+  // The quest the mouse has just moved the cursor to, which is in sight
+  // already and is not scrolled to.
+  let pointedQuest: number | null = null;
   const { veil, frame }: Modal = createModal(
     parent,
     'journal',
     'journal-sheet',
     'dialog',
   );
+  layParchment(frame, ['top-left', 'top-right']);
   frame.setAttribute('aria-labelledby', 'journal-title');
   const header: HTMLDivElement = document.createElement('div');
   header.className = 'journal-header';
@@ -311,7 +332,18 @@ export function createJournalView(
     });
     item.setAttribute('role', 'listitem');
     item.classList.toggle('is-done', quest.isDone);
+    // Only a move of the mouse itself, not the page changing under a mouse
+    // at rest, nor a touch, moves the cursor.
+    item.addEventListener('pointermove', (event: PointerEvent) => {
+      const isMoved: boolean = event.movementX !== 0 || event.movementY !== 0;
+      if (event.pointerType !== 'touch' && isMoved) {
+        pointedQuest = index;
+        pointAtQuest(index);
+      }
+    });
     item.classList.toggle('is-cursor', index === journal.cursor);
+    const mark: HTMLSpanElement = createElement('span', 'cursor-mark');
+    mark.append(drawClover());
     const name: HTMLSpanElement = document.createElement('span');
     name.className = 'journal-quest-title';
     name.textContent = nameQuest(translator, quest.id);
@@ -323,7 +355,7 @@ export function createJournalView(
       dot.title = newLabel;
       name.append(dot);
     }
-    item.append(name);
+    item.append(mark, name);
     if (quest.isDone) {
       const done: HTMLSpanElement = document.createElement('span');
       done.className = 'journal-quest-done';
@@ -408,11 +440,12 @@ export function createJournalView(
       body.scrollTop = 0;
       readQuest = quest;
     }
-    if (quest === null) {
+    if (quest === null && journal.cursor !== pointedQuest) {
       list.children
         .item(journal.cursor)
         ?.scrollIntoView({ block: 'nearest' });
     }
+    pointedQuest = null;
   };
   render();
   translator.addListener(render);

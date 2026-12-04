@@ -129,6 +129,11 @@ export class SettingsController implements Overlay {
           this.#view.render();
           this.#carryOut(choice, this.#isTouch() ? 'touch' : 'keyboard');
         },
+        pointAtItem: (index: number) => {
+          if (this.#menu.pointAtItem(index)) {
+            this.#view.render();
+          }
+        },
         changeVolume: (steps: number) => {
           this.#menu.changeVolume(steps);
           this.#view.render();

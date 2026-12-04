@@ -26,10 +26,15 @@
 import type { PlainMessageId } from '../messages/en.ts';
 import { findLanguage } from '../words/language.ts';
 import type { Translator } from '../words/translator.ts';
-import { drawGear } from './icons.ts';
+import { drawClover, drawGear } from './icons.ts';
 import { SETTINGS_ITEMS } from './settings-menu.ts';
 import type { SettingsItem, SettingsMenu } from './settings-menu.ts';
-import { createClickable, createModal } from './view-elements.ts';
+import {
+  createClickable,
+  createElement,
+  createModal,
+  layParchment,
+} from './view-elements.ts';
 import type { ButtonCues, Modal } from './view-elements.ts';
 
 /** The settings menu as the page shows it. */
@@ -50,6 +55,12 @@ export interface SettingsActions {
    * @param {number} index - The place of the item, from 0.
    */
   readonly clickItem: (index: number) => void;
+  /**
+   * Called when the mouse moves over an item.
+   *
+   * @param {number} index - The place of the item, from 0.
+   */
+  readonly pointAtItem: (index: number) => void;
   /**
    * Called when the button that turns the volume down or up is clicked.
    *
@@ -117,8 +128,13 @@ export function createSettingsView(
   actions: SettingsActions,
   cues: ButtonCues,
 ): SettingsView {
-  const { clickButton, clickItem, changeVolume, close }: SettingsActions =
-    actions;
+  const {
+    clickButton,
+    clickItem,
+    pointAtItem,
+    changeVolume,
+    close,
+  }: SettingsActions = actions;
   const { isTouch, isPad, isOffered }: ButtonCues = cues;
   const button: HTMLDivElement = createClickable(
     'settings-button',
@@ -142,6 +158,7 @@ export function createSettingsView(
     'dialog',
   );
   const { frame }: Modal = modal;
+  layParchment(frame, ['top-right']);
   frame.setAttribute('aria-labelledby', 'settings-title');
   const title: HTMLHeadingElement = document.createElement('h2');
   title.className = 'settings-title';
@@ -168,11 +185,21 @@ export function createSettingsView(
         'role',
         item === 'music' ? 'menuitemcheckbox' : 'menuitem',
       );
+      // Only a move of the mouse itself, not the page changing under a mouse
+      // at rest, nor a touch, moves the cursor.
+      entry.addEventListener('pointermove', (event: PointerEvent) => {
+        const isMoved: boolean = event.movementX !== 0 || event.movementY !== 0;
+        if (event.pointerType !== 'touch' && isMoved) {
+          pointAtItem(index);
+        }
+      });
+      const mark: HTMLSpanElement = createElement('span', 'cursor-mark');
+      mark.append(drawClover());
       const name: HTMLSpanElement = document.createElement('span');
       name.className = 'settings-name';
       const value: HTMLSpanElement = document.createElement('span');
       value.className = 'settings-value';
-      entry.append(name, value);
+      entry.append(mark, name, value);
       if (item === 'volume') {
         value.before(quieter);
         value.after(louder);

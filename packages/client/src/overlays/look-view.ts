@@ -28,7 +28,11 @@ import { APPEARANCE_COUNT } from '@clovervale/shared';
 
 import type { Translator } from '../words/translator.ts';
 import type { LookPicker } from './look-picker.ts';
-import { createClickable, keepPointerFromGame } from './view-elements.ts';
+import {
+  createClickable,
+  keepPointerFromGame,
+  layParchment,
+} from './view-elements.ts';
 
 /** The picker of the look as the page shows it. */
 export interface LookView {
@@ -109,6 +113,7 @@ export function createLookView(
   bar.append(pager, choices, hint);
   keepPointerFromGame(bar);
   parent.append(bar);
+  layParchment(bar);
 
   const render = (): void => {
     bar.hidden = !picker.isOpen;

@@ -25,7 +25,7 @@
 
 import type { Translator } from '../words/translator.ts';
 import type { RestartConfirm } from './restart-confirm.ts';
-import { createClickable, createModal } from './view-elements.ts';
+import { createClickable, createModal, layParchment } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
 /** The question as the page shows it. */
@@ -72,6 +72,7 @@ export function createRestartView(
     'alertdialog',
   );
   const { frame }: Modal = modal;
+  layParchment(frame);
   frame.setAttribute('aria-labelledby', 'restart-question');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'restart-question';

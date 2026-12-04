@@ -19,7 +19,9 @@
 
 /**
  * @module client/overlays/icons The icons on the buttons of the page, drawn
- *   wherever they are shown: on the buttons themselves and on the help sheet.
+ *   wherever they are shown: on the buttons themselves and on the help sheet,
+ *   and the small four-leaf clover, an item in the bag and the mark of the
+ *   cursor of a menu.
  */
 
 import { createSvgElement, drawPicture } from './view-elements.ts';
@@ -38,6 +40,11 @@ const GEAR_TOOTH: readonly (readonly [number, number])[] = [
   [27, 0.18],
   [20, 0.32],
 ];
+
+/** The outline of a heart-shaped leaflet of a clover, pointing up. */
+export const LEAFLET_PATH =
+  'M32 34 C27 31 18 27 18 19 C18 11 28 8 32 18 C36 8 46 11 46 19 ' +
+  'C46 27 37 31 32 34Z';
 
 /**
  * Draws a backpack of leather, seen from the front, 64 units square, as on
@@ -247,5 +254,27 @@ export function drawHand(): SVGElement {
       d: 'M21 32 L55 32 L55 44 C55 54 48 60 38 60 C28 60 21 54 21 46Z',
       class: 'touch-hand',
     }),
+  ]);
+}
+
+/**
+ * Draws a small four-leaf clover, as an item in the bag and as the mark of
+ * the cursor of a menu.
+ *
+ * @returns {SVGElement} The clover.
+ */
+export function drawClover(): SVGElement {
+  return drawPicture([
+    createSvgElement('path', {
+      d: 'M32 34 C33 44 36 51 42 56',
+      class: 'bag-clover-stalk',
+    }),
+    ...[0, 1, 2, 3].map((quarter: number) =>
+      createSvgElement('path', {
+        d: LEAFLET_PATH,
+        transform: `rotate(${String(quarter * 90)} 32 32)`,
+        class: 'bag-clover-leaflet',
+      }),
+    ),
   ]);
 }

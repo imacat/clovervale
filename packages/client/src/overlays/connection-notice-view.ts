@@ -27,7 +27,7 @@ import type { PlainMessageId } from '../messages/en.ts';
 import type { NoticeReason } from '../netcode/reconnection.ts';
 import type { Translator } from '../words/translator.ts';
 import type { ConnectionNotice } from './connection-notice.ts';
-import { createModal } from './view-elements.ts';
+import { createModal, layParchment } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
 /** What the notice tells for each reason it opens for. */
@@ -68,6 +68,7 @@ export function createConnectionNoticeView(
     'alertdialog',
   );
   const { frame }: Modal = modal;
+  layParchment(frame);
   frame.setAttribute('aria-labelledby', 'connection-notice-text');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'connection-notice-text';

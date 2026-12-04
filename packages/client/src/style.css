@@ -1218,7 +1218,11 @@ canvas {
  * The parchment of the help sheet, shared by the welcome, the connection
  * notice (the village is full, or the connection is lost), the question
  * whether to start over, the settings menu, the look picker, and the
- * journal.
+ * journal: old paper blotched with age, darker toward its edge.  Its edge
+ * is torn anew each time it opens, as its clip path, and a corner or two
+ * turned up, as big as its --fold-top-left and the like tell, show the
+ * paler back of the paper with a little shadow under it.  Its worn lip and
+ * its outline along the tears are drawn by the layer it lies on.
  */
 .help-sheet,
 .journal-sheet,
@@ -1227,19 +1231,122 @@ canvas {
 .restart-confirm,
 .settings-menu,
 .look-bar {
-  border: 1px solid #a8864e;
-  border-radius: 4px 10px 6px 12px;
   background:
+    linear-gradient(to bottom right, transparent 50%, #ecdcb4 50%, #f9f0d8)
+      left top / var(--fold-top-left, 0 0) no-repeat,
+    linear-gradient(to bottom right, transparent 50%, rgb(70 42 14 / 35%) 50%)
+      left 2px top 2px / var(--fold-top-left, 0 0) no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #ecdcb4 50%, #f9f0d8)
+      right top / var(--fold-top-right, 0 0) no-repeat,
+    linear-gradient(to bottom left, transparent 50%, rgb(70 42 14 / 35%) 50%)
+      right 2px top 2px / var(--fold-top-right, 0 0) no-repeat,
+    linear-gradient(to top left, transparent 50%, #ecdcb4 50%, #f9f0d8)
+      right bottom / var(--fold-bottom-right, 0 0) no-repeat,
+    linear-gradient(to top left, transparent 50%, rgb(70 42 14 / 35%) 50%)
+      right 2px bottom 2px / var(--fold-bottom-right, 0 0) no-repeat,
+    linear-gradient(to top right, transparent 50%, #ecdcb4 50%, #f9f0d8)
+      left bottom / var(--fold-bottom-left, 0 0) no-repeat,
+    linear-gradient(to top right, transparent 50%, rgb(70 42 14 / 35%) 50%)
+      left 2px bottom 2px / var(--fold-bottom-left, 0 0) no-repeat,
+    var(--parchment-blotches),
+    #e6d09e;
+  color: #3e2a14;
+}
+
+/*
+ * The blotches of age on every parchment, the ending scroll's too, and
+ * its edge darker than its middle.
+ */
+.help-sheet,
+.journal-sheet,
+.help-welcome,
+.connection-notice,
+.restart-confirm,
+.settings-menu,
+.look-bar,
+.ending-paper {
+  --parchment-blotches:
+    linear-gradient(
+      90deg,
+      rgb(110 70 28 / 32%),
+      transparent 30px,
+      transparent calc(100% - 30px),
+      rgb(110 70 28 / 32%)
+    ),
+    linear-gradient(
+      rgb(110 70 28 / 32%),
+      transparent 30px,
+      transparent calc(100% - 30px),
+      rgb(110 70 28 / 32%)
+    ),
+    radial-gradient(
+      ellipse 22% 18% at 47% 42%,
+      rgb(250 241 214 / 55%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 30% 24% at 18% 26%,
+      rgb(186 144 82 / 34%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 24% 30% at 80% 20%,
+      rgb(196 154 90 / 30%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 34% 22% at 64% 74%,
+      rgb(180 136 74 / 32%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 20% 26% at 24% 82%,
+      rgb(170 126 66 / 30%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 18% 22% at 90% 60%,
+      rgb(176 132 70 / 28%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 44% 40% at 36% 56%,
+      rgb(246 234 200 / 60%),
+      transparent
+    ),
     radial-gradient(
       ellipse at center,
-      #f6ebcd 0%,
-      #eedcaf 60%,
-      #ddc28a 100%
+      #f1e1b8 0%,
+      #e6cf9c 62%,
+      #d2b077 100%
     );
-  box-shadow:
-    inset 0 0 28px rgb(122 82 34 / 45%),
-    0 8px 24px rgb(0 0 0 / 45%);
-  color: #3e2a14;
+}
+
+/*
+ * The layer a sheet of parchment lies on, over the whole page, which draws
+ * the pale worn lip along the torn edge of the sheet, a dark outline around
+ * it, and the shadow the sheet casts, and lets the pointer through around
+ * the sheet.
+ */
+.parchment-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  pointer-events: none;
+  filter:
+    drop-shadow(2px 0 0 #f4e6c2)
+    drop-shadow(-2px 0 0 #f4e6c2)
+    drop-shadow(0 2px 0 #f4e6c2)
+    drop-shadow(0 -2px 0 #f4e6c2)
+    drop-shadow(1.5px 0 0 #5c3b18)
+    drop-shadow(-1.5px 0 0 #5c3b18)
+    drop-shadow(0 1.5px 0 #5c3b18)
+    drop-shadow(0 -1.5px 0 #5c3b18)
+    drop-shadow(0 8px 24px rgb(0 0 0 / 45%));
+}
+
+.parchment-layer > * {
+  pointer-events: auto;
 }
 
 .help-sheet {
@@ -1791,7 +1898,11 @@ canvas {
   touch-action: pan-y;
 }
 
-/* A quest in the list, with the mark of a quest done at its right. */
+/*
+ * A quest in the list, with the mark of a quest done at its right, and the
+ * one the cursor is on, which the mouse moves the cursor to, marked by a
+ * clover at its left and darker words.
+ */
 .journal-quest {
   display: flex;
   justify-content: space-between;
@@ -1805,13 +1916,12 @@ canvas {
   cursor: pointer;
 }
 
-.journal-quest:hover {
-  background: rgb(122 90 48 / 10%);
+.journal-quest.is-cursor {
+  color: #2a1a0a;
 }
 
-.journal-quest.is-cursor {
-  border-color: #7a5a30;
-  background: rgb(122 90 48 / 18%);
+.journal-quest-title {
+  flex: 1;
 }
 
 .journal-quest.is-done .journal-quest-title {
@@ -1958,8 +2068,8 @@ canvas {
 /*
  * The settings menu: a small sheet in the middle of the page, over the panel
  * too, with its title, its cross, its items one under another, and the line
- * of keys at its foot.  The item under the cursor is highlighted to look like
- * the button at the foot of the help sheet.
+ * of keys at its foot.  The item the cursor is on, which the mouse moves
+ * the cursor to, is marked by a clover at its left and darker words.
  */
 .settings-menu {
   position: fixed;
@@ -2003,13 +2113,32 @@ canvas {
   cursor: pointer;
 }
 
-.settings-item:hover {
-  background: rgb(240 220 171 / 60%);
+.settings-item.is-cursor {
+  color: #2a1a0a;
 }
 
-.settings-item.is-cursor {
-  border-color: #7a5a30;
-  background: #e6cf98;
+/*
+ * The small four-leaf clover, green as in the bag, at the left of the
+ * item of the settings menu or the quest of the journal the cursor is on,
+ * its room kept on every other line, so that nothing moves as the cursor
+ * does.
+ */
+.cursor-mark {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  visibility: hidden;
+}
+
+.cursor-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.is-cursor > .cursor-mark {
+  visibility: visible;
 }
 
 .settings-name {
@@ -2068,7 +2197,7 @@ canvas {
   user-select: none;
   box-sizing: border-box;
   width: min(420px, calc(100vw - 32px));
-  padding: 12px 20px 14px;
+  padding: 16px 22px;
   text-align: center;
 }
 
@@ -2197,7 +2326,8 @@ canvas {
 
 /*
  * The parchment between the rollers, which unrolls and rolls up, as tall
- * as the page tells it has unrolled, overlapped by the rollers a little.
+ * as the page tells it has unrolled, overlapped by the rollers a little,
+ * blotched as the parchment of the help sheet.
  */
 .ending-reel {
   flex: none;
@@ -2214,19 +2344,13 @@ canvas {
   overflow: hidden;
   background:
     linear-gradient(
-      90deg,
-      rgb(122 82 34 / 35%) 0%,
-      transparent 6%,
-      transparent 94%,
-      rgb(122 82 34 / 35%) 100%
-    ),
-    linear-gradient(
       rgb(90 58 28 / 40%) 0%,
       transparent 4%,
       transparent 96%,
       rgb(90 58 28 / 40%) 100%
     ),
-    #eedcaf;
+    var(--parchment-blotches),
+    #e6d09e;
 }
 
 .ending-page {
@@ -2595,7 +2719,7 @@ canvas {
 .is-touch .help-sheet {
   width: min(720px, calc(100vw - 24px));
   max-height: calc(100% - 16px);
-  padding: 12px 20px 14px;
+  padding: 16px 20px;
   touch-action: pan-y;
 }
 
@@ -2608,7 +2732,7 @@ canvas {
 .is-touch .help-welcome {
   width: min(520px, calc(100vw - 24px));
   max-height: calc(100% - 16px);
-  padding: 18px 20px 12px;
+  padding: 18px 20px 16px;
 }
 
 .is-touch .help-welcome-title {
@@ -2641,7 +2765,7 @@ canvas {
 .is-touch .journal-sheet {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100% - 16px);
-  padding: 12px 16px 10px;
+  padding: 16px 18px 14px;
 }
 
 .is-touch .journal-title {

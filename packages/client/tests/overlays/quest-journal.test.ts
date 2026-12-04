@@ -140,6 +140,27 @@ describe('a quest journal', () => {
     expect(journal.cursor).toBe(1);
   });
 
+  it('moves its cursor to a quest the mouse moves over, showing none', () => {
+    const journal: QuestJournal = openJournal(BOTH_NEW);
+    expect(journal.pointAtQuest(1)).toBe(true);
+    expect(journal.cursor).toBe(1);
+    expect(journal.shownQuest).toBeNull();
+    expect(journal.quests[1]?.isUnread).toBe(true);
+    expect(journal.pointAtQuest(1)).toBe(false);
+    expect(journal.pointAtQuest(2)).toBe(false);
+    expect(journal.cursor).toBe(1);
+    journal.pressKey('ArrowUp', false);
+    expect(journal.cursor).toBe(0);
+  });
+
+  it('keeps its cursor as the mouse moves while a quest is shown', () => {
+    const journal: QuestJournal = openJournal(BOTH_ON);
+    journal.clickQuest(0);
+    expect(journal.pointAtQuest(1)).toBe(false);
+    expect(journal.cursor).toBe(0);
+    expect(journal.shownQuest).toBe('clovervale');
+  });
+
   it('shows a quest clicked', () => {
     const journal: QuestJournal = openJournal(BOTH_ON);
     journal.clickQuest(1);

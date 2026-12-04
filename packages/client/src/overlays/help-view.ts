@@ -45,6 +45,7 @@ import {
   createSvgElement,
   drawPicture,
   keepPointerFromGame,
+  layParchment,
 } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
@@ -583,6 +584,7 @@ export function createHelpView(
     'help-sheet',
     'dialog',
   );
+  layParchment(frame, ['top-right']);
   const welcome: HTMLDivElement = document.createElement('div');
   welcome.className = 'help-welcome';
   keepPointerFromGame(welcome);
@@ -669,6 +671,7 @@ export function createHelpView(
   );
   frame.append(title, cross, pager, ...pages, ok, links);
   parent.append(welcome);
+  layParchment(welcome);
 
   const render = (): void => {
     const isPadShown: boolean = !isTouch() && isPad();

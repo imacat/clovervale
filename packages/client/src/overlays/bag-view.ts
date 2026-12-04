@@ -29,7 +29,7 @@ import type { ItemKindId } from '@clovervale/shared';
 import type { PlainMessageId } from '../messages/en.ts';
 import { nameItem } from '../words/item-words.ts';
 import type { Translator } from '../words/translator.ts';
-import { drawBackpack } from './icons.ts';
+import { LEAFLET_PATH, drawBackpack, drawClover } from './icons.ts';
 import { BAG_COLUMNS, ITEM_ACTIONS } from './inventory-bag.ts';
 import type { InventoryBag, MenuEntry } from './inventory-bag.ts';
 import {
@@ -89,32 +89,6 @@ export interface SlotView {
 
 /** The picture of the open bag, a backpack of leather. */
 const BACKPACK_URL = `${import.meta.env.BASE_URL}images/backpack.webp`;
-
-/** The outline of a heart-shaped leaflet of a clover, pointing up. */
-const LEAFLET_PATH =
-  'M32 34 C27 31 18 27 18 19 C18 11 28 8 32 18 C36 8 46 11 46 19 ' +
-  'C46 27 37 31 32 34Z';
-
-/**
- * Draws a small four-leaf clover.
- *
- * @returns {SVGElement} The clover.
- */
-function drawClover(): SVGElement {
-  return drawPicture([
-    createSvgElement('path', {
-      d: 'M32 34 C33 44 36 51 42 56',
-      class: 'bag-clover-stalk',
-    }),
-    ...[0, 1, 2, 3].map((quarter: number) =>
-      createSvgElement('path', {
-        d: LEAFLET_PATH,
-        transform: `rotate(${String(quarter * 90)} 32 32)`,
-        class: 'bag-clover-leaflet',
-      }),
-    ),
-  ]);
-}
 
 /**
  * Draws a small sword, its point up and to the right: its blade, its
