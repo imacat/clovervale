@@ -19,8 +19,8 @@
 
 /**
  * @module client/overlays/settings-view The settings menu as the page shows
- *   it: its button beside the bag, and, while it is open, a small sheet of
- *   parchment in the middle of the page that lists its items.
+ *   it: its button beside the bag, and, while it is open, a small framed
+ *   panel in the middle of the page that lists its items.
  */
 
 import type { PlainMessageId } from '../messages/en.ts';
@@ -33,7 +33,7 @@ import {
   createClickable,
   createElement,
   createModal,
-  layParchment,
+  layPanel,
 } from './view-elements.ts';
 import type { ButtonCues, Modal } from './view-elements.ts';
 
@@ -98,7 +98,7 @@ interface ShownItem {
  * buttons, after that of the chat, a gear, with the key that opens it, Esc,
  * on it, or Start while the gamepad is played with, shown only while it is
  * offered, and, while the menu is open, a veil over the whole page but the
- * panel, and in the middle a small sheet of parchment with its title, a
+ * panel, and in the middle a small framed panel with its title, a
  * cross that closes it at its top right, and its items one under another,
  * the item the cursor is on marked: the help sheet; the language, by its
  * own name; the look of the player; the music, with whether it is
@@ -158,7 +158,7 @@ export function createSettingsView(
     'dialog',
   );
   const { frame }: Modal = modal;
-  layParchment(frame, ['top-right']);
+  layPanel(frame);
   frame.setAttribute('aria-labelledby', 'settings-title');
   const title: HTMLHeadingElement = document.createElement('h2');
   title.className = 'settings-title';

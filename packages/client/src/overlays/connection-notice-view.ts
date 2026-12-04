@@ -19,7 +19,7 @@
 
 /**
  * @module client/overlays/connection-notice-view The notice of the connection
- *   to the game server as the page shows it: a sheet of parchment in the
+ *   to the game server as the page shows it: a framed panel in the
  *   middle of the page.
  */
 
@@ -27,7 +27,7 @@ import type { PlainMessageId } from '../messages/en.ts';
 import type { NoticeReason } from '../netcode/reconnection.ts';
 import type { Translator } from '../words/translator.ts';
 import type { ConnectionNotice } from './connection-notice.ts';
-import { createModal, layParchment } from './view-elements.ts';
+import { createModal, layPanel } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
 /** What the notice tells for each reason it opens for. */
@@ -45,7 +45,7 @@ export interface ConnectionNoticeView {
 /**
  * Creates the notice of the page of its connection to the game server:
  * while it is open, a veil over the whole page but the panel, and in the
- * middle, over the panel too, a sheet of parchment that tells the village
+ * middle, over the panel too, a framed panel that tells the village
  * is too crowded, or that the connection is lost and the page is
  * connecting again, worded again in each language the page comes to
  * speak.  No click, tap or wheel on the page outside the panel reaches the
@@ -68,7 +68,7 @@ export function createConnectionNoticeView(
     'alertdialog',
   );
   const { frame }: Modal = modal;
-  layParchment(frame);
+  layPanel(frame);
   frame.setAttribute('aria-labelledby', 'connection-notice-text');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'connection-notice-text';

@@ -19,13 +19,13 @@
 
 /**
  * @module client/overlays/restart-view The question whether to start the game
- *   over as the page shows it: while it is open, a small sheet of parchment
+ *   over as the page shows it: while it is open, a small framed panel
  *   in the middle of the page that asks it.
  */
 
 import type { Translator } from '../words/translator.ts';
 import type { RestartConfirm } from './restart-confirm.ts';
-import { createClickable, createModal, layParchment } from './view-elements.ts';
+import { createClickable, createModal, layPanel } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
 /** The question as the page shows it. */
@@ -45,7 +45,7 @@ export interface RestartActions {
 /**
  * Creates the question of the page whether to start the game over: while
  * the question is open, a veil over the whole page but the panel, and in
- * the middle a small sheet of parchment that asks whether to leave the
+ * the middle a small framed panel that asks whether to leave the
  * journey and start over, with a button that answers yes and one that
  * answers no.  No click, tap or wheel on the page outside the panel reaches
  * the game underneath while the question is open.  What the question shows
@@ -72,7 +72,7 @@ export function createRestartView(
     'alertdialog',
   );
   const { frame }: Modal = modal;
-  layParchment(frame);
+  layPanel(frame);
   frame.setAttribute('aria-labelledby', 'restart-question');
   const text: HTMLParagraphElement = document.createElement('p');
   text.className = 'restart-question';

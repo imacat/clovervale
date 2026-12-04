@@ -1215,22 +1215,16 @@ canvas {
 }
 
 /*
- * The parchment of the help sheet, shared by the welcome, the connection
- * notice (the village is full, or the connection is lost), the question
- * whether to start over, the settings menu, the look picker, and the
- * journal: old paper blotched with age, darker toward its edge.  Its edge
- * is torn anew each time it opens, as its clip path, and a corner or two
- * turned up, as big as its --fold-top-left and the like tell, show the
- * paler back of the paper with a little shadow under it.  Its worn lip and
- * its outline along the tears are drawn by the layer it lies on.
+ * The parchment of the help sheet, shared by the welcome and the journal:
+ * old paper blotched with age, darker toward its edge.
+ * Its edge is torn anew each time it opens, as its clip path, and a corner
+ * or two turned up, as big as its --fold-top-left and the like tell, show
+ * the paler back of the paper with a little shadow under it.  Its worn lip
+ * and its outline along the tears are drawn by the layer it lies on.
  */
 .help-sheet,
 .journal-sheet,
-.help-welcome,
-.connection-notice,
-.restart-confirm,
-.settings-menu,
-.look-bar {
+.help-welcome {
   background:
     linear-gradient(to bottom right, transparent 50%, #ecdcb4 50%, #f9f0d8)
       left top / var(--fold-top-left, 0 0) no-repeat,
@@ -1260,10 +1254,6 @@ canvas {
 .help-sheet,
 .journal-sheet,
 .help-welcome,
-.connection-notice,
-.restart-confirm,
-.settings-menu,
-.look-bar,
 .ending-paper {
   --parchment-blotches:
     linear-gradient(
@@ -1323,6 +1313,135 @@ canvas {
 }
 
 /*
+ * The panel of the connection notice (the village is full, or the
+ * connection is lost), the question whether to start over, the settings
+ * menu, and the look picker: a plain cream face in a chunky frame of
+ * carved wood, its corners cut off, the wood in flat faceted planes, each
+ * cut corner a shade of its own and each side split partway into two
+ * shades, a darker lip and a dark line around the face, and a dark outline
+ * around the frame.  The planes take their shades from the --wood-*
+ * properties, the frame standing raised, lit roughly from the top left.
+ * Its outline and its shadow are cast by the layer it lies on.
+ */
+.connection-notice,
+.restart-confirm,
+.settings-menu,
+.look-bar {
+  --wood-top-left: #dea067;
+  --wood-top: #b9773f;
+  --wood-left: #a96a37;
+  --wood-top-right: #cb8c53;
+  --wood-bottom-left: #7f4a27;
+  --wood-right: #8f552c;
+  --wood-bottom: #824c27;
+  --wood-bottom-right: #643519;
+
+  border: 14px solid transparent;
+  background:
+    linear-gradient(135deg, transparent 11.17px, #f6ecd4 11.17px)
+      left 14px top 14px / calc(50% - 13px) calc(50% - 13px) no-repeat
+      border-box,
+    linear-gradient(225deg, transparent 11.17px, #f6ecd4 11.17px)
+      right 14px top 14px / calc(50% - 13px) calc(50% - 13px) no-repeat
+      border-box,
+    linear-gradient(315deg, transparent 11.17px, #f6ecd4 11.17px)
+      right 14px bottom 14px / calc(50% - 13px) calc(50% - 13px) no-repeat
+      border-box,
+    linear-gradient(45deg, transparent 11.17px, #f6ecd4 11.17px)
+      left 14px bottom 14px / calc(50% - 13px) calc(50% - 13px) no-repeat
+      border-box,
+    linear-gradient(135deg, transparent 12px, #3d2412 12px)
+      left 12px top 12px / calc(50% - 11px) calc(50% - 11px) no-repeat
+      border-box,
+    linear-gradient(225deg, transparent 12px, #3d2412 12px)
+      right 12px top 12px / calc(50% - 11px) calc(50% - 11px) no-repeat
+      border-box,
+    linear-gradient(315deg, transparent 12px, #3d2412 12px)
+      right 12px bottom 12px / calc(50% - 11px) calc(50% - 11px) no-repeat
+      border-box,
+    linear-gradient(45deg, transparent 12px, #3d2412 12px)
+      left 12px bottom 12px / calc(50% - 11px) calc(50% - 11px) no-repeat
+      border-box,
+    linear-gradient(135deg, transparent 13.24px, rgb(61 30 8 / 15%) 13.24px)
+      left 9px top 9px / calc(50% - 9px) calc(50% - 9px) no-repeat
+      border-box,
+    linear-gradient(225deg, transparent 13.24px, rgb(61 30 8 / 15%) 13.24px)
+      right 9px top 9px / calc(50% - 9px) calc(50% - 9px) no-repeat
+      border-box,
+    linear-gradient(315deg, transparent 13.24px, rgb(61 30 8 / 15%) 13.24px)
+      right 9px bottom 9px / calc(50% - 9px) calc(50% - 9px) no-repeat
+      border-box,
+    linear-gradient(45deg, transparent 13.24px, rgb(61 30 8 / 15%) 13.24px)
+      left 9px bottom 9px / calc(50% - 9px) calc(50% - 9px) no-repeat
+      border-box,
+    conic-gradient(
+        at 41px 41px,
+        var(--wood-top) 0deg 135deg,
+        var(--wood-left) 135deg 292.5deg,
+        var(--wood-top-left) 292.5deg 337.5deg,
+        var(--wood-top) 337.5deg
+      )
+      left top / 62% 55% no-repeat border-box,
+    conic-gradient(
+        at calc(100% - 41px) calc(100% - 41px),
+        var(--wood-right) 0deg 112.5deg,
+        var(--wood-bottom-right) 112.5deg 157.5deg,
+        var(--wood-bottom) 157.5deg 315deg,
+        var(--wood-right) 315deg
+      )
+      right bottom / 62% 55% no-repeat border-box,
+    conic-gradient(
+        at calc(100% - 41px) 41px,
+        color-mix(in srgb, var(--wood-top) 82%, #fff) 0deg 22.5deg,
+        var(--wood-top-right) 22.5deg 67.5deg,
+        color-mix(in srgb, var(--wood-right) 85%, #fff) 67.5deg 225deg,
+        color-mix(in srgb, var(--wood-top) 82%, #fff) 225deg
+      )
+      right top / 50% 50% no-repeat border-box,
+    conic-gradient(
+        at 41px calc(100% - 41px),
+        color-mix(in srgb, var(--wood-left) 85%, #000) 0deg 45deg,
+        color-mix(in srgb, var(--wood-bottom) 85%, #000) 45deg 202.5deg,
+        var(--wood-bottom-left) 202.5deg 247.5deg,
+        color-mix(in srgb, var(--wood-left) 85%, #000) 247.5deg
+      )
+      left bottom / 50% 50% no-repeat border-box;
+  color: #3e2a14;
+  clip-path: polygon(
+    24px 0,
+    calc(100% - 24px) 0,
+    100% 24px,
+    100% calc(100% - 24px),
+    calc(100% - 24px) 100%,
+    24px 100%,
+    0 calc(100% - 24px),
+    0 24px
+  );
+}
+
+/*
+ * The layer a panel lies on, over the whole page, which draws a dark
+ * outline around the panel and casts its shadow, both along its cut
+ * corners, and lets the pointer through around the panel.
+ */
+.panel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  pointer-events: none;
+  filter:
+    drop-shadow(1.5px 0 0 #3d2412)
+    drop-shadow(-1.5px 0 0 #3d2412)
+    drop-shadow(0 1.5px 0 #3d2412)
+    drop-shadow(0 -1.5px 0 #3d2412)
+    drop-shadow(0 6px 16px rgb(0 0 0 / 45%));
+}
+
+.panel-layer > * {
+  pointer-events: auto;
+}
+
+/*
  * The layer a sheet of parchment lies on, over the whole page, which draws
  * the pale worn lip along the torn edge of the sheet, a dark outline around
  * it, and the shadow the sheet casts, and lets the pointer through around
@@ -1373,8 +1492,9 @@ canvas {
 }
 
 /*
- * The cross that closes the sheet, and those of the settings menu, the
- * journal and the bag, as a red tab at its top right.
+ * The cross that closes the sheet, and those of the journal and the bag,
+ * as a red tab at its top right.  That of the settings menu sits there
+ * too, but as a cream square in a small wood frame, as told below.
  */
 .help-close,
 .settings-close,
@@ -2000,7 +2120,7 @@ canvas {
 
 /*
  * The connection notice and the question whether to start over: a small
- * sheet in the middle of the page, over the panel too, each with its line
+ * card in the middle of the page, over the panel too, each with its line
  * centered.
  */
 .connection-notice,
@@ -2015,7 +2135,7 @@ canvas {
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  padding: 24px 32px;
+  padding: 24px 18px;
   text-align: center;
 }
 
@@ -2066,7 +2186,7 @@ canvas {
 }
 
 /*
- * The settings menu: a small sheet in the middle of the page, over the panel
+ * The settings menu: a small card in the middle of the page, over the panel
  * too, with its title, its cross, its items one under another, and the line
  * of keys at its foot.  The item the cursor is on, which the mouse moves
  * the cursor to, is marked by a clover at its left and darker words.
@@ -2082,7 +2202,7 @@ canvas {
   width: min(400px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  padding: 18px 28px 20px;
+  padding: 18px 14px 20px;
 }
 
 .settings-title {
@@ -2173,6 +2293,25 @@ canvas {
   content: '+';
 }
 
+/*
+ * The cross that closes the settings menu: a small cream square in a rim
+ * of the wood of the menu, lit as its frame, with a dark cross.
+ */
+.settings-close {
+  border: 1px solid #3d2412;
+  border-radius: 0;
+  background: #f6ecd4;
+  box-shadow:
+    inset 3px 3px 0 var(--wood-top-left),
+    inset -3px -3px 0 var(--wood-bottom-right),
+    0 1px 3px rgb(0 0 0 / 30%);
+}
+
+.settings-close::before,
+.settings-close::after {
+  background: #3e2a14;
+}
+
 /* The line at the foot of the menu that tells the keys that work it. */
 .settings-hint {
   margin: 14px 0 0;
@@ -2182,11 +2321,11 @@ canvas {
 }
 
 /*
- * The picker of the look: a strip of the parchment of the welcome at the
- * foot of the page, over the panel too, without a veil, so that the player
- * stays in sight, with the look shown between its arrows, the buttons that
- * confirm it and cancel under them, drawn as those of the question whether
- * to start over, and the line of the keys at its foot.
+ * The picker of the look: a strip of the framed panel of the settings menu
+ * at the foot of the page, over the panel too, without a veil, so that the
+ * player stays in sight, with the look shown between its arrows, the
+ * buttons that confirm it and cancel under them, drawn as those of the
+ * question whether to start over, and the line of the keys at its foot.
  */
 .look-bar {
   position: fixed;
@@ -2841,6 +2980,7 @@ canvas {
 .is-touch .settings-louder {
   width: 44px;
   height: 44px;
+  flex: none;
   line-height: 42px;
 }
 

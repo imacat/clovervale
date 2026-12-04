@@ -31,7 +31,7 @@ import type { LookPicker } from './look-picker.ts';
 import {
   createClickable,
   keepPointerFromGame,
-  layParchment,
+  layPanel,
 } from './view-elements.ts';
 
 /** The picker of the look as the page shows it. */
@@ -113,7 +113,7 @@ export function createLookView(
   bar.append(pager, choices, hint);
   keepPointerFromGame(bar);
   parent.append(bar);
-  layParchment(bar);
+  layPanel(bar);
 
   const render = (): void => {
     bar.hidden = !picker.isOpen;

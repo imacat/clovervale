@@ -214,3 +214,17 @@ export function layParchment(
   layer.append(sheet);
   tearOnOpening(sheet, keptCorners);
 }
+
+/**
+ * Lays a framed panel that is already on the page on a layer of its own
+ * over the whole page, which draws the outline of the panel and casts its
+ * shadow, both along its cut corners, and which lets events of the pointer
+ * through around the panel.
+ *
+ * @param {HTMLElement} panel - The panel.
+ */
+export function layPanel(panel: HTMLElement): void {
+  const layer: HTMLDivElement = createElement('div', 'panel-layer');
+  panel.replaceWith(layer);
+  layer.append(panel);
+}
