@@ -31,29 +31,20 @@ import { Vector3 } from 'three';
 import {
   DOOR_MATERIAL,
   EYE_MATERIAL,
-  MODEL_FILES,
   PUPIL_MATERIAL,
 } from '@clovervale/models';
-import {
-  FARM_FIELDS,
-  FARM_FIELD_IDS,
-  FIELD_FLOOR_HEIGHT,
-  MOUNTAIN_ROAD_HALF_WIDTH,
-  PALISADE_GATE_HALF_DEPTH,
-  VALLEY_MOUTH_EAST_REACH,
-  VALLEY_MOUTH_WEST_REACH,
-} from '@clovervale/shared';
-import type { FarmFieldId } from '@clovervale/shared';
+import { FIELD_FLOOR_HEIGHT } from '@clovervale/shared';
 
 import { checkClips } from './clips.ts';
 import { TOLERANCE, modelsDir } from './constants.ts';
 import type { Check } from './constants.ts';
-import { classifyModel } from './files.ts';
 import type { ModelKind } from './files.ts';
 import { hashRig, parseGlb } from './glb.ts';
 import type { GltfNode, ParsedGlb } from './glb.ts';
 import { measureModel } from './measure.ts';
 import type { ClipMeasurements, ModelMeasurements } from './measure.ts';
+import { findModelSpec } from './specs.ts';
+import type { ModelSpec } from './specs.ts';
 
 /** The parts of the Khronos glTF Validator the check uses. */
 interface Validator {
@@ -101,179 +92,75 @@ const validator = createRequire(import.meta.url)(
 ) as Validator;
 
 /**
- * The bounds of the height of Toby, in meters: clearly shorter than the
- * grown-ups, which stand 1.5 m to 1.8 m tall.
+ * The shortest and the longest a model of each kind may stand, in meters,
+ * unless its own spec gives its height; a static model has no such height.
  */
-const CHILD_HEIGHT: readonly [number, number] = [1, 1.2];
-/**
- * The bounds of the height of the gate guard, in meters, to the point of
- * the spear she holds upright beside her: well above her helmet, so that
- * it stands out from afar, yet not so high as to tower.
- */
-const GUARD_HEIGHT: readonly [number, number] = [1.9, 2.2];
+const KIND_HEIGHTS: Readonly<
+  Record<ModelKind, readonly [number, number] | undefined>
+> = {
+  character: [1.5, 1.8],
+  npc: [1.5, 1.8],
+  monster: [1, 2.5],
+  static: undefined,
+};
 /** The severities of the findings of the validator, by number. */
 const SEVERITIES: readonly string[] = ['error', 'warning', 'info', 'hint'];
 
 /**
  * Checks the size of a static model: that its origin is the center of its
- * footprint, and that the models the village has a size for are that
- * size.
+ * footprint, and that it is the size its spec gives.
  *
- * @param {string} file - The file name of the model.
+ * @param {ModelSpec} spec - What the model must meet.
  * @param {ModelMeasurements} measured - The measurements of the model.
  * @param {Check} check - Notes each requirement.
  */
 function checkStaticSize(
-  file: string,
+  spec: ModelSpec,
   measured: ModelMeasurements,
   check: Check,
 ): void {
   const { min, max } = measured.rest;
-  const size: Vector3 = measured.rest.getSize(new Vector3());
-  const height: number = max.y;
-  // The palisade gate stands with the middle of its gate on its origin,
-  // its palisade reaching farther to one side, as its reach tells.
-  const isOffCenterAcross: boolean = file === MODEL_FILES['palisade-gate'];
   check(
-    (isOffCenterAcross || Math.abs(min.x + max.x) < 2e-3) &&
+    (spec.isOffCenterAcross === true || Math.abs(min.x + max.x) < 2e-3) &&
       Math.abs(min.z + max.z) < 2e-3,
     'origin is not the center of the footprint',
   );
-  switch (file) {
-    case MODEL_FILES['weapon-shop']:
-      check(
-        size.x <= 8 && size.z <= 8 && height <= 6,
-        'weapon shop too large',
-      );
-      break;
-    case MODEL_FILES.fountain:
-      check(size.x <= 4 && size.z <= 4, 'fountain too wide');
-      break;
-    case MODEL_FILES['village-sign']:
-      // The whole sign, to the top of the stake above its board, stands
-      // about as tall as a person: no shorter than a character, and at
-      // most a little taller, so that it does not tower over the players.
-      check(height >= 1.5 && height <= 1.9, `height ${String(height)}`);
-      break;
-    case MODEL_FILES['palisade-gate']:
-      // It closes the whole mountain road and the mouth of the valley, and
-      // runs on into the slopes on either side, a meter or more past each
-      // side of the road and no more than a few meters past each end of
-      // the mouth, and it stands well above a player, yet not so high as
-      // to tower.
-      check(
-        size.x >= 2 * MOUNTAIN_ROAD_HALF_WIDTH + 2 &&
-          size.x <= VALLEY_MOUTH_EAST_REACH + VALLEY_MOUTH_WEST_REACH + 6,
-        `width ${String(size.x)}`,
-      );
-      check(
-        Math.abs(max.x - VALLEY_MOUTH_WEST_REACH) < 3 &&
-          Math.abs(-min.x - VALLEY_MOUTH_EAST_REACH) < 3,
-        `reach ${String(min.x)} to ${String(max.x)}`,
-      );
-      check(
-        size.z <= 2 * PALISADE_GATE_HALF_DEPTH,
-        `depth ${String(size.z)}`,
-      );
-      check(height >= 2.5 && height <= 4.5, `height ${String(height)}`);
-      break;
-    case MODEL_FILES['chief-house']:
-      // The largest house of the village: much wider than a cottage, which
-      // is 5.5 m across under its roof and 5.4 m tall, and with its two
-      // stories well above it, yet under a roof of a gentle pitch that does
-      // not tower, and not so large as to crowd its corner.
-      check(height >= 7 && height <= 8.2, `height ${String(height)}`);
-      check(size.x >= 7.5 && size.x <= 9, `width ${String(size.x)}`);
-      check(size.z <= 8, `depth ${String(size.z)}`);
-      break;
-    case MODEL_FILES['yard-wall']:
-      // A two-meter stretch that reaches a little past each end, about
-      // thigh-high on a player, low enough to see the porch over.
-      check(size.x >= 2 && size.x <= 2.4, `length ${String(size.x)}`);
-      check(height >= 0.6 && height <= 0.8, `height ${String(height)}`);
-      break;
-    case MODEL_FILES['yard-wall-end']:
-      // A ragged end shorter than a whole stretch, from its tall end, no
-      // taller than a whole stretch, to its low stones, with the stones
-      // fallen from it lying close by on either side.
-      check(size.x >= 1.3 && size.x <= 1.7, `length ${String(size.x)}`);
-      check(size.z <= 1.5, `depth ${String(size.z)}`);
-      check(height >= 0.5 && height <= 0.7, `height ${String(height)}`);
-      break;
-    case MODEL_FILES['old-well']:
-      // No more than 1.5 m across, its stonework being 1.4 m across and the
-      // little roof over it only a little wider; and no more than 2 m tall
-      // with its roof, a little taller than a player.
-      check(size.x <= 1.5 && size.z <= 1.5, 'old well too wide');
-      check(height <= 2, `height ${String(height)}`);
-      break;
-    default:
-      checkFieldSize(file, size, check);
-      break;
-  }
-}
-
-/**
- * Checks the size of a farm field: that it is as long and as wide as the
- * field the village lays out, to the outside of its fence, and no taller
- * than the posts of its gate, a little taller than the waist of a player.
- * Any other model passes.
- *
- * @param {string} file - The file name of the model.
- * @param {Vector3} size - The size of the model.
- * @param {Check} check - Notes each requirement.
- */
-function checkFieldSize(file: string, size: Vector3, check: Check): void {
-  const id: FarmFieldId | undefined = FARM_FIELD_IDS.find(
-    (field: FarmFieldId) => MODEL_FILES[field] === file,
-  );
-  if (id === undefined) {
-    return;
-  }
-  const { length, width } = FARM_FIELDS[id];
-  check(
-    Math.abs(size.x - length) < 2e-3 && Math.abs(size.z - width) < 2e-3,
-    `size ${size.x.toFixed(3)} x ${size.z.toFixed(3)}`,
-  );
-  check(size.y <= 1.2, `height ${String(size.y)}`);
+  const size: Vector3 = measured.rest.getSize(new Vector3());
+  spec.checkSize?.(size, measured.rest, check);
 }
 
 /**
  * Checks the origin and the size of a model: that it stands on the ground,
- * is as tall as its kind may be, has its origin in the middle, and faces
- * +Z, and, for one that moves, that it stays above the bare earth of the
- * lanes of the farm fields.
+ * is as tall as it may be, has its origin in the middle, and faces +Z, and,
+ * for one that moves, that it stays above the bare earth of the lanes of
+ * the farm fields.
  *
- * @param {string} file - The file name of the model.
- * @param {ModelKind} kind - What the model stands for in the game.
+ * @param {ModelSpec} spec - What the model must meet.
  * @param {ModelMeasurements} measured - The measurements of the model.
  * @param {Check} check - Notes each requirement.
  */
 function checkOriginAndSize(
-  file: string,
-  kind: ModelKind,
+  spec: ModelSpec,
   measured: ModelMeasurements,
   check: Check,
 ): void {
+  const { kind } = spec;
   const { min, max } = measured.rest;
   check(min.y >= -TOLERANCE, 'rest pose reaches below the ground');
   check(min.y < 0.01, 'rest pose floats above the ground');
   const height: number = max.y;
-  if (file === MODEL_FILES.toby || file === MODEL_FILES.guard) {
-    const [shortest, tallest] =
-      file === MODEL_FILES.toby ? CHILD_HEIGHT : GUARD_HEIGHT;
+  const bounds: readonly [number, number] | undefined =
+    spec.height ?? KIND_HEIGHTS[kind];
+  if (bounds !== undefined) {
+    const [shortest, tallest] = bounds;
     check(
       height >= shortest && height <= tallest,
       `height ${String(height)}`,
     );
-  } else if (kind === 'character' || kind === 'npc') {
-    check(height >= 1.5 && height <= 1.8, `height ${String(height)}`);
-  } else if (kind === 'monster') {
-    check(height >= 1 && height <= 2.5, `height ${String(height)}`);
-  } else {
-    checkStaticSize(file, measured, check);
   }
-  if (kind !== 'static') {
+  if (kind === 'static') {
+    checkStaticSize(spec, measured, check);
+  } else {
     // Anyone walking along the lanes of a farm field stays on top of their
     // bare earth in every pose, never sinking into it.
     check(
@@ -349,7 +236,8 @@ export async function checkModel(file: string): Promise<ModelResult> {
   const glb: Buffer = readFileSync(path.join(modelsDir, file));
   const parsed: ParsedGlb = parseGlb(glb);
   const { gltf } = parsed;
-  const kind: ModelKind = classifyModel(file);
+  const spec: ModelSpec = findModelSpec(file);
+  const { kind } = spec;
   const rigged: boolean = kind !== 'static';
   const failures: string[] = [];
   const check: Check = (ok: boolean, message: string): void => {
@@ -379,7 +267,7 @@ export async function checkModel(file: string): Promise<ModelResult> {
   // Acceptance.
   check(report.issues.numErrors === 0, 'glTF Validator reports errors');
 
-  checkOriginAndSize(file, kind, measured, check);
+  checkOriginAndSize(spec, measured, check);
 
   // Skeleton and animation.
   let skeletonHash = '';
@@ -390,13 +278,15 @@ export async function checkModel(file: string): Promise<ModelResult> {
       'more than 40 bones',
     );
     [skeletonHash, clipsHash] = hashRig(parsed);
-    checkClips(file, kind, measured, check);
+    checkClips(kind, spec.clips, measured, check);
   } else {
     check(
       gltf.skins === undefined && gltf.animations === undefined,
       'a static model is rigged or animated',
     );
   }
+
+  spec.checkMore?.(measured, check);
 
   const summary: string = summarizeModel(glb, report, measured);
   return { file, kind, summary, failures, skeletonHash, clipsHash };

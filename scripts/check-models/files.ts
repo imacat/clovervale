@@ -18,16 +18,11 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module scripts/check-models/files The file names of the models, and what
- *   each model stands for in the game.
+ * @module scripts/check-models/files The file names of the models, and the
+ *   kinds of what a model stands for in the game.
  */
 
-import {
-  CHARACTER_FILES,
-  MODEL_FILES,
-  MONSTER_FILE,
-  isModelUsed,
-} from '@clovervale/models';
+import { MODEL_FILES } from '@clovervale/models';
 
 /** What a model stands for in the game. */
 export type ModelKind = 'character' | 'npc' | 'monster' | 'static';
@@ -44,19 +39,3 @@ export const CHIEF_FILE: string = MODEL_FILES.martha;
 export const APOTHECARY_FILE: string = MODEL_FILES.apothecary;
 /** The file name of Basil the apothecary. */
 export const BASIL_FILE: string = MODEL_FILES.basil;
-
-/**
- * Tells what a model file stands for in the game.
- *
- * @param {string} file - The file name of the model.
- * @returns {ModelKind} The kind of the model.
- */
-export function classifyModel(file: string): ModelKind {
-  if (CHARACTER_FILES.includes(file)) {
-    return 'character';
-  }
-  if (file.startsWith('npc-') && isModelUsed(file)) {
-    return 'npc';
-  }
-  return file === MONSTER_FILE ? 'monster' : 'static';
-}

@@ -77,68 +77,117 @@ function listFileProblems(files: readonly string[]): string[] {
 }
 
 /**
- * Checks how the models meet one another in the world: the strike of the
- * smith, the face of the chief, the cave, the side chambers of the cave,
- * the apothecary shop, and the farm fields behind the houses.  A check
- * whose required models are missing fails as not checked; one whose
- * optional props are missing is skipped with an empty outcome.
- *
- * @param {string[]} files - The file names of the models there are.
- * @returns {Promise<StrikeResult[]>} The outcomes, in that order.
+ * How a check of how models meet treats the models it needs that are
+ * missing: a required check fails as not checked unless they are all
+ * there, an optional one is skipped unless they are all there, and a
+ * partial one is skipped unless one of them is there, and checks those
+ * there.
  */
-async function checkMeetings(files: string[]): Promise<StrikeResult[]> {
-  // Both models are required, so a missing one is already reported; the
-  // strike is reported as not checked as well.
-  const strike: StrikeResult =
-    files.includes(SMITH_FILE) && files.includes(ANVIL_FILE)
-      ? await checkStrike()
-      : {
-          summary: '',
-          failures: [
-            `the hammer of ${SMITH_FILE} cannot be checked against the ` +
-              `iron on ${ANVIL_FILE}`,
-          ],
-        };
-  // The chief is required, so a missing one is already reported; her face
-  // is reported as not checked as well.
-  const sight: StrikeResult = files.includes(CHIEF_FILE)
-    ? await checkChiefInSight(files)
-    : {
+type Presence = 'required' | 'optional' | 'partial';
+
+/** A check of how models meet one another in the world. */
+interface Meeting {
+  /** What the check checks, for the owner to read. */
+  readonly name: string;
+  /** The file names of the models the check needs. */
+  readonly files: readonly string[];
+  /** How the check treats the models it needs that are missing. */
+  readonly presence: Presence;
+  /**
+   * Checks how the models meet.
+   *
+   * @param {readonly string[]} files - The file names of the models there
+   *   are.
+   * @returns {Promise<StrikeResult>} The outcome.
+   */
+  readonly check: (files: readonly string[]) => Promise<StrikeResult>;
+}
+
+/**
+ * The checks of how the models meet one another in the world: the strike
+ * of the smith, the face of the chief, the cave, the side chambers of the
+ * cave, the apothecary shop, and the farm fields behind the houses.  A
+ * required model that is missing is already reported on its own as well.
+ * The models of the cave and the farm fields are optional props, and those
+ * of the side chambers are required with the prisoner and optional props
+ * otherwise.
+ */
+const MEETINGS: readonly Meeting[] = [
+  {
+    name: `the hammer of ${SMITH_FILE} against the iron on ${ANVIL_FILE}`,
+    files: [SMITH_FILE, ANVIL_FILE],
+    presence: 'required',
+    check: checkStrike,
+  },
+  {
+    name: `the face of ${CHIEF_FILE}`,
+    files: [CHIEF_FILE],
+    presence: 'required',
+    check: checkChiefInSight,
+  },
+  {
+    name: 'the cave',
+    files: [MODEL_FILES.cave, MODEL_FILES['cave-torch']],
+    presence: 'optional',
+    check: checkCave,
+  },
+  {
+    name: 'the side chambers of the cave',
+    files: [
+      ...new Set(CAVE_PLACEMENTS.map(({ model }: Placement) => model)),
+      ...Object.values(CAVE_CONTAINER_MODELS).flatMap(
+        ({ closed, open }) => [closed, open],
+      ),
+    ].map((model: ModelId) => MODEL_FILES[model]),
+    presence: 'optional',
+    check: checkCaveFixtures,
+  },
+  {
+    name: 'the apothecary shop',
+    files: [BASIL_FILE],
+    presence: 'required',
+    check: checkApothecary,
+  },
+  {
+    name: 'the farm fields',
+    files: FARM_FIELD_IDS.map((id: FarmFieldId) => MODEL_FILES[id]),
+    presence: 'partial',
+    check: checkFarmFields,
+  },
+];
+
+/**
+ * Checks how the models meet one another in the world.  A required check
+ * whose models are missing fails as not checked; any other check whose
+ * models are missing is skipped with an empty outcome.
+ *
+ * @param {readonly string[]} files - The file names of the models there
+ *   are.
+ * @returns {Promise<StrikeResult[]>} The outcomes, in the order of
+ *   {@link MEETINGS}.
+ */
+async function checkMeetings(
+  files: readonly string[],
+): Promise<StrikeResult[]> {
+  const isThere = (file: string): boolean => files.includes(file);
+  const outcomes: StrikeResult[] = [];
+  for (const meeting of MEETINGS) {
+    const canCheck: boolean =
+      meeting.presence === 'partial'
+        ? meeting.files.some(isThere)
+        : meeting.files.every(isThere);
+    if (canCheck) {
+      outcomes.push(await meeting.check(files));
+    } else if (meeting.presence === 'required') {
+      outcomes.push({
         summary: '',
-        failures: [`the face of ${CHIEF_FILE} cannot be checked`],
-      };
-  // The models of the cave are optional props; without them, the cave is
-  // not checked.
-  const cave: StrikeResult =
-    files.includes(MODEL_FILES.cave) &&
-    files.includes(MODEL_FILES['cave-torch'])
-      ? await checkCave(files)
-      : { summary: '', failures: [] };
-  // The models of the side chambers are required with the prisoner, and
-  // optional props otherwise; without all of them, they are not checked.
-  const fixtures: StrikeResult = [
-    ...new Set(CAVE_PLACEMENTS.map(({ model }: Placement) => model)),
-    ...Object.values(CAVE_CONTAINER_MODELS).flatMap(
-      ({ closed, open }) => [closed, open],
-    ),
-  ].every((model: ModelId) => files.includes(MODEL_FILES[model]))
-    ? await checkCaveFixtures()
-    : { summary: '', failures: [] };
-  // Basil is required, so a missing one is already reported; the shop is
-  // reported as not checked as well.
-  const apothecary: StrikeResult = files.includes(BASIL_FILE)
-    ? await checkApothecary(files)
-    : {
-        summary: '',
-        failures: [`the apothecary shop cannot be checked`],
-      };
-  // The farm fields are optional props; those missing are not checked.
-  const fields: StrikeResult = FARM_FIELD_IDS.some((id: FarmFieldId) =>
-    files.includes(MODEL_FILES[id]),
-  )
-    ? await checkFarmFields(files)
-    : { summary: '', failures: [] };
-  return [strike, sight, cave, fixtures, apothecary, fields];
+        failures: [`${meeting.name} cannot be checked`],
+      });
+    } else {
+      outcomes.push({ summary: '', failures: [] });
+    }
+  }
+  return outcomes;
 }
 
 /**
