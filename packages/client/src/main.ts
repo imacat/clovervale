@@ -343,6 +343,7 @@ exposeDebugHook({
   martha,
   radar,
   dayClock,
+  panel,
   readShownTime: () => presenter.shownTime,
   switchLanguage,
   readLanguage: () => translator.language,

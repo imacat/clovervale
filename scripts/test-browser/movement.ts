@@ -43,6 +43,7 @@ import {
   describeFigure,
   evaluateInPage,
   findFigure,
+  readPageJson,
   readPageState,
   sendKey,
   setControl,
@@ -136,17 +137,10 @@ function createOwnExpression(id: number): string {
   return `(() => {
     const find = (players) =>
       players.find((player) => player.id === ${String(id)}) ?? null;
-    let corrections = '';
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      if (document.getElementById(labelId)?.textContent === 'Corrections') {
-        corrections = input.value;
-      }
-    }
     return JSON.stringify({
       drawn: find(window.clovervale.describeFigures()),
       told: find(window.clovervale.listLatestPlayers()),
-      corrections,
+      corrections: window.clovervale.describePanel().corrections,
     });
   })()`;
 }
@@ -288,10 +282,10 @@ export async function checkWalk(
       `${describeFigure(state, id)}.`,
   );
   const own: PageState = await readPageState(session, actor);
-  if (own.panel.Action !== 'Walk') {
+  if (own.panel.action !== 'Walk') {
     throw new Error(
       'With the A key held down, the panel of the first page tells its ' +
-        `player does "${own.panel.Action ?? ''}".`,
+        `player does "${own.panel.action ?? ''}".`,
     );
   }
 
@@ -377,9 +371,11 @@ export async function checkMotion(
     );
     // A stalled system may let the page draw too few frames to tell.
     for (let attempt = 0; attempt < WATCH_ATTEMPTS; attempt++) {
-      samples = JSON.parse(
-        await evaluateInPage(session, watcher, createWatchExpression(id)),
-      ) as WalkSample[];
+      samples = (await readPageJson(
+        session,
+        watcher,
+        createWatchExpression(id),
+      )) as WalkSample[];
       if (isTellable(samples)) {
         break;
       }
@@ -427,9 +423,11 @@ export async function checkMotion(
       `${describeFigure(state, id)}.`,
   );
   const rest: WalkSample | undefined = (
-    JSON.parse(
-      await evaluateInPage(session, watcher, createWatchExpression(id)),
-    ) as WalkSample[]
+    (await readPageJson(
+      session,
+      watcher,
+      createWatchExpression(id),
+    )) as WalkSample[]
   ).at(-1);
   if (rest === undefined || rest.drawn !== rest.told) {
     throw new Error(
@@ -528,20 +526,20 @@ export async function checkCompensation(
     const least: number = isCompensating ? NETWORK_DELAY : 0;
     const most: number = isCompensating ? COMPENSATION_LIMIT : 0;
     const readBack = (state: PageState): number =>
-      Number(/^(\d+) ms$/.exec(state.panel['Judged back'] ?? '')?.[1]);
+      Number(/^(\d+) ms$/.exec(state.panel.judgedBack ?? '')?.[1]);
     await waitFor(
       () => readPageState(session, actor),
       (state: PageState) =>
-        state.panel['Judged back'] !== before.panel['Judged back'] &&
+        state.panel.judgedBack !== before.panel.judgedBack &&
         readBack(state) >= least &&
         readBack(state) <= most &&
-        state.panel.Result === 'missed',
+        state.panel.result === 'missed',
       ACTION_TIMEOUT,
       (state: PageState) =>
         `${mode} tells its slash was judged ` +
-        `"${state.panel['Judged back'] ?? ''}" back, with the result ` +
-        `"${state.panel.Result ?? ''}", after "` +
-        `${before.panel['Judged back'] ?? ''}" before.`,
+        `"${state.panel.judgedBack ?? ''}" back, with the result ` +
+        `"${state.panel.result ?? ''}", after "` +
+        `${before.panel.judgedBack ?? ''}" before.`,
     );
   }
   await setControl(session, actor, 'Net delay (ms)', 0);
@@ -560,9 +558,11 @@ async function readOwnView(
   context: string,
   id: number,
 ): Promise<OwnView> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createOwnExpression(id)),
-  ) as OwnView;
+  return (await readPageJson(
+    session,
+    context,
+    createOwnExpression(id),
+  )) as OwnView;
 }
 
 /**

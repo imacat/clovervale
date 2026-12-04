@@ -26,7 +26,12 @@
 import type { GroundVector } from '@clovervale/shared';
 
 import type { Viewport } from '../camera/viewport.ts';
-import type { DebugHook, TimeOfDayView } from '../debug/debug-contract.ts';
+import type {
+  DebugHook,
+  PanelView,
+  TimeOfDayView,
+} from '../debug/debug-contract.ts';
+import type { Panel } from '../debug/panel.ts';
 import type {
   MarthaFigure,
   PitchforkView,
@@ -58,6 +63,8 @@ export interface DebugParts {
   readonly radar: Radar;
   /** The time of day of the world, as the page reckons it. */
   readonly dayClock: DayClock;
+  /** The settings panel. */
+  readonly panel: Panel;
   /**
    * Tells the time of day the page shows.
    *
@@ -89,8 +96,17 @@ export interface DebugParts {
  * @param {DebugParts} parts - What the page lays out.
  */
 export function exposeDebugHook(parts: DebugParts): void {
-  const { viewport, stage, cave, controls, toby, martha, radar, dayClock } =
-    parts;
+  const {
+    viewport,
+    stage,
+    cave,
+    controls,
+    toby,
+    martha,
+    radar,
+    dayClock,
+    panel,
+  } = parts;
   const hook: DebugHook = {
     describeCamera: (): GroundVector => viewport.getFocus(),
     describeHeading: (): number => viewport.getHeading(),
@@ -109,6 +125,7 @@ export function exposeDebugHook(parts: DebugParts): void {
       world: dayClock.read(performance.now()),
       shown: parts.readShownTime(),
     }),
+    describePanel: (): PanelView => panel.describe(),
     chooseLanguage: async (name: string): Promise<string> => {
       const chosen: Language | undefined = LANGUAGES.find(
         (language: Language) => language.name === name,

@@ -83,7 +83,7 @@ async function readRadarLook(
   return {
     radar: JSON.parse(radar) as RadarDescription,
     isDrawn: isDrawn === 'true',
-    server: state.panel.Server ?? '',
+    server: state.panel.server ?? '',
   };
 }
 

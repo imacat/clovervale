@@ -37,7 +37,7 @@ import {
   TURN_KEYS,
   YAW_TOLERANCE,
 } from './constants.ts';
-import { evaluateInPage, sendKey, waitFor } from './page.ts';
+import { readPageJson, sendKey, waitFor } from './page.ts';
 
 /** How a page shows the monster and its own player, and the hits. */
 export interface MonsterLook {
@@ -101,9 +101,11 @@ async function readMonsterLook(
   context: string,
   id: number,
 ): Promise<MonsterLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createMonsterExpression(id)),
-  ) as MonsterLook;
+  return (await readPageJson(
+    session,
+    context,
+    createMonsterExpression(id),
+  )) as MonsterLook;
 }
 
 /**

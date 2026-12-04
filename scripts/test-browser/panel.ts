@@ -23,7 +23,7 @@
 
 import type { BidiSession } from './bidi.ts';
 import { ACTION_TIMEOUT } from './constants.ts';
-import { evaluateInPage, waitFor } from './page.ts';
+import { evaluateInPage, readPageJson, waitFor } from './page.ts';
 import type { BoxView } from './page.ts';
 
 /** Reads how the panel of a page shows itself, as JSON. */
@@ -74,9 +74,7 @@ export async function checkPanelFolded(
   context: string,
 ): Promise<void> {
   const look = async (): Promise<PanelLook> =>
-    JSON.parse(
-      await evaluateInPage(session, context, PANEL_LOOK_EXPRESSION),
-    ) as PanelLook;
+    (await readPageJson(session, context, PANEL_LOOK_EXPRESSION)) as PanelLook;
   const describe = (seen: PanelLook): string => JSON.stringify(seen);
   const overlaps = (one: BoxView | null, other: BoxView | null): boolean =>
     one !== null &&

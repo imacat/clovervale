@@ -42,8 +42,8 @@ import type { HelpLook } from './help.ts';
 import {
   PANEL_ACTION_EXPRESSION,
   SILVER_EXPRESSION,
-  evaluateInPage,
   loadClient,
+  readPageJson,
   readPageState,
   saveView,
   setControl,
@@ -242,9 +242,7 @@ async function readTouchLook(
   session: BidiSession,
   context: string,
 ): Promise<TouchLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, TOUCH_EXPRESSION),
-  ) as TouchLook;
+  return (await readPageJson(session, context, TOUCH_EXPRESSION)) as TouchLook;
 }
 
 /**
@@ -439,20 +437,18 @@ async function tapOn(page: TouchPage, name: string): Promise<void> {
  * @returns {Promise<void>} A promise settled once the finger is lifted.
  */
 async function tapElement(page: TouchPage, selector: string): Promise<void> {
-  const [x, y] = JSON.parse(
-    await evaluateInPage(
-      page.session,
-      page.context,
-      `(() => {
-        const box = document.querySelector(${JSON.stringify(selector)})
-          .getBoundingClientRect();
-        return JSON.stringify([
-          Math.round(box.left + box.width / 2),
-          Math.round(box.top + box.height / 2),
-        ]);
-      })()`,
-    ),
-  ) as [number, number];
+  const [x, y] = (await readPageJson(
+    page.session,
+    page.context,
+    `(() => {
+      const box = document.querySelector(${JSON.stringify(selector)})
+        .getBoundingClientRect();
+      return JSON.stringify([
+        Math.round(box.left + box.width / 2),
+        Math.round(box.top + box.height / 2),
+      ]);
+    })()`,
+  )) as [number, number];
   await tap(page, x, y);
 }
 
@@ -642,20 +638,18 @@ async function checkTouchChat(page: TouchPage, name: string): Promise<void> {
   expectLaidOut(chat, `the box of the chat open, held ${name}`, []);
   // A long press opens the menu of the browser on the line of the box,
   // to select, copy, cut and paste with, and nowhere else.
-  const kept: string[] = JSON.parse(
-    await evaluateInPage(
-      page.session,
-      page.context,
-      `JSON.stringify(['.chat-input', 'canvas'].filter((selector) => {
-        const event = new MouseEvent('contextmenu', {
-          bubbles: true,
-          cancelable: true,
-        });
-        document.querySelector(selector).dispatchEvent(event);
-        return event.defaultPrevented;
-      }))`,
-    ),
-  ) as string[];
+  const kept: string[] = (await readPageJson(
+    page.session,
+    page.context,
+    `JSON.stringify(['.chat-input', 'canvas'].filter((selector) => {
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+      });
+      document.querySelector(selector).dispatchEvent(event);
+      return event.defaultPrevented;
+    }))`,
+  )) as string[];
   if (kept.join() !== 'canvas') {
     throw new Error(
       `Held ${name}, the page used by touch keeps the menu of a long ` +
@@ -1024,7 +1018,7 @@ export async function checkTouch(
   await setControl(session, context, 'Trailing camera', false);
   await turnPhone(session, context, PORTRAIT_VIEWPORT);
   const state: PageState = await readPageState(session, context);
-  const id = Number(/^#(\d+)/.exec(state.panel.Player ?? '')?.[1]);
+  const id = Number(/^#(\d+)/.exec(state.panel.player ?? '')?.[1]);
   const page: TouchPage = { session, context, id };
 
   await tap(

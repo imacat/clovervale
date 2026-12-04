@@ -46,7 +46,7 @@ import {
   TURN_KEYS,
   VIEW_SETTLE_DURATION,
 } from './constants.ts';
-import { evaluateInPage, sendKey, waitFor } from './page.ts';
+import { readPageJson, sendKey, waitFor } from './page.ts';
 import type { MenuActionView, SpeechWordsView } from './page.ts';
 
 /** The longest a player is walked across the village for, in ms. */
@@ -161,9 +161,11 @@ export async function readQuestLook(
   context: string,
   id: number,
 ): Promise<QuestLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createQuestExpression(id)),
-  ) as QuestLook;
+  return (await readPageJson(
+    session,
+    context,
+    createQuestExpression(id),
+  )) as QuestLook;
 }
 
 /**

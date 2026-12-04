@@ -181,11 +181,11 @@ async function checkClient(): Promise<void> {
     );
 
     const isPair = (state: PageState): boolean =>
-      state.figures.length === 2 && state.panel.Players === '2';
+      state.figures.length === 2 && state.panel.players === '2';
     const describePair = (name: string) => (state: PageState) =>
       `With two pages connected, ${name} shows ` +
       `${String(state.figures.length)} players, and its panel counts ` +
-      `"${state.panel.Players ?? ''}".`;
+      `"${state.panel.players ?? ''}".`;
     const own: PageState = await waitFor(
       () => readPageState(session, first),
       isPair,
@@ -198,11 +198,11 @@ async function checkClient(): Promise<void> {
       ACTION_TIMEOUT,
       describePair('the second page'),
     );
-    const id = Number(/^#(\d+)/.exec(own.panel.Player ?? '')?.[1]);
+    const id = Number(/^#(\d+)/.exec(own.panel.player ?? '')?.[1]);
     if (findFigure(own, id) === undefined) {
       throw new Error(
         'The panel of the first page tells its player is ' +
-          `"${own.panel.Player ?? ''}", which the page does not show.`,
+          `"${own.panel.player ?? ''}", which the page does not show.`,
       );
     }
 
@@ -227,7 +227,7 @@ async function checkClient(): Promise<void> {
     await checkSpeechEdges(session, first, id);
     await checkLanguage(session, first);
     const other: PageState = await readPageState(session, second);
-    const otherId = Number(/^#(\d+)/.exec(other.panel.Player ?? '')?.[1]);
+    const otherId = Number(/^#(\d+)/.exec(other.panel.player ?? '')?.[1]);
     await checkInventory(session, first, second, id, otherId);
     await checkCave(session, first, second, id);
     await checkMartha(session, first, second, id);

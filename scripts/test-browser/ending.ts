@@ -67,7 +67,14 @@ import {
 import { checkBrowserKeys, describeHelpLook, readHelpLook } from './help.ts';
 import type { HelpLook } from './help.ts';
 import { chooseLanguage } from './language.ts';
-import { evaluateInPage, saveView, sendKey, tapKey, waitFor } from './page.ts';
+import {
+  evaluateInPage,
+  readPageJson,
+  saveView,
+  sendKey,
+  tapKey,
+  waitFor,
+} from './page.ts';
 import type { SpeechWordsView } from './page.ts';
 import {
   describeQuestLook,
@@ -572,9 +579,11 @@ async function readEndingLook(
   session: BidiSession,
   context: string,
 ): Promise<EndingLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, ENDING_EXPRESSION),
-  ) as EndingLook;
+  return (await readPageJson(
+    session,
+    context,
+    ENDING_EXPRESSION,
+  )) as EndingLook;
 }
 
 /**
@@ -1320,20 +1329,18 @@ export async function checkCreditsByTouch(
     });
   };
   const tapElement = async (selector: string): Promise<void> => {
-    const [x, y] = JSON.parse(
-      await evaluateInPage(
-        session,
-        context,
-        `(() => {
-          const box = document.querySelector(${JSON.stringify(selector)})
-            .getBoundingClientRect();
-          return JSON.stringify([
-            Math.round(box.left + box.width / 2),
-            Math.round(box.top + box.height / 2),
-          ]);
-        })()`,
-      ),
-    ) as [number, number];
+    const [x, y] = (await readPageJson(
+      session,
+      context,
+      `(() => {
+        const box = document.querySelector(${JSON.stringify(selector)})
+          .getBoundingClientRect();
+        return JSON.stringify([
+          Math.round(box.left + box.width / 2),
+          Math.round(box.top + box.height / 2),
+        ]);
+      })()`,
+    )) as [number, number];
     await tap(x, y);
   };
   const expectLook = (

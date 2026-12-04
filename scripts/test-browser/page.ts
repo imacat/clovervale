@@ -26,7 +26,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import type { FigureView } from '@clovervale/client/debug-contract';
+import type { FigureView, PanelView } from '@clovervale/client/debug-contract';
 
 import type { BidiSession } from './bidi.ts';
 import {
@@ -44,8 +44,11 @@ export interface PageState {
   readonly width: number;
   /** The height of the view, in CSS pixels. */
   readonly height: number;
-  /** The values the panel of the client displays, by their names. */
-  readonly panel: Readonly<Record<string, string>>;
+  /**
+   * What the panel of the client reads out, or nothing before the client
+   * has laid out its debug hook.
+   */
+  readonly panel: Partial<PanelView>;
   /** The players the client shows. */
   readonly figures: readonly FigureView[];
 }
@@ -119,34 +122,31 @@ export const SILVER_EXPRESSION = `(() => {
   };
 })()`;
 
-/** Reads the size of the view and what the client tells of itself. */
-const PAGE_EXPRESSION = `(() => {
-  const panel = {};
-  for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-    const labelId = input.getAttribute('aria-labelledby');
-    const label = document.getElementById(labelId)?.textContent;
-    if (label) {
-      panel[label] = input.value;
-    }
-  }
-  return JSON.stringify({
-    width: window.innerWidth,
-    height: window.innerHeight,
-    panel,
-    figures: window.clovervale?.describeFigures() ?? [],
-  });
-})()`;
+/**
+ * The expression that lists the controls of the panel with their names as
+ * the panel shows them, as pairs of the name and the input, without making
+ * JSON of them, for the expressions that find a control by its name to
+ * take in.
+ */
+export const PANEL_CONTROLS_EXPRESSION = `[
+  ...document.querySelectorAll('input[aria-labelledby]'),
+].map((input) => [
+  document.getElementById(input.getAttribute('aria-labelledby'))
+    ?.textContent ?? '',
+  input,
+])`;
 
-/** Reads the action the panel of the client displays. */
-export const PANEL_ACTION_EXPRESSION = `(() => {
-  for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-    const labelId = input.getAttribute('aria-labelledby');
-    if (document.getElementById(labelId)?.textContent === 'Action') {
-      return input.value;
-    }
-  }
-  return '';
-})()`;
+/** Reads the size of the view and what the client tells of itself. */
+const PAGE_EXPRESSION = `JSON.stringify({
+  width: window.innerWidth,
+  height: window.innerHeight,
+  panel: window.clovervale?.describePanel() ?? {},
+  figures: window.clovervale?.describeFigures() ?? [],
+})`;
+
+/** Reads the action the panel of the client reads out. */
+export const PANEL_ACTION_EXPRESSION =
+  "(window.clovervale?.describePanel().action ?? '')";
 
 /**
  * Makes the expression that types a value into a number field of the
@@ -162,20 +162,17 @@ function createNumberExpression(
   value: number | string,
 ): string {
   return `(() => {
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      if (
-        input.type !== 'checkbox' &&
-        document.getElementById(labelId)?.textContent === '${name}'
-      ) {
-        input.focus();
-        input.value = '${String(value)}';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.blur();
-        return input.value;
-      }
+    const input = ${PANEL_CONTROLS_EXPRESSION}.find(
+      ([label, control]) => control.type !== 'checkbox' && label === '${name}',
+    )?.[1];
+    if (input === undefined) {
+      return 'missing';
     }
-    return 'missing';
+    input.focus();
+    input.value = '${String(value)}';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.blur();
+    return input.value;
   })()`;
 }
 
@@ -206,6 +203,24 @@ export async function evaluateInPage(
 }
 
 /**
+ * Reads what an expression tells of a page, as JSON.
+ *
+ * @param {BidiSession} session - The session with the browser.
+ * @param {string} context - The browsing context of the page.
+ * @param {string} expression - The expression, which gives JSON or a
+ *   promise of it.
+ * @returns {Promise<unknown>} What the JSON holds.
+ * @throws {Error} If the expression gives anything else.
+ */
+export async function readPageJson(
+  session: BidiSession,
+  context: string,
+  expression: string,
+): Promise<unknown> {
+  return JSON.parse(await evaluateInPage(session, context, expression));
+}
+
+/**
  * Reads what a page tells now.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -216,8 +231,7 @@ export async function readPageState(
   session: BidiSession,
   context: string,
 ): Promise<PageState> {
-  const value: string = await evaluateInPage(session, context, PAGE_EXPRESSION);
-  return JSON.parse(value) as PageState;
+  return (await readPageJson(session, context, PAGE_EXPRESSION)) as PageState;
 }
 
 /**
@@ -332,9 +346,9 @@ export async function loadClient(
 ): Promise<void> {
   await session.send('browsingContext.navigate', { context, url });
   const isConnected = (look: PageLook): boolean =>
-    (look.panel.Server ?? '').startsWith('connected');
+    (look.panel.server ?? '').startsWith('connected');
   const isShown = (look: PageLook): boolean =>
-    MODELS_SHOWN_PATTERN.test(look.panel.Models ?? '');
+    MODELS_SHOWN_PATTERN.test(look.panel.models ?? '');
   const isDrawn = (look: PageLook): boolean =>
     look.grassFraction >= DRAWN_FRACTION;
   await waitFor(
@@ -346,13 +360,13 @@ export async function loadClient(
       if (!isConnected(look)) {
         problems.push(
           `${name} did not connect to the server: its server status is ` +
-            `"${look.panel.Server ?? ''}".`,
+            `"${look.panel.server ?? ''}".`,
         );
       }
       if (!isShown(look)) {
         problems.push(
           `${name} did not finish showing its models: its model status is ` +
-            `"${look.panel.Models ?? ''}".`,
+            `"${look.panel.models ?? ''}".`,
         );
       }
       if (!isDrawn(look)) {
@@ -521,16 +535,16 @@ export function createSwitchExpression(
   isEnabled: boolean,
 ): string {
   return `(() => {
-    for (const input of document.querySelectorAll('input[type=checkbox]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      if (document.getElementById(labelId)?.textContent === '${name}') {
-        if (input.checked !== ${String(isEnabled)}) {
-          input.click();
-        }
-        return String(input.checked);
-      }
+    const input = ${PANEL_CONTROLS_EXPRESSION}.find(
+      ([label, control]) => control.type === 'checkbox' && label === '${name}',
+    )?.[1];
+    if (input === undefined) {
+      return 'missing';
     }
-    return 'missing';
+    if (input.checked !== ${String(isEnabled)}) {
+      input.click();
+    }
+    return String(input.checked);
   })()`;
 }
 

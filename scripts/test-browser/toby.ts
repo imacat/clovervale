@@ -53,7 +53,7 @@ import {
   ZOOM_DELTA,
   ZOOM_STEP_FACTOR,
 } from './constants.ts';
-import { evaluateInPage, setControl, waitFor } from './page.ts';
+import { evaluateInPage, readPageJson, setControl, waitFor } from './page.ts';
 import {
   findHeading,
   readQuestLook,
@@ -132,9 +132,7 @@ async function readTobyLook(
   session: BidiSession,
   context: string,
 ): Promise<TobyLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, TOBY_EXPRESSION),
-  ) as TobyLook;
+  return (await readPageJson(session, context, TOBY_EXPRESSION)) as TobyLook;
 }
 
 /**
@@ -282,9 +280,11 @@ async function readTobyFindLook(
   session: BidiSession,
   context: string,
 ): Promise<TobyFindLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, TOBY_FIND_EXPRESSION),
-  ) as TobyFindLook;
+  return (await readPageJson(
+    session,
+    context,
+    TOBY_FIND_EXPRESSION,
+  )) as TobyFindLook;
 }
 
 /**

@@ -32,7 +32,7 @@ import {
   SPEECH_TIMEOUT,
   STANDING_DRIFT,
 } from './constants.ts';
-import { evaluateInPage, tapKey, waitFor } from './page.ts';
+import { readPageJson, tapKey, waitFor } from './page.ts';
 
 /** The chat of a page, its own player, and what the players say there. */
 interface ChatLook {
@@ -70,23 +70,21 @@ export async function checkChat(
   id: number,
 ): Promise<void> {
   const look = async (): Promise<ChatLook> =>
-    JSON.parse(
-      await evaluateInPage(
-        session,
-        context,
-        `(() => {
-          const input = document.querySelector('.chat-input');
-          return JSON.stringify({
-            isOpen: window.clovervale.describeChat().isOpen,
-            isFocused: input !== null && document.activeElement === input,
-            typed: input?.value ?? '',
-            said: window.clovervale.listSaid(),
-            own: window.clovervale.listLatestPlayers()
-              .find((player) => player.id === ${String(id)}) ?? null,
-          });
-        })()`,
-      ),
-    ) as ChatLook;
+    (await readPageJson(
+      session,
+      context,
+      `(() => {
+        const input = document.querySelector('.chat-input');
+        return JSON.stringify({
+          isOpen: window.clovervale.describeChat().isOpen,
+          isFocused: input !== null && document.activeElement === input,
+          typed: input?.value ?? '',
+          said: window.clovervale.listSaid(),
+          own: window.clovervale.listLatestPlayers()
+            .find((player) => player.id === ${String(id)}) ?? null,
+        });
+      })()`,
+    )) as ChatLook;
   const press = (key: string): Promise<void> =>
     tapKey(session, context, key);
   const expectLook = (

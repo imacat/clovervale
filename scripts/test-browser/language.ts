@@ -35,7 +35,13 @@ import {
   TALK_PROMPT,
   ZH_TW_NAME,
 } from './constants.ts';
-import { evaluateInPage, tapKey, waitFor } from './page.ts';
+import {
+  PANEL_CONTROLS_EXPRESSION,
+  evaluateInPage,
+  readPageJson,
+  tapKey,
+  waitFor,
+} from './page.ts';
 
 /** What a page shows in words, in the language it speaks. */
 interface LanguageLook {
@@ -96,14 +102,11 @@ const ZH_TW_NANCY_LINES: ReadonlySet<string> = new Set([
 
 /** Reads what a page shows in words, as JSON. */
 const LANGUAGE_LOOK_EXPRESSION = `(() => {
-  const panel = {};
-  for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-    const labelId = input.getAttribute('aria-labelledby');
-    const label = document.getElementById(labelId)?.textContent;
-    if (label) {
-      panel[label] = input.value;
-    }
-  }
+  const panel = Object.fromEntries(
+    ${PANEL_CONTROLS_EXPRESSION}
+      .filter(([label]) => label !== '')
+      .map(([label, input]) => [label, input.value]),
+  );
   const prompt = document.querySelector('.interaction-prompt');
   return JSON.stringify({
     lang: document.documentElement.lang,
@@ -127,9 +130,11 @@ async function readLanguageLook(
   session: BidiSession,
   context: string,
 ): Promise<LanguageLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, LANGUAGE_LOOK_EXPRESSION),
-  ) as LanguageLook;
+  return (await readPageJson(
+    session,
+    context,
+    LANGUAGE_LOOK_EXPRESSION,
+  )) as LanguageLook;
 }
 
 /**

@@ -78,6 +78,33 @@ export interface TimeOfDayView {
 }
 
 /**
+ * What the settings panel reads out, in the language of the page, by
+ * names that stay the same in every language.
+ */
+export interface PanelView {
+  /** The status of the connection to the server. */
+  readonly server: string;
+  /** How showing the models went. */
+  readonly models: string;
+  /** The time of day of the world. */
+  readonly timeOfDay: string;
+  /** The identifier and the appearance of the player of the page. */
+  readonly player: string;
+  /** The number of players in the latest snapshot. */
+  readonly players: string;
+  /** What the player of the page is doing in the latest snapshot. */
+  readonly action: string;
+  /** The number of corrections so far, and the size of the last one. */
+  readonly corrections: string;
+  /** What the space bar makes the player of the page do. */
+  readonly spaceKey: string;
+  /** Whether the latest slash of the player of the page hit. */
+  readonly result: string;
+  /** How far back the server judged the latest slash, in time. */
+  readonly judgedBack: string;
+}
+
+/**
  * What the page lays out on `window.clovervale`, for looking at what it
  * shows, and at the latest snapshot it shows that from, from the console
  * of the browser or from the browser checks.
@@ -208,6 +235,12 @@ export interface DebugHook {
    * @returns {TimeOfDayView} The time of day.
    */
   readonly describeTimeOfDay: () => TimeOfDayView;
+  /**
+   * Describes what the settings panel reads out.
+   *
+   * @returns {PanelView} What it reads out.
+   */
+  readonly describePanel: () => PanelView;
   /**
    * Has the page speak a language, as choosing it in the settings menu
    * does, wherever the page is, with whatever is open on it.

@@ -28,7 +28,7 @@
 
 import type { BidiSession } from './bidi.ts';
 import { ACTION_TIMEOUT, KEYS, PAGE_TIMEOUT } from './constants.ts';
-import { evaluateInPage, setControl, tapKey, waitFor } from './page.ts';
+import { readPageJson, setControl, tapKey, waitFor } from './page.ts';
 import { readQuestLook, turnCameraTo } from './village-walk.ts';
 import type { QuestLook } from './village-walk.ts';
 
@@ -132,9 +132,11 @@ async function readJournalLook(
   session: BidiSession,
   context: string,
 ): Promise<JournalLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, JOURNAL_EXPRESSION),
-  ) as JournalLook;
+  return (await readPageJson(
+    session,
+    context,
+    JOURNAL_EXPRESSION,
+  )) as JournalLook;
 }
 
 /**

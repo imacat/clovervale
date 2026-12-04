@@ -37,7 +37,7 @@ import {
 import { walkUntil } from './monster.ts';
 import type { MonsterLook } from './monster.ts';
 import {
-  evaluateInPage,
+  readPageJson,
   sendKey,
   setControl,
   tapKey,
@@ -86,22 +86,15 @@ function createFountainExpression(id: number): string {
   return `(() => {
     const find = (players) =>
       players.find((player) => player.id === ${String(id)}) ?? null;
-    const panel = {};
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      const label = document.getElementById(labelId)?.textContent;
-      if (label) {
-        panel[label] = input.value;
-      }
-    }
+    const panel = window.clovervale.describePanel();
     const prompt = document.querySelector('.interaction-prompt');
     return JSON.stringify({
       own: find(window.clovervale.listLatestPlayers()),
       bar: find(window.clovervale.describeFigures())?.health ?? null,
       heals: window.clovervale.listShownHeals(),
       prompt: prompt === null || prompt.hidden ? null : prompt.textContent,
-      spaceKey: panel['Space key'] ?? '',
-      corrections: panel.Corrections ?? '',
+      spaceKey: panel.spaceKey,
+      corrections: panel.corrections,
     });
   })()`;
 }
@@ -120,9 +113,11 @@ async function readFountainLook(
   context: string,
   id: number,
 ): Promise<FountainLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createFountainExpression(id)),
-  ) as FountainLook;
+  return (await readPageJson(
+    session,
+    context,
+    createFountainExpression(id),
+  )) as FountainLook;
 }
 
 /**

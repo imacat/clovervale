@@ -36,7 +36,13 @@ import {
   STANDING_DRIFT,
   WALK_DISTANCE,
 } from './constants.ts';
-import { evaluateInPage, readPageState, sendKey, waitFor } from './page.ts';
+import {
+  evaluateInPage,
+  readPageJson,
+  readPageState,
+  sendKey,
+  waitFor,
+} from './page.ts';
 import type { PageState } from './page.ts';
 
 /** Where a page has its camera. */
@@ -104,9 +110,11 @@ async function readCameraView(
   context: string,
   choice: string | null = null,
 ): Promise<CameraView> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createCameraExpression(choice)),
-  ) as CameraView;
+  return (await readPageJson(
+    session,
+    context,
+    createCameraExpression(choice),
+  )) as CameraView;
 }
 
 /**

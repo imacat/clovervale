@@ -55,6 +55,7 @@ import { isEndingShown } from './ending.ts';
 import { readHelpLook } from './help.ts';
 import {
   evaluateInPage,
+  readPageJson,
   saveView,
   sendKey,
   setControl,
@@ -178,9 +179,11 @@ async function readMarthaLook(
   context: string,
   id: number,
 ): Promise<MarthaLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createMarthaExpression(id)),
-  ) as MarthaLook;
+  return (await readPageJson(
+    session,
+    context,
+    createMarthaExpression(id),
+  )) as MarthaLook;
 }
 
 /**

@@ -54,6 +54,7 @@ import { stepWithin } from './monster.ts';
 import {
   PANEL_ACTION_EXPRESSION,
   evaluateInPage,
+  readPageJson,
   readPageState,
   saveView,
   sendKey,
@@ -108,23 +109,16 @@ const SPEECH_NEARNESS = 0.05;
  */
 function createTalkExpression(id: number): string {
   return `(() => {
-    const panel = {};
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      const label = document.getElementById(labelId)?.textContent;
-      if (label) {
-        panel[label] = input.value;
-      }
-    }
+    const panel = window.clovervale.describePanel();
     const prompt = document.querySelector('.interaction-prompt');
     return JSON.stringify({
       own: window.clovervale.listLatestPlayers()
         .find((player) => player.id === ${String(id)}) ?? null,
       speech: window.clovervale.describeSpeech(),
       prompt: prompt === null || prompt.hidden ? null : prompt.textContent,
-      spaceKey: panel['Space key'] ?? '',
-      corrections: panel.Corrections ?? '',
-      judgedBack: panel['Judged back'] ?? '',
+      spaceKey: panel.spaceKey,
+      corrections: panel.corrections,
+      judgedBack: panel.judgedBack,
     });
   })()`;
 }
@@ -143,9 +137,11 @@ async function readTalkLook(
   context: string,
   id: number,
 ): Promise<TalkLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createTalkExpression(id)),
-  ) as TalkLook;
+  return (await readPageJson(
+    session,
+    context,
+    createTalkExpression(id),
+  )) as TalkLook;
 }
 
 /**
@@ -196,13 +192,11 @@ async function checkSpeechSize(
   context: string,
 ): Promise<void> {
   const readSpeech = async (): Promise<SpeechView | null> =>
-    JSON.parse(
-      await evaluateInPage(
-        session,
-        context,
-        'JSON.stringify(window.clovervale.describeSpeech())',
-      ),
-    ) as SpeechView | null;
+    (await readPageJson(
+      session,
+      context,
+      'JSON.stringify(window.clovervale.describeSpeech())',
+    )) as SpeechView | null;
   const before: SpeechView | null = await readSpeech();
   await saveView(session, context, 'speech-desktop.png');
   const sizes: [string, number | null][] = [];

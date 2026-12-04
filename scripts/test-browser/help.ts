@@ -46,6 +46,7 @@ import {
 import { chooseLanguage } from './language.ts';
 import {
   evaluateInPage,
+  readPageJson,
   saveView,
   sendKey,
   tapKey,
@@ -157,9 +158,7 @@ export async function readHelpLook(
   session: BidiSession,
   context: string,
 ): Promise<HelpLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, HELP_EXPRESSION),
-  ) as HelpLook;
+  return (await readPageJson(session, context, HELP_EXPRESSION)) as HelpLook;
 }
 
 /**
@@ -203,22 +202,20 @@ export async function checkBrowserKeys(
   context: string,
   what: string,
 ): Promise<void> {
-  const kept: string[] = JSON.parse(
-    await evaluateInPage(
-      session,
-      context,
-      `JSON.stringify(${JSON.stringify(BROWSER_KEYS)}.filter((code) => {
-        const event = new KeyboardEvent('keydown', {
-          code,
-          key: code,
-          bubbles: true,
-          cancelable: true,
-        });
-        window.dispatchEvent(event);
-        return event.defaultPrevented;
-      }))`,
-    ),
-  ) as string[];
+  const kept: string[] = (await readPageJson(
+    session,
+    context,
+    `JSON.stringify(${JSON.stringify(BROWSER_KEYS)}.filter((code) => {
+      const event = new KeyboardEvent('keydown', {
+        code,
+        key: code,
+        bubbles: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }))`,
+  )) as string[];
   if (kept.length > 0) {
     throw new Error(
       `While ${what} is open, the page keeps ${kept.join(', ')} from the ` +

@@ -34,7 +34,13 @@ import {
   VIEW_SETTLE_DURATION,
   YAW_TOLERANCE,
 } from './constants.ts';
-import { evaluateInPage, saveView, tapKey, waitFor } from './page.ts';
+import {
+  evaluateInPage,
+  readPageJson,
+  saveView,
+  tapKey,
+  waitFor,
+} from './page.ts';
 
 /**
  * The farthest the camera may be from the player it has come close to, in
@@ -94,9 +100,7 @@ async function readLook(
   session: BidiSession,
   context: string,
 ): Promise<LookLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, LOOK_EXPRESSION),
-  ) as LookLook;
+  return (await readPageJson(session, context, LOOK_EXPRESSION)) as LookLook;
 }
 
 /**

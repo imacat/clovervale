@@ -42,6 +42,7 @@ import { MAX_DELAY } from '../netcode/snapshot-timeline.ts';
 import type { ClientSettings } from '../settings.ts';
 import { describeSpaceKey } from '../words/space-words.ts';
 import type { Translator } from '../words/translator.ts';
+import type { PanelView } from './debug-contract.ts';
 import { addHourControl } from './hour-control.ts';
 import type { HourControl } from './hour-control.ts';
 import {
@@ -129,6 +130,12 @@ export interface Panel {
    *   shown.
    */
   readonly listProblems: (problems: readonly ModelProblem[]) => void;
+  /**
+   * Describes what the panel reads out.
+   *
+   * @returns {PanelView} What it reads out.
+   */
+  readonly describe: () => PanelView;
 }
 
 /** The names of the values of the readout, in the order they are shown. */
@@ -654,5 +661,15 @@ export function createPanel(
       Object.assign(values.slash, readout);
     },
     listProblems: createProblemList(gui, translator, labels),
+    describe: (): PanelView => ({
+      ...state,
+      player: values.shown.player,
+      players: values.shown.players,
+      action: values.shown.action,
+      corrections: values.predicted.corrections,
+      spaceKey: values.spaceKey.interaction,
+      result: values.slash.result,
+      judgedBack: values.slash.judgedBack,
+    }),
   };
 }

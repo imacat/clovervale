@@ -82,6 +82,7 @@ import {
   SILVER_EXPRESSION,
   captureView,
   evaluateInPage,
+  readPageJson,
   saveView,
   sendKey,
   setControl,
@@ -303,14 +304,7 @@ const POTION_BARREL = 4;
  */
 function createCaveExpression(id: number): string {
   return `(() => {
-    const panel = {};
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      const label = document.getElementById(labelId)?.textContent;
-      if (label) {
-        panel[label] = input.value;
-      }
-    }
+    const panel = window.clovervale.describePanel();
     const prompt = document.querySelector('.interaction-prompt');
     return JSON.stringify({
       map: window.clovervale.describeMap(),
@@ -320,7 +314,7 @@ function createCaveExpression(id: number): string {
       monsters: window.clovervale.listLatestMonsters(),
       hits: window.clovervale.listShownHits(),
       figures: window.clovervale.describeFigures().map((figure) => figure.id),
-      spaceKey: panel['Space key'] ?? '',
+      spaceKey: panel.spaceKey,
       prompt: prompt === null || prompt.hidden ? null : prompt.textContent,
       speech: window.clovervale.describeSpeech(),
       dialogue: window.clovervale.describeDialogue(),
@@ -363,9 +357,11 @@ async function readCaveLook(
   context: string,
   id: number,
 ): Promise<CaveLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createCaveExpression(id)),
-  ) as CaveLook;
+  return (await readPageJson(
+    session,
+    context,
+    createCaveExpression(id),
+  )) as CaveLook;
 }
 
 /**

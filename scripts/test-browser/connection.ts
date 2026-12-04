@@ -51,6 +51,7 @@ import {
   evaluateInPage,
   findFigure,
   loadClient,
+  readPageJson,
   readPageState,
   sendKey,
   sendKeys,
@@ -153,9 +154,11 @@ async function readNoticeLook(
   session: BidiSession,
   context: string,
 ): Promise<NoticeLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, NOTICE_EXPRESSION),
-  ) as NoticeLook;
+  return (await readPageJson(
+    session,
+    context,
+    NOTICE_EXPRESSION,
+  )) as NoticeLook;
 }
 
 /**
@@ -201,8 +204,8 @@ function describeNoticeLook(look: NoticeLook): string {
 function describeConnectionLook(look: ConnectionLook): string {
   const { panel } = look.state;
   return (
-    `its server status "${panel.Server ?? ''}", its time of day ` +
-    `"${panel['Time of day'] ?? ''}", and ${describeNoticeLook(look.notice)}`
+    `its server status "${panel.server ?? ''}", its time of day ` +
+    `"${panel.timeOfDay ?? ''}", and ${describeNoticeLook(look.notice)}`
   );
 }
 
@@ -294,7 +297,7 @@ export async function checkUnusableServer(
     await waitFor(
       () => readConnectionLook(session, context),
       (look: ConnectionLook) =>
-        look.state.panel.Server === 'disconnected' &&
+        look.state.panel.server === 'disconnected' &&
         (isRetried
           ? isNoticeShown(look.notice, LOST_NOTICE_TEXT)
           : !look.notice.isShown),
@@ -359,19 +362,19 @@ export async function checkFullServer(
     });
     await waitFor(
       () => readPageState(session, context),
-      (state: PageState) => isAwaited(state.panel.Server ?? ''),
+      (state: PageState) => isAwaited(state.panel.server ?? ''),
       PAGE_TIMEOUT,
       (state: PageState) =>
         `${name} on a server that takes one player tells its server ` +
-        `status is "${state.panel.Server ?? ''}".`,
+        `status is "${state.panel.server ?? ''}".`,
     );
   }
   const [firstContext = '', laterContext = ''] = contexts;
   const first: PageState = await readPageState(session, firstContext);
-  if (!isConnected(first.panel.Server ?? '')) {
+  if (!isConnected(first.panel.server ?? '')) {
     throw new Error(
       'The page that came first on a server that takes one player tells ' +
-        `its server status is "${first.panel.Server ?? ''}" once another ` +
+        `its server status is "${first.panel.server ?? ''}" once another ` +
         'page was turned away.',
     );
   }
@@ -443,8 +446,8 @@ export async function checkLostServer(
   const look = (): Promise<ConnectionLook> =>
     readConnectionLook(session, context);
   const isPlaying = (seen: ConnectionLook, clock: string): boolean =>
-    (seen.state.panel.Server ?? '').startsWith('connected') &&
-    (seen.state.panel['Time of day'] ?? '').startsWith(`${clock},`) &&
+    (seen.state.panel.server ?? '').startsWith('connected') &&
+    (seen.state.panel.timeOfDay ?? '').startsWith(`${clock},`) &&
     !seen.notice.isShown;
   await waitFor(
     look,
@@ -459,7 +462,7 @@ export async function checkLostServer(
   await waitFor(
     look,
     (seen: ConnectionLook) =>
-      seen.state.panel.Server === 'disconnected' &&
+      seen.state.panel.server === 'disconnected' &&
       isNoticeShown(seen.notice, LOST_NOTICE_TEXT),
     ACTION_TIMEOUT,
     (seen: ConnectionLook) =>
@@ -484,7 +487,7 @@ export async function checkLostServer(
     (seen: ConnectionLook) =>
       `Once a server held at ${NIGHT_CLOCK} has started on the address ` +
       `of its stopped server, a page shows ${describeConnectionLook(seen)}, ` +
-      `and its panel tells its player is "${seen.state.panel.Player ?? ''}".`,
+      `and its panel tells its player is "${seen.state.panel.player ?? ''}".`,
   );
   const id: number = readPlayerId(back.state);
   const start: FigureView | undefined = findFigure(back.state, id);
@@ -520,7 +523,7 @@ export async function checkLostServer(
  * @returns {number} The identifier, or `NaN` while the page has no player.
  */
 function readPlayerId(state: PageState): number {
-  return Number(/^#(\d+)/.exec(state.panel.Player ?? '')?.[1]);
+  return Number(/^#(\d+)/.exec(state.panel.player ?? '')?.[1]);
 }
 
 /** A relay between the pages and a game server, which can cut them off. */
@@ -613,17 +616,15 @@ async function readPlayerLook(
     context,
   );
   const id: number = readPlayerId(connection.state);
-  const { players, slots } = JSON.parse(
-    await evaluateInPage(
-      session,
-      context,
-      `JSON.stringify({
-        players: window.clovervale.listLatestPlayers(),
-        slots: [...document.querySelectorAll('.bag-slot')]
-          .map((slot) => slot.dataset.kind ?? ''),
-      })`,
-    ),
-  ) as { players: PlayerState[]; slots: string[] };
+  const { players, slots } = (await readPageJson(
+    session,
+    context,
+    `JSON.stringify({
+      players: window.clovervale.listLatestPlayers(),
+      slots: [...document.querySelectorAll('.bag-slot')]
+        .map((slot) => slot.dataset.kind ?? ''),
+    })`,
+  )) as { players: PlayerState[]; slots: string[] };
   const own: PlayerState | null =
     players.find((player: PlayerState) => player.id === id) ?? null;
   return { id, own, slots, connection };
@@ -699,7 +700,7 @@ export async function checkDroppedConnection(
   await waitFor(
     look,
     (seen: PlayerLook) =>
-      seen.connection.state.panel.Server === 'disconnected' &&
+      seen.connection.state.panel.server === 'disconnected' &&
       isNoticeShown(seen.connection.notice, LOST_NOTICE_TEXT),
     ACTION_TIMEOUT,
     (seen: PlayerLook) =>
@@ -709,7 +710,7 @@ export async function checkDroppedConnection(
   await waitFor(
     look,
     (seen: PlayerLook) =>
-      (seen.connection.state.panel.Server ?? '').startsWith('connected') &&
+      (seen.connection.state.panel.server ?? '').startsWith('connected') &&
       !seen.connection.notice.isShown &&
       seen.id === id &&
       seen.own !== null &&
@@ -784,7 +785,7 @@ export async function checkTrailingWalk(
       const look: ConnectionLook = await readConnectionLook(session, context);
       const seconds: string = ((Date.now() - start) / 1000).toFixed(1);
       if (
-        !(look.state.panel.Server ?? '').startsWith('connected') ||
+        !(look.state.panel.server ?? '').startsWith('connected') ||
         look.notice.isShown
       ) {
         throw new Error(

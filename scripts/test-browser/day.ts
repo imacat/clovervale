@@ -35,8 +35,8 @@ import {
 } from './constants.ts';
 import {
   captureGround,
-  evaluateInPage,
   loadClient,
+  readPageJson,
   readPageState,
   setControl,
   waitFor,
@@ -126,9 +126,11 @@ async function readTimeOfDay(
   session: BidiSession,
   context: string,
 ): Promise<TimeOfDayView> {
-  return JSON.parse(
-    await evaluateInPage(session, context, TIME_OF_DAY_EXPRESSION),
-  ) as TimeOfDayView;
+  return (await readPageJson(
+    session,
+    context,
+    TIME_OF_DAY_EXPRESSION,
+  )) as TimeOfDayView;
 }
 
 /**
@@ -192,7 +194,7 @@ export async function checkNight(
         readPageState(session, context),
         readTimeOfDay(session, context),
       ]);
-      const told: string = state.panel['Time of day'] ?? '';
+      const told: string = state.panel.timeOfDay ?? '';
       if (told !== HELD_TIME_OF_DAY || time.world !== HELD_DAY_SHARE) {
         throw new Error(
           `On a server held at ${HELD_TIME}, ${name.toLowerCase()} tells ` +
@@ -234,9 +236,8 @@ export async function checkNight(
           `${noon.toFixed(1)} at noon.`,
       );
     }
-    const previewTold: string = (await readPageState(session, viewer)).panel[
-      'Time of day'
-    ] ?? '';
+    const previewTold: string =
+      (await readPageState(session, viewer)).panel.timeOfDay ?? '';
     const previewTime: TimeOfDayView = await readTimeOfDay(session, viewer);
     if (
       previewTold !== HELD_TIME_OF_DAY ||

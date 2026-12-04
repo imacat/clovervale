@@ -36,7 +36,7 @@ import { walkUntil } from './monster.ts';
 import type { MonsterLook } from './monster.ts';
 import {
   SILVER_EXPRESSION,
-  evaluateInPage,
+  readPageJson,
   sendKey,
   tapKey,
   waitFor,
@@ -107,14 +107,7 @@ const CLOVER_ACTIONS: readonly string[] = ['Drop'];
  */
 function createInventoryExpression(id: number): string {
   return `(() => {
-    const panel = {};
-    for (const input of document.querySelectorAll('input[aria-labelledby]')) {
-      const labelId = input.getAttribute('aria-labelledby');
-      const label = document.getElementById(labelId)?.textContent;
-      if (label) {
-        panel[label] = input.value;
-      }
-    }
+    const panel = window.clovervale.describePanel();
     const shown = (element) =>
       element === null || element.hidden ? null : element.textContent;
     const drawn = window.clovervale.describeItems();
@@ -139,8 +132,8 @@ function createInventoryExpression(id: number): string {
           menuCursor: isMenuOpen ? indexOf(actions) : -1,
         };
       })(),
-      spaceKey: panel['Space key'] ?? '',
-      corrections: panel.Corrections ?? '',
+      spaceKey: panel.spaceKey,
+      corrections: panel.corrections,
       slots: [...document.querySelectorAll('.bag-slot')]
         .map((slot) => slot.dataset.kind ?? ''),
       clovers: drawn.clovers,
@@ -163,9 +156,11 @@ async function readInventoryLook(
   context: string,
   id: number,
 ): Promise<InventoryLook> {
-  return JSON.parse(
-    await evaluateInPage(session, context, createInventoryExpression(id)),
-  ) as InventoryLook;
+  return (await readPageJson(
+    session,
+    context,
+    createInventoryExpression(id),
+  )) as InventoryLook;
 }
 
 /**
