@@ -22,6 +22,8 @@
  *   kingdom who keeps the palisade gate across the mountain road.
  */
 
+import { IDLE_CLIP } from '@clovervale/models';
+
 import {
   createBox,
   createEllipsoid,
@@ -425,7 +427,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
   const rig = new Rig(model);
   let overreach = 0;
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     IDLE_DURATION,
     (t: number): PoseSample => {
       const angle: number = (2 * Math.PI * t) / IDLE_DURATION;
@@ -445,7 +447,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
     },
     { loop: true },
   );
-  rig.noteOverreach('Idle', overreach);
+  rig.noteOverreach(IDLE_CLIP, overreach);
   return rig.report;
 }
 

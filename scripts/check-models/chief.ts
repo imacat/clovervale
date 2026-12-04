@@ -26,7 +26,12 @@ import { Raycaster, Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { MODEL_FILES } from '@clovervale/models';
+import {
+  EYE_MATERIAL,
+  IDLE_CLIP,
+  MODEL_FILES,
+  MOUTH_MATERIAL,
+} from '@clovervale/models';
 import {
   VILLAGE_PLACEMENTS,
   findPlacement,
@@ -59,8 +64,8 @@ const PORCH_SURROUNDINGS: readonly ModelId[] = [
  * they are.
  */
 const FACE_PARTS: readonly (readonly [material: string, part: string])[] = [
-  ['eye', 'eyes'],
-  ['mouth', 'mouth'],
+  [EYE_MATERIAL, 'eyes'],
+  [MOUTH_MATERIAL, 'mouth'],
 ];
 /** The height of the eyes of a player, in meters. */
 const PLAYER_EYE_HEIGHT = 1.3;
@@ -200,7 +205,7 @@ export async function checkChiefInSight(
 ): Promise<StrikeResult> {
   const chief: GLTF = await loadAt(findPlacement('martha'));
   const clip: AnimationClip | undefined = chief.animations.find(
-    (candidate: AnimationClip) => candidate.name === 'Idle',
+    (candidate: AnimationClip) => candidate.name === IDLE_CLIP,
   );
   if (clip === undefined) {
     return { summary: '', failures: [`${CHIEF_FILE} does not idle`] };

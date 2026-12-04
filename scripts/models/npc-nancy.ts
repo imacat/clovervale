@@ -24,6 +24,8 @@
 
 import type { Quaternion } from 'three';
 
+import { IDLE_CLIP } from '@clovervale/models';
+
 import {
   createBox,
   createEllipsoid,
@@ -398,7 +400,7 @@ export function buildNpcNancy(): BuiltModel {
     { t: 4, pose: rig.createPose(rest) },
   ];
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     4,
     (t: number): PoseSample => {
       const pose: Pose = rig.interpolate(keys, t);

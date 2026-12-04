@@ -23,6 +23,7 @@
  *   and the chests and the barrels of the store rooms, shut and open.
  */
 
+import { BAR_MATERIAL } from '@clovervale/models';
 import { CAVE_CELLS } from '@clovervale/shared';
 
 import {
@@ -93,7 +94,10 @@ const STAVES = 10;
  */
 export function buildCaveBars(): BuiltModel {
   const model = new Model('CaveBars');
-  model.setMaterial('iron', '#3a3633', { roughness: 0.36, metallic: 0.85 });
+  model.setMaterial(BAR_MATERIAL, '#3a3633', {
+    roughness: 0.36,
+    metallic: 0.85,
+  });
   model.setMaterial('ironDark', '#24211f', { roughness: 0.5, metallic: 0.75 });
   model.setMaterial('rust', '#5e3b26', { roughness: 0.85, metallic: 0.2 });
   const half: number = (CAVE_CELLS[0].south - CAVE_CELLS[0].north) / 2;
@@ -105,7 +109,7 @@ export function buildCaveBars(): BuiltModel {
     for (const side of [-1, 1]) {
       const x: number = side * (spacing / 2 + index * spacing);
       model.add(
-        'iron',
+        BAR_MATERIAL,
         place(
           createLathe(
             [

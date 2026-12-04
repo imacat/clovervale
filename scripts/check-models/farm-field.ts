@@ -26,7 +26,7 @@ import { Raycaster, Vector3 } from 'three';
 import type { Intersection, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { MODEL_FILES } from '@clovervale/models';
+import { MODEL_FILES, POST_MATERIAL, RAIL_MATERIAL } from '@clovervale/models';
 import {
   FARM_FIELDS,
   FARM_FIELD_IDS,
@@ -62,7 +62,10 @@ const FIELD_HEIGHTS: readonly [number, number] = [
  * The materials of the fence of a field, which may stand between the
  * camera and what is in the field, as any fence of the village may.
  */
-const FENCE_MATERIALS: ReadonlySet<string> = new Set(['post', 'rail']);
+const FENCE_MATERIALS: ReadonlySet<string> = new Set([
+  POST_MATERIAL,
+  RAIL_MATERIAL,
+]);
 
 /**
  * How high above the bare earth of a field the top of the flattest item

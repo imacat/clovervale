@@ -24,6 +24,8 @@
 
 import { Vector3 } from 'three';
 
+import { IDLE_CLIP } from '@clovervale/models';
+
 import {
   createBox,
   createEllipsoid,
@@ -693,7 +695,7 @@ function animate(
   const reach: Vector3 = new Vector3(...PEN_REACH);
   let overreach = 0;
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     IDLE_DURATION,
     (t: number): PoseSample => {
       const look: number = findLook(t);
@@ -742,7 +744,7 @@ function animate(
     },
     { loop: true },
   );
-  rig.noteOverreach('Idle', overreach);
+  rig.noteOverreach(IDLE_CLIP, overreach);
   return rig.report;
 }
 

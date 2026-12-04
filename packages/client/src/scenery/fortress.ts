@@ -38,6 +38,8 @@ import {
 import type { BufferAttribute, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { GLASS_MATERIAL } from '@clovervale/models';
+
 import { createRing } from './land-rings.ts';
 import type { RidgePoint } from './land-rings.ts';
 import { GATE_TURN } from './mountains.ts';
@@ -46,7 +48,6 @@ import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 import { tintTowardSky } from './sky-tint.ts';
 import type { SkyTinted } from './sky-tint.ts';
-import { GLASS_MATERIAL } from './window-glow.ts';
 
 /**
  * A window on the side of a block that faces the village: how far to the

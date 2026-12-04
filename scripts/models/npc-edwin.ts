@@ -22,6 +22,7 @@
  *   cave, a courier of a kingdom, who waits at the bars of his cell.
  */
 
+import { HAND_MATERIAL, IDLE_CLIP } from '@clovervale/models';
 import { CAVE_EDWIN_BEHIND_BARS } from '@clovervale/shared';
 
 import {
@@ -130,7 +131,7 @@ function createCrown(): Shape {
  */
 function setMaterials(model: Model): void {
   setFaceMaterials(model, SKINS.light);
-  model.setMaterial('hand', SKINS.light);
+  model.setMaterial(HAND_MATERIAL, SKINS.light);
   model.setMaterial('blush', '#e9b79c');
   model.setMaterial('stubble', '#c4a185');
   model.setMaterial('shadow', '#d5a88c');
@@ -404,7 +405,7 @@ function addArms(model: Model): void {
       `ForeArm${side}`,
     );
     model.add(
-      'hand',
+      HAND_MATERIAL,
       place(createEllipsoid([0.064, 0.066, 0.066], 1), {
         pos: [0.25 * x, 0.555, 0],
       }),
@@ -466,7 +467,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
     { t: IDLE_DURATION, pose: rig.createPose({ Head: ahead }) },
   ];
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     IDLE_DURATION,
     (t: number): PoseSample => {
       // His weight shifts from one foot to the other and back, and he
@@ -487,7 +488,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
     },
     { loop: true },
   );
-  rig.noteOverreach('Idle', overreach);
+  rig.noteOverreach(IDLE_CLIP, overreach);
   return rig.report;
 }
 

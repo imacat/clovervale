@@ -25,7 +25,7 @@
 import type { AnimationClip, AnimationMixer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { MODEL_FILES } from '@clovervale/models';
+import { IDLE_CLIP, MODEL_FILES } from '@clovervale/models';
 import {
   PLAYER_RADIUS,
   SPAWN_POINT_COUNT,
@@ -144,7 +144,7 @@ async function checkBasilOverhang(
 ): Promise<number> {
   const basil: GLTF = await loadAt(placement);
   const clip: AnimationClip | undefined = basil.animations.find(
-    (candidate: AnimationClip) => candidate.name === 'Idle',
+    (candidate: AnimationClip) => candidate.name === IDLE_CLIP,
   );
   let overhang = 0;
   if (clip === undefined) {

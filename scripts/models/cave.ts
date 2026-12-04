@@ -23,6 +23,7 @@
  *   the slope down from the burrow, and the torches on its walls.
  */
 
+import { FLAME_CORE_MATERIAL, FLAME_MATERIAL } from '@clovervale/models';
 import {
   CAVE_CELLS,
   CAVE_CHAMBER_DEPTH,
@@ -388,8 +389,8 @@ export function buildCaveTorch(): BuiltModel {
   model.setMaterial('iron', '#3d3b3a', { roughness: 0.6, metallic: 0.6 });
   model.setMaterial('pitch', '#2a1d14');
   model.setMaterial('stick', '#8a6440');
-  model.setMaterial('flame', '#ff9a2e', { emissive: '#ff7a10' });
-  model.setMaterial('flameCore', '#ffe38a', { emissive: '#ffc840' });
+  model.setMaterial(FLAME_MATERIAL, '#ff9a2e', { emissive: '#ff7a10' });
+  model.setMaterial(FLAME_CORE_MATERIAL, '#ffe38a', { emissive: '#ffc840' });
   const back: number = -CAVE_TORCH_DEPTH / 2;
   const flameBase: number = CAVE_FLAME_HEIGHT - 0.06;
   // The post, against the wall.
@@ -433,13 +434,13 @@ export function buildCaveTorch(): BuiltModel {
     }),
   );
   model.add(
-    'flame',
+    FLAME_MATERIAL,
     place(createCone(0.08, 0, 0.3, 7), {
       pos: [0, flameBase, CAVE_FLAME_AHEAD],
     }),
   );
   model.add(
-    'flameCore',
+    FLAME_CORE_MATERIAL,
     place(createCone(0.05, 0, 0.16, 6), {
       pos: [0, flameBase, CAVE_FLAME_AHEAD],
     }),

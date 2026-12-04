@@ -21,6 +21,8 @@
  * @module scripts/models/characters The eight player and bot characters.
  */
 
+import { DIE_CLIP, IDLE_CLIP, SLASH_CLIP, WALK_CLIP } from '@clovervale/models';
+
 import {
   createBox,
   createEllipsoid,
@@ -540,7 +542,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
   const idleStart: Pose = poseIdle(0, 0);
 
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     2.4,
     (t: number): PoseSample => {
       const angle: number = (2 * Math.PI * t) / 2.4;
@@ -551,7 +553,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
 
   let overreach = 0;
   rig.bake(
-    'Walk',
+    WALK_CLIP,
     1,
     (t: number): PoseSample => {
       const c: number = Math.cos(2 * Math.PI * t);
@@ -584,7 +586,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     },
     { loop: true },
   );
-  rig.noteOverreach('Walk', overreach);
+  rig.noteOverreach(WALK_CLIP, overreach);
 
   const slashKeys: PoseKey[] = [
     { t: 0, pose: idleStart },
@@ -636,7 +638,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     { t: 0.6, pose: idleStart },
   ];
   rig.bake(
-    'Slash',
+    SLASH_CLIP,
     0.6,
     (t: number): PoseSample => {
       const pose: Pose = rig.interpolate(slashKeys, t);
@@ -727,7 +729,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     { t: 0.92, ease: 'in', pose: rig.createPose(lying) },
     { t: 1.3, pose: rig.createPose(lying) },
   ];
-  rig.bake('Die', 1.3, (t: number): PoseSample => {
+  rig.bake(DIE_CLIP, 1.3, (t: number): PoseSample => {
     const free: Pose = rig.interpolate(dieKeys, t);
     const planted: Pose = plantFeet(rig, free.clone());
     return {

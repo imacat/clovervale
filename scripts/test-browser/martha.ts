@@ -24,6 +24,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { ATTACK_CLIP, SIT_CLIP } from '@clovervale/models';
 import { SLASH_REACH, VILLAGERS, locateVillager } from '@clovervale/shared';
 import type {
   GroundVector,
@@ -250,7 +251,7 @@ export async function checkMartha(
   await waitFor(
     readBoth,
     ([own, other]: [MarthaLook, MarthaLook]) =>
-      own.shown?.clip === 'Sit' &&
+      own.shown?.clip === SIT_CLIP &&
       !own.shown.isBarShown &&
       !own.shown.isWeaponShown &&
       own.pitchfork.isOnGround === true &&
@@ -259,7 +260,7 @@ export async function checkMartha(
       own.slots.includes('spy-token') &&
       own.notices.includes(TOKEN_NOTICE) &&
       other.martha?.mode === 'sit' &&
-      other.shown?.clip === 'Sit',
+      other.shown?.clip === SIT_CLIP,
     ACTION_TIMEOUT,
     ([own, other]: [MarthaLook, MarthaLook]) =>
       `With Martha beaten, the first page tells ${describeMarthaLook(own)}, ` +
@@ -542,7 +543,7 @@ async function fightMartha(
         `Fighting Martha, the first page tells ${describeMarthaLook(seen)}.`,
       );
     }
-    if (!isThrustSaved && seen.shown?.clip === 'Attack') {
+    if (!isThrustSaved && seen.shown?.clip === ATTACK_CLIP) {
       await saveThrustViews(session, actor);
       isThrustSaved = true;
       continue;

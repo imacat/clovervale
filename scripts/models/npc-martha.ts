@@ -25,7 +25,17 @@
 
 import { Quaternion, Vector3 } from 'three';
 
-import { PITCHFORK_BONE } from '@clovervale/models';
+import {
+  ATTACK_CLIP,
+  HEAD_BONE,
+  HIPS_BONE,
+  IDLE_CLIP,
+  PITCHFORK_BONE,
+  RIGHT_HAND_BONE,
+  SIT_CLIP,
+  WALK_CLIP,
+  nameArmedClip,
+} from '@clovervale/models';
 
 import {
   createBox,
@@ -303,7 +313,7 @@ class MarthaPoser {
    */
   constructor(model: Model) {
     this.rig = new Rig(model);
-    this.#head = model.findBone('Head');
+    this.#head = model.findBone(HEAD_BONE);
     // She looks to her left, back ahead, then to her right, and back.
     const rest: PoseSpec = { Head: [0, 0, 0] };
     this.#looks = [
@@ -317,7 +327,7 @@ class MarthaPoser {
       { t: 6.4, pose: this.rig.createPose(rest) },
       { t: 7.2, pose: this.rig.createPose(rest) },
     ];
-    this.#hand = model.findBone('HandR');
+    this.#hand = model.findBone(RIGHT_HAND_BONE);
     this.#fork = model.findBone(PITCHFORK_BONE);
   }
 
@@ -497,7 +507,7 @@ function setMaterials(model: Model): void {
  */
 function addBones(model: Model): void {
   addHumanoidBones(model, { ...GROWN_UP, hips: HIPS_PIVOT[1], leg: null });
-  model.addBone(PITCHFORK_BONE, 'HandR', FORK_GRIP);
+  model.addBone(PITCHFORK_BONE, RIGHT_HAND_BONE, FORK_GRIP);
 }
 
 /**
@@ -771,16 +781,21 @@ function addArms(model: Model): void {
 function bakeIdles(poser: MarthaPoser): void {
   const { rig } = poser;
   poser.overreach = 0;
-  rig.bake('Idle', 7.2, (t: number) => poser.sampleIdle(t), { loop: true });
-  rig.noteOverreach('Idle', poser.overreach);
+  rig.bake(IDLE_CLIP, 7.2, (t: number) => poser.sampleIdle(t), {
+    loop: true,
+  });
+  rig.noteOverreach(IDLE_CLIP, poser.overreach);
   // On her guard, she holds the pitchfork diagonally across her body in
   // both hands, her right hand at her hip and her left before her chest,
   // its tines forward and a little up.
   poser.overreach = 0;
-  rig.bake('IdleArmed', 7.2, (t: number) => poser.sampleIdle(t, true), {
-    loop: true,
-  });
-  rig.noteOverreach('IdleArmed', poser.overreach);
+  rig.bake(
+    nameArmedClip(IDLE_CLIP),
+    7.2,
+    (t: number) => poser.sampleIdle(t, true),
+    { loop: true },
+  );
+  rig.noteOverreach(nameArmedClip(IDLE_CLIP), poser.overreach);
 }
 
 /**
@@ -793,16 +808,19 @@ function bakeIdles(poser: MarthaPoser): void {
 function bakeWalks(poser: MarthaPoser): void {
   const { rig } = poser;
   poser.overreach = 0;
-  rig.bake('Walk', STRIDE_DURATION, (t: number) => poser.sampleWalk(t, false), {
-    loop: true,
-  });
   rig.bake(
-    'WalkArmed',
+    WALK_CLIP,
+    STRIDE_DURATION,
+    (t: number) => poser.sampleWalk(t, false),
+    { loop: true },
+  );
+  rig.bake(
+    nameArmedClip(WALK_CLIP),
     STRIDE_DURATION,
     (t: number) => poser.sampleWalk(t, true),
     { loop: true },
   );
-  rig.noteOverreach('WalkArmed', poser.overreach);
+  rig.noteOverreach(nameArmedClip(WALK_CLIP), poser.overreach);
 }
 
 /**
@@ -828,7 +846,7 @@ function bakeAttack(poser: MarthaPoser, guardStart: Pose): void {
   ];
   poser.overreach = 0;
   rig.bake(
-    'Attack',
+    ATTACK_CLIP,
     THRUST_DURATION,
     (t: number): PoseSample => {
       if (t <= 0 || t >= THRUST_DURATION) {
@@ -853,7 +871,7 @@ function bakeAttack(poser: MarthaPoser, guardStart: Pose): void {
     },
     { settle: true },
   );
-  rig.noteOverreach('Attack', poser.overreach);
+  rig.noteOverreach(ATTACK_CLIP, poser.overreach);
 }
 
 /**
@@ -870,9 +888,9 @@ function bakeAttack(poser: MarthaPoser, guardStart: Pose): void {
 function bakeSit(poser: MarthaPoser, guardStart: Pose): void {
   const { rig } = poser;
   const { model } = rig;
-  const hips: number = model.findBone('Hips');
+  const hips: number = model.findBone(HIPS_BONE);
   const chest: number = model.findBone('Chest');
-  const head: number = model.findBone('Head');
+  const head: number = model.findBone(HEAD_BONE);
   const guardTurns: Quaternion[] = [hips, chest, head].map((bone: number) =>
     findWorldTurn(model, guardStart, bone),
   );
@@ -890,7 +908,7 @@ function bakeSit(poser: MarthaPoser, guardStart: Pose): void {
   const sitChest: Quaternion = createRotation(SIT_CHEST);
   const sitHead: Quaternion = createRotation(SIT_HEAD);
   poser.overreach = 0;
-  rig.bake('Sit', SIT_DURATION, (t: number): PoseSample => {
+  rig.bake(SIT_CLIP, SIT_DURATION, (t: number): PoseSample => {
     const down: number = easeProgress(t / (SIT_DURATION - 0.2));
     const pose: Pose = rig.createPose({ offset: [0, -SIT_DROP * down, 0] });
     turnBone(model, pose, hips, guardHips, sitHips, down);
@@ -907,7 +925,7 @@ function bakeSit(poser: MarthaPoser, guardStart: Pose): void {
       snap: 1,
     };
   });
-  rig.noteOverreach('Sit', poser.overreach);
+  rig.noteOverreach(SIT_CLIP, poser.overreach);
 }
 
 /**

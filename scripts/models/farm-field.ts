@@ -24,6 +24,7 @@
  *   between them.
  */
 
+import { POST_MATERIAL, RAIL_MATERIAL } from '@clovervale/models';
 import {
   FARM_FIELDS,
   FIELD_BED_WIDTH,
@@ -120,7 +121,7 @@ function addFenceLength(model: Model, fence: FenceLength): void {
     const along: number =
       from + POST_WIDTH / 2 + ((length - POST_WIDTH) * i) / spans;
     model.add(
-      'post',
+      POST_MATERIAL,
       place(createBlock(POST_WIDTH, POST_HEIGHT, POST_WIDTH, [0.8, 0.8]), {
         pos: findPos(along, 0),
       }),
@@ -128,7 +129,7 @@ function addFenceLength(model: Model, fence: FenceLength): void {
   }
   for (const height of RAIL_HEIGHTS) {
     model.add(
-      'rail',
+      RAIL_MATERIAL,
       place(createBox(length, 0.1, 0.06), {
         pos: findPos((from + to) / 2, height),
         rot: [0, yaw, 0],
@@ -190,7 +191,7 @@ function addFence(model: Model, field: FarmField): void {
   }
   for (const side of [-1, 1]) {
     model.add(
-      'post',
+      POST_MATERIAL,
       place(createBlock(POST_WIDTH, GATE_POST_HEIGHT, POST_WIDTH), {
         pos: [side * (gate + POST_WIDTH / 2), 0, halfWidth - line],
       }),
@@ -384,8 +385,8 @@ function addBed(
 export function buildFarmField(id: FarmFieldId): BuiltModel {
   const field: FarmField = FARM_FIELDS[id];
   const model = new Model('FarmField');
-  model.setMaterial('post', '#9a5f33');
-  model.setMaterial('rail', '#b9763f');
+  model.setMaterial(POST_MATERIAL, '#9a5f33');
+  model.setMaterial(RAIL_MATERIAL, '#b9763f');
   model.setMaterial('floor', '#9c7048');
   model.setMaterial('soil', '#7b5236');
   model.setMaterial('ridge', '#946443');

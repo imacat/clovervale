@@ -24,6 +24,15 @@
 
 import { Vector3 } from 'three';
 
+import {
+  EYE_MATERIAL,
+  FOOT_BONE_PREFIX,
+  HAND_BONE_PREFIX,
+  HEAD_BONE,
+  HIPS_BONE,
+  MOUTH_MATERIAL,
+  RIGHT_HAND_BONE,
+} from '@clovervale/models';
 import { assertNever } from '@clovervale/shared';
 
 import {
@@ -166,14 +175,14 @@ export const GROWN_UP: Skeleton = {
 
 /** The bones of the arms. */
 export const ARMS: Readonly<Record<'L' | 'R', ArmBones>> = {
-  L: ['UpperArmL', 'ForeArmL', 'HandL'],
-  R: ['UpperArmR', 'ForeArmR', 'HandR'],
+  L: ['UpperArmL', 'ForeArmL', `${HAND_BONE_PREFIX}L`],
+  R: ['UpperArmR', 'ForeArmR', RIGHT_HAND_BONE],
 };
 
 /** The bones of the legs. */
 export const LEGS: Readonly<Record<'L' | 'R', LegBones>> = {
-  L: ['ThighL', 'ShinL', 'FootL'],
-  R: ['ThighR', 'ShinR', 'FootR'],
+  L: ['ThighL', 'ShinL', `${FOOT_BONE_PREFIX}L`],
+  R: ['ThighR', 'ShinR', `${FOOT_BONE_PREFIX}R`],
 };
 
 /**
@@ -225,7 +234,7 @@ export function fitToHead(shape: Shape, fit: HeadFit): Shape {
 export function addHead(model: Model, fit: HeadFit | null = null): void {
   const add = (material: string, shape: Shape, smooth = false): void => {
     const fitted: Shape = fit === null ? shape : fitToHead(shape, fit);
-    model.add(material, fitted, 'Head', { smooth });
+    model.add(material, fitted, HEAD_BONE, { smooth });
   };
   add(
     'skin',
@@ -234,7 +243,7 @@ export function addHead(model: Model, fit: HeadFit | null = null): void {
   );
   for (const side of [1, -1]) {
     add(
-      'eye',
+      EYE_MATERIAL,
       place(createEllipsoid([0.043, 0.068, 0.02], 1), {
         pos: findHeadPoint(23 * side, 4, 0.985),
         rot: [4, 23 * side, 0],
@@ -262,7 +271,7 @@ export function addHead(model: Model, fit: HeadFit | null = null): void {
     );
   }
   add(
-    'mouth',
+    MOUTH_MATERIAL,
     place(createEllipsoid([0.026, 0.013, 0.01], 0), {
       pos: findHeadPoint(0, 25, 0.995),
       rot: [25, 0, 0],
@@ -701,10 +710,10 @@ export function createHair(style: HairStyle): Hair {
  */
 export function setFaceMaterials(model: Model, skin: string): void {
   model.setMaterial('skin', skin);
-  model.setMaterial('eye', '#231814', { roughness: 0.5 });
+  model.setMaterial(EYE_MATERIAL, '#231814', { roughness: 0.5 });
   model.setMaterial('white', '#ffffff', { roughness: 0.5 });
   model.setMaterial('blush', '#f08a84');
-  model.setMaterial('mouth', '#b9483f');
+  model.setMaterial(MOUTH_MATERIAL, '#b9483f');
 }
 
 /**
@@ -734,9 +743,9 @@ export function addHumanoidBones(
   skeleton: Skeleton = GROWN_UP,
 ): void {
   const { arm, leg } = skeleton;
-  model.addBone('Hips', null, [0, skeleton.hips, 0]);
-  model.addBone('Chest', 'Hips', [0, skeleton.chest, 0]);
-  model.addBone('Head', 'Chest', [0, skeleton.neck, 0]);
+  model.addBone(HIPS_BONE, null, [0, skeleton.hips, 0]);
+  model.addBone('Chest', HIPS_BONE, [0, skeleton.chest, 0]);
+  model.addBone(HEAD_BONE, 'Chest', [0, skeleton.neck, 0]);
   for (const [side, x] of SIDES) {
     model.addBone(`UpperArm${side}`, 'Chest', [arm.x * x, arm.shoulder, 0]);
     model.addBone(`ForeArm${side}`, `UpperArm${side}`, [
@@ -744,11 +753,19 @@ export function addHumanoidBones(
       arm.elbow,
       0,
     ]);
-    model.addBone(`Hand${side}`, `ForeArm${side}`, [arm.x * x, arm.wrist, 0]);
+    model.addBone(`${HAND_BONE_PREFIX}${side}`, `ForeArm${side}`, [
+      arm.x * x,
+      arm.wrist,
+      0,
+    ]);
     if (leg !== null) {
-      model.addBone(`Thigh${side}`, 'Hips', [leg.x * x, leg.hip, 0]);
+      model.addBone(`Thigh${side}`, HIPS_BONE, [leg.x * x, leg.hip, 0]);
       model.addBone(`Shin${side}`, `Thigh${side}`, [leg.x * x, leg.knee, 0]);
-      model.addBone(`Foot${side}`, `Shin${side}`, [leg.x * x, leg.ankle, 0]);
+      model.addBone(`${FOOT_BONE_PREFIX}${side}`, `Shin${side}`, [
+        leg.x * x,
+        leg.ankle,
+        0,
+      ]);
     }
   }
 }
@@ -800,7 +817,7 @@ export function addNpcLegs(model: Model, shin: readonly ShinLayer[]): void {
           0.165,
         ),
       ),
-      `Foot${side}`,
+      `${FOOT_BONE_PREFIX}${side}`,
     );
   }
 }

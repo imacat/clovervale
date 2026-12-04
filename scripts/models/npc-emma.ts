@@ -24,6 +24,8 @@
 
 import { Vector3 } from 'three';
 
+import { HAMMER_HEAD_MATERIAL, IDLE_CLIP, WORK_CLIP } from '@clovervale/models';
+
 import {
   createBox,
   createEllipsoid,
@@ -163,7 +165,7 @@ function setMaterials(model: Model): void {
   model.setMaterial('pants', '#4b4a5a');
   model.setMaterial('boot', '#3a2a1e');
   model.setMaterial('handle', '#9a6a3a');
-  model.setMaterial('hammerHead', '#5c606b', { roughness: 0.5 });
+  model.setMaterial(HAMMER_HEAD_MATERIAL, '#5c606b', { roughness: 0.5 });
   model.setMaterial('tongs', '#3c3e45', { roughness: 0.5 });
 }
 
@@ -403,7 +405,7 @@ function addHammer(model: Model): void {
     'HandR',
   );
   model.add(
-    'hammerHead',
+    HAMMER_HEAD_MATERIAL,
     place(createBox(0.07, 0.13, 0.07), {
       pos: [fist[0], fist[1], HAMMER_FACE[2]],
     }),
@@ -602,19 +604,19 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
     { t: 1.2, pose: poseStroke(strokes.raised) },
   ];
   rig.bake(
-    'Work',
+    WORK_CLIP,
     1.2,
     (t: number): PoseSample => ({ pose: plant(rig.interpolate(keys, t)) }),
     { loop: true },
   );
-  rig.noteOverreach('Work', overreach);
+  rig.noteOverreach(WORK_CLIP, overreach);
   overreach = 0;
 
   // Idling, she holds the hammer still over the iron, its face about 12.5 cm
   // above it, keeps the iron in her tongs, and breathes.
   const { settled } = strokes;
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     2.4,
     (t: number): PoseSample => {
       const breath: number = (1 - Math.cos((2 * Math.PI * t) / 2.4)) / 2;
@@ -627,7 +629,7 @@ function animate(model: Model): ReadonlyMap<string, ClipReport> {
     },
     { loop: true },
   );
-  rig.noteOverreach('Idle', overreach);
+  rig.noteOverreach(IDLE_CLIP, overreach);
   return rig.report;
 }
 

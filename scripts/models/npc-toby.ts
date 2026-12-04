@@ -23,6 +23,15 @@
  */
 
 import {
+  FIND_CLIP,
+  IDLE_CLIP,
+  PICK_CLIP,
+  RISE_CLIP,
+  RUN_CLIP,
+  SQUAT_CLIP,
+  TURN_CLIP,
+} from '@clovervale/models';
+import {
   SIMULATION_RATE,
   TOBY_ACTIVITY_STEPS,
   TOBY_GRAB_STEPS,
@@ -635,7 +644,7 @@ function animateBody(model: Model): Rig {
   };
   const idleStart: Pose = poseIdle(0);
   bake(
-    'Idle',
+    IDLE_CLIP,
     IDLE_DURATION,
     (t: number): PoseSample => ({ pose: poseIdle(t) }),
     { loop: true },
@@ -662,7 +671,7 @@ function animateBody(model: Model): Rig {
   // A stride is short, so it takes more frames a second than the other
   // clips for the feet to keep to the ground between them.
   bake(
-    'Run',
+    RUN_CLIP,
     RUN_CYCLE,
     (t: number): PoseSample => ({ pose: poseRun(t) }),
     { loop: true, fps: RUN_FPS },
@@ -704,7 +713,7 @@ function animateBody(model: Model): Rig {
   };
   const pickStart: Pose = posePick(0);
   bake(
-    'Pick',
+    PICK_CLIP,
     PICK_DURATION,
     (t: number): PoseSample => ({ pose: posePick(t) }),
     { loop: true },
@@ -746,13 +755,13 @@ function animateBody(model: Model): Rig {
     const pose: Pose = posePickBody(t % PICK_DURATION, -12 * look);
     return reachHands(pose, findLeftPick(t), right);
   };
-  bake('Find', FIND_DURATION, (t: number): PoseSample => ({
+  bake(FIND_CLIP, FIND_DURATION, (t: number): PoseSample => ({
     pose: poseFind(t),
   }));
 
   // Squatting down from his run: he brings his back foot up beside the
   // front one and drops down onto his heels, reaching for the clover.
-  bake('Squat', SQUAT_DURATION, (t: number): PoseSample => {
+  bake(SQUAT_CLIP, SQUAT_DURATION, (t: number): PoseSample => {
     if (t <= 0) {
       return { pose: runStart.clone() };
     }
@@ -803,7 +812,7 @@ function animateBody(model: Model): Rig {
     UpperArmR: [-30, 0, -22],
     ForeArmR: [-20, 0, 0],
   });
-  bake('Rise', RISE_DURATION, (t: number): PoseSample => {
+  bake(RISE_CLIP, RISE_DURATION, (t: number): PoseSample => {
     if (t <= 0) {
       return { pose: pickStart.clone() };
     }
@@ -826,7 +835,7 @@ function animateBody(model: Model): Rig {
 
   // Turning around in place: two quick little steps, as he turns, lean
   // him into the first stride of his run.
-  bake('Turn', TURN_DURATION, (t: number): PoseSample => {
+  bake(TURN_CLIP, TURN_DURATION, (t: number): PoseSample => {
     if (t <= 0) {
       return { pose: idleStart.clone() };
     }

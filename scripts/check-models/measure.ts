@@ -26,6 +26,13 @@ import { Box3, SkinnedMesh, Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import {
+  FOOT_BONE_PREFIX,
+  HAND_BONE_PREFIX,
+  HIPS_BONE,
+  RUN_CLIP,
+  WALK_CLIP,
+} from '@clovervale/models';
 import { TOBY_RUN_SPEED } from '@clovervale/shared';
 
 import { getItem } from '../models/items.ts';
@@ -91,13 +98,13 @@ export const TREADING_SPEEDS: Readonly<
    * @param {number} duration - The length of the cycle, in seconds.
    * @returns {number} The speed, in meters per second.
    */
-  Walk: (duration: number) => 1.5 / duration,
+  [WALK_CLIP]: (duration: number) => 1.5 / duration,
   /**
    * Finds the speed a `Run` of Toby stands for.
    *
    * @returns {number} The speed, in meters per second.
    */
-  Run: () => TOBY_RUN_SPEED,
+  [RUN_CLIP]: () => TOBY_RUN_SPEED,
 };
 /** The greatest height of a point that touches the ground, in meters. */
 const CONTACT_HEIGHT = 0.004;
@@ -116,7 +123,7 @@ function measureClip(
   boneNames: readonly string[],
 ): ClipMeasurements {
   const root: Object3D = model.scene;
-  const hips: Object3D | undefined = root.getObjectByName('Hips');
+  const hips: Object3D | undefined = root.getObjectByName(HIPS_BONE);
   const steps: number = Math.round(clip.duration * SAMPLE_RATE);
   const interval: number = clip.duration / steps;
   const speeds = new Map<string, number[]>();
@@ -147,14 +154,14 @@ function measureClip(
     }
     positions.forEach((position: Vector3, i: number) => {
       const isHand: boolean =
-        boneNames[getItem(bones, i)]?.startsWith('Hand') === true;
+        boneNames[getItem(bones, i)]?.startsWith(HAND_BONE_PREFIX) === true;
       if (isHand && (handReach === null || position.y < handReach[0])) {
         handReach = [position.y, position.z];
       }
     });
     if (clip.name in TREADING_SPEEDS) {
       boneNames.forEach((name: string, bone: number) => {
-        if (!name.startsWith('Foot')) {
+        if (!name.startsWith(FOOT_BONE_PREFIX)) {
           return;
         }
         let sole = -1;
@@ -241,7 +248,7 @@ export async function measureModel(glb: Buffer): Promise<ModelMeasurements> {
     const { positions, bones } = listWorldVertices(node);
     positions.forEach((position: Vector3, i: number) => {
       sum.add(position);
-      if (boneNames[getItem(bones, i)]?.startsWith('Foot') === true) {
+      if (boneNames[getItem(bones, i)]?.startsWith(FOOT_BONE_PREFIX) === true) {
         feet.push(position);
       }
     });

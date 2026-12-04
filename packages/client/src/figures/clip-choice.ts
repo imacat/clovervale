@@ -21,6 +21,7 @@
  * @module client/figures/clip-choice Choosing the animation clip a model plays.
  */
 
+import { IDLE_CLIP, WORK_CLIP, nameArmedClip } from '@clovervale/models';
 import type { ActionState, MonsterAction } from '@clovervale/shared';
 
 /**
@@ -35,19 +36,6 @@ export interface ClipPlan {
   /** How the clip is played. */
   readonly playback: Playback;
 }
-
-/**
- * The name of the clip of a model idling, which it plays when it lacks the
- * clip for what it is doing, and while it stands in the village if it has
- * no clip of work.
- */
-const IDLE_CLIP = 'Idle';
-
-/**
- * The name of the clip of a model at work, which it plays in place of
- * idling while it stands in the village.
- */
-const WORK_CLIP = 'Work';
 
 /**
  * How the clip of each action of a player or the monster is played.  The
@@ -65,18 +53,11 @@ const PLAYBACKS: Readonly<Record<ActionState | MonsterAction, Playback>> = {
 };
 
 /**
- * The ending of the name of the clip of a model doing something while it
- * holds a weapon, as Martha does her pitchfork, which it plays rather than
- * the clip of doing it without, if it has one.
- */
-export const ARMED_CLIP_SUFFIX = 'Armed';
-
-/**
  * Chooses the clip a model plays for what it is doing.
  *
  * A model that holds a weapon plays the clip for doing it armed, if it has
- * one, named after the action with {@link ARMED_CLIP_SUFFIX}, and played as
- * the action is.  A model that lacks the clip for it idles instead, armed
+ * one, named after the action by {@link nameArmedClip}, and played as the
+ * action is.  A model that lacks the clip for it idles instead, armed
  * if it holds a weapon and has a clip for that.
  *
  * @param {ActionState | MonsterAction} action - What the model is doing.
@@ -91,7 +72,7 @@ export function chooseClip(
   clipNames: readonly string[],
   isArmed = false,
 ): ClipPlan | null {
-  const armed = `${action}${ARMED_CLIP_SUFFIX}`;
+  const armed: string = nameArmedClip(action);
   if (isArmed && clipNames.includes(armed)) {
     return { name: armed, playback: PLAYBACKS[action] };
   }

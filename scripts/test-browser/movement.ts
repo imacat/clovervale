@@ -24,6 +24,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { IDLE_CLIP, WALK_CLIP } from '@clovervale/models';
 import type { PlayerState } from '@clovervale/shared';
 import type { FigureView } from '@clovervale/client/debug-contract';
 
@@ -274,7 +275,7 @@ export async function checkWalk(
       figure !== undefined &&
       figure.x <= startX - WALK_DISTANCE &&
       Math.abs(figure.yaw - LEFTWARD_YAW) < 1 &&
-      figure.clip === 'Walk'
+      figure.clip === WALK_CLIP
     );
   };
   await waitFor(
@@ -297,7 +298,7 @@ export async function checkWalk(
   await sendKey(session, actor, 'keyUp', 'a');
   const stopped: PageState = await waitFor(
     () => readPageState(session, watcher),
-    (state: PageState) => findFigure(state, id)?.clip === 'Idle',
+    (state: PageState) => findFigure(state, id)?.clip === IDLE_CLIP,
     ACTION_TIMEOUT,
     (state: PageState) =>
       'With the A key released in the first page, the second page ' +
@@ -368,7 +369,7 @@ export async function checkMotion(
   try {
     await waitFor(
       () => readPageState(session, watcher),
-      (state: PageState) => findFigure(state, id)?.clip === 'Walk',
+      (state: PageState) => findFigure(state, id)?.clip === WALK_CLIP,
       ACTION_TIMEOUT,
       (state: PageState) =>
         `${mode}, and the ${key.toUpperCase()} key held down in the first ` +
@@ -419,7 +420,7 @@ export async function checkMotion(
 
   await waitFor(
     () => readPageState(session, watcher),
-    (state: PageState) => findFigure(state, id)?.clip === 'Idle',
+    (state: PageState) => findFigure(state, id)?.clip === IDLE_CLIP,
     ACTION_TIMEOUT,
     (state: PageState) =>
       `${mode}, and the key released in the first page, the second page ` +
@@ -484,7 +485,7 @@ export async function checkSlash(
     );
   }
   const after: PageState = await readPageState(session, watcher);
-  if (findFigure(after, id)?.clip !== 'Idle') {
+  if (findFigure(after, id)?.clip !== IDLE_CLIP) {
     throw new Error(
       `After the slash, the second page ${describeFigure(after, id)}.`,
     );

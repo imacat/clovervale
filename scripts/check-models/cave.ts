@@ -30,7 +30,7 @@ import path from 'node:path';
 import { Box3, Raycaster, Vector3 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { MODEL_FILES } from '@clovervale/models';
+import { FLAME_MATERIAL, MODEL_FILES } from '@clovervale/models';
 import {
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
@@ -317,7 +317,7 @@ function checkCaveGround(cave: GLTF, failures: string[]): CaveGround {
 async function checkTorch(failures: string[]): Promise<void> {
   const placement: Placement = findCavePlacement('cave-torch');
   const torch: GLTF = await loadAt(placement);
-  const flame: Vector3[] = listMaterialVertices(torch.scene, 'flame');
+  const flame: Vector3[] = listMaterialVertices(torch.scene, FLAME_MATERIAL);
   const middle = new Vector3();
   for (const point of flame) {
     middle.add(point);

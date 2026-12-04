@@ -24,7 +24,23 @@
 
 import { Vector3 } from 'three';
 
-import { MODEL_FILES } from '@clovervale/models';
+import {
+  ATTACK_CLIP,
+  DIE_CLIP,
+  FIND_CLIP,
+  IDLE_CLIP,
+  MODEL_FILES,
+  PICK_CLIP,
+  RISE_CLIP,
+  RUN_CLIP,
+  SIT_CLIP,
+  SLASH_CLIP,
+  SQUAT_CLIP,
+  TURN_CLIP,
+  WALK_CLIP,
+  WORK_CLIP,
+  nameArmedClip,
+} from '@clovervale/models';
 import { SIMULATION_RATE, TOBY_ACTIVITY_STEPS } from '@clovervale/shared';
 import type { TobyActivity } from '@clovervale/shared';
 
@@ -43,17 +59,17 @@ const CLIP_DURATIONS: Readonly<
   Record<ModelKind, Readonly<Record<string, readonly [number, number]>>>
 > = {
   character: {
-    Idle: [0, Infinity],
-    Walk: [0.9, 1.1],
-    Slash: [0, 0.6],
-    Die: [0, 1.5],
+    [IDLE_CLIP]: [0, Infinity],
+    [WALK_CLIP]: [0.9, 1.1],
+    [SLASH_CLIP]: [0, 0.6],
+    [DIE_CLIP]: [0, 1.5],
   },
-  npc: { Idle: [0, Infinity] },
+  npc: { [IDLE_CLIP]: [0, Infinity] },
   monster: {
-    Idle: [0, Infinity],
-    Walk: [0.9, 1.1],
-    Attack: [0, 0.6],
-    Die: [0, 1.5],
+    [IDLE_CLIP]: [0, Infinity],
+    [WALK_CLIP]: [0.9, 1.1],
+    [ATTACK_CLIP]: [0, 0.6],
+    [DIE_CLIP]: [0, 1.5],
   },
   static: {},
 };
@@ -67,20 +83,20 @@ const CLIP_DURATIONS: Readonly<
 const CHIEF_CLIP_DURATIONS: Readonly<
   Record<string, readonly [number, number]>
 > = {
-  Idle: [0, Infinity],
-  IdleArmed: [0, Infinity],
-  Walk: [0.9, 1.1],
-  WalkArmed: [0.9, 1.1],
-  Attack: [0, 0.6],
-  Sit: [0, 1.5],
+  [IDLE_CLIP]: [0, Infinity],
+  [nameArmedClip(IDLE_CLIP)]: [0, Infinity],
+  [WALK_CLIP]: [0.9, 1.1],
+  [nameArmedClip(WALK_CLIP)]: [0.9, 1.1],
+  [ATTACK_CLIP]: [0, 0.6],
+  [SIT_CLIP]: [0, 1.5],
 };
 /**
  * The clip of Martha each of her clips that does not loop starts from, by
  * name: she thrusts her pitchfork, and sits down beaten, from her guard.
  */
 const CHIEF_CLIP_ORIGINS: Readonly<Record<string, string>> = {
-  Attack: 'IdleArmed',
-  Sit: 'IdleArmed',
+  [ATTACK_CLIP]: nameArmedClip(IDLE_CLIP),
+  [SIT_CLIP]: nameArmedClip(IDLE_CLIP),
 };
 /**
  * The shortest and the longest each clip an NPC may have besides those it
@@ -88,7 +104,7 @@ const CHIEF_CLIP_ORIGINS: Readonly<Record<string, string>> = {
  */
 const OPTIONAL_NPC_CLIP_DURATIONS: Readonly<
   Record<string, readonly [number, number]>
-> = { Work: [0, Infinity] };
+> = { [WORK_CLIP]: [0, Infinity] };
 /** How long each activity of Toby lasts on his course, in seconds. */
 const CHILD_ACTIVITY_DURATIONS: Readonly<Record<TobyActivity, number>> = {
   Squat: TOBY_ACTIVITY_STEPS.Squat / SIMULATION_RATE,
@@ -107,15 +123,15 @@ const CHILD_ACTIVITY_DURATIONS: Readonly<Record<TobyActivity, number>> = {
 const CHILD_CLIP_DURATIONS: Readonly<
   Record<string, readonly [number, number]>
 > = Object.fromEntries([
-  ['Idle', [0, Infinity]],
+  [IDLE_CLIP, [0, Infinity]],
   [
-    'Find',
+    FIND_CLIP,
     [CHILD_ACTIVITY_DURATIONS.Pick - 1e-6, CHILD_ACTIVITY_DURATIONS.Pick],
   ],
   ...Object.entries(CHILD_ACTIVITY_DURATIONS).map(
     ([activity, duration]: [string, number]): [string, [number, number]] => [
       activity,
-      activity === 'Pick' || activity === 'Run'
+      activity === PICK_CLIP || activity === RUN_CLIP
         ? [0, duration]
         : [duration - 1e-6, duration],
     ],
@@ -129,10 +145,10 @@ const CHILD_CLIP_DURATIONS: Readonly<
 const CHILD_CLIP_CHAIN: Readonly<
   Record<string, readonly [from: string, to: string]>
 > = {
-  Squat: ['Run', 'Pick'],
-  Find: ['Pick', 'Pick'],
-  Rise: ['Pick', 'Idle'],
-  Turn: ['Idle', 'Run'],
+  [SQUAT_CLIP]: [RUN_CLIP, PICK_CLIP],
+  [FIND_CLIP]: [PICK_CLIP, PICK_CLIP],
+  [RISE_CLIP]: [PICK_CLIP, IDLE_CLIP],
+  [TURN_CLIP]: [IDLE_CLIP, RUN_CLIP],
 };
 /**
  * The highest the hands of Toby must come down to as he picks at the
@@ -148,16 +164,19 @@ const CLOVER_HEIGHT = 0.12;
 const CLOVER_AHEAD = 0.12;
 /** The clips that loop. */
 const LOOPING_CLIPS: ReadonlySet<string> = new Set([
-  'Idle',
-  'IdleArmed',
-  'Walk',
-  'WalkArmed',
-  'Work',
-  'Run',
-  'Pick',
+  IDLE_CLIP,
+  nameArmedClip(IDLE_CLIP),
+  WALK_CLIP,
+  nameArmedClip(WALK_CLIP),
+  WORK_CLIP,
+  RUN_CLIP,
+  PICK_CLIP,
 ]);
 /** The clips that end on the pose they start from. */
-const SETTLING_CLIPS: ReadonlySet<string> = new Set(['Slash', 'Attack']);
+const SETTLING_CLIPS: ReadonlySet<string> = new Set([
+  SLASH_CLIP,
+  ATTACK_CLIP,
+]);
 
 /**
  * Checks where a clip of a model starts and ends: a looping clip ends on
@@ -198,7 +217,7 @@ function checkClipEnds(
     );
   } else {
     const origin: string =
-      (file === CHIEF_FILE ? CHIEF_CLIP_ORIGINS[name] : undefined) ?? 'Idle';
+      (file === CHIEF_FILE ? CHIEF_CLIP_ORIGINS[name] : undefined) ?? IDLE_CLIP;
     const originStart: readonly number[] =
       measured.clips.get(origin)?.start ?? [];
     check(
@@ -224,7 +243,7 @@ function checkClipEnds(
  * @param {Check} check - Notes each requirement.
  */
 function checkTobyClips(measured: ModelMeasurements, check: Check): void {
-  const run: ClipMeasurements | undefined = measured.clips.get('Run');
+  const run: ClipMeasurements | undefined = measured.clips.get(RUN_CLIP);
   const strides: number =
     CHILD_ACTIVITY_DURATIONS.Run / (run?.duration ?? Infinity);
   check(
@@ -235,7 +254,7 @@ function checkTobyClips(measured: ModelMeasurements, check: Check): void {
     (run?.footSpeeds.size ?? 0) === 2,
     'Run does not set both feet on the ground',
   );
-  const reach = measured.clips.get('Pick')?.handReach ?? null;
+  const reach = measured.clips.get(PICK_CLIP)?.handReach ?? null;
   const center: number = measured.feet?.getCenter(new Vector3()).z ?? 0;
   check(
     reach !== null &&
@@ -291,7 +310,7 @@ export function checkClips(
     // A clip that leads from one into another may move the hips, as the
     // poses at its ends do.
     check(
-      name === 'Die' ||
+      name === DIE_CLIP ||
         chain !== undefined ||
         (Math.abs(clip.hipsDrift[0]) < TOLERANCE &&
           Math.abs(clip.hipsDrift[1]) < TOLERANCE),

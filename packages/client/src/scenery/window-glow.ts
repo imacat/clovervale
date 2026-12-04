@@ -26,13 +26,10 @@
 import { Color, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
 
+import { GLASS_MATERIAL } from '@clovervale/models';
+
 import { isMesh } from '../models/model-nodes.ts';
 
-/**
- * The name of the material of the glass of the windows that the light
- * lights, in the models and in the fortress.
- */
-export const GLASS_MATERIAL = 'glass';
 /** The color of the light in the windows. */
 const LAMPLIGHT_COLOR = '#ffb45c';
 /** How strongly the windows glow when they are fully lit. */

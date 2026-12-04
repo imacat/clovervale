@@ -23,6 +23,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { FIND_CLIP } from '@clovervale/models';
 import {
   PLAZA_CENTER,
   SAY_RANGE,
@@ -182,7 +183,7 @@ export async function checkToby(
     }
     return (
       toby.clip === toby.activity ||
-      (toby.clip === 'Find' && toby.activity === 'Pick')
+      (toby.clip === FIND_CLIP && toby.activity === 'Pick')
     );
   };
   await Promise.all(
@@ -347,7 +348,7 @@ export async function checkTobyFind(
       look.toby !== null &&
       findTobyGrab(look.toby.step).step === grab.step &&
       look.toby.isHolding &&
-      look.toby.clip === 'Find' &&
+      look.toby.clip === FIND_CLIP &&
       !look.clovers.includes(grab.patch);
     const findPages = [
       [first, 'first'],

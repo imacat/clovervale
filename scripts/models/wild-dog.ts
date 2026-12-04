@@ -23,6 +23,17 @@
  */
 
 import {
+  ATTACK_CLIP,
+  DIE_CLIP,
+  EYE_MATERIAL,
+  FOOT_BONE_PREFIX,
+  HIPS_BONE,
+  IDLE_CLIP,
+  PUPIL_MATERIAL,
+  WALK_CLIP,
+} from '@clovervale/models';
+
+import {
   createBox,
   createCone,
   createEllipsoid,
@@ -101,20 +112,28 @@ const GAIT: Gait = {
   center: 0,
 };
 /**
- * The legs.  The paw bones start with `Foot`, as the model check expects
- * of every paw that walks.
+ * The legs.  The paw bones start with {@link FOOT_BONE_PREFIX}, as the
+ * model check expects of every paw that walks.
  */
 const LEGS: readonly Leg[] = SIDES.flatMap(
   ([side, x]: readonly [string, number]): Leg[] => [
     {
-      bones: [`FrontLeg${side}`, `FrontShin${side}`, `FootFront${side}`],
+      bones: [
+        `FrontLeg${side}`,
+        `FrontShin${side}`,
+        `${FOOT_BONE_PREFIX}Front${side}`,
+      ],
       x: FRONT_X * x,
       z: FRONT_Z,
       isKneeBackward: false,
       phase: x > 0 ? 0.5 : 0,
     },
     {
-      bones: [`HindLeg${side}`, `HindShin${side}`, `FootHind${side}`],
+      bones: [
+        `HindLeg${side}`,
+        `HindShin${side}`,
+        `${FOOT_BONE_PREFIX}Hind${side}`,
+      ],
       x: HIND_X * x,
       z: HIND_Z,
       isKneeBackward: true,
@@ -184,14 +203,14 @@ function buildBody(): Model {
   model.setMaterial('cream', '#f3e2bd');
   model.setMaterial('inner', '#d9897a');
   model.setMaterial('nose', '#2e2420', { roughness: 0.5 });
-  model.setMaterial('eye', '#e8a32e', { roughness: 0.5 });
-  model.setMaterial('pupil', '#231814', { roughness: 0.5 });
+  model.setMaterial(EYE_MATERIAL, '#e8a32e', { roughness: 0.5 });
+  model.setMaterial(PUPIL_MATERIAL, '#231814', { roughness: 0.5 });
   model.setMaterial('white', '#ffffff', { roughness: 0.5 });
   model.setMaterial('mouth', '#b9483f');
   model.setMaterial('claw', '#4a3a30');
 
-  model.addBone('Hips', null, [0, 0.5, -0.17]);
-  model.addBone('Chest', 'Hips', [0, 0.52, 0.12]);
+  model.addBone(HIPS_BONE, null, [0, 0.5, -0.17]);
+  model.addBone('Chest', HIPS_BONE, [0, 0.52, 0.12]);
   model.addBone('Head', 'Chest', [0, 0.66, 0.3]);
   model.addBone('Jaw', 'Head', [0, 0.72, 0.55]);
   model.addBone('Tail1', 'Hips', [0, 0.6, -0.4]);
@@ -274,7 +293,7 @@ function buildBody(): Model {
   );
   for (const [, x] of SIDES) {
     model.add(
-      'eye',
+      EYE_MATERIAL,
       place(createEllipsoid([0.05, 0.058, 0.02], 1), {
         pos: findHeadPoint(27 * x, -8, 0.985),
         rot: [-8, 27 * x, 0],
@@ -282,7 +301,7 @@ function buildBody(): Model {
       'Head',
     );
     model.add(
-      'pupil',
+      PUPIL_MATERIAL,
       place(createEllipsoid([0.03, 0.04, 0.015], 1), {
         pos: findHeadPoint(26 * x, -8, 1.02),
         rot: [-8, 26 * x, 0],
@@ -530,7 +549,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
   const idleStart: Pose = poseIdle(0);
 
   rig.bake(
-    'Idle',
+    IDLE_CLIP,
     2,
     (t: number): PoseSample => ({ pose: poseIdle((2 * Math.PI * t) / 2) }),
     { loop: true },
@@ -538,7 +557,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
 
   let overreach = 0;
   rig.bake(
-    'Walk',
+    WALK_CLIP,
     WALK_DURATION,
     (t: number): PoseSample => {
       const phase: number = (2 * t) / WALK_DURATION;
@@ -566,7 +585,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     },
     { loop: true },
   );
-  rig.noteOverreach('Walk', overreach);
+  rig.noteOverreach(WALK_CLIP, overreach);
 
   const attackKeys: PoseKey[] = [
     { t: 0, pose: idleStart },
@@ -632,7 +651,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     { t: 0.6, pose: idleStart },
   ];
   rig.bake(
-    'Attack',
+    ATTACK_CLIP,
     0.6,
     (t: number): PoseSample => {
       const pose: Pose = rig.interpolate(attackKeys, t);
@@ -703,7 +722,7 @@ function animateBody(model: Model): ReadonlyMap<string, ClipReport> {
     { t: 0.95, ease: 'in', pose: rig.createPose(lying) },
     { t: 1.3, pose: rig.createPose(lying) },
   ];
-  rig.bake('Die', 1.3, (t: number): PoseSample => {
+  rig.bake(DIE_CLIP, 1.3, (t: number): PoseSample => {
     const free: Pose = rig.interpolate(dieKeys, t);
     const planted: Pose = plantPaws(free.clone());
     return {

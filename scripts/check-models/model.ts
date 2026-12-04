@@ -28,7 +28,12 @@ import path from 'node:path';
 
 import { Vector3 } from 'three';
 
-import { MODEL_FILES } from '@clovervale/models';
+import {
+  DOOR_MATERIAL,
+  EYE_MATERIAL,
+  MODEL_FILES,
+  PUPIL_MATERIAL,
+} from '@clovervale/models';
 import {
   FARM_FIELDS,
   FARM_FIELD_IDS,
@@ -290,9 +295,9 @@ function checkOriginAndSize(
     );
   }
   const front: Vector3 | undefined =
-    measured.centroids.get('eye') ??
-    measured.centroids.get('pupil') ??
-    measured.centroids.get('door');
+    measured.centroids.get(EYE_MATERIAL) ??
+    measured.centroids.get(PUPIL_MATERIAL) ??
+    measured.centroids.get(DOOR_MATERIAL);
   if (front !== undefined) {
     check(front.z > 0.1, 'the front does not face +Z');
   }

@@ -30,7 +30,12 @@ import type {
   Scene,
 } from 'three';
 
-import { MODEL_FILES } from '@clovervale/models';
+import {
+  FIND_CLIP,
+  HEAD_BONE,
+  MODEL_FILES,
+  RIGHT_HAND_BONE,
+} from '@clovervale/models';
 import {
   TOBY_ACTIVITY_STEPS,
   TOBY_FOUND_LINE,
@@ -83,24 +88,12 @@ export interface TobyView {
  */
 const LOOPING_ACTIVITIES: ReadonlySet<TobyActivity> = new Set(['Pick', 'Run']);
 
-/** The name of the bone the head of the model goes with. */
-const HEAD_BONE = 'Head';
-
-/** The name of the bone the right hand of the model goes with. */
-const HAND_BONE = 'HandR';
-
 /**
  * Where the foot of the stalk of a four-leaf clover held in the right
  * hand is, in the frame of the bone of the hand, in meters: in his fist,
  * which the bone points out of along -Y, as the arm does.
  */
 const HELD_CLOVER_OFFSET = -0.035;
-
-/**
- * The name of the clip of his picking at a patch of clover as he finds its
- * four-leaf clover, over the whole of his picking.
- */
-const FIND_CLIP = 'Find';
 
 /**
  * How many steps after his hand grabs at a four-leaf clover he finds
@@ -168,7 +161,7 @@ export class TobyModel {
     this.#headRise = top - head.getWorldPosition(new Vector3()).y;
     this.#clover = clover;
     clover.visible = false;
-    const hand: Object3D | undefined = root.getObjectByName(HAND_BONE);
+    const hand: Object3D | undefined = root.getObjectByName(RIGHT_HAND_BONE);
     if (hand === undefined) {
       throw new Error('The model of Toby has no right hand.');
     }

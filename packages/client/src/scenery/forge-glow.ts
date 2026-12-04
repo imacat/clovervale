@@ -25,6 +25,13 @@
 import { Color, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
 
+import {
+  EMBERS_MATERIAL,
+  FIRE_MATERIAL,
+  GLOW_MATERIAL,
+  HOT_IRON_MATERIAL,
+} from '@clovervale/models';
+
 import { isMesh } from '../models/model-nodes.ts';
 
 /**
@@ -32,14 +39,17 @@ import { isMesh } from '../models/model-nodes.ts';
  * materials in the model of the weapon shop.
  */
 const EMBER_COLORS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['embers', '#ff4a14'],
-  ['hotIron', '#ff5a1e'],
+  [EMBERS_MATERIAL, '#ff4a14'],
+  [HOT_IRON_MATERIAL, '#ff5a1e'],
 ]);
 /**
  * The names of the materials of the flames in the model, which glow in the
  * colors the model gives them.
  */
-const FLAME_MATERIALS: ReadonlySet<string> = new Set(['fire', 'glow']);
+const FLAME_MATERIALS: ReadonlySet<string> = new Set([
+  FIRE_MATERIAL,
+  GLOW_MATERIAL,
+]);
 /** The least strength of the glow of the coals and of the hot iron. */
 const EMBER_LEAST = 0.7;
 /** The greatest strength of the glow of the coals and of the hot iron. */

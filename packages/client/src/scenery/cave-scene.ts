@@ -45,6 +45,7 @@ import {
   RectAreaLightUniformsLib,
 } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
+import { FLAME_CORE_MATERIAL, FLAME_MATERIAL } from '@clovervale/models';
 import {
   CAVE_CONTAINERS,
   CAVE_CONTAINER_MODELS,
@@ -146,8 +147,8 @@ const SPILL_INTENSITY = 5;
 const SPILL_AHEAD = 0.05;
 /** The parts of the flame of a torch, by the names of their materials. */
 const FLAME_PARTS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['flame', FLAME_COLOR],
-  ['flameCore', FLAME_CORE_COLOR],
+  [FLAME_MATERIAL, FLAME_COLOR],
+  [FLAME_CORE_MATERIAL, FLAME_CORE_COLOR],
 ]);
 
 /** How the daylight outside shows at the mouth of the burrow. */

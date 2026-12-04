@@ -26,6 +26,11 @@ import { Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import {
+  HAMMER_HEAD_MATERIAL,
+  HOT_IRON_MATERIAL,
+  WORK_CLIP,
+} from '@clovervale/models';
 import { findPlacement } from '@clovervale/shared';
 
 import { getItem } from '../models/items.ts';
@@ -39,12 +44,6 @@ import {
   resetModel,
 } from './pose.ts';
 
-/** The clip in which the smith hammers. */
-const HAMMERING_CLIP = 'Work';
-/** The material of the head of the hammer of the smith. */
-const HAMMER_MATERIAL = 'hammerHead';
-/** The material of the bar of hot iron on the anvil. */
-const IRON_MATERIAL = 'hotIron';
 /**
  * The farthest the face of the hammer may stop above the iron at the blow,
  * or sink into it, in meters.
@@ -93,9 +92,9 @@ function isWithinOutline(
 export async function checkStrike(): Promise<StrikeResult> {
   const smith: GLTF = await loadAt(findPlacement('emma'));
   const anvil: GLTF = await loadAt(findPlacement('weapon-shop'));
-  const iron: Vector3[] = listMaterialVertices(anvil.scene, IRON_MATERIAL);
+  const iron: Vector3[] = listMaterialVertices(anvil.scene, HOT_IRON_MATERIAL);
   const clip: AnimationClip | undefined = smith.animations.find(
-    (candidate: AnimationClip) => candidate.name === HAMMERING_CLIP,
+    (candidate: AnimationClip) => candidate.name === WORK_CLIP,
   );
   if (iron.length === 0 || clip === undefined) {
     return {
@@ -118,7 +117,10 @@ export async function checkStrike(): Promise<StrikeResult> {
       clip,
       (clip.duration * k) / steps,
     );
-    const head: Vector3[] = listMaterialVertices(smith.scene, HAMMER_MATERIAL);
+    const head: Vector3[] = listMaterialVertices(
+      smith.scene,
+      HAMMER_HEAD_MATERIAL,
+    );
     const lowest: number = Math.min(...head.map((p: Vector3) => p.y));
     if (lowest - ironTop < gap) {
       gap = lowest - ironTop;

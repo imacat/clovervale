@@ -22,6 +22,14 @@
  *   the apothecary shop and the house of the village chief.
  */
 
+import {
+  DOOR_MATERIAL,
+  EMBERS_MATERIAL,
+  FIRE_MATERIAL,
+  GLASS_MATERIAL,
+  GLOW_MATERIAL,
+  HOT_IRON_MATERIAL,
+} from '@clovervale/models';
 import { assertNever } from '@clovervale/shared';
 
 import {
@@ -118,10 +126,10 @@ function setHouseMaterials(
   model.setMaterial('stoneDark', '#86858c');
   model.setMaterial('plaster', '#f3e4c3');
   model.setMaterial('timber', '#8a5530');
-  model.setMaterial('door', '#6b4226');
+  model.setMaterial(DOOR_MATERIAL, '#6b4226');
   model.setMaterial('roof', roof);
   model.setMaterial('roofShade', roofShade);
-  model.setMaterial('glass', '#a9dcec', { roughness: 0.3 });
+  model.setMaterial(GLASS_MATERIAL, '#a9dcec', { roughness: 0.3 });
   model.setMaterial('gold', '#f2c12e', { roughness: 0.5 });
 }
 
@@ -355,7 +363,7 @@ function addHouse(model: Model, plan: HousePlan): PutOnWall {
     putOnWall(createBox(1.3, 1.95, 0.12), 'front', u, base + 0.975, 0.03),
   );
   model.add(
-    'door',
+    DOOR_MATERIAL,
     putOnWall(createBox(1.02, 1.75, 0.1), 'front', u, base + 0.875, 0.07),
   );
   for (const dy of [0.45, 1.3]) {
@@ -389,7 +397,7 @@ function addHouse(model: Model, plan: HousePlan): PutOnWall {
       model.add(material, putOnWall(shape, win.wall, win.u, win.y + dy, out));
     };
     addPart('timber', createBox(win.w + 0.22, win.h + 0.22, 0.1), 0, 0.03);
-    addPart('glass', createBox(win.w, win.h, 0.1), 0, 0.06);
+    addPart(GLASS_MATERIAL, createBox(win.w, win.h, 0.1), 0, 0.06);
     addPart('timber', createBox(0.07, win.h, 0.06), 0, 0.11);
     addPart('timber', createBox(win.w, 0.07, 0.06), 0, 0.11);
     addPart(
@@ -440,7 +448,7 @@ export function createSword(length: number): Part[] {
       ),
     ],
     ['gold', place(createBox(0.3, 0.06, 0.06), { pos: [0, 0.25, 0] })],
-    ['door', place(createBox(0.05, 0.2, 0.05), { pos: [0, 0.13, 0] })],
+    [DOOR_MATERIAL, place(createBox(0.05, 0.2, 0.05), { pos: [0, 0.13, 0] })],
     [
       'gold',
       place(createEllipsoid([0.045, 0.045, 0.045], 0), { pos: [0, 0.03, 0] }),
@@ -462,14 +470,14 @@ export function buildWeaponShop(): BuiltModel {
   model.setMaterial('red', '#d24a3c');
   model.setMaterial('cream', '#fbf1d8');
   model.setMaterial('wood', '#b98045');
-  model.setMaterial('fire', '#ff8a1e', { emissive: '#ff6a00' });
-  model.setMaterial('glow', '#ffd95a', { emissive: '#ffb020' });
+  model.setMaterial(FIRE_MATERIAL, '#ff8a1e', { emissive: '#ff6a00' });
+  model.setMaterial(GLOW_MATERIAL, '#ffd95a', { emissive: '#ffb020' });
   model.setMaterial('coal', '#2e2a2c');
-  model.setMaterial('embers', '#d2481e', {
+  model.setMaterial(EMBERS_MATERIAL, '#d2481e', {
     roughness: 0.8,
     emissive: '#5a1406',
   });
-  model.setMaterial('hotIron', '#e0602a', {
+  model.setMaterial(HOT_IRON_MATERIAL, '#e0602a', {
     roughness: 0.6,
     emissive: '#5a1a06',
   });
@@ -514,7 +522,7 @@ function addShopEmblem(model: Model, putOnWall: PutOnWall): void {
   const emblemY = 4.05;
   const faceFront: Placement = { rot: [90, 0, 0] };
   model.add(
-    'door',
+    DOOR_MATERIAL,
     putOnWall(
       place(
         createLathe(
@@ -617,7 +625,7 @@ function addWeaponStall(model: Model, putOnWall: PutOnWall): void {
     putOnWall(createBox(2.5, 1.5, 0.1), 'front', stall, 2.0, 0.03),
   );
   model.add(
-    'door',
+    DOOR_MATERIAL,
     putOnWall(createBox(2.26, 1.26, 0.1), 'front', stall, 2.0, 0.05),
   );
   model.add(
@@ -826,7 +834,7 @@ function addForge(model: Model, fx: number): void {
   // The bed of coals along the foot of the mouth, under the flames.
   for (let i = 0; i < 6; i++) {
     model.add(
-      'embers',
+      EMBERS_MATERIAL,
       place(createBlob(0, 500 + i, 0.25), {
         pos: [fx - 0.375 + i * 0.15, 0.6, 0.56],
         scale: [0.085, 0.045, 0.06],
@@ -834,21 +842,21 @@ function addForge(model: Model, fx: number): void {
     );
   }
   model.add(
-    'fire',
+    FIRE_MATERIAL,
     place(createCone(0.33, 0, 0.6, 5), {
       pos: [fx, 0.6, 0.56],
       scale: [1, 1, 0.3],
     }),
   );
   model.add(
-    'glow',
+    GLOW_MATERIAL,
     place(createCone(0.18, 0, 0.36, 5), {
       pos: [fx - 0.03, 0.6, 0.6],
       scale: [1, 1, 0.3],
     }),
   );
   model.add(
-    'fire',
+    FIRE_MATERIAL,
     place(createCone(0.14, 0, 0.3, 4), {
       pos: [fx + 0.26, 0.6, 0.58],
       scale: [1, 1, 0.3],
@@ -909,7 +917,7 @@ function addAnvil(model: Model, ax: number, az: number): void {
   // its end on her side out over the edge of the anvil for her tongs to
   // hold.
   model.add(
-    'hotIron',
+    HOT_IRON_MATERIAL,
     place(createBlock(0.045, 0.03, 0.24), {
       pos: [ax - 0.09, stump + 0.4, az + 0.02],
       rot: [0, 90, 0],
@@ -1105,7 +1113,7 @@ function addMortarSign(model: Model, putOnWall: PutOnWall): void {
   const faceFront: Placement = { rot: [90, 0, 0] };
   const radius = 0.52;
   model.add(
-    'door',
+    DOOR_MATERIAL,
     putOnWall(
       place(
         createLathe(

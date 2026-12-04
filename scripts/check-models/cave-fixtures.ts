@@ -26,7 +26,12 @@ import { Box3, Vector3 } from 'three';
 import type { AnimationClip, AnimationMixer, Mesh, Object3D } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-import { MODEL_FILES } from '@clovervale/models';
+import {
+  BAR_MATERIAL,
+  HAND_MATERIAL,
+  IDLE_CLIP,
+  MODEL_FILES,
+} from '@clovervale/models';
 import {
   CAVE_CELLS,
   CAVE_CONTAINERS,
@@ -67,10 +72,6 @@ interface Grip {
   readonly closest: number;
 }
 
-/** The material of the hands of the prisoner, which hold the bars. */
-const HAND_MATERIAL = 'hand';
-/** The material of the bars of a cell. */
-const BAR_MATERIAL = 'iron';
 /**
  * The farthest the middle of a fist of the prisoner may be from the bar it
  * holds, along the ground, in meters.
@@ -319,7 +320,7 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
   const findBarDistance = (p: Vector3): number =>
     Math.min(...axes.map((z: number) => Math.hypot(p.x - barX, p.z - z)));
   const clip: AnimationClip | undefined = edwin.animations.find(
-    (candidate: AnimationClip) => candidate.name === 'Idle',
+    (candidate: AnimationClip) => candidate.name === IDLE_CLIP,
   );
   if (clip === undefined) {
     failures.push(`${EDWIN_FILE} does not idle`);
