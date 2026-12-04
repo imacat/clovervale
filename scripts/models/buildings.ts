@@ -1464,7 +1464,8 @@ export function buildChiefHouse(): BuiltModel {
 
 /**
  * Builds the healing fountain: an octagonal stone basin with steps at the
- * front and a glowing crystal rising from the water.
+ * front, and a jet of water rising from its upper bowl and falling back
+ * into it.
  *
  * @returns {BuiltModel} The model.
  */
@@ -1476,14 +1477,6 @@ export function buildFountain(): BuiltModel {
   model.setMaterial('water', '#63cfe6', {
     roughness: 0.2,
     emissive: '#0b3a44',
-  });
-  model.setMaterial('crystal', '#7fe9f5', {
-    roughness: 0.15,
-    emissive: '#1f8f9f',
-  });
-  model.setMaterial('crystalDeep', '#3fb6dc', {
-    roughness: 0.15,
-    emissive: '#126a86',
   });
   model.setMaterial('moss', '#7fb23c');
   const sides = 8;
@@ -1569,48 +1562,48 @@ export function buildFountain(): BuiltModel {
       ),
     );
   }
-  const addGem = (
-    material: string,
-    radius: number,
-    height: number,
-    placement: Placement,
-  ): void => {
+  // The jet, a chunky faceted column of water rising from the upper bowl,
+  // with broad sheets of water falling from its flat top into the bowl.
+  model.add(
+    'water',
+    createLathe(
+      [
+        [0, 1.24],
+        [0.21, 1.24],
+        [0.17, 1.62],
+        [0.15, 1.95],
+        [0.15, 2.27],
+        [0, 2.27],
+      ],
+      6,
+    ),
+  );
+  const streams = 4;
+  for (let i = 0; i < streams; i++) {
     model.add(
-      material,
+      'water',
       place(
-        createLathe(
+        createTube(
           [
-            [0, 0],
-            [radius * 0.55, height * 0.12],
-            [radius, height * 0.42],
-            [radius * 0.5, height * 0.86],
-            [0, height],
+            [0.12, 2.27, 0],
+            [0.26, 2.24, 0],
+            [0.38, 2.04, 0],
+            [0.46, 1.7, 0],
+            [0.5, 1.3, 0],
           ],
-          6,
+          [
+            [0.035, 0.08],
+            [0.045, 0.13],
+            [0.045, 0.19],
+            [0.04, 0.24],
+            [0.035, 0.28],
+          ],
+          4,
         ),
-        placement,
+        { rot: [0, (i * 360) / streams, 0] },
       ),
     );
-  };
-  addGem('crystal', 0.4, 1.9, { pos: [0, 1.05, 0] });
-  addGem('crystalDeep', 0.24, 1.15, {
-    pos: [0.24, 1.12, 0.1],
-    rot: [0, 0, -24],
-  });
-  addGem('crystalDeep', 0.22, 1.0, {
-    pos: [-0.24, 1.12, -0.05],
-    rot: [8, 0, 26],
-  });
-  addGem('crystal', 0.17, 0.8, { pos: [0, 1.12, 0.26], rot: [26, 0, 4] });
-  addGem('crystal', 0.16, 0.75, {
-    pos: [0.03, 1.12, -0.26],
-    rot: [-28, 0, -6],
-  });
-  addGem('crystalDeep', 0.11, 0.5, {
-    pos: [0.95, 0.5, -0.5],
-    rot: [0, 0, -14],
-  });
-  addGem('crystal', 0.09, 0.4, { pos: [-0.9, 0.5, 0.55], rot: [10, 0, 16] });
+  }
   model.add(
     'stone',
     place(createBlock(1.1, 0.16, 0.5), { pos: [0, 0.16, 1.6] }),

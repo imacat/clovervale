@@ -20,8 +20,8 @@
 /**
  * @module client/scenery/village-scene Building the village, with the models
  *   that stand in it whoever is connected, and lighting it through the day,
- *   with the glow of the fountain and of the forge, and the light in the
- *   windows of the houses and of the fortress far off.
+ *   with the glow of the forge, and the light in the windows of the houses
+ *   and of the fortress far off.
  */
 
 import {
@@ -59,7 +59,6 @@ import { createFarShoreTrees } from './far-shore-trees.ts';
 import { createStrip } from './flat-pieces.ts';
 import { ForgeGlow } from './forge-glow.ts';
 import { TintedFortress, createFortress } from './fortress.ts';
-import { FountainGlow } from './fountain-glow.ts';
 import { TintedHills, TintedPineTrees, createHills } from './hills.ts';
 import {
   MOUNTAIN_LAKE,
@@ -84,15 +83,15 @@ export interface VillageScene extends MapScene {
    * they are among the models, each idling if it is animated, scatters
    * the clover cover over the open grass around the village if the patch
    * of clover is among them, and starts the light in the windows of the
-   * houses shown and of the fortress far off, and the glows of the fountain
-   * and the forge, as far as their models are among them.
+   * houses shown and of the fortress far off, and the glow of the forge,
+   * as far as their models are among them.
    *
    * @param {readonly LoadedModel[]} models - The models.
    */
   readonly populate: (models: readonly LoadedModel[]) => void;
   /**
-   * Moves the models that stand in the village, and the glows of the
-   * fountain and the forge, on, for one frame.
+   * Moves the models that stand in the village, and the glow of the forge,
+   * on, for one frame.
    *
    * @param {number} seconds - The time since the last frame, in seconds.
    */
@@ -282,7 +281,6 @@ export function createVillageScene(): VillageScene {
   }
   const daylight = new Daylight(scene, fog, skyTinted);
   const actors: Actor[] = [];
-  let fountainGlow: FountainGlow | null = null;
   let forgeGlow: ForgeGlow | null = null;
   let windowGlow: WindowGlow | null = null;
   let lightLevel = 1;
@@ -299,13 +297,6 @@ export function createVillageScene(): VillageScene {
       }
       actors.push(...populateVillage(scene, models));
       windowGlow = new WindowGlow(scene);
-      const fountain: Object3D | null = findModelRoot(
-        models,
-        MODEL_FILES.fountain,
-      );
-      if (fountain !== null) {
-        fountainGlow = new FountainGlow(fountain);
-      }
       const weaponShop: Object3D | null = findModelRoot(
         models,
         MODEL_FILES['weapon-shop'],
@@ -318,7 +309,6 @@ export function createVillageScene(): VillageScene {
       for (const actor of actors) {
         actor.update(seconds);
       }
-      fountainGlow?.update(seconds);
       forgeGlow?.update(seconds);
     },
     showTimeOfDay: (time: number): void => {

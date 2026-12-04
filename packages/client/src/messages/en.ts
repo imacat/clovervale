@@ -269,7 +269,7 @@ export const EN_MESSAGES = {
   'welcome.title': 'Welcome to Clovervale.',
   'welcome.village':
     'Tucked away among the mountains, this little village gathers around ' +
-    'a great tree and a crystal fountain, and its people live quiet lives.',
+    'a great tree and a fountain, and its people live quiet lives.',
   'welcome.unrest':
     "Lately, though, something hasn't felt quite right around here...",
   'welcome.invite': 'Take a look around, and have a chat with the villagers.',
