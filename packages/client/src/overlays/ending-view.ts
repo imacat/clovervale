@@ -29,6 +29,7 @@ import { drawCredits } from './credits-view.ts';
 import type { CreditsView } from './credits-view.ts';
 import { findRollOffset } from './ending-sheet.ts';
 import type { EndingContent, EndingSheet } from './ending-sheet.ts';
+import { describeClipPath, tearSides } from './torn-edge.ts';
 import { createElement, createModal } from './view-elements.ts';
 import type { Modal } from './view-elements.ts';
 
@@ -86,7 +87,9 @@ export function prefersReducedMotion(): boolean {
  * up, they come together again over it, and when it closes, the rolled
  * scroll fades away.  The parchment and the rollers move as one, both
  * drawn at every frame from how far the sheet tells it has unrolled, so
- * that nothing moves while the sheet takes no time.
+ * that nothing moves while the sheet takes no time.  The left and right
+ * edges of the parchment are torn anew each time the scroll opens, to its
+ * full height, and show tear by tear as it unrolls.
  *
  * Credits that fit the scroll stand still.  Those that do not, as on a
  * phone, stand still for a moment once the scroll has unrolled, or once
@@ -131,6 +134,7 @@ export function createEndingView(
     'ending-roller is-bottom',
   );
   const reel: HTMLDivElement = createElement('div', 'ending-reel');
+  const edge: HTMLDivElement = createElement('div', 'ending-edge');
   const paper: HTMLDivElement = createElement('div', 'ending-paper');
   const credits: HTMLDivElement = createElement(
     'div',
@@ -155,7 +159,8 @@ export function createEndingView(
   roll.append(shownCredits.element);
   credits.append(roll);
   paper.append(story, credits);
-  reel.append(paper);
+  edge.append(paper);
+  reel.append(edge);
   frame.append(topRoller, reel, bottomRoller);
 
 
@@ -185,9 +190,9 @@ export function createEndingView(
     isRolling = false;
   };
   /**
-   * Draws the scroll as far as it has unrolled, the parchment as tall as
-   * that share of what it tells, between the rollers, which therefore
-   * always hold its edges, fading away as it rolls up for good; rolls the
+   * Draws the scroll as far as it has unrolled, as much of the parchment
+   * shown as that share of what it tells, between the rollers, which
+   * therefore always hold its edges, fading away as it rolls up for good; rolls the
    * credits as far as they have come while it stands unrolled; and goes on
    * at the next frame while the sheet is open.
    *
@@ -201,7 +206,9 @@ export function createEndingView(
     }
     const share: number = sheet.findUnrolledShare(now);
     const page: HTMLDivElement = content === 'ending' ? story : credits;
-    reel.style.height = `${String(share * page.offsetHeight)}px`;
+    const height = `${String(share * page.offsetHeight)}px`;
+    reel.style.height = height;
+    paper.style.setProperty('--unrolled-height', height);
     frame.style.opacity =
       content === 'credits' && motion === 'rolling'
         ? String(Math.min(share * 3, 1))
@@ -293,6 +300,9 @@ export function createEndingView(
       shown = content;
       story.hidden = content !== 'ending';
       credits.hidden = content !== 'credits';
+      paper.style.clipPath = describeClipPath(
+        tearSides(Math.random, paper.offsetHeight),
+      );
       roll.scrollTop = 0;
       unfitFor = 0;
       rolledAt = null;

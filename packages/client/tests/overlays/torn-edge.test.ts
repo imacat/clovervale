@@ -19,7 +19,8 @@
 
 /**
  * @module client/tests/overlays/torn-edge Tests for the torn edge of a sheet
- *   of parchment: how deep it is torn, and the corners it leaves whole.
+ *   of parchment: how deep it is torn, and the corners it leaves whole;
+ *   and of a scroll, torn only along its sides.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,9 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_FOLD_SIZE,
   MAX_TEAR_DEPTH,
+  SIDE_TEAR_SPACING,
   tearEdge,
+  tearSides,
 } from '../../src/overlays/torn-edge.ts';
 import type {
   Corner,
@@ -272,3 +275,104 @@ describe('tearEdge', () => {
     }
   });
 });
+
+describe('tearSides', () => {
+  it('tears only the sides, never crossing itself, with no fold', () => {
+    const random: () => number = seedRandom(7);
+    for (let index = 0; index < TRIES; index++) {
+      for (const [width, height] of SIZES) {
+        const edge: TornEdge = tearSides(random, height);
+        expect(edge.folds).toEqual({});
+        const places: [number, number][] = edge.points.map(
+          (point: TornPoint) => placePoint(point, width, height),
+        );
+        expect(doesCrossItself(places)).toBe(false);
+        for (const [x, y] of places) {
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(height);
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(width);
+          if (y === 0 || y === height) {
+            // The top and the bottom stay straight to the whole corners.
+            expect([0, width]).toContain(x);
+          } else {
+            expect(Math.min(x, width - x)).toBeLessThanOrEqual(
+              MAX_TEAR_DEPTH,
+            );
+          }
+        }
+        expect(places).toContainEqual([0, 0]);
+        expect(places).toContainEqual([width, 0]);
+        expect(places).toContainEqual([width, height]);
+        expect(places).toContainEqual([0, height]);
+      }
+    }
+  });
+
+  it('keeps the tears along each side apart', () => {
+    const random: () => number = seedRandom(7);
+    const width = 420;
+    for (let index = 0; index < TRIES; index++) {
+      for (const [, height] of SIZES) {
+        const places: [number, number][] = tearSides(
+          random,
+          height,
+        ).points.map((point: TornPoint) => placePoint(point, width, height));
+        for (const spans of findTearSpans(places, width, height)) {
+          for (const [at, span] of spans.entries()) {
+            const next: readonly [number, number] | undefined =
+              spans[at + 1];
+            if (next !== undefined) {
+              const gap: number = Math.min(
+                Math.abs(next[0] - span[1]),
+                Math.abs(next[1] - span[0]),
+              );
+              expect(gap).toBeGreaterThanOrEqual(SIDE_TEAR_SPACING - 1e-6);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+/**
+ * Finds where the notches and rips along each side of a torn scroll start
+ * and end, leaving out the shallow dips between them.
+ *
+ * @param {readonly Place[]} places - The corners of the outline, clockwise.
+ * @param {number} width - The width of the scroll.
+ * @param {number} height - The height of the scroll.
+ * @returns {[number, number][][]} For each side, how far from the top each
+ *   of its tears starts and ends, in order along the side.
+ */
+function findTearSpans(
+  places: readonly Place[],
+  width: number,
+  height: number,
+): [number, number][][] {
+  const sides: [number, number][][] = [];
+  let spans: [number, number][] = [];
+  let edgeAt: number | null = null;
+  let deepest = 0;
+  for (const [x, y] of places) {
+    const depth: number = Math.min(x, width - x);
+    if (depth > 0) {
+      deepest = Math.max(deepest, depth);
+      continue;
+    }
+    // A notch or a rip reaches deeper than a dip.
+    if (edgeAt !== null && deepest > 3) {
+      spans.push([edgeAt, y]);
+    }
+    deepest = 0;
+    edgeAt = y;
+    if (y === 0 || y === height) {
+      if (spans.length > 0) {
+        sides.push(spans);
+      }
+      spans = [];
+    }
+  }
+  return sides;
+}

@@ -90,8 +90,9 @@ interface EndingLook {
    */
   readonly motion: string;
   /**
-   * The tops and the bottoms of its top roller, of its parchment and of its
-   * bottom roller, in pixels, or `null` while it is closed.
+   * The tops and the bottoms of its top roller, of as much of its
+   * parchment as the reel lets show, and of its bottom roller, in pixels,
+   * or `null` while it is closed.
    */
   readonly edges: {
     readonly top: readonly [number, number];
@@ -138,17 +139,23 @@ const ENDING_EXPRESSION = `(() => {
     motion: sheet?.dataset.motion ?? '',
     edges: sheet === null || sheet.hidden
       ? null
-      : Object.fromEntries(
-          [
-            ['top', '.ending-roller.is-top'],
-            ['paper', '.ending-paper'],
-            ['bottom', '.ending-roller.is-bottom'],
-          ].map(([name, selector]) => {
+      : (() => {
+          const measure = (selector) => {
             const box = document.querySelector(selector)
               .getBoundingClientRect();
-            return [name, [box.top, box.bottom]];
-          }),
-        ),
+            return [box.top, box.bottom];
+          };
+          const paper = measure('.ending-paper');
+          const reel = measure('.ending-reel');
+          return {
+            top: measure('.ending-roller.is-top'),
+            paper: [
+              Math.max(paper[0], reel[0]),
+              Math.min(paper[1], reel[1]),
+            ],
+            bottom: measure('.ending-roller.is-bottom'),
+          };
+        })(),
     text: read('.ending-text'),
     end: read('.ending-end'),
     title: read('.ending-scroll .credits-title'),

@@ -22,7 +22,9 @@
  *   torn anew each time the sheet opens: small notches and wider jagged
  *   rips along its edges, in straight cuts, and its corners torn off or
  *   turned up, the same size in pixels whatever the size of the sheet, and
- *   fewer of them along an edge too short for them all.
+ *   fewer of them along an edge too short for them all; or, for a scroll,
+ *   only along its left and right edges, as many as each has room for, at
+ *   random places well apart.
  */
 
 /** A corner of a sheet. */
@@ -77,6 +79,15 @@ const TEARS_PER_EDGE = 3;
 
 /** The least room left between two tears, or a tear and a corner, in px. */
 const TEAR_SPACING = 1;
+
+/** The widest a notch or a rip runs along its edge, in pixels. */
+const MAX_TEAR_WIDTH = 28;
+
+/**
+ * The least room left between two tears along a side of a scroll, in
+ * pixels.
+ */
+export const SIDE_TEAR_SPACING = 60;
 
 /** The corner each edge starts from, clockwise. */
 const START_CORNERS: Readonly<Record<Edge, Corner>> = {
@@ -184,6 +195,101 @@ export function tearEdge(
     );
   }
   return { points, folds };
+}
+
+/**
+ * Tears only the left and right edges of a sheet anew, such as those of a
+ * scroll, whose top and bottom meet its rollers: its top and bottom are
+ * left straight and its corners whole, with none turned up.  Each side has
+ * its own number of tears at random places, as many as its length has room
+ * for, and at least `SIDE_TEAR_SPACING` pixels apart.  Its outline never
+ * crosses itself on a sheet of the size given, nor on one wider or taller.
+ *
+ * @param {() => number} random - A source of random numbers from 0 to 1.
+ * @param {number} height - The height of the sheet, in pixels.
+ * @returns {TornEdge} The torn edge.
+ */
+export function tearSides(random: () => number, height: number): TornEdge {
+  const between = (low: number, high: number): number =>
+    low + (high - low) * random();
+  const whole: CornerCut = { across: 0, down: 0 };
+  const points: TornPoint[] = [];
+  for (const edge of EDGES) {
+    points.push(...placeCorner(START_CORNERS[edge], whole));
+    if (edge === 'left' || edge === 'right') {
+      points.push(...scatterTears(edge, height, between, random));
+    }
+  }
+  return { points, folds: {} };
+}
+
+/**
+ * Tears a random number of notches and rips at random places along a side
+ * of a scroll, as many as its length has room for, at least
+ * `SIDE_TEAR_SPACING` pixels apart, with a shallow dip somewhere between
+ * each two.  The tears are kept clear of the corners and of the top and
+ * bottom.
+ *
+ * @param {Edge} edge - The side.
+ * @param {number} length - How long the side is, in pixels.
+ * @param {(low: number, high: number) => number} between - Picks a random
+ *   number between two.
+ * @param {() => number} random - A source of random numbers from 0 to 1.
+ * @returns {TornPoint[]} The corners of the outline along it, clockwise.
+ */
+function scatterTears(
+  edge: Edge,
+  length: number,
+  between: (low: number, high: number) => number,
+  random: () => number,
+): TornPoint[] {
+  const first: number = MAX_TEAR_DEPTH + TEAR_SPACING;
+  const room: number = length - 2 * first;
+  const most: number = Math.max(
+    Math.floor(
+      (room + SIDE_TEAR_SPACING) / (MAX_TEAR_WIDTH + SIDE_TEAR_SPACING),
+    ),
+    0,
+  );
+  const count: number = Math.min(1 + Math.floor(random() * most), most);
+  const tears: TearPoint[][] = [];
+  for (let index = 0; index < count; index++) {
+    tears.push(
+      random() < 0.35 ? drawRip(between) : drawNotch(between, random),
+    );
+  }
+  const widths: number[] = tears.map(
+    (tear: TearPoint[]) => tear.at(-1)?.along ?? 0,
+  );
+  const used: number =
+    widths.reduce((sum: number, width: number) => sum + width, 0) +
+    SIDE_TEAR_SPACING * Math.max(count - 1, 0);
+  const shifts: number[] = tears
+    .map(() => between(0, room - used))
+    .sort((a: number, b: number) => a - b);
+  const points: TornPoint[] = [];
+  let from: number = first;
+  let previousEnd: number | null = null;
+  for (const [index, tear] of tears.entries()) {
+    const start: number = from + (shifts[index] ?? 0);
+    if (previousEnd !== null) {
+      const dip: TearPoint = { along: 0, depth: Math.round(between(2, 3)) };
+      const at: number = between(
+        previousEnd + SIDE_TEAR_SPACING * 0.3,
+        start - SIDE_TEAR_SPACING * 0.3,
+      );
+      points.push(placeTearPoint(edge, (at / length) * 100, dip));
+    }
+    points.push(
+      ...tear.map((point: TearPoint) =>
+        placeTearPoint(edge, (start / length) * 100, point),
+      ),
+    );
+    const width: number = widths[index] ?? 0;
+    previousEnd = start + width;
+    from += width + SIDE_TEAR_SPACING;
+  }
+  return points;
 }
 
 /**
@@ -337,7 +443,7 @@ function drawNotch(
 function drawRip(
   between: (low: number, high: number) => number,
 ): TearPoint[] {
-  const width: number = between(20, 28);
+  const width: number = between(20, MAX_TEAR_WIDTH);
   const count: number = Math.round(between(4, 5));
   const points: TearPoint[] = [{ along: 0, depth: 0 }];
   for (let index = 1; index <= count; index++) {
