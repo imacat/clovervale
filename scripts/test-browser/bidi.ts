@@ -284,6 +284,21 @@ export class BidiSession {
       viewport: VIEW_SIZE,
       locale: PAGE_LANGUAGE,
     });
+    // The pages see no gamepad of the machine, so that a real one cannot
+    // disturb the checks; the gamepad check puts in a fake one of its own.
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'getGamepads', {
+        configurable: true,
+        value: () => [],
+      });
+      const stopReal = (event: Event): void => {
+        if (event.isTrusted) {
+          event.stopImmediatePropagation();
+        }
+      };
+      window.addEventListener('gamepadconnected', stopReal, true);
+      window.addEventListener('gamepaddisconnected', stopReal, true);
+    });
     await requireGpu(context);
     return new BidiSession(context);
   }
