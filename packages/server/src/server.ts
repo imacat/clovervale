@@ -21,12 +21,7 @@
  * @module server/server The WebSocket game server.
  */
 
-import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
-import type { Stats } from 'node:fs';
-import { STATUS_CODES, createServer } from 'node:http';
-import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import { connect } from 'node:net';
-import type { Socket } from 'node:net';
+import type { Server } from 'node:http';
 
 import { WebSocket, WebSocketServer } from 'ws';
 import type { RawData } from 'ws';
@@ -34,23 +29,20 @@ import type { RawData } from 'ws';
 import {
   SERVER_FULL_CLOSE_CODE,
   SIMULATION_RATE,
-  SNAPSHOT_RATE,
-  STEP_MILLISECONDS,
   createWelcomeMessage,
   decodeClientMessage,
   encodeServerMessage,
   readResumeProtocol,
 } from '@clovervale/shared';
-import type {
-  ClientMessage,
-  DayCycle,
-  ServerMessage,
-} from '@clovervale/shared';
+import type { ClientMessage, DayCycle } from '@clovervale/shared';
 
 import { isChatMessage } from './chat-channels.ts';
+import { openListener } from './listener.ts';
+import { MessageAllowance } from './message-allowance.ts';
 import { Realm } from './realm.ts';
 import { RESIDENT_FACTORIES } from './resident-factories.ts';
 import { Sessions } from './sessions.ts';
+import { runSimulation } from './simulation.ts';
 
 /** A running game server. */
 export interface RunningServer {
@@ -138,9 +130,6 @@ export const DEFAULT_MAX_CONNECTIONS = 32;
  */
 const MESSAGE_SIZE_LIMIT = 4096;
 
-/** The number of simulation steps from one snapshot to the next. */
-const STEPS_PER_SNAPSHOT: number = SIMULATION_RATE / SNAPSHOT_RATE;
-
 /** The WebSocket status code for a peer that breaks the protocol. */
 const POLICY_VIOLATION = 1008;
 
@@ -149,12 +138,6 @@ const POLICY_VIOLATION = 1008;
  * over.
  */
 const NORMAL_CLOSURE = 1000;
-
-/** The HTTP status code for a request that is not a WebSocket handshake. */
-const UPGRADE_REQUIRED = 426;
-
-/** The permissions of a socket file: its owner and its group may connect. */
-const SOCKET_FILE_MODE = 0o660;
 
 /**
  * Starts a game server.
@@ -325,32 +308,6 @@ export async function startServer(
 }
 
 /**
- * Starts an HTTP server listening, which refuses every request that is not
- * a WebSocket handshake.
- *
- * A Unix socket file is created for its owner and its group to connect to.
- * A socket file that nothing listens on anymore is replaced.
- *
- * @param {number | string} target - The TCP port to listen on, or 0 for any
- *   free port, or the path of the Unix socket file to listen on.
- * @returns {Promise<Server>} The HTTP server, listening.
- * @throws {Error} If the server cannot listen there: the port is taken,
- *   another server is listening on the socket file, or the path of the
- *   socket file is taken by something that is not a socket.
- */
-async function openListener(target: number | string): Promise<Server> {
-  if (typeof target === 'string') {
-    await removeStaleSocket(target);
-  }
-  const listener: Server = createServer(refuseRequest);
-  await listen(listener, target);
-  if (typeof target === 'string') {
-    chmodSync(target, SOCKET_FILE_MODE);
-  }
-  return listener;
-}
-
-/**
  * Gives a peer that has just connected its player: the one its token stands
  * for, taken over from any other peer that has it, or a new one.
  *
@@ -402,54 +359,6 @@ function admitPeer(
   const playerId: number = resumed ?? realm.addPlayer().id;
   playerIds.set(socket, playerId);
   return playerId;
-}
-
-/**
- * How many messages a peer may still send: it earns them at its rate, up to
- * its burst, which it has earned when the allowance starts, and spends one
- * with every message.
- */
-class MessageAllowance {
-  /** How many messages are earned a second. */
-  readonly #rate: number;
-  /** The most messages that may be earned at once. */
-  readonly #burst: number;
-  /** How many messages are earned and not yet spent. */
-  #earned: number;
-  /** When the messages earned were last counted. */
-  #earnedTime: number;
-
-  /**
-   * Starts with the whole burst earned.
-   *
-   * @param {number} rate - How many messages are earned a second.
-   * @param {number} burst - The most messages that may be earned at once.
-   */
-  constructor(rate: number, burst: number) {
-    this.#rate = rate;
-    this.#burst = burst;
-    this.#earned = burst;
-    this.#earnedTime = performance.now();
-  }
-
-  /**
-   * Spends a message, if one has been earned.
-   *
-   * @returns {boolean} Whether a message had been earned to spend.
-   */
-  spend(): boolean {
-    const now: number = performance.now();
-    this.#earned = Math.min(
-      this.#earned + ((now - this.#earnedTime) * this.#rate) / 1000,
-      this.#burst,
-    );
-    this.#earnedTime = now;
-    if (this.#earned < 1) {
-      return false;
-    }
-    this.#earned--;
-    return true;
-  }
 }
 
 /**
@@ -516,110 +425,6 @@ function dispatchMessage(
 }
 
 /**
- * Removes a Unix socket file that nothing listens on anymore.
- *
- * @param {string} socketPath - The path of the socket file, which need not
- *   exist.
- * @returns {Promise<void>} A promise settled once the path is free.
- * @throws {Error} If the path is taken by something that is not a socket,
- *   or by a socket that something is listening on.
- */
-async function removeStaleSocket(socketPath: string): Promise<void> {
-  let stats: Stats;
-  try {
-    stats = lstatSync(socketPath);
-  } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return;
-    }
-    throw error;
-  }
-  if (!stats.isSocket()) {
-    throw new Error(`${socketPath} exists and is not a socket file.`);
-  }
-  if (await isSocketAnswering(socketPath)) {
-    throw new Error(`Another server is listening on ${socketPath}.`);
-  }
-  unlinkSync(socketPath);
-}
-
-/**
- * Tells whether something is listening on a Unix socket file.
- *
- * @param {string} socketPath - The path of the socket file.
- * @returns {Promise<boolean>} Whether a connection to it is accepted.
- * @throws {Error} If that cannot be told, as when the file may not be
- *   connected to.
- */
-function isSocketAnswering(socketPath: string): Promise<boolean> {
-  return new Promise((resolve, reject) => {
-    const socket: Socket = connect(socketPath);
-    socket.once('connect', () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once('error', (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ECONNREFUSED') {
-        resolve(false);
-      } else {
-        reject(error);
-      }
-    });
-  });
-}
-
-/**
- * Refuses an HTTP request that is not a WebSocket handshake.
- *
- * @param {IncomingMessage} _request - The request.
- * @param {ServerResponse} response - The response to the request.
- */
-function refuseRequest(
-  _request: IncomingMessage,
-  response: ServerResponse,
-): void {
-  const body: string = STATUS_CODES[UPGRADE_REQUIRED] ?? '';
-  response
-    .writeHead(UPGRADE_REQUIRED, {
-      'Content-Length': body.length,
-      'Content-Type': 'text/plain',
-    })
-    .end(body);
-}
-
-/**
- * Starts an HTTP server listening.
- *
- * A Unix socket file is never created with looser permissions than
- * {@link SOCKET_FILE_MODE}.
- *
- * @param {Server} listener - The HTTP server.
- * @param {number | string} target - The TCP port to listen on, or 0 for any
- *   free port, or the path of the Unix socket file to listen on.
- * @returns {Promise<void>} A promise settled once the server is listening.
- */
-function listen(listener: Server, target: number | string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    listener.once('error', reject);
-    // The socket file is created within the call to listen itself.
-    const umask: number | null =
-      typeof target === 'string'
-        ? process.umask(0o777 & ~SOCKET_FILE_MODE)
-        : null;
-    try {
-      listener.listen(target, () => {
-        listener.off('error', reject);
-        resolve();
-      });
-    } finally {
-      if (umask !== null) {
-        process.umask(umask);
-      }
-    }
-  });
-}
-
-/**
  * Reads the text of a message received from a peer.
  *
  * @param {RawData} data - The message as received.
@@ -662,88 +467,6 @@ function keepHeartbeat(
   return () => {
     clearInterval(timer);
   };
-}
-
-/**
- * Keeps the simulation of the worlds going at its fixed rate, and sends
- * every peer what the realm composes for its player at the snapshot rate,
- * as {@link Realm.composeMessages} tells.  A message that
- * several peers are sent alike is encoded once.  A peer that has more than
- * its limit waiting to be sent when it is due another snapshot is dropped
- * instead.
- *
- * @param {Realm} realm - The worlds to simulate.
- * @param {ReadonlyMap<WebSocket, number>} playerIds - The identifiers of
- *   the players of the connected peers, by their connections.
- * @param {number} unsentLimit - The most bytes that may wait to be sent to
- *   a peer.
- * @returns {() => void} Stops the simulation and the snapshots.
- */
-function runSimulation(
-  realm: Realm,
-  playerIds: ReadonlyMap<WebSocket, number>,
-  unsentLimit: number,
-): () => void {
-  const startTime: number = performance.now();
-  let timer: NodeJS.Timeout;
-  const catchUp = (): void => {
-    const dueCount: number = Math.floor(
-      (performance.now() - startTime) / STEP_MILLISECONDS,
-    );
-    let isSnapshotDue = false;
-    while (realm.stepCount < dueCount) {
-      realm.step();
-      isSnapshotDue ||= realm.stepCount % STEPS_PER_SNAPSHOT === 0;
-    }
-    if (isSnapshotDue) {
-      sendSnapshots(realm, playerIds, unsentLimit);
-    }
-    const nextTime: number =
-      startTime + (realm.stepCount + 1) * STEP_MILLISECONDS;
-    timer = setTimeout(catchUp, Math.max(nextTime - performance.now(), 0));
-  };
-  timer = setTimeout(catchUp, STEP_MILLISECONDS);
-  return () => {
-    clearTimeout(timer);
-  };
-}
-
-/**
- * Sends every open peer what the realm composes for its player now, as
- * {@link Realm.composeMessages} tells.  A message that several peers are
- * sent alike is encoded once.  A peer that has more than its limit waiting
- * to be sent is dropped instead.
- *
- * @param {Realm} realm - The worlds whose snapshots to send.
- * @param {ReadonlyMap<WebSocket, number>} playerIds - The identifiers of
- *   the players of the connected peers, by their connections.
- * @param {number} unsentLimit - The most bytes that may wait to be sent to
- *   a peer.
- */
-function sendSnapshots(
-  realm: Realm,
-  playerIds: ReadonlyMap<WebSocket, number>,
-  unsentLimit: number,
-): void {
-  const composed: Map<number, ServerMessage[]> = realm.composeMessages();
-  const encoded = new Map<ServerMessage, string>();
-  for (const [socket, id] of playerIds) {
-    if (socket.readyState !== WebSocket.OPEN) {
-      continue;
-    }
-    if (socket.bufferedAmount > unsentLimit) {
-      socket.terminate();
-      continue;
-    }
-    for (const message of composed.get(id) ?? []) {
-      let data: string | undefined = encoded.get(message);
-      if (data === undefined) {
-        data = encodeServerMessage(message);
-        encoded.set(message, data);
-      }
-      socket.send(data);
-    }
-  }
 }
 
 /**
