@@ -319,10 +319,7 @@ export class PlayControls {
       {
         isTouch,
         isPad,
-        // The icon of the bag is hidden while the box of the chat is open,
-        // as the buttons of the chat and the menu are while the bag is, and
-        // all of them while the look is chosen.
-        isOffered: () => !this.#chat.isOpen() && !this.#look.isOpen(),
+        isOffered: () => this.#isButtonOffered(this.#bag),
       },
     );
     // The button of the radar, between the icon of the bag and the button
@@ -336,8 +333,7 @@ export class PlayControls {
       {
         isTouch,
         isPad,
-        isOffered: () =>
-          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+        isOffered: () => this.#isButtonOffered(null),
       },
     );
     // The button of the chat is made after the bag and would lie over its
@@ -348,7 +344,7 @@ export class PlayControls {
       host,
       hooks.sayLine,
       hooks.hasPlayer,
-      () => !this.#bag.isOpen() && !this.#look.isOpen(),
+      () => this.#isButtonOffered(this.#chat),
     );
     // The button of the journal, between the button of the radar and that
     // of the chat, would lie over the veil of the open bag, as they would,
@@ -363,8 +359,7 @@ export class PlayControls {
       {
         isTouch,
         isPad,
-        isOffered: () =>
-          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+        isOffered: () => this.#isButtonOffered(null),
       },
       hooks.noteQuestRead,
     );
@@ -406,8 +401,7 @@ export class PlayControls {
       {
         isTouch,
         isPad,
-        isOffered: () =>
-          !this.#bag.isOpen() && !this.#chat.isOpen() && !this.#look.isOpen(),
+        isOffered: () => this.#isButtonOffered(null),
       },
     );
     this.#ending = new EndingController(
@@ -773,6 +767,22 @@ export class PlayControls {
     this.#look.render();
     this.#help.render();
     this.#dialogue.render();
+  }
+
+  /**
+   * Tells whether an on-screen button is shown now: not while the bag, the
+   * box of the chat or the picker of the look is open, other than the sheet
+   * or the box the button belongs to.
+   *
+   * @param {Overlay | null} own - The sheet or the box the button belongs
+   *   to, which its button stays shown over, or `null` for none of them.
+   * @returns {boolean} Whether the button is shown.
+   */
+  #isButtonOffered(own: Overlay | null): boolean {
+    const hiding: Overlay[] = [this.#bag, this.#chat, this.#look];
+    return hiding.every(
+      (overlay: Overlay) => overlay === own || !overlay.isOpen(),
+    );
   }
 
   /**
