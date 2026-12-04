@@ -51,7 +51,7 @@ import type {
 
 import { findCavePlacement } from './cave.ts';
 import { FOOTPRINT_TOLERANCE } from './constants.ts';
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import {
   isMesh,
   listMaterialVertices,
@@ -373,9 +373,9 @@ async function checkEdwinGrip(failures: string[]): Promise<Grip> {
  * his cell, and nothing else of him passes into a bar or through the bars
  * into the passage.
  *
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
-export async function checkCaveFixtures(): Promise<StrikeResult> {
+export async function checkCaveFixtures(): Promise<MeetingResult> {
   const failures: string[] = [];
   const count: number = await checkFixtureGround(failures);
   const { loosest, closest } = await checkEdwinGrip(failures);

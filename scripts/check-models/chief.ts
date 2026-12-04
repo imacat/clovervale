@@ -39,7 +39,7 @@ import {
 } from '@clovervale/shared';
 import type { GroundVector, ModelId, Placement } from '@clovervale/shared';
 
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import { CHIEF_FILE } from './files.ts';
 import {
   listMaterialVertices,
@@ -198,11 +198,11 @@ function isHidden(
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
 export async function checkChiefInSight(
   files: readonly string[],
-): Promise<StrikeResult> {
+): Promise<MeetingResult> {
   const chief: GLTF = await loadAt(findPlacement('martha'));
   const clip: AnimationClip | undefined = chief.animations.find(
     (candidate: AnimationClip) => candidate.name === IDLE_CLIP,

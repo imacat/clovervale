@@ -58,7 +58,7 @@ import type {
 } from '@clovervale/shared';
 
 import { modelsDir } from './constants.ts';
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import { LYING_ITEM_PATTERN } from './files.ts';
 import { listMaterialVertices, loadAt, loader } from './pose.ts';
 
@@ -393,11 +393,11 @@ async function checkLyingItems(
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
 export async function checkCave(
   files: readonly string[],
-): Promise<StrikeResult> {
+): Promise<MeetingResult> {
   const cave: GLTF = await loadAt(findCavePlacement('cave'));
   const failures: string[] = [];
   const { floorCount, rockCount, floorTop } = checkCaveGround(

@@ -74,7 +74,7 @@ const MARTHA_HOME: Pose = MARTHA_POST;
 const MARTHA_STRIKE_REACH = 2;
 
 /** The item Martha's foe gets once it has beaten her. */
-const SPY_TOKEN: ItemKindId = 'spy-token';
+export const SPY_TOKEN: ItemKindId = 'spy-token';
 
 /**
  * How near Martha comes to the player she fights before she stops and

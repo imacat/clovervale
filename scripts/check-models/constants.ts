@@ -29,7 +29,7 @@ import path from 'node:path';
  * The outcome of checking how models meet: that the hammer of the smith
  * meets the iron, or that the face of the chief is seen from the plaza.
  */
-export interface StrikeResult {
+export interface MeetingResult {
   /** How the models meet, for the owner to read. */
   readonly summary: string;
   /** The requirements not met. */

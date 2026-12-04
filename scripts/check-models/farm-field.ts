@@ -44,7 +44,7 @@ import type {
 } from '@clovervale/shared';
 
 import { FOOTPRINT_TOLERANCE } from './constants.ts';
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import { isMesh, loadAt, measureOverhang } from './pose.ts';
 
 /**
@@ -187,11 +187,11 @@ function countHiddenPoints(
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
 export async function checkFarmFields(
   files: readonly string[],
-): Promise<StrikeResult> {
+): Promise<MeetingResult> {
   const failures: string[] = [];
   const ids: FarmFieldId[] = FARM_FIELD_IDS.filter((id: FarmFieldId) =>
     files.includes(MODEL_FILES[id]),

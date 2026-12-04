@@ -36,6 +36,7 @@ import type {
   DialogueScript,
   QuestCondition,
 } from './dialogue.ts';
+import { SPY_TOKEN } from './martha.ts';
 
 /** The quest in which Toby, who has hurt himself, waits for ointment. */
 const TOBY_HURT: QuestId = 'toby-hurt';
@@ -331,9 +332,6 @@ const BASIL_SCRIPT: DialogueScript = {
   },
   openings: ['offer'],
 };
-
-/** The item Martha, the enemy spy, gives up once beaten. */
-const SPY_TOKEN: ItemKindId = 'spy-token';
 
 /**
  * What the gate guard says, who lets nobody through the palisade gate by

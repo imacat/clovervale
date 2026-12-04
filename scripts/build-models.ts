@@ -24,10 +24,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { modelsDir } from './check-models/constants.ts';
 import { listModels } from './models/catalog.ts';
-
-const rootDir: string = path.resolve(import.meta.dirname, '..');
-const modelsDir: string = path.join(rootDir, 'packages/client/public/models');
 
 mkdirSync(modelsDir, { recursive: true });
 for (const { file, build } of listModels()) {

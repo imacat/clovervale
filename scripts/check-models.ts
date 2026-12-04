@@ -41,7 +41,7 @@ import { checkCaveFixtures } from './check-models/cave-fixtures.ts';
 import { checkCave } from './check-models/cave.ts';
 import { checkChiefInSight } from './check-models/chief.ts';
 import { modelsDir } from './check-models/constants.ts';
-import type { StrikeResult } from './check-models/constants.ts';
+import type { MeetingResult } from './check-models/constants.ts';
 import { checkFarmFields } from './check-models/farm-field.ts';
 import {
   ANVIL_FILE,
@@ -98,9 +98,9 @@ interface Meeting {
    *
    * @param {readonly string[]} files - The file names of the models there
    *   are.
-   * @returns {Promise<StrikeResult>} The outcome.
+   * @returns {Promise<MeetingResult>} The outcome.
    */
-  readonly check: (files: readonly string[]) => Promise<StrikeResult>;
+  readonly check: (files: readonly string[]) => Promise<MeetingResult>;
 }
 
 /**
@@ -163,14 +163,14 @@ const MEETINGS: readonly Meeting[] = [
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.
- * @returns {Promise<StrikeResult[]>} The outcomes, in the order of
+ * @returns {Promise<MeetingResult[]>} The outcomes, in the order of
  *   {@link MEETINGS}.
  */
 async function checkMeetings(
   files: readonly string[],
-): Promise<StrikeResult[]> {
+): Promise<MeetingResult[]> {
   const isThere = (file: string): boolean => files.includes(file);
-  const outcomes: StrikeResult[] = [];
+  const outcomes: MeetingResult[] = [];
   for (const meeting of MEETINGS) {
     const canCheck: boolean =
       meeting.presence === 'partial'
@@ -218,13 +218,13 @@ function listRigProblems(results: readonly ModelResult[]): string[] {
  * every other problem.
  *
  * @param {readonly ModelResult[]} results - The outcomes of the models.
- * @param {readonly StrikeResult[]} meetings - The outcomes of how the
+ * @param {readonly MeetingResult[]} meetings - The outcomes of how the
  *   models meet one another.
  * @param {readonly string[]} problems - The other problems.
  */
 function printOutcomes(
   results: readonly ModelResult[],
-  meetings: readonly StrikeResult[],
+  meetings: readonly MeetingResult[],
   problems: readonly string[],
 ): void {
   for (const result of results) {
@@ -258,9 +258,9 @@ async function checkModels(): Promise<boolean> {
       .filter((file: string) => file.endsWith('.glb'))
       .map((file: string) => checkModel(file)),
   );
-  const meetings: StrikeResult[] = await checkMeetings(files);
+  const meetings: MeetingResult[] = await checkMeetings(files);
   problems.push(
-    ...meetings.flatMap((meeting: StrikeResult) => meeting.failures),
+    ...meetings.flatMap((meeting: MeetingResult) => meeting.failures),
     ...listRigProblems(results),
   );
   printOutcomes(results, meetings, problems);

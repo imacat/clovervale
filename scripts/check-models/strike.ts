@@ -35,7 +35,7 @@ import { findPlacement } from '@clovervale/shared';
 
 import { getItem } from '../models/items.ts';
 import { SAMPLE_RATE, TOLERANCE } from './constants.ts';
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import { ANVIL_FILE, SMITH_FILE } from './files.ts';
 import {
   listMaterialVertices,
@@ -87,9 +87,9 @@ function isWithinOutline(
  * of the hammer comes down on the top of the iron, neither short of it nor
  * into it, and over it.
  *
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
-export async function checkStrike(): Promise<StrikeResult> {
+export async function checkStrike(): Promise<MeetingResult> {
   const smith: GLTF = await loadAt(findPlacement('emma'));
   const anvil: GLTF = await loadAt(findPlacement('weapon-shop'));
   const iron: Vector3[] = listMaterialVertices(anvil.scene, HOT_IRON_MATERIAL);

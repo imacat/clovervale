@@ -47,7 +47,7 @@ import type {
 } from '@clovervale/shared';
 
 import { FOOTPRINT_TOLERANCE } from './constants.ts';
-import type { StrikeResult } from './constants.ts';
+import type { MeetingResult } from './constants.ts';
 import { APOTHECARY_FILE, BASIL_FILE } from './files.ts';
 import {
   loadAt,
@@ -269,11 +269,11 @@ function checkShopDoor(basil: Placement, failures: string[]): void {
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.
- * @returns {Promise<StrikeResult>} The outcome.
+ * @returns {Promise<MeetingResult>} The outcome.
  */
 export async function checkApothecary(
   files: readonly string[],
-): Promise<StrikeResult> {
+): Promise<MeetingResult> {
   const failures: string[] = [];
   const widest: number = await checkShopOverhangs(files, failures);
   const basilPlacement: Placement = findPlacement('basil');
