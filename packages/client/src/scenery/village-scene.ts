@@ -59,13 +59,14 @@ import { createFarShoreTrees } from './far-shore-trees.ts';
 import { createStrip } from './flat-pieces.ts';
 import { ForgeGlow } from './forge-glow.ts';
 import { TintedFortress, createFortress } from './fortress.ts';
-import { TintedHills, TintedPineTrees, createHills } from './hills.ts';
+import { TintedHills, createHills } from './hills.ts';
 import {
   MOUNTAIN_LAKE,
   TintedMountainLake,
   createMountainLake,
 } from './mountain-lake.ts';
 import { TintedMountains, createMountains } from './mountains.ts';
+import { TintedPineTrees } from './pine-trees.ts';
 import type { SkyTinted } from './sky-tint.ts';
 import { TintedStream, createStream } from './stream.ts';
 import { layoutVillage } from './village-layout.ts';

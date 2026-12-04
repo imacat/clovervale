@@ -26,7 +26,7 @@
 import { Matrix4, Quaternion, Raycaster, Vector3 } from 'three';
 import type { InstancedMesh, Object3D } from 'three';
 
-import { TREE_GIRTH, TREE_HEIGHT, createPineTrees } from './hills.ts';
+import { TREE_GIRTH, TREE_HEIGHT, createPineTrees } from './pine-trees.ts';
 import { pickInRange } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
 

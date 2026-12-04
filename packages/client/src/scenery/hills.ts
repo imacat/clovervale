@@ -26,11 +26,8 @@
 
 import {
   BufferGeometry,
-  Color,
-  CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  InstancedMesh,
   MathUtils,
   Matrix4,
   Mesh,
@@ -39,8 +36,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three';
-import type { Object3D } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Color, Object3D } from 'three';
 
 import {
   MOUNTAIN_LAKE_NEAR_SHORE,
@@ -61,6 +57,12 @@ import type { CurvePoint } from './curves.ts';
 import { measureWavyLength } from './ground-waves.ts';
 import type { GroundWave } from './ground-waves.ts';
 import { MOUNTAIN_LAKE } from './mountain-lake.ts';
+import {
+  TREE_GIRTH,
+  TREE_HEIGHT,
+  TREE_LOOK,
+  createPineTrees,
+} from './pine-trees.ts';
 import { pickInRange } from './ranges.ts';
 import type { Range } from './ranges.ts';
 import { createRandom } from './seeded-random.ts';
@@ -80,13 +82,6 @@ type HillRow = readonly [out: number, rise: number | null];
  * middle of the boundary, along X and Z, and how high it is, in meters.
  */
 type HillPoint = readonly [x: number, z: number, height: number];
-
-/**
- * A tier of the branches of a pine tree: its radius at the bottom and at
- * the top, and the height of its bottom and of its top, each as a share
- * of the height of the tree.
- */
-type Tier = readonly [bottom: number, top: number, low: number, high: number];
 
 /**
  * A point a crest runs through: where it is in the world, along X and Z,
@@ -331,8 +326,6 @@ const SPINE_WIDENING = 0.5;
  * they take on the color of the sky, being nearer.
  */
 const SLOPE_LOOK: HillLook = { color: '#7ba65e', skyShade: 0.5 };
-/** How the pine trees look: darker still than the slopes. */
-const TREE_LOOK: HillLook = { color: '#3f7d4f', skyShade: 0.42 };
 /** How the slopes and then the trees look, as the hills have them. */
 const LOOKS: readonly HillLook[] = [SLOPE_LOOK, TREE_LOOK];
 
@@ -424,12 +417,6 @@ const HEADLAND_TREE_SPACING = 12;
  * where the spur joins it.
  */
 const FLANK_TREE_TRIES = 24;
-/** How tall a pine tree is, in meters. */
-export const TREE_HEIGHT: Range = [4, 7];
-/** How much wider or narrower a pine tree is, as a share of its width. */
-export const TREE_GIRTH: Range = [0.85, 1.15];
-/** How bright a pine tree is, as a share of the color of the trees. */
-const TREE_SHADE: Range = [0.8, 1.1];
 /**
  * How far up the inner slope of the ridges along the valley the pine trees
  * stand, as a share of the way from the inner foot to the crest.
@@ -491,14 +478,6 @@ const SKYLINE_DIRECTIONS = 360;
  * each side of each of their triangles.
  */
 const SKYLINE_EDGE_SAMPLES = 8;
-/** The number of sides of a tier of a pine tree. */
-const TREE_SIDES = 6;
-/** The tiers of a pine tree, as a share of its height, bottom first. */
-const TIERS: readonly Tier[] = [
-  [0.3, 0.085, 0, 0.5],
-  [0.23, 0.056, 0.42, 0.75],
-  [0.16, 0, 0.66, 1],
-];
 
 /**
  * Finds the mountain road out of a boundary.
@@ -1070,23 +1049,6 @@ function createSlopes(
 }
 
 /**
- * Creates the shape of a pine tree.
- *
- * @returns {BufferGeometry} The tree, one meter tall, standing on the
- *   origin.
- */
-function createTreeShape(): BufferGeometry {
-  const tiers: BufferGeometry[] = TIERS.map(
-    ([bottom, top, low, high]: Tier) => {
-      const tier = new CylinderGeometry(top, bottom, high - low, TREE_SIDES);
-      tier.translate(0, (low + high) / 2, 0);
-      return tier;
-    },
-  );
-  return mergeGeometries(tiers);
-}
-
-/**
  * Finds the direction of a point from where the eye looks out from, as a
  * whole number of the directions the skyline is measured in.
  *
@@ -1317,36 +1279,6 @@ function placeTrees(
 }
 
 /**
- * Creates pine trees as the hills have them, drawn all at once, each a
- * little brighter or darker than the next.
- *
- * @param {readonly Matrix4[]} places - How each tree stands, from one
- *   meter tall on the origin.
- * @param {() => number} random - The source of numbers that seem random.
- * @returns {InstancedMesh} The trees.
- */
-export function createPineTrees(
-  places: readonly Matrix4[],
-  random: () => number,
-): InstancedMesh {
-  const material = new MeshStandardMaterial({
-    color: TREE_LOOK.color,
-    roughness: 1,
-    flatShading: true,
-  });
-  const trees = new InstancedMesh(createTreeShape(), material, places.length);
-  places.forEach((place: Matrix4, index: number) => {
-    trees.setMatrixAt(index, place);
-    trees.setColorAt(
-      index,
-      new Color().setScalar(pickInRange(TREE_SHADE, random())),
-    );
-  });
-  trees.computeBoundingSphere();
-  return trees;
-}
-
-/**
  * Creates the ridges that flank the valley, rising from the ground right at
  * the boundary that the players cannot leave, so that the players stop at
  * their foot, but for the gorge west of the road beyond the palisade gate,
@@ -1422,38 +1354,6 @@ export class TintedHills implements SkyTinted {
       }
       tintPart(child.material as MeshStandardMaterial, look, sky, share);
     });
-  }
-}
-
-/**
- * Pine trees, as {@link createPineTrees} creates them, which take on the
- * color of the sky instead of their own, as far as told, as the trees on
- * the hills do.
- */
-export class TintedPineTrees implements SkyTinted {
-  /** The trees. */
-  readonly object: Mesh;
-
-  /**
-   * Has pine trees take on the color of the sky when told.
-   *
-   * @param {Mesh} trees - The trees.
-   */
-  constructor(trees: Mesh) {
-    this.object = trees;
-  }
-
-  /**
-   * Has the trees take on the color of the sky instead of their own, as
-   * far as told.
-   *
-   * @param {Color} sky - The color of the sky.
-   * @param {number} share - How far they take on the color of the sky,
-   *   from 0 for their own color to 1 for the color of the sky alone.
-   */
-  tint(sky: Color, share: number): void {
-    const material = this.object.material as MeshStandardMaterial;
-    tintPart(material, TREE_LOOK, sky, share);
   }
 }
 
