@@ -74,11 +74,48 @@ export interface RadarView {
 /** The color of the radar where its base has nothing drawn. */
 const EMPTY_COLOR = '#1b231b';
 
-/** The color of the rim of the radar. */
-const RIM_COLOR = 'rgb(240 244 232 / 70%)';
+/**
+ * The shades of the flat facets of the wooden ring around the radar, from
+ * the facet facing right, clockwise, in the wood of the frames of the
+ * panels, lit from the top left.
+ */
+const RING_SHADES: readonly string[] = [
+  '#8f552c',
+  '#7a4523',
+  '#643519',
+  '#734120',
+  '#824c27',
+  '#814b27',
+  '#7f4a27',
+  '#945a2f',
+  '#a96a37',
+  '#c4854f',
+  '#dea067',
+  '#cc8c53',
+  '#b9773f',
+  '#c28249',
+  '#cb8c53',
+  '#ad7140',
+];
 
-/** How wide the rim of the radar is, in CSS pixels. */
-const RIM_WIDTH = 2;
+/** The color of the dark outline and the inner line of the ring. */
+const RING_LINE_COLOR = '#3d2412';
+
+/** How far the ring stays in from the edge of the canvas, in CSS pixels. */
+const RING_MARGIN = 0.5;
+
+/** How wide the dark outline around the ring is, in CSS pixels. */
+const RING_OUTLINE_WIDTH = 1.5;
+
+/** How wide the wood of the ring is, in CSS pixels. */
+const RING_WIDTH = 4.5;
+
+/** How wide the dark line inside the ring is, in CSS pixels. */
+const RING_INNER_LINE_WIDTH = 1;
+
+/** How far the map stays in from the edge of the canvas, in CSS pixels. */
+const RING_INSET =
+  RING_MARGIN + RING_OUTLINE_WIDTH + RING_WIDTH + RING_INNER_LINE_WIDTH;
 
 /** How each color of the marks is drawn. */
 const MARK_COLORS: Readonly<Record<MarkColor, string>> = {
@@ -114,11 +151,23 @@ const ARROW_CORNERS: readonly RadarPoint[] = [
 /** How far out a flash of a mark spreads, in the size of the mark. */
 const FLASH_REACH = 3;
 
-/** The radius of the disk the mark of north stands on, in CSS pixels. */
-const NORTH_RADIUS = 8;
+/**
+ * The radius of the knob the mark of north stands on, its outline
+ * included, in CSS pixels.
+ */
+const NORTH_RADIUS = 6.5;
 
-/** The color of the disk the mark of north stands on. */
-const NORTH_DISK_COLOR = 'rgb(0 0 0 / 70%)';
+/**
+ * How far the middle of the knob of north stays in from the edge of the
+ * canvas, in CSS pixels.
+ */
+const NORTH_INSET = 7;
+
+/** The color of the knob of north toward the top left, in the light. */
+const NORTH_KNOB_LIGHT = '#6b4223';
+
+/** The color of the knob of north toward the bottom right, in shade. */
+const NORTH_KNOB_DARK = '#2e1a0b';
 
 /** The color of the mark of north. */
 const NORTH_COLOR = '#f0f4e8';
@@ -280,7 +329,49 @@ function drawBase(
 }
 
 /**
- * Draws the mark of north on the rim of the radar.
+ * Draws the wooden ring around the radar: flat facets of wood, lighter
+ * toward the top left and darker toward the bottom right, with a dark
+ * outline outside and a dark line inside.
+ *
+ * @param {CanvasRenderingContext2D} context - What the radar is drawn
+ *   with.
+ * @param {number} middle - The middle of the radar, across and down, in
+ *   pixels.
+ * @param {number} ratio - How many pixels a CSS pixel takes.
+ */
+function drawRing(
+  context: CanvasRenderingContext2D,
+  middle: number,
+  ratio: number,
+): void {
+  const outer: number = middle - RING_MARGIN * ratio;
+  const woodOuter: number = outer - RING_OUTLINE_WIDTH * ratio;
+  const woodInner: number = woodOuter - RING_WIDTH * ratio;
+  const inner: number = woodInner - RING_INNER_LINE_WIDTH * ratio;
+  context.beginPath();
+  context.arc(middle, middle, outer, 0, 2 * Math.PI);
+  context.arc(middle, middle, inner, 0, 2 * Math.PI, true);
+  context.fillStyle = RING_LINE_COLOR;
+  context.fill();
+  const step: number = (2 * Math.PI) / RING_SHADES.length;
+  RING_SHADES.forEach((shade: string, index: number): void => {
+    const start: number = (index - 0.5) * step;
+    const end: number = (index + 0.5) * step;
+    context.beginPath();
+    context.arc(middle, middle, woodOuter, start, end);
+    context.arc(middle, middle, woodInner, end, start, true);
+    context.closePath();
+    context.fillStyle = shade;
+    context.fill();
+    // A hairline of the same shade closes the seams between the facets.
+    context.strokeStyle = shade;
+    context.lineWidth = 0.5 * ratio;
+    context.stroke();
+  });
+}
+
+/**
+ * Draws the mark of north on a knob on the ring of the radar.
  *
  * @param {CanvasRenderingContext2D} context - What the radar is drawn
  *   with.
@@ -289,7 +380,6 @@ function drawBase(
  *   degrees.
  * @param {number} middle - The middle of the radar, across and down, in
  *   pixels.
- * @param {number} radius - The radius of the radar, in pixels.
  * @param {number} ratio - How many pixels a CSS pixel takes.
  */
 function drawNorth(
@@ -297,19 +387,31 @@ function drawNorth(
   label: string,
   heading: number,
   middle: number,
-  radius: number,
   ratio: number,
 ): void {
   const north: RadarPoint = findNorth(heading);
-  const disk: number = NORTH_RADIUS * ratio;
-  const x: number = middle + north.x * (radius - disk);
-  const y: number = middle + north.y * (radius - disk);
+  const knob: number = NORTH_RADIUS * ratio;
+  const reach: number = middle - NORTH_INSET * ratio;
+  const x: number = middle + north.x * reach;
+  const y: number = middle + north.y * reach;
   context.beginPath();
-  context.arc(x, y, disk, 0, 2 * Math.PI);
-  context.fillStyle = NORTH_DISK_COLOR;
+  context.arc(x, y, knob, 0, 2 * Math.PI);
+  context.fillStyle = RING_LINE_COLOR;
+  context.fill();
+  const face: CanvasGradient = context.createLinearGradient(
+    x - knob,
+    y - knob,
+    x + knob,
+    y + knob,
+  );
+  face.addColorStop(0, NORTH_KNOB_LIGHT);
+  face.addColorStop(1, NORTH_KNOB_DARK);
+  context.beginPath();
+  context.arc(x, y, knob - ratio, 0, 2 * Math.PI);
+  context.fillStyle = face;
   context.fill();
   context.fillStyle = NORTH_COLOR;
-  context.font = `bold ${String(11 * ratio)}px sans-serif`;
+  context.font = `bold ${String(10 * ratio)}px sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(label, x, y);
@@ -320,9 +422,10 @@ function drawNorth(
  * corner, of the ground within {@link RADAR_RANGE} around its middle, with
  * the way the camera looks up, its base dimmed to the light of the map,
  * the marks of the figures bright over it, the arrow of the player of the
- * page in its middle, and the mark of north on its rim.  The pointer
- * passes through it to the game underneath.  Its name and the mark of
- * north are worded in each language the page comes to speak.
+ * page in its middle, a wooden ring around it, and the mark of north on a
+ * knob on the ring.  The pointer passes through it to the game
+ * underneath.  Its name and the mark of north are worded in each language
+ * the page comes to speak.
  *
  * @param {HTMLElement} parent - What the radar is added to.
  * @param {Translator} translator - The translator of the text of the page.
@@ -355,7 +458,7 @@ export function createRadarView(
       canvas.height = pixels;
     }
     const middle: number = pixels / 2;
-    const radius: number = middle - RIM_WIDTH * ratio;
+    const radius: number = middle - RING_INSET * ratio;
     context.clearRect(0, 0, pixels, pixels);
     context.save();
     context.beginPath();
@@ -377,17 +480,12 @@ export function createRadarView(
       drawArrow(context, picture.arrowTurn, middle, radius, ratio);
     }
     context.restore();
-    context.beginPath();
-    context.arc(middle, middle, radius, 0, 2 * Math.PI);
-    context.strokeStyle = RIM_COLOR;
-    context.lineWidth = RIM_WIDTH * ratio;
-    context.stroke();
+    drawRing(context, middle, ratio);
     drawNorth(
       context,
       translator.translate('radar.north'),
       picture.heading,
       middle,
-      radius,
       ratio,
     );
   };
