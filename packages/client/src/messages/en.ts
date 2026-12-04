@@ -70,6 +70,7 @@ export const EN_MESSAGES = {
   'panel.obstacles': 'Show obstacles',
   'panel.previewTime': 'Time preview',
   'panel.previewHour': 'Time',
+  'panel.previewEnding': 'Preview ending',
   'panel.snapshot': 'Latest snapshot',
   'panel.player': 'Player',
   'panel.players': 'Players',

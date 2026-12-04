@@ -581,11 +581,14 @@ function createProblemList(
  *
  * @param {ClientSettings} settings - The settings the client runs by.
  * @param {Translator} translator - The translator of the text of the page.
+ * @param {() => void} previewEnding - Opens the ending for the owner to
+ *   preview, called as the owner presses its button.
  * @returns {Panel} The panel.
  */
 export function createPanel(
   settings: ClientSettings,
   translator: Translator,
+  previewEnding: () => void,
 ): Panel {
   const state: PanelState = {
     server: translator.translate('server.connecting'),
@@ -616,6 +619,13 @@ export function createPanel(
   );
   addSyncControls(gui, settings, labels);
   addWorldControls(gui, settings, translator, labels);
+  const actions: { previewEnding: () => void } = {
+    previewEnding: () => {
+      blurControl();
+      previewEnding();
+    },
+  };
+  labels.name(gui.add(actions, 'previewEnding'), 'panel.previewEnding');
   // The panel keeps the keys from the game while a control of it is in use.
   gui.onFinishChange(blurControl);
   const values: ReadoutValues = addReadoutFolders(gui, translator, labels);

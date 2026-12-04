@@ -65,6 +65,7 @@ export const ZH_TW_MESSAGES: MessageTable = {
   'panel.obstacles': '顯示障礙物',
   'panel.previewTime': '時間預覽',
   'panel.previewHour': '時間',
+  'panel.previewEnding': '預覽結局',
   'panel.snapshot': '最新快照',
   'panel.player': '玩家',
   'panel.players': '玩家數',

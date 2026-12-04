@@ -64,6 +64,7 @@ export const JA_MESSAGES: MessageTable = {
   'panel.obstacles': '障害物を表示',
   'panel.previewTime': '時刻プレビュー',
   'panel.previewHour': 'プレビュー時刻',
+  'panel.previewEnding': 'エンディングをプレビュー',
   'panel.snapshot': '最新スナップショット',
   'panel.player': 'プレイヤー',
   'panel.players': 'プレイヤー数',

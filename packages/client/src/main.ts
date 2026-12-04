@@ -137,7 +137,9 @@ const models = new ModelLibrary();
 const dayClock = new DayClock();
 /** The settings the client runs by. */
 const settings: ClientSettings = createSettings();
-const panel: Panel = createPanel(settings, translator);
+const panel: Panel = createPanel(settings, translator, () => {
+  controls.previewEnding();
+});
 /** The player of the page as the page draws it. */
 const ownPlayer = new OwnPlayer(settings);
 /** The connection to the game server, once the page has opened it. */

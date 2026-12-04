@@ -716,6 +716,14 @@ export class PlayControls {
   }
 
   /**
+   * Opens the ending sheet with the ending for the owner to preview, as
+   * {@link EndingController.preview} tells.
+   */
+  previewEnding(): void {
+    this.#ending.preview();
+  }
+
+  /**
    * Carries out an action chosen in the menu of an item in the bag: a use
    * has the player of the page use the item of the slot, and a drop has it
    * drop the item at its feet, unless it is dead.  Whether anything comes

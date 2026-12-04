@@ -44,6 +44,8 @@ export class EndingController implements Overlay {
   readonly #host: OverlayHost;
   /** Tells the server the player has seen the ending through. */
   readonly #noteSeen: () => void;
+  /** Whether the sheet is open as a preview, which the server is not told. */
+  #isPreview = false;
 
   /**
    * Shows the sheet on the page, closed.
@@ -131,7 +133,7 @@ export class EndingController implements Overlay {
    * and the bag and holding the controls of play.  It unrolls, unless the
    * person at the page asks for little motion.  Once it rolls up for good
    * after the credits, the server is told the player has seen the ending
-   * through.
+   * through, unless it was opened as a preview.
    *
    * @param {boolean} isEndingReached - Whether the server has told that the
    *   player of the page has reached the end of the story.
@@ -149,7 +151,7 @@ export class EndingController implements Overlay {
     if (this.#sheet.update(performance.now())) {
       this.#view.render();
     }
-    if (wasOpen && !this.#sheet.isOpen) {
+    if (wasOpen && !this.#sheet.isOpen && !this.#isPreview) {
       this.#noteSeen();
     }
     if (!this.#watch.notice(isEndingReached, isInDialogue, isEndingSeen)) {
@@ -160,11 +162,27 @@ export class EndingController implements Overlay {
   }
 
   /**
+   * Opens the sheet with the ending from the start, as it opens on reaching
+   * the end of the story, for the owner to preview: the server is not told
+   * once it rolls up for good, and nothing changes once it has.  Nothing
+   * opens while the sheet is already open, or while a sheet or a box before
+   * it, such as a dialogue, is open.
+   */
+  preview(): void {
+    if (this.#sheet.isOpen || !this.#host.canOpen(this)) {
+      return;
+    }
+    this.#open();
+    this.#isPreview = true;
+  }
+
+  /**
    * Opens the sheet, closing what is open after it, and holds the controls
    * of play.  It unrolls, unless the person at the page asks for little
    * motion.
    */
   #open(): void {
+    this.#isPreview = false;
     this.#sheet.rollDuration = prefersReducedMotion() ? 0 : ROLL_DURATION;
     this.#sheet.open(performance.now());
     this.#host.holdPlayUnder(this);

@@ -65,6 +65,7 @@ export const ES_MESSAGES: MessageTable = {
   'panel.obstacles': 'Mostrar obstáculos',
   'panel.previewTime': 'Vista previa de la hora',
   'panel.previewHour': 'Hora',
+  'panel.previewEnding': 'Vista previa del final',
   'panel.snapshot': 'Última instantánea',
   'panel.player': 'Jugador',
   'panel.players': 'Jugadores',
