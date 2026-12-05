@@ -230,9 +230,11 @@ function nameKey(value: string | undefined): string {
  */
 async function requireGpu(context: BrowserContext): Promise<void> {
   const page: Page = await context.newPage();
-  const renderer: unknown = await page.evaluate(RENDERER_EXPRESSION);
+  const renderer: string | null = await page.evaluate<string | null>(
+    RENDERER_EXPRESSION,
+  );
   await page.close();
-  if (typeof renderer !== 'string') {
+  if (renderer === null) {
     throw new Error(
       'The browser check needs a GPU, but the browser has no WebGL.',
     );
