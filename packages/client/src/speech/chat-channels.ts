@@ -23,11 +23,7 @@
  *   bubble of the player shows of each.
  */
 
-import type {
-  PhrasedMessage,
-  SaidMessage,
-  ServerMessage,
-} from '@clovervale/shared';
+import type { PhrasedMessage, SaidMessage } from '@clovervale/shared';
 
 import type { PlainMessageId } from '../messages/en.ts';
 
@@ -71,18 +67,6 @@ const CHAT_CHANNELS: {
     lineId: `phrase.${code}`,
   }),
 };
-
-/**
- * Tells whether a message from the server tells what a player nearby says.
- *
- * @param {ServerMessage} message - The message.
- * @returns {boolean} Whether it does.
- */
-export function isHeardMessage(
-  message: ServerMessage,
-): message is HeardMessage {
-  return Object.hasOwn(CHAT_CHANNELS, message.type);
-}
 
 /**
  * Reads what a player nearby says from the message that tells it.

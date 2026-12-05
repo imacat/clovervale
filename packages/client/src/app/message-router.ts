@@ -49,7 +49,7 @@ import type { ServerLink } from '../netcode/server-link.ts';
 import type { ItemNotices } from '../overlays/item-notices.ts';
 import type { DayClock } from '../scenery/day-clock.ts';
 import type { ClientSettings } from '../settings.ts';
-import { isHeardMessage, readSaying } from '../speech/chat-channels.ts';
+import { readSaying } from '../speech/chat-channels.ts';
 import type { PlayerSaying } from '../speech/chat-channels.ts';
 import type { Translator } from '../words/translator.ts';
 import type { PlayControls } from './play-controls.ts';
@@ -59,6 +59,18 @@ import type {
   SnapshotParts,
   SnapshotStage,
 } from './snapshot-intake.ts';
+
+/** A welcome from the server. */
+type WelcomeMessage = Extract<ServerMessage, { type: 'welcome' }>;
+
+/**
+ * A message from the server that tells the player of the page what goes on
+ * around it.
+ */
+type PlayerNews = Exclude<
+  ServerMessage,
+  { type: 'welcome' } | { type: 'map' } | { type: 'snapshot' }
+>;
 
 /**
  * What the messages from the server change of what stands wherever the
@@ -183,17 +195,7 @@ export class MessageRouter {
    * @param {string} data - The message as received.
    */
   receiveMessage(data: string): void {
-    const {
-      translator,
-      readouts,
-      record,
-      ownPlayer,
-      stage,
-      story,
-      dayClock,
-      reconnection,
-      resumeTokens,
-    } = this.#parts;
+    const { translator, readouts, stage } = this.#parts;
     let message: ServerMessage;
     try {
       message = decodeServerMessage(data);
@@ -201,46 +203,85 @@ export class MessageRouter {
       readouts.showServer(() => translator.translate('server.misbehaving'));
       return;
     }
-    if (message.type === 'map') {
-      stage.noteComingMap(message.map);
+    switch (message.type) {
+      case 'welcome':
+        this.#receiveWelcome(message);
+        break;
+      case 'map':
+        stage.noteComingMap(message.map);
+        break;
+      case 'snapshot':
+        this.#receiveSnapshot(message);
+        break;
+      default:
+        this.#receivePlayerNews(message);
+    }
+  }
+
+  /**
+   * Handles a snapshot from the server, showing what it tells unless the
+   * page sets it aside.
+   *
+   * @param {SnapshotMessage} message - The snapshot.
+   */
+  #receiveSnapshot(message: SnapshotMessage): void {
+    const gains: SnapshotGains | null = applySnapshot(
+      message,
+      performance.now(),
+      this.#snapshotParts,
+    );
+    if (gains !== null) {
+      this.#showSnapshot(message, gains);
+    }
+  }
+
+  /**
+   * Handles a message that tells the player of the page what goes on
+   * around it, which is ignored until a server has welcomed the player.
+   *
+   * @param {PlayerNews} message - The message.
+   */
+  #receivePlayerNews(message: PlayerNews): void {
+    const { record, ownPlayer, stage, story } = this.#parts;
+    if (record.playerId === null) {
       return;
     }
-    if (message.type === 'snapshot') {
-      const gains: SnapshotGains | null = applySnapshot(
-        message,
-        performance.now(),
-        this.#snapshotParts,
-      );
-      if (gains !== null) {
-        this.#showSnapshot(message, gains);
-      }
-      return;
-    }
-    if (message.type === 'speech') {
-      if (record.playerId !== null) {
-        const step: number = ownPlayer.prediction?.step ?? 0;
-        story.showSpeech(message.villager, message.line, step, stage.map);
-      }
-      return;
-    }
-    if (isHeardMessage(message)) {
-      if (record.playerId !== null) {
-        stage.showSaid(readSaying(message));
-      }
-      return;
-    }
-    if (message.type === 'events') {
-      if (record.playerId !== null) {
+    switch (message.type) {
+      case 'speech':
+        story.showSpeech(
+          message.villager,
+          message.line,
+          ownPlayer.prediction?.step ?? 0,
+          stage.map,
+        );
+        break;
+      case 'events':
         stage.receiveEvents(message.events);
-      }
-      return;
-    }
-    if (message.type === 'journal') {
-      if (record.playerId !== null) {
+        break;
+      case 'journal':
         record.noteJournal(message);
-      }
-      return;
+        break;
+      default:
+        stage.showSaid(readSaying(message));
     }
+  }
+
+  /**
+   * Handles a welcome from the server.  A welcome of the protocol of the
+   * page has the page keep the token it gives and start the play of its
+   * player; any other has the panel tell the server is incompatible.
+   *
+   * @param {WelcomeMessage} message - The welcome.
+   */
+  #receiveWelcome(message: WelcomeMessage): void {
+    const {
+      translator,
+      readouts,
+      record,
+      dayClock,
+      reconnection,
+      resumeTokens,
+    } = this.#parts;
     const version = String(message.protocolVersion);
     if (!isCurrentWelcome(message)) {
       readouts.showServer(() =>
