@@ -37,7 +37,7 @@ import type { DeviceCues, DeviceHintView } from './view-elements.ts';
 export class DialogueController implements Overlay, DeviceHintView {
   /** What the buttons of the gamepads do while the box is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';
-  /** The dialogue, and the reply chosen. */
+  /** The dialogue and the reply chosen. */
   readonly #box = new DialogueBox();
   /** What shows the dialogue box on the page. */
   readonly #view: DialogueBoxView;

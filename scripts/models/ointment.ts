@@ -27,7 +27,7 @@ import type { Pair } from './geometry.ts';
 import { Model } from './model.ts';
 import type { BuiltModel } from './rig.ts';
 
-/** The number of sides of the jar, its cover and the string around it. */
+/** The number of sides of the jar, its cover and the surrounding string. */
 const SIDES = 8;
 
 /**

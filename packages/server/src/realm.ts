@@ -149,10 +149,11 @@ export class Realm {
 
   /**
    * Takes a player that leaves the game out of the world it is in, with
-   * whatever it carries, has the villagers of every shared world let go of
-   * it, as {@link World.removePlayer} tells, and lets its private world go,
-   * with everything in it, if it is in one.  A player whose peer has
-   * dropped leaves the game the same way, and never comes back.
+   * whatever it carries.  It also has the villagers of every shared world
+   * release it, as {@link World.removePlayer} tells.  If the player is in
+   * a private world, it lets that world go, with everything in it.  A
+   * player whose peer has dropped leaves the game the same way, and never
+   * comes back.
    *
    * @param {number} id - The identifier of the player.
    */
@@ -285,12 +286,12 @@ export class Realm {
    * {@link World.step} tells, and then has every player who has left a
    * world arrive in the one it goes to.
    *
-   * A player who goes to a shared map arrives in the world of that map,
-   * and a player who goes to a private map, such as down into the cave,
-   * arrives in a fresh world of its own of that map.  A player who leaves
-   * its private world, as up the rope or by dying in the cave, has it let
-   * go.  The other players and the monsters of the world it left take no
-   * notice of its going but that it is gone.
+   * A player who goes to a shared map arrives in the world of that map.  A
+   * player who goes to a private map, such as down into the cave, arrives
+   * in a fresh world of its own of that map.  When a player leaves its
+   * private world, as up the rope or by dying in the cave, the realm
+   * releases that world, with everything in it.  In the world it left, the
+   * other players and the monsters notice only that it is gone.
    */
   step(): void {
     this.#stepCount++;

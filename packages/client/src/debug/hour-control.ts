@@ -282,7 +282,7 @@ export function addHourControl(
     window.addEventListener('mouseup', releaseField);
   });
 
-  // The slider sets the hour where it is pressed, by the mouse or a finger.
+  // Pressing the slider, by the mouse or a finger, sets the hour there.
   const setHourAt = (clientX: number): void => {
     const box: DOMRect = slider.getBoundingClientRect();
     setHour(((clientX - box.left) / (box.right - box.left)) * LAST_HOUR);

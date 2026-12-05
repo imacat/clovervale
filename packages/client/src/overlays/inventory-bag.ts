@@ -102,15 +102,15 @@ const PASSED: BagResponse = { isHandled: null, request: null };
  * The bag of the player of the page: whether it is open, the slot its
  * cursor is on, and the menu of what to do with the item there, if open.
  *
- * The bag opens and closes with the I key or a click on its icon.  While it
+ * The bag opens and closes with I or a click on its icon.  While it
  * is open, the arrow keys move its cursor over the slots, laid out in
- * {@link BAG_COLUMNS} rows of as many slots, stopping at the edges, and
- * Enter or a click on a slot that holds an item opens the menu of the item.
+ * {@link BAG_COLUMNS} rows of as many slots, stopping at the edges.  Enter
+ * or a click on a slot that holds an item opens the menu of the item.
  * While the menu is open, the up and down arrows move its cursor over the
- * {@link menuEntries}, and Enter or a click on one carries it out, which
+ * {@link menuEntries}.  Enter or a click on one carries it out, which
  * closes the menu and leaves the bag open, unless it cannot be chosen, in
  * which case nothing happens.  Esc closes the menu if it is open, and the
- * bag otherwise.  The I key held down and repeating neither opens nor
+ * bag otherwise.  Holding I down so that it repeats neither opens nor
  * closes the bag.  While the bag is open, it takes every other key of the
  * game too, so that nothing else on the page does anything with it, and
  * leaves every other key to the browser.
@@ -161,9 +161,9 @@ export class InventoryBag {
 
   /**
    * What the menu of the item in the slot the cursor of the bag is on
-   * lists, whether or not the menu is open: using the item, if it can be
-   * used, which can be chosen only while the player is alive and lacks
-   * health, and then dropping it, which can always be chosen.
+   * lists, regardless of whether the menu is open: using the item, if it
+   * can be used, which can be chosen only while the player is alive and
+   * lacks health, and then dropping it, which can always be chosen.
    *
    * @returns {readonly MenuEntry[]} The actions, in the order the menu
    *   lists them, or none for an empty slot.

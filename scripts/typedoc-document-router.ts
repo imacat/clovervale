@@ -41,11 +41,10 @@ const SUFFIX_PATTERN = /(\.[a-z]{2}(-[A-Z]{2})?)?\.[^./]+$/;
 
 /**
  * A router that names the page of each project document after the path of
- * its source file under the document directory, without the language
- * suffix and the extension, so that `docs/deploy.md` and
- * `docs/deploy.zh-TW.md` both become `documents/deploy.html`, and
- * `docs/a/b.zh-TW.md` becomes `documents/a/b.html`.  Other pages are named
- * as by the kind router.
+ * its source file under the document directory, without the language suffix
+ * and the extension.  So `docs/deploy.md` and `docs/deploy.zh-TW.md` both
+ * become `documents/deploy.html`, and `docs/a/b.zh-TW.md` becomes
+ * `documents/a/b.html`.  Other pages are named as by the kind router.
  */
 class DocumentFileRouter extends KindRouter {
   /**

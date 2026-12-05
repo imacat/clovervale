@@ -2471,7 +2471,7 @@ describe('the inventory of a player', () => {
  * as {@link createRandom} does, but one number alone while it is rigged.
  *
  * @returns {[() => number, (value: number | null) => void]} The source,
- *   and what rigs it to give a number, or, given `null`, unrigs it.
+ *   and what rigs it to give a number, or, given `null`, stops rigging it.
  */
 function createRiggedRandom(): [
   () => number,

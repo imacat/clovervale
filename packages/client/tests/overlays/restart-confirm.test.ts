@@ -18,8 +18,8 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/tests/overlays/restart-confirm Tests for the question whether
- *   to start the game over.
+ * @module client/tests/overlays/restart-confirm Tests for the question of
+ *   starting the game over.
  */
 
 import { describe, expect, it } from 'vitest';

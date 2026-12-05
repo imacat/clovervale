@@ -709,8 +709,8 @@ export function createStream(): Group {
 
 /**
  * The stream, whose water and pools take on the color of the sky instead
- * of their own, as far as told, as the water of the mountain lake does, so
- * that they darken at night with it instead of staying a bright blue.  Its
+ * of their own, as far as told, as the water of the mountain lake does.
+ * They darken at night with it instead of staying a bright blue.  Its
  * banks, stones, reeds and road bridge keep their own colors.
  */
 export class TintedStream implements SkyTinted {

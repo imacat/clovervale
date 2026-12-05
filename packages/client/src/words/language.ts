@@ -194,11 +194,11 @@ export function findLanguage<Code extends LanguageCode>(
  * @param {string} tag - The language tag, as the browser tells it, in any
  *   case.
  * @returns {LanguageCode | null} Traditional Chinese for the Chinese of
- *   Taiwan, Hong Kong and Macau or in Traditional characters, Simplified
- *   Chinese for the Chinese of China and Singapore, in Simplified
- *   characters or without more said, Japanese for any Japanese, Spanish
- *   for any Spanish, English for any English, and `null` for anything
- *   else.
+ *   Taiwan, Hong Kong and Macau or in Traditional characters, and
+ *   Simplified Chinese for the Chinese of China and Singapore, in
+ *   Simplified characters or without more said.  It is Japanese for any
+ *   Japanese, Spanish for any Spanish, English for any English, and `null`
+ *   for anything else.
  */
 export function matchLanguage(tag: string): LanguageCode | null {
   const [primary = '', ...rest] = tag.toLowerCase().split('-');

@@ -118,18 +118,18 @@ const BESIDE_WELL: Spot = [4.4, 3.9, -120];
 
 /**
  * Where the whole two-meter stretches of the old low stone wall of the yard
- * of the chief's house stand, as the model of the house has it, every other
- * one in a run turned around so that their worn stones do not repeat.  The
- * wall stands in short runs with wide gaps between, so that the yard is
- * open on every side.  One stretch runs along the front, between the house
- * and the plaza, 3 m in front of the front wall of the house: it stands in
- * front of the well, so that the well stands behind the wall as seen from
- * the plaza, and reaches on past it, by more than a meter, toward the
- * weapon shop.  One stretch runs along the side of the well, behind it, on
- * the side of the weapon shop.  At the corner behind the house away from
- * the well, one stretch runs along the back and two along the side; and at
- * the other corner behind it, one runs along the back and one slants
- * forward toward the side of the well.
+ * of the chief's house stand, as the model of the house has it.  Every
+ * other one in a run is turned around so that their worn stones do not
+ * repeat.  The wall stands in short runs with wide gaps between, so that
+ * the yard is open on every side.  One stretch runs along the front,
+ * between the house and the plaza, 3 m in front of the front wall of the
+ * house: it stands in front of the well, so that the well stands behind the
+ * wall as seen from the plaza, and reaches on past it, by more than a
+ * meter, toward the weapon shop.  One stretch runs along the side of the
+ * well, behind it, on the side of the weapon shop.  At the corner behind
+ * the house away from the well, one stretch runs along the back and two
+ * along the side; and at the other corner behind it, one runs along the
+ * back and one slants forward toward the side of the well.
  */
 const YARD_WALL_ON_HOUSE: readonly Spot[] = [
   [6.24, 4.8, 0],
@@ -143,15 +143,15 @@ const YARD_WALL_ON_HOUSE: readonly Spot[] = [
 
 /**
  * Where the ragged ends of the old low stone wall in front of the yard of
- * the chief's house stand, as the model of the house has it, on the line of
- * the whole stretch, with the broad opening in front of the porch, 5.15 m
- * wide, between them.  The short stretch on the left as one faces the house
- * is a ragged end alone, in front of the left part of the house, broken
- * down toward the opening, with its tall end where the wall ends on that
- * side.  On the right, a ragged end stands in front of the right part of the
- * house, with its tall end beside the opening, broken down toward a gap of
- * a meter, wide enough to walk through, between it and the whole stretch
- * in front of the well.
+ * the chief's house stand, as the model of the house has it.  They stand on
+ * the line of the whole stretch, with the broad opening in front of the
+ * porch, 5.15 m wide, between them.  The short stretch on the left as one
+ * faces the house is a ragged end alone, in front of the left part of the
+ * house.  It is broken down toward the opening, with its tall end where the
+ * wall ends on that side.  On the right, a ragged end stands in front of
+ * the right part of the house, with its tall end beside the opening.  It is
+ * broken down toward a gap of a meter, wide enough to walk through, between
+ * it and the whole stretch in front of the well.
  */
 const YARD_WALL_ENDS_ON_HOUSE: readonly Spot[] = [
   [-3.37, 4.8, 0],
@@ -239,17 +239,17 @@ interface FieldSite {
 }
 
 /**
- * The farm fields behind the houses, each fenced in a meter or so behind
- * its house, or behind the low wall at the back of the yard of the chief's
- * house, leaving room to walk between, and reaching out toward the edge of
- * the village, well within its boundary.  Behind the chief's house, which
- * stands near the edge, the field is long and shallow, running from the
- * corner of the yard away from the well to the pine tree near the well.
+ * The farm fields behind the houses.  Each is fenced in a meter or so
+ * behind its house, or behind the low wall at the back of the yard of the
+ * chief's house, leaving room to walk between.  Each reaches out toward the
+ * edge of the village, well within its boundary.  Behind the chief's house,
+ * which stands near the edge, the field is long and shallow, running from
+ * the corner of the yard away from the well to the pine tree near the well.
  * Behind the cottage, the field runs from the pine tree on its far side
  * from the apothecary shop to the end of the fence near the shop, and
- * reaches deep toward the edge.  Behind the apothecary shop, the field
- * runs from the fence on the side away from the plaza to a little past
- * the other side of the shop.
+ * reaches deep toward the edge.  Behind the apothecary shop, the field runs
+ * from the fence on the side away from the plaza to a little past the other
+ * side of the shop.
  */
 const FIELD_SITES: Readonly<Record<FarmFieldId, FieldSite>> = {
   'chief-field': {
@@ -348,9 +348,9 @@ const BOUNDARY_MIDDLE: GroundVector = { x: 0, z: -5 };
 export const MOUNTAIN_ROAD_HALF_WIDTH = 3;
 
 /**
- * How far east of the middle of the mountain road the floor of the valley
- * reaches at its mouth, where the palisade and its gate stand across it,
- * in meters.
+ * How far to the east of the middle of the mountain road the floor of the
+ * valley reaches at its mouth, where the palisade and its gate stand across
+ * it, in meters.
  */
 export const VALLEY_MOUTH_EAST_REACH = 4.5;
 
@@ -896,11 +896,11 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
   // The guard, the plates over her shoulders, and the spear she holds
   // upright beside her.
   guard: [makeCircle(0, 0, 0.4)],
-  // The trunk, and not the roots.
+  // Only the trunk, not the roots.
   'great-tree': [makeCircle(-0.15, 0.41, 1.6)],
   // The foot of the boulder.
   'healing-stele': [makeBox(-0.355, 0.355, -0.24, 0.24)],
-  // The post, and not the board nailed to it above the ground.
+  // Only the post, not the board nailed to it above the ground.
   'village-sign': [makeCircle(0.005, -0.02, 0.07)],
   cottage: [makeBox(-2.55, 2.55, -2.35, 2.35)],
   // A cottage, with another roof and a sign in its gable.
@@ -911,7 +911,7 @@ const FOOTPRINTS: Readonly<Partial<Record<ModelId, readonly Shape[]>>> = {
   'herb-rack': [makeBox(-1.05, 1.05, -0.21, 0.21)],
   'potion-crate': [makeBox(-0.25, 0.25, -0.18, 0.18)],
   'herb-crate': [makeBox(-0.3, 0.3, -0.2, 0.2)],
-  // The pot, and the leaves that spread over its rim.
+  // The pot and the leaves that spread over its rim.
   'potted-plant': [makeCircle(0, 0, 0.22)],
   barrel: [makeCircle(0, 0, 0.37)],
   // The house on its stone base, and the two posts of the porch in front
@@ -1067,9 +1067,9 @@ const STREAM_MIDDLE_END = 85.8;
  * along the middle of it, so that the stream stops the players at its bank
  * and cuts off the ground beyond it, and to a little way back from the
  * water of the mountain lake, as {@link LAKE_SETBACK} tells.  At the gate,
- * it runs from as far east as the floor of the valley reaches at its mouth,
- * narrowing in to the east side of the road a step beyond, to the water
- * gate.
+ * it runs from as far to the east as the floor of the valley reaches at
+ * its mouth, narrowing in to the east side of the road a step beyond, to
+ * the water gate.
  */
 const GROUND_BEYOND_GATE: readonly GroundVector[] = [
   {

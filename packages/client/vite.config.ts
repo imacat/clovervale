@@ -39,7 +39,7 @@ if (lilGuiPackage === undefined) {
   throw new Error('Cannot find the package.json of lil-gui.');
 }
 /**
- * The stylesheet lil-gui names in config.style, which is bundled because
+ * The stylesheet lil-gui names in `config.style`, which is bundled because
  * the CSP of the site forbids the inline style lil-gui would inject.  Its
  * exports do not list it, so it cannot be imported by its package path.
  */

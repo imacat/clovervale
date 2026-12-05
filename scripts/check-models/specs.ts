@@ -100,7 +100,7 @@ const STATIC_SPEC: ModelSpec = { kind: 'static' };
  * on her guard with her pitchfork, thrusting it as long as an attack of a
  * monster lasts, and sitting down on the ground once beaten, which she
  * does not do as a monster dies.  She thrusts her pitchfork, and sits down
- * beaten, from her guard.
+ * once beaten, from her guard.
  */
 const CHIEF_CLIPS: ClipSpec = {
   durations: {
@@ -125,13 +125,13 @@ const CHILD_ACTIVITY_DURATIONS: Readonly<Record<TobyActivity, number>> = {
   Run: TOBY_ACTIVITY_STEPS.Run / SIMULATION_RATE,
 };
 /**
- * The clips of Toby.  Each lasts, in seconds, squatting down, standing up
- * and turning around each as long as his course gives them, no round of
- * picking or stride of his run longer than his picking or his run, and his
- * picking when he finds a four-leaf clover as long as his picking.  Those
- * that lead from one into another start from and end on the first frames
- * of the clips named with them, so that he goes on without a jump as his
- * course takes him from one to the next.
+ * The clips of Toby.  Those of squatting down, standing up and turning
+ * around each last, in seconds, as long as his course gives them.  No round
+ * of picking or stride of his run lasts longer than his picking or his run,
+ * and his picking when he finds a four-leaf clover lasts as long as his
+ * picking.  Those that lead from one into another start from and end on the
+ * first frames of the clips named with them, so that he goes on without a
+ * jump as his course takes him from one to the next.
  */
 const CHILD_CLIPS: ClipSpec = {
   durations: Object.fromEntries([

@@ -275,7 +275,7 @@ function addSlope(model: Model, random: () => number): void {
  * Adds the face of the rock at the top of the slope, with the mouth of the
  * burrow open through it onto the world outside: two halves of rock, each
  * around one half of the opening, standing on the top of the slope and
- * rising above the walls around it.
+ * rising above the surrounding walls.
  *
  * @param {Model} model - The model.
  */

@@ -45,13 +45,13 @@ import {
   watchAction,
 } from './page.ts';
 
-/** How a page shows a player by the fountain, and the heals. */
+/** How a page shows a player by the fountain, and the healing. */
 interface FountainLook {
   /** The player in the latest snapshot, if it is there. */
   readonly own: PlayerState | null;
   /** How much of the health bar of the player the page fills, if shown. */
   readonly bar: number | null;
-  /** The latest heals the page has shown, the latest last. */
+  /** The latest healing events the page has shown, the latest last. */
   readonly heals: readonly HealEvent[];
   /** The prompt the page shows, or `null` if it shows none. */
   readonly prompt: string | null;
@@ -76,7 +76,7 @@ const SLASH_KEY = 'slash';
 const DRINK_PROMPT = 'Press Space to drink from the fountain';
 
 /**
- * Makes the expression that tells how a page shows a player and the heals
+ * Makes the expression that tells how a page shows a player and the healing
  * it has shown, and what it tells the space bar does, as JSON.
  *
  * @param {number} id - The identifier of the player.
@@ -100,7 +100,7 @@ function createFountainExpression(id: number): string {
 }
 
 /**
- * Reads how a page shows a player and the heals, and what it tells the
+ * Reads how a page shows a player and the healing, and what it tells the
  * space bar does.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -121,7 +121,7 @@ async function readFountainLook(
 }
 
 /**
- * Describes how a page shows a player and the heals, and what it tells
+ * Describes how a page shows a player and the healing, and what it tells
  * the space bar does, for the error messages.
  *
  * @param {FountainLook} look - How the page shows them.
@@ -147,7 +147,7 @@ function describeFountainLook(look: FountainLook): string {
 /**
  * Sums up the health a page has shown a player get back.
  *
- * @param {FountainLook} look - How the page shows the heals.
+ * @param {FountainLook} look - How the page shows the healing.
  * @param {number} id - The identifier of the player.
  * @returns {number} The health.
  */
@@ -163,7 +163,7 @@ function sumHealing(look: FountainLook, id: number): number {
 /**
  * Checks that a hurt player that drinks from the fountain behind a slow
  * connection gets health back in its own page and in the page of another
- * player, which shows it drinking, and that each page shows the heal once,
+ * player, which shows it drinking.  Each page shows the healing event once,
  * for as much as the health went up.  Its own page prompts it to drink by
  * the fountain, and slashes instead once it faces away, without a
  * correction for either.

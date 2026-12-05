@@ -90,7 +90,7 @@ export interface MonsterKind {
    * kind that never wanders.
    */
   readonly wander?: MonsterWander;
-  /** The farthest the monster notices a player from, in meters. */
+  /** The range within which the monster notices a player, in meters. */
   readonly noticeRange: number;
   /**
    * The farthest from the home of the monster a player can be for the
@@ -387,7 +387,7 @@ export const STRIKE_HALF_ANGLE = 60;
  *
  * @param {Pose} striker - Where the striker stands, and which way it faces.
  * @param {GroundVector} target - Where the one struck at stands.
- * @param {number} reach - The farthest the strike reaches, from center to
+ * @param {number} reach - How far the strike reaches, from center to
  *   center, in meters.
  * @returns {boolean} Whether the target is within reach, and no more than
  *   {@link STRIKE_HALF_ANGLE} to either side of the way the striker faces.
@@ -477,7 +477,7 @@ export function parseSlashJudgment(value: unknown): SlashJudgment {
 }
 
 /**
- * Parses a decoded value that is an event: a hit or a heal.
+ * Parses a decoded value that is a hit or a healing event.
  *
  * @param {unknown} value - The value to parse.
  * @returns {GameEvent} A copy of the event, without anything else it may

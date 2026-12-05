@@ -87,9 +87,9 @@ function referToPlayer(player: Player): EntityRef {
 }
 
 /**
- * The referee of a world, who judges the strikes of the players and the
- * monsters, takes the health they cost, gives health back, and records
- * every hit and heal as an event, which names the monster by its
+ * The referee of a world.  It judges the strikes of the players and the
+ * monsters, takes the health they cost, and gives health back.  It records
+ * every hit and every healing as an event, which names the monster by its
  * identifier.  The players cannot hurt each other.
  *
  * A player with no health left dies, as {@link Player.hurt} tells.

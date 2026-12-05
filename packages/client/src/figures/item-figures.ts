@@ -286,10 +286,10 @@ export class ItemFigures implements FigureSet {
 
   /**
    * Shows a four-leaf clover standing in each patch of clover that has
-   * its clover, and each item on the ground lying there as what it is, as
-   * the model of its kind, where the item lies now, even if an item of the
-   * same number lay elsewhere before, and nothing else.  An item whose
-   * model is not among the models is not drawn.
+   * its clover, and each item on the ground lying there as what it is, and
+   * nothing else.  An item is shown as the model of its kind, where it lies
+   * now, even if an item of the same number lay elsewhere before.  An item
+   * whose model is not among the models is not drawn.
    *
    * @param {FigureFrame} frame - How things are shown at the frame, with
    *   what there is to pick in the world, or `null` to show nothing.

@@ -57,7 +57,7 @@ export interface RunningServer {
    */
   readonly socketPath: string | null;
   /**
-   * Stops the server and disconnects every peer, and lets go of every
+   * Stops the server and disconnects every peer, and releases every
    * player, those of the peers that have dropped among them.
    *
    * The Unix socket file of the server, if it has one, is removed.
@@ -107,10 +107,10 @@ export interface PeerLimits {
  * peer that has gone silent is dropped within half a minute, and one that
  * has fallen a megabyte behind, many seconds of snapshots, is dropped.  The
  * player of a peer that has dropped is kept for five minutes.  A peer may
- * send a quarter more messages than the one input a step a client sends,
- * so that a client whose clock runs fast is never disconnected, and as many
- * at once as the inputs of ten seconds, which pile up while a connection
- * stalls.
+ * send a quarter more messages than the one input a step a client sends, so
+ * that a client whose clock runs fast is never disconnected.  It may also
+ * send as many at once as the inputs of ten seconds, which pile up while a
+ * connection stalls.
  */
 export const DEFAULT_PEER_LIMITS: PeerLimits = {
   heartbeatInterval: 15_000,
@@ -150,13 +150,13 @@ const NORMAL_CLOSURE = 1000;
  * When the connection of a peer closes, its player leaves the world it is
  * in, as {@link Realm.parkPlayer} tells, and is kept for as long as the
  * limits tell, after which it leaves the game.  A peer that connects with
- * the token of a player kept, as `createResumeProtocol` names it, has
- * that player back where it left, as {@link Realm.resumePlayer} tells, and
- * is welcomed with it and with a new token, which the old one no longer
- * stands for.  A peer that connects with the token of a player whose peer
- * is still connected takes the player over, and the other peer is
- * disconnected, as if it had dropped and come back.  A peer that connects
- * with any other token, or with none, gets a new player.
+ * the token of a player kept, as `createResumeProtocol` names it, has that
+ * player back where it left, as {@link Realm.resumePlayer} tells.  It is
+ * welcomed with the player and with a new token, and the old token no
+ * longer stands for the player.  A peer that connects with the token of a
+ * player whose peer is still connected takes the player over, and the other
+ * peer is disconnected, as if it had dropped and come back.  A peer that
+ * connects with any other token, or with none, gets a new player.
  *
  * A peer that sends anything but well-formed
  * client messages, or inputs that are not numbered upward, or more inputs
@@ -179,10 +179,10 @@ const NORMAL_CLOSURE = 1000;
  * as it was then, as far as the world allows.
  *
  * A peer that sends a message longer than any client sends, or anything
- * that breaks the WebSocket protocol, is disconnected, and so is a peer
- * that sends messages faster than it may, or that does not answer the
- * pings of the server in time, or that falls too far behind with what it
- * is sent, as the limits tell.
+ * that breaks the WebSocket protocol, is disconnected.  So is a peer that
+ * sends messages faster than it may, that does not answer the pings of the
+ * server in time, or that falls too far behind with what it is sent, as the
+ * limits tell.
  *
  * A peer that connects for a new player while the server already holds as
  * many players as it takes, whether their peers are connected or have

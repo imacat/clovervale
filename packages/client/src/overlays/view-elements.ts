@@ -173,7 +173,7 @@ export interface OnScreenButton {
   readonly renderButton: () => void;
 }
 
-/** A sheet of the page shown over the game, and the veil around it. */
+/** A sheet of the page shown over the game, and the surrounding veil. */
 export interface Modal {
   /** The veil over the whole page but the panel. */
   readonly veil: HTMLDivElement;
@@ -225,8 +225,8 @@ export function createModal(
 
 /**
  * Lays a sheet of parchment that is already on the page on a layer of its
- * own over the whole page, which casts the shadow of the sheet and draws
- * its outline along its torn edge, and which lets events of the pointer
+ * own over the whole page.  The layer casts the shadow of the sheet and
+ * draws its outline along its torn edge, and lets events of the pointer
  * through around the sheet.  Its edge is torn anew each time it opens.
  *
  * @param {HTMLElement} sheet - The sheet.

@@ -144,9 +144,9 @@ export interface WelcomeMessage {
   readonly day: DayCycle | null;
   /**
    * The token with which the peer has its player back if it connects again
-   * soon, as {@link createResumeProtocol} tells, which no other peer is
-   * told, and which no welcome before it gave, or `null` in a welcome of
-   * another protocol version, which may not include it.
+   * soon, as {@link createResumeProtocol} tells, or `null` in a welcome of
+   * another protocol version, which may not include it.  No other peer is
+   * told the token, and no earlier welcome gave it.
    */
   readonly resumeToken: string | null;
 }
@@ -278,8 +278,8 @@ export interface SnapshotContents {
 }
 
 /**
- * What has happened in the world since the events the server last sent,
- * which the server sends every peer once each.
+ * The events of the world since those the server last sent, which the
+ * server sends every peer once each.
  */
 export interface EventsMessage {
   /** The message discriminator. */
@@ -301,10 +301,10 @@ export interface MapMessage {
 }
 
 /**
- * What a villager says to the player of the peer, to be shown above its
- * head for a while, outside any dialogue, which the server sends that peer
- * alone, once, or what a villager says to every player nearby, which the
- * server sends the peers of those players alone, once each.
+ * What a villager says, to be shown above its head for a while, outside any
+ * dialogue.  What it says to the player of the peer, the server sends that
+ * peer alone, once.  What it says to every player nearby, the server sends
+ * the peers of those players alone, once each.
  */
 export interface SpeechMessage {
   /** The message discriminator. */
@@ -334,9 +334,9 @@ export interface SaidMessage {
 
 /**
  * A phrase a player nearby says, or the player of the peer itself, to be
- * shown above its head for a while as what a player says is, worded in the
- * language of the peer, which the server sends every peer whose player
- * hears it, once.
+ * shown above its head for a while as what a player says is.  It is worded
+ * in the language of the peer, and the server sends it once to every peer
+ * whose player hears it.
  */
 export interface PhrasedMessage {
   /** The message discriminator. */

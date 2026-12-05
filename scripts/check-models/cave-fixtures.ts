@@ -73,7 +73,7 @@ interface Grip {
 }
 
 /**
- * The farthest the middle of a fist of the prisoner may be from the bar it
+ * How far at most the middle of a fist of the prisoner may be from the bar it
  * holds, along the ground, in meters.
  */
 const GRIP_TOLERANCE = 0.03;

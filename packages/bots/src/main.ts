@@ -35,16 +35,16 @@ import type { BotsOptions } from './options.ts';
  * Runs the bots until the program is asked to stop.
  *
  * As many bots as the `--count` option tells, or else the `BOT_COUNT`
- * setting, or else the default number, connect one after another to the
- * server of the `--server` option, or else of the `SERVER_URL` setting, or
- * else to the default server, and patrol the village, each starting over
- * now and then, as {@link startBot} tells.  A setting is an
- * environment variable, or else a line of the `.env` file in the working
- * directory, if there is one.  The bots leave on SIGTERM and SIGINT.  A
- * bot the server disconnects says so, and makes the program fail once
- * every bot has left.  When the options or the settings are wrong, the
- * program says why and how to use it, and fails without connecting.  When
- * a bot cannot connect, the program says why, and fails, the bots that did
+ * setting, or else the default number, connect one after another.  They
+ * connect to the server of the `--server` option, or else of the
+ * `SERVER_URL` setting, or else to the default server.  They patrol the
+ * village, each starting over now and then, as {@link startBot} tells.  A
+ * setting is an environment variable, or else a line of the `.env` file in
+ * the working directory, if there is one.  The bots leave on SIGTERM and
+ * SIGINT.  A bot the server disconnects says so, and makes the program fail
+ * once every bot has left.  When the options or the settings are wrong, the
+ * program says why and how to use it, and fails without connecting.  When a
+ * bot cannot connect, the program says why, and fails, the bots that did
  * connect leaving at once.
  *
  * @param {string[]} args - The command-line arguments, without the program

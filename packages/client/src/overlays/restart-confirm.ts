@@ -46,12 +46,12 @@ const PASSED: RestartResponse = { isHandled: null, isConfirmed: false };
 const TAKEN: RestartResponse = { isHandled: true, isConfirmed: false };
 
 /**
- * The question whether to start the game over.
+ * The question asking whether to start the game over.
  *
  * It opens only when told, and takes no key while closed.  While it is
- * open, Enter answers yes and closes it, Esc closes it without an answer,
- * and it takes every other key of the game too, so that nothing else on
- * the page does anything with it, and leaves every other key to the
+ * open, Enter answers yes and closes it, and Esc closes it without an
+ * answer.  It takes every other key of the game too, so that nothing else
+ * on the page does anything with it, and leaves every other key to the
  * browser.  A key held down and repeating neither closes it nor answers
  * it.
  */

@@ -124,9 +124,9 @@ function describeRadarLook(look: RadarLook): string {
 
 /**
  * Checks the radar of a page: hidden at first; shown with M, with the wild
- * dog, hostile, as a red triangle and the player of another page as a
- * white square on it; still shown, with them on it again, once its
- * connection drops and it has connected again; and hidden again with M.
+ * dog, hostile, as a red triangle and the player of another page as a white
+ * square on it; still shown, with them on it again, once the page has lost
+ * its connection and connected again; and hidden again with M.
  *
  * The pages connect through a relay that cuts their connections off.
  *

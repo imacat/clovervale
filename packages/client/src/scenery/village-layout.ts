@@ -40,13 +40,13 @@ const FIGHTER_FILES: ReadonlySet<string> = new Set<string>(
 /**
  * Arranges the models into a village.
  *
- * The fountain stands in the middle of a plaza, in front of the great tree,
- * and the cottage, the apothecary shop, the weapon shop and the house of the
+ * The fountain stands in the middle of a plaza, in front of the great tree.
+ * The cottage, the apothecary shop, the weapon shop and the house of the
  * village chief, in its open yard with the old well, stand around the
  * plaza, each facing it.  Nancy the villager is by the fountain, as is the
- * healing stele, Emma the smith works at the anvil by the forge of the
- * weapon shop, and Basil the apothecary stands by the door of his shop,
- * among his herb rack, his crates, his potted plant and his barrels.
+ * healing stele.  Emma the smith works at the anvil by the forge of the
+ * weapon shop.  Basil the apothecary stands by the door of his shop, among
+ * his herb rack, his crates, his potted plant and his barrels.
  * The house of the chief, the cottage and the apothecary shop each have a
  * farm field behind it, on the side away from the plaza.  The village
  * sign stands by the gate, and the spawn stones of the monster are a
@@ -54,17 +54,17 @@ const FIGHTER_FILES: ReadonlySet<string> = new Set<string>(
  * the village, with a short stretch of the road beyond it, the gate guard
  * standing in front of it, to one side of the road.  The characters and
  * the monster have no place of their own, as they stand wherever the
- * server has them, and neither has Martha the village chief, who fights as
- * a monster, nor Toby, who runs around between the cottage and the gate.
+ * server has them.  Neither has Martha the village chief, who fights as a
+ * monster, nor Toby, who runs around between the cottage and the gate.
  * The models of the cave, and of what stands in it, stand in the cave, not
  * in the village, and the models of the items lie wherever the items do.
  *
  * @param {readonly string[]} files - The file names of the models to
  *   arrange.
  * @returns {Placement[]} Where each model stands.  A model can stand in
- *   several places, and a character, the monster, a villager who fights
- *   as a monster, an NPC without a place of its own or a file the game
- *   does not use stands nowhere.
+ *   several places.  These stand nowhere: a character, the monster, a
+ *   villager who fights as a monster, an NPC without a place of its own,
+ *   and any file the game does not use.
  */
 export function layoutVillage(files: readonly string[]): Placement[] {
   const placements: Placement[] = [];

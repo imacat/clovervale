@@ -18,10 +18,10 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module server/resident The villagers of a world as the server has them
- *   go about their business, tell of themselves in the snapshots, talk with
- *   the players, tell of the story of the players, and deal with the
- *   players the quests ask them to.
+ * @module server/resident The villagers of a world, as the server has them
+ *   act.  They go about their business, tell of themselves in the
+ *   snapshots, talk with the players, tell of the story of the players, and
+ *   deal with the players the quests ask them to.
  */
 
 import { setMaxListeners } from 'node:events';
@@ -132,7 +132,7 @@ export interface Resident extends StoryTeller {
   resumeTalk(player: Player): void;
 
   /**
-   * Lets go of everything the villager holds of a player that has left the
+   * Releases everything the villager holds of a player that has left the
    * game.
    *
    * @param {number} player - The identifier of the player.
@@ -261,7 +261,7 @@ export abstract class BaseResident extends EventTarget implements Resident {
   abstract describe(): ResidentView;
 
   /**
-   * Lets go of everything the villager holds of a player that has left the
+   * Releases everything the villager holds of a player that has left the
    * game.
    *
    * @param {number} player - The identifier of the player.

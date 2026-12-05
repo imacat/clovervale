@@ -67,7 +67,7 @@ export class KeyboardDevice implements InputDevice {
   }
 
   /**
-   * Starts listening to the keys pressed and let go of.
+   * Starts listening to the keys pressed and released.
    *
    * @param {Window} window - The window of the page.
    * @param {CommandTarget} target - What the commands are given to.
@@ -108,12 +108,12 @@ export class KeyboardDevice implements InputDevice {
     return this.#moveKeys.resolveDirection(heading);
   }
 
-  /** Lets go of every key held, as something opens over play. */
+  /** Releases every key held, as something opens over play. */
   holdPlay(): void {
     this.releaseAll();
   }
 
-  /** Lets go of every key held. */
+  /** Releases every key held. */
   releaseAll(): void {
     this.#moveKeys.releaseAllKeys();
     this.#cameraKeys.releaseAllKeys();

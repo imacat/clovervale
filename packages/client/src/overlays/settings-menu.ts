@@ -20,8 +20,8 @@
 /**
  * @module client/overlays/settings-menu The settings menu, which leads the
  *   person at the page to the help sheet, to choosing the look of its player
- *   and to starting the game over, and sets the language the page speaks
- *   and how the music is played.
+ *   and to starting the game over.  It also sets the language the page
+ *   speaks and how the music is played.
  */
 
 import { isGameKey } from '../input/player-input.ts';

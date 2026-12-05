@@ -48,8 +48,8 @@ export interface TouchView {
  * stick walks the player, one on the scene turns the view and two there
  * zoom, as {@link TouchControls} tells; a finger on the scene is kept from
  * the mouse controls of the camera.  The action button is carried out as
- * it is pressed.  Turning the device around lets go of every finger.  No
- * long press on the controls opens a menu.
+ * it is pressed.  Turning the device around releases every finger.  No long
+ * press on the controls opens a menu.
  *
  * @param {HTMLElement} parent - What the controls are added to.
  * @param {Translator} translator - The translator of the text of the page.

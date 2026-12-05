@@ -74,11 +74,11 @@ export const TOBY_FORECAST: ItemForecast = {
    * @param {WorldNews} news - What the page last heard.
    * @param {number} step - The step, which may fall between two steps,
    *   ahead of the snapshot or behind it.
-   * @returns {WorldItems} What the snapshot told, but without the clover
-   *   of a patch his hand has grabbed at by the step, after the snapshot,
-   *   as {@link hasTobyFound} foresees he finds it, and with the clover of
-   *   a patch his hand grabs at after the step, by the snapshot, as the
-   *   snapshot tells he found it.
+   * @returns {WorldItems} What the snapshot told, with two changes.  A
+   *   clover Toby grabs at after the snapshot but by the step is gone, if
+   *   {@link hasTobyFound} foresees he finds it.  A clover he grabs at
+   *   after the step but by the snapshot is back, if the snapshot tells he
+   *   found it.
    */
   findItems(news: WorldNews, step: number): WorldItems {
     const { items } = news;

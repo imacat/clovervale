@@ -75,11 +75,11 @@ interface InputRecord {
  * The player moves by the rules of the server, at the rate of the server,
  * from the moment of an input, on the ground of the map it is in.  It takes
  * no steps while it rests, and so leaves it to the server to push it out of
- * the way of the villagers who push the players aside then, which shows
- * when a snapshot tells of it, as a correction.
+ * the way of the villagers who push the players aside then.  Such a push
+ * shows as a correction, when a snapshot tells of it.
  *
  * Each step the page takes is numbered as the step of the server at which
- * the server is to take the same step, and the villager who pushes the
+ * the server is to take the same step.  The villager who pushes the
  * players aside is where it is at that step of the server, to stop the
  * player or push it aside.  From one step to the
  * next, the numbers go up by one, as the server takes a step of a player
@@ -161,10 +161,10 @@ export class PlayerPrediction {
 
   /**
    * The number of the step of the server after which the server told the
-   * predicted motion of the player, just as it is, if the page has not
-   * moved the player on from there by a step of its own, or `null` if it
-   * has.  The motion is then just what the server had after that step, and
-   * no input the page took in since has come into effect in it.
+   * predicted motion of the player, just as it is.  While it is a number,
+   * the motion is just what the server had after that step, and no input
+   * the page took in since has come into effect in it.  It is `null` once
+   * the page has moved the player on from there by a step of its own.
    *
    * @returns {number | null} The number of the step.
    */
@@ -297,9 +297,10 @@ export class PlayerPrediction {
    * Sets the player right by what the server tells of it.
    *
    * The player becomes what the server tells, moved on by the inputs the
-   * server had not gotten to, and by the steps the page has taken that the
-   * server had not, which are the steps of the server that follow.  If that
-   * is not what was predicted, it is a correction, which shows at once.
+   * server had not gotten to.  It is moved on, too, by the steps the page
+   * has taken that the server had not, which are the steps of the server
+   * that follow.  If that is not what was predicted, it is a correction,
+   * which shows at once.
    *
    * @param {InputProgress} progress - How far the server had gotten with
    *   the inputs of the page, and the motion of the player then.
@@ -369,8 +370,9 @@ export class PlayerPrediction {
    *
    * The player becomes what the server tells, moved on by the inputs the
    * server had not gotten to and by the steps the page has taken that the
-   * server had not, as in {@link PlayerPrediction.reconcile}, but by the
-   * rules and on the ground of that map, as it goes on moving from then on.
+   * server had not, as in {@link PlayerPrediction.reconcile}.  It is moved
+   * on by the rules and on the ground of that map, though, as it goes on
+   * moving from then on.
    * That is no correction, and the player is drawn there at once, without
    * gliding from where it was.  The inputs go on being numbered from where
    * they were.

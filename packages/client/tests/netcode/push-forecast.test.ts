@@ -109,11 +109,11 @@ const DRAWN_STEP_SLEW = 0.1;
 /**
  * How far the player resting in his way may be drawn into Toby, in meters:
  * as he first touches it, he runs on into it faster than the forecast
- * draws it pushed aside, until it is pushed far enough to the side.  Drawn
- * moving square to his run at {@link PUSH_SPEED} from where he first
- * touches it, as he runs at his speed, a little faster as he is drawn
- * catching up, it comes nearest his middle at this much less than the
- * least distance, and the rest is for rounding.
+ * draws it pushed aside, until it is pushed far enough to the side.  It is
+ * drawn moving square to his run at {@link PUSH_SPEED} from where he first
+ * touches it.  He runs at his speed, a little faster as he is drawn
+ * catching up.  It then comes nearest his middle at this much less than
+ * the least distance, and the rest is for rounding.
  */
 const SINK_BOUND: number = (() => {
   const ratio: number = PUSH_SPEED / (TOBY_RUN_SPEED * (1 + DRAWN_STEP_SLEW));

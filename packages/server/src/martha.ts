@@ -164,31 +164,32 @@ function isReachable(players: readonly Suspect[], id: number): boolean {
  *
  * She deals with one player at a time, and the others she is to deal with
  * wait in the order they came.  A player she is told needs her, and that
- * she is not told she has confronted, waits as long as it stays on her
- * map; any other waits as long as it stays in her area, no farther from
- * her home than her leash.  She passes over a waiting player while it is
- * dead or out of her area, and turns to it once it is alive and back, if
- * she is free.  To a player that has found the prisoner in her cave, or
- * that holds his message, and that she is not told she has confronted, she
- * walks up, around the obstacles, and once near enough opens a dialogue
- * with it; once the dialogue is over, she fights it.  A player she is told
- * she has confronted she fights at once, without a word, as she is told so,
- * and whenever she notices it, within her notice, in her area, until it
- * beats her or she is told so no longer.  Whenever she sets out to a
- * player without her pitchfork, she first takes it up from the wall of her
- * house, at {@link PITCHFORK_STAND}, and she comes up to the player, and
- * fights it, only with it in her hands; and whenever she walks back home
- * with it, she first leans it against the wall again.  In a fight, she
- * chases the player and thrusts her pitchfork at it whenever near enough,
- * until it gets out of her area or dies, or until it beats her, when she
- * drops her pitchfork beside her and sits on the ground for a while, then
- * gets up at full health and takes it up again.  Whenever a fight ends
- * with her not beaten, she is at full health again at once.  A player who
- * dies or leaves her area before she has come up to it, or dies as they
- * talk, waits for her again, before the others.  With nobody in her area
- * to deal with, she walks back home and stands there as she does.  Only
- * the player she fights can hurt her.  She is stopped by the obstacles like the
- * players, but does not stand in their way, nor they in hers.
+ * she is not told she has confronted, waits as long as it stays on her map;
+ * any other waits as long as it stays in her area, no farther from her home
+ * than her leash.  She passes over a waiting player while it is dead or out
+ * of her area, and turns to it once it is alive and back, if she is free.
+ * To a player that has found the prisoner in her cave, or that holds his
+ * message, and that she is not told she has confronted, she walks up,
+ * around the obstacles, and once near enough opens a dialogue with it; once
+ * the dialogue is over, she fights it.  A player she is told she has
+ * confronted she fights at once, without a word, as she is told so.  She
+ * also fights it whenever she notices it, within her notice, in her area.
+ * She keeps at this until it beats her, or until she is told so no longer.
+ * Whenever she sets out to a player without her pitchfork, she first takes
+ * it up from the wall of her house, at {@link PITCHFORK_STAND}.  She comes
+ * up to the player, and fights it, only with it in her hands.  Whenever she
+ * walks back home with it, she first leans it against the wall again.  In a
+ * fight, she chases the player and thrusts her pitchfork at it whenever
+ * near enough, until it gets out of her area or dies, or until it beats
+ * her.  When it beats her, she drops her pitchfork beside her and sits on
+ * the ground for a while, then gets up at full health and takes it up
+ * again.  Whenever a fight ends with her not beaten, she is at full health
+ * again at once.  A player who dies or leaves her area before she has come
+ * up to it, or dies as they talk, waits for her again, before the others.
+ * With nobody in her area to deal with, she walks back home and stands
+ * there as she does.  Only the player she fights can hurt her.  She is
+ * stopped by the obstacles like the players, but does not stand in their
+ * way, nor they in hers.
  */
 export class Martha
   extends BaseResident
@@ -353,13 +354,13 @@ export class Martha
   }
 
   /**
-   * Tells Martha what a player of her map needs of her in the story, for
-   * her to deal with it once she is done with those before it, as she sees
-   * fit for the need, unless she deals with it already.  A player that
-   * waits for her already keeps its place, with the need it is told to
-   * have now.  She passes over it while it is dead or out of her area.  A
-   * player she is told she has confronted she fights whenever she notices
-   * it from then on, until it beats her or she is told otherwise.
+   * Tells Martha what a player of her map needs of her in the story, unless
+   * she deals with it already.  She deals with it once she is done with
+   * those before it, as she sees fit for the need.  A player that waits for
+   * her already keeps its place, with the need it is told to have now.  She
+   * passes over it while it is dead or out of her area.  A player she is
+   * told she has confronted she fights whenever she notices it from then
+   * on, until it beats her, or until she is told otherwise.
    *
    * @param {number} player - The identifier of the player.
    * @param {StoryNeed} need - What it needs of her.
@@ -387,7 +388,7 @@ export class Martha
   }
 
   /**
-   * Has Martha let go of a player that has left the game: it no longer
+   * Has Martha release a player that has left the game: it no longer
    * waits for her, and she fights it on sight no more.
    *
    * @param {number} player - The identifier of the player.
@@ -399,11 +400,12 @@ export class Martha
   /**
    * Goes on at once with the talk a player keeps with her, once the player
    * is back, as any villager does, as {@link BaseResident.resumeTalk}
-   * tells, if the player opened it by talking to her, she is free to be
-   * talked to, as {@link isVillagerFree} tells, and the player stands
-   * within {@link TALK_REACH} of her.  Otherwise the player keeps the talk,
-   * which goes on the next time she comes up to it, as its quests may ask
-   * her to, or it talks to her, as the talks of her map tell.
+   * tells.  It does so only if the player opened it by talking to her, she
+   * is free to be talked to, as {@link isVillagerFree} tells, and the
+   * player stands within {@link TALK_REACH} of her.  Otherwise, the player
+   * keeps the talk, which goes on the next time she comes up to it, as its
+   * quests may ask her to, or it talks to her, as the talks of her map
+   * tell.
    *
    * @param {Player} player - The player, back, in no dialogue, keeping a
    *   talk with her.
@@ -464,7 +466,7 @@ export class Martha
 
   /**
    * Tells whether Martha fights a player now, so that the player alone
-   * can hurt her and she strikes at it alone.
+   * can hurt her, and she strikes at it alone.
    *
    * @param {number} id - The identifier of the player.
    * @returns {boolean} Whether she does.

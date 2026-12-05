@@ -90,13 +90,13 @@ const TRAVEL_SMOOTHING = 0.2;
 /** The least speed at which the player counts as going somewhere, in m/s. */
 const MIN_TRAVEL_SPEED: number = WALK_SPEED / 3;
 /**
- * The farthest the player may move from one frame to the next for that to
- * count as travel rather than a jump, in meters.
+ * How far at most the player may move from one frame to the next for that
+ * to count as travel rather than a jump, in meters.
  */
 const JUMP_DISTANCE = 1;
 /**
- * The span of angles below the angle limit over which the turn of the
- * camera fades out, in degrees.
+ * The span of angles below the angle limit over which the camera's turn
+ * fades out, in degrees.
  */
 const FADE_SPAN = 30;
 
@@ -106,13 +106,13 @@ const FADE_SPAN = 30;
  *
  * Once the player has gone forward or diagonally forward, as the camera
  * sees it, for the delay, with the camera left alone, the camera turns
- * toward looking the way the player goes, if that is beyond the dead zone,
- * easing in and out of a turn no faster than the turning rate, and without
- * overshooting.  It turns ever more weakly as the way the player goes nears
- * the angle limit, and not at all from there on, so a player that goes
- * sideways or toward the camera does not turn it.  While the player stands
- * still, or the owner handles the camera, it does not start to turn, and
- * the delay starts again.
+ * toward looking the way the player goes, if that is beyond the dead zone.
+ * It eases in and out of a turn no faster than the turning rate, and
+ * without overshooting.  It turns ever more weakly as the way the player
+ * goes nears the angle limit, and not at all from there on, so a player
+ * that goes sideways or toward the camera does not turn it.  While the
+ * player stands still, or the owner handles the camera, it does not start
+ * to turn, and the delay starts again.
  */
 export class TrailingCamera {
   #focus: GroundVector | null = null;

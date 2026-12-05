@@ -32,8 +32,9 @@ const SIDES = 10;
 
 /**
  * The outline of the lower part of the round belly of the bottle, drawn in
- * the red of the liquid it holds, as [radius, height] pairs in meters, from
- * the middle of its bottom up to where the glass above it starts.
+ * the red of the liquid it holds.  It runs as [radius, height] pairs in
+ * meters, from the middle of its bottom up to where the glass above it
+ * starts.
  */
 const LIQUID_PROFILE: readonly Pair[] = [
   [0, 0],

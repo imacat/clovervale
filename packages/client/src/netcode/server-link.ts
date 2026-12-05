@@ -50,9 +50,9 @@ export interface NetworkSettings {
 }
 
 /**
- * The connection to the game server, once the page has opened it, with the
- * messages each way held back as the panel is set, and the lines the
- * player of the page is yet to say, each in its turn.
+ * The connection to the game server, once the page has opened it.  It
+ * holds back the messages each way as the panel is set, and keeps the
+ * lines the player of the page is yet to say, each in its turn.
  */
 export class ServerLink {
   /** How long the panel has the messages held back. */

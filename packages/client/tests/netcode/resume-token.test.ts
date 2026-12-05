@@ -126,7 +126,7 @@ class SharedLocks {
   }
 
   /**
-   * Lets go of a lock, which the next waiter for it gets.
+   * Releases a lock, which the next waiter for it gets.
    *
    * @param {string} name - The name of the lock.
    */
@@ -136,7 +136,7 @@ class SharedLocks {
   }
 }
 
-/** A lock manager whose every request fails, as a browser's may. */
+/** A lock manager that fails every request, as a browser's may. */
 const FAILING_LOCKS = {
   request: (): Promise<void> =>
     Promise.reject(new Error('Locks are not available.')),
@@ -218,7 +218,7 @@ describe('a keeper of the token of a page', () => {
     expect(copy.read()).toBe(OTHER_TOKEN);
   });
 
-  it('takes a token another page lets go of soon, as on reload', async () => {
+  it('takes a token another page releases soon, as on reload', async () => {
     vi.useFakeTimers();
     const locks = new SharedLocks();
     const manager: LockManager = locks.createManager();
@@ -266,7 +266,7 @@ describe('a keeper of the token of a page', () => {
     }
   });
 
-  it('forgets its token and lets go of its lock', async () => {
+  it('forgets its token and releases its lock', async () => {
     const locks = new SharedLocks();
     const storage: PageStorage = createStorage(TOKEN);
     const keeper = new ResumeTokenKeeper(storage, locks.createManager());

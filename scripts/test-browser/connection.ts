@@ -18,11 +18,11 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module scripts/test-browser/connection Checks a page that cannot connect to
- *   its server, that its server turns away, that loses its server and
- *   connects again, or that loses its connection and has its player back,
- *   and a page that stays connected as its player walks under the trailing
- *   camera.
+ * @module scripts/test-browser/connection Checks a page that cannot connect
+ *   to its server, that its server turns away, that loses its server and
+ *   connects again, or that loses its connection and has its player back.
+ *   Also checks a page that stays connected as its player walks under the
+ *   trailing camera.
  */
 
 import { connect, createServer } from 'node:net';
@@ -729,7 +729,7 @@ export async function checkDroppedConnection(
 
 /**
  * How long a player walks diagonally under the trailing camera in the
- * check, in milliseconds, which is well past the time a page that tells its
+ * check, in milliseconds.  That is well past the time a page that tells its
  * server of a move at every frame takes to use up what the server allows.
  */
 const TRAILING_WALK_DURATION = 15_000;

@@ -60,17 +60,17 @@ export interface SmoothingSettings {
  * Draws the player of the page gliding over its corrections.
  *
  * When a correction moves the player, it is drawn where it was drawn just
- * before, and glides at an even pace to where it truly is, which it
+ * before.  It then glides at an even pace to where it truly is, which it
  * reaches {@link SMOOTHING_DURATION} after the correction, moving all the
  * while as the player truly moves as well.  A correction that comes as it
  * glides takes it on from where it is drawn then.  The player is drawn
- * where it truly is at once when it comes back from death, when a
- * correction moves it {@link SMOOTHING_LIMIT} or farther, whatever is left
- * of the glide before, and when a correction would leave it drawn that far
- * or farther from where it truly is.  It is drawn where it truly is, too,
- * while the owner has it shown without prediction or without this
- * smoothing, and nothing is left to glide over when the owner switches
- * either back on, as long as the player is drawn or corrected in between.
+ * where it truly is at once when it comes back from death.  The same holds
+ * when a correction moves it {@link SMOOTHING_LIMIT} or farther, whatever
+ * is left of the glide before, and when a correction would leave it drawn
+ * that far or farther from where it truly is.  It is drawn where it truly
+ * is, too, while the owner has it shown without prediction or without this
+ * smoothing.  Nothing is left to glide over when the owner switches either
+ * back on, as long as the player is drawn or corrected in between.
  * Only where the player is drawn glides: it is drawn facing the way it
  * truly faces, doing what it truly does.
  */

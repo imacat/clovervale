@@ -714,9 +714,9 @@ export async function checkPrediction(
 /**
  * Checks that a player that walks into an obstacle behind a slow
  * connection, with the outlines of the obstacles drawn, is stopped by it,
- * and slides along it when it walks into it at an angle, and that its own
- * page shows it in the end where the server tells, without a correction,
- * as does the page of another player.
+ * and slides along it when it walks into it at an angle.  In the end, its
+ * own page shows it where the server tells, without a correction, as does
+ * the page of another player.
  *
  * The player walks left, which in the first view is toward the cottage
  * on the left of the plaza, whose front faces the plaza.

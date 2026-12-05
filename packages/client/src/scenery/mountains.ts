@@ -156,9 +156,9 @@ export const GATE_TURN = 0;
 
 /**
  * How far to either side of the way out through the village gate the low
- * land is gone, the lower slope of the nearest ridge, which leaves the
- * mountain road and the hills that line it the ground in front of the
- * pass, in radians.
+ * land is gone, in radians.  The low land is the lower slope of the
+ * nearest ridge, and its gap leaves the mountain road and the hills that
+ * line it the ground in front of the pass.
  */
 const LOWLAND_OPENING = 0.26;
 /** How far beyond that the low land rises again to its full height. */
@@ -210,10 +210,10 @@ const NEAREST_FOOT_LINE: readonly FootPoint[] = [
  * into the pass beyond the village gate, the nearer ones deeper, so that
  * the farther ones show above them there.  The nearest one reaches in
  * with a gentle lower slope from under the back of the hills, low enough
- * that the camera stays above it, and gone toward the gate, where the
- * mountain road runs between the hills toward the pass.  Its foot comes
- * nearer toward the gate, down to the far shore of the lake beyond the
- * palisade gate, but for a gorge to the pass.
+ * that the camera stays above it.  The slope is gone toward the gate,
+ * where the mountain road runs between the hills toward the pass.  Its
+ * foot comes nearer toward the gate, down to the far shore of the lake
+ * beyond the palisade gate, but for a gorge to the pass.
  */
 const RIDGES: readonly Ridge[] = [
   {
@@ -303,8 +303,8 @@ const SHOULDER_PULL_SPREAD = 80;
 const LAKE_FOOT_GAP = 2;
 /**
  * The number of rows the lower slope of a ridge has from each of its rows
- * to the next, and from its last row out to its foot, so that it can sink
- * smoothly under a lake in front of it.
+ * to the next, and from its last row out to its foot.  With them, it can
+ * sink smoothly under a lake in front of it.
  */
 const APRON_SPLITS = 6;
 /**
@@ -640,9 +640,9 @@ function createRidge(ridge: Ridge, lake: RidgeLake | null): Mesh {
  * blue-gray and higher, and all sinking into a pass beyond the village
  * gate.  The nearest one rises gently from under the back of the hills, so
  * that the land climbs on from the hills to the mountains, always below
- * where the camera can go, and is gone toward the gate, where the mountain
+ * where the camera can go.  It is gone toward the gate, where the mountain
  * road runs between the hills toward the pass.  Its foot comes nearer
- * toward the gate, but for a gorge to the pass, and where a lake lies in
+ * toward the gate, but for a gorge to the pass.  Where a lake lies in
  * front of it, it stands no nearer than just behind the far shore, its
  * lower slope sinking smoothly under the water near the shore.
  * They are the same every time.

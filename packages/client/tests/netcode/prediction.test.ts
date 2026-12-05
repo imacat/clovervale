@@ -570,7 +570,7 @@ function steerByRun(along: number, off: number): PlayerInput {
 
 /**
  * A walk from the spawn point in his way along his run, a little off its
- * line, past him where he picks at the clover by the cottage, a rest
+ * line, past him where he picks at the clover by the cottage.  Then a rest
  * beyond, and a walk back after he has run off, past him where he picks at
  * the clover by the gate.
  */
@@ -583,9 +583,9 @@ const ALONG_HIS_RUN: readonly TimedInput[] = [
 
 /**
  * A walk from the spawn point in his way along his run toward the gate,
- * with a slash by the way, and back toward the cottage, into him as he
- * runs the other way, and toward the gate again with a talk to him where
- * he picks at the clover there.
+ * with a slash by the way.  Then a walk back toward the cottage, into him
+ * as he runs the other way.  Then a walk toward the gate again, with a
+ * talk to him where he picks at the clover there.
  */
 const AROUND_HIM: readonly TimedInput[] = [
   { time: 300, input: steerByRun(1, 0) },

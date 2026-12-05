@@ -57,13 +57,13 @@ interface LatheOptions {
   readonly to?: number;
 }
 
-/** A cross section of a tube. */
+/** A slice across a tube: a ring of corners around it. */
 interface TubeRing {
-  /** The corners of the cross section. */
+  /** The corners of the ring. */
   readonly ring: readonly Vector3[];
-  /** The direction of the tube at the cross section. */
+  /** The direction of the tube at the ring. */
   readonly tangent: Vector3;
-  /** The center of the cross section. */
+  /** The center of the ring. */
   readonly center: Vector3;
 }
 
@@ -551,7 +551,7 @@ export function createExtrusion(points: readonly Pair[], depth: number): Shape {
  * @param {readonly (number | Pair)[]} radii - The radius at each point, or
  *   its [side, front] pair; zero makes a pointed end.
  * @param {number} sides - The number of sides.
- * @param {Triple} [reference] - The direction the front of the cross section
+ * @param {Triple} [reference] - The direction the front of each ring
  *   faces, roughly.
  * @returns {Shape} The tube.
  */

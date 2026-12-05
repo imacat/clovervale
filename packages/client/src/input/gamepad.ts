@@ -250,9 +250,9 @@ export class Gamepads implements CameraHold {
    * @param {number} seconds - The time since the pads were last read, in
    *   seconds.
    * @returns {PadButton[]} The buttons pressed since the pads were last
-   *   read, once for each pad that pressed them, the left stick pushed
-   *   beyond its dead zone as the way it is pushed most, and the left
-   *   stick held long enough to repeat.
+   *   read, once for each pad that pressed them.  They include the left
+   *   stick pushed beyond its dead zone, as the way it is pushed most, and
+   *   the left stick held long enough to repeat.
    */
   readPads(
     states: readonly (PadState | null)[],
@@ -372,7 +372,7 @@ export class Gamepads implements CameraHold {
    * @param {number} seconds - The time, in seconds.
    * @returns {number} How many times farther the camera is to be from what
    *   it looks at: above 1 to zoom out, below 1 to zoom in, and 1 while
-   *   paused, or while neither or both of LB and RB are held.
+   *   paused, or while LB and RB are both held or both released.
    */
   resolveZoom(seconds: number): number {
     if (this.isPaused) {

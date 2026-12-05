@@ -155,9 +155,9 @@ export class LookController implements Overlay, SettingsPage, DeviceHintView {
   }
 
   /**
-   * Opens the picker at the look the player of the page has, unless a
-   * sheet or a box before it is open or the server has not told the look,
-   * closing what is open after it and holding the controls of play.  Once
+   * Opens the picker at the look the player of the page has, unless a sheet
+   * or a box before it is open or the server has not told the look.  Opening
+   * it closes what is open after it and holds the controls of play.  Once
    * the picker is canceled, by Esc or its button, it goes back to where it
    * was opened from, and so it does at once if it cannot open for want of a
    * look; confirmed, or closed otherwise, as by something that opens before

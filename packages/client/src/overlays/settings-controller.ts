@@ -48,7 +48,7 @@ export interface SettingsHooks {
    * What each item that the menu closes for leads to: the help sheet, which
    * opens at the page that tells the controls of the device that chose it,
    * the bar that chooses the look of the player of the page, and the
-   * question whether to start the game over.
+   * restart question.
    */
   readonly pages: Readonly<Record<SettingsChoice, SettingsPage>>;
   /**
@@ -153,9 +153,9 @@ export class SettingsController
    * while it is open, it takes every key of the game.  An item chosen that
    * the menu closes for opens what it leads to: the help sheet, at the page
    * that tells the controls of the device that gives the command, the bar
-   * that chooses the look, or the question whether to start over, each of
-   * which opens the menu again at the item once it is left or canceled;
-   * and a language the menu turns to is spoken.
+   * that chooses the look, or the restart question, each of which opens
+   * the menu again at the item once it is left or canceled; and a language
+   * the menu turns to is spoken.
    *
    * @param {GameCommand} command - The command.
    * @returns {boolean | null} Whether the game took the command, or `null`

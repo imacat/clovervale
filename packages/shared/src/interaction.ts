@@ -455,9 +455,9 @@ function listPickTargets(map: MapId, items: WorldItems): PickTarget[] {
  * @param {Pose} pose - Where the player stands.
  * @param {readonly Interactable[]} usable - What is within its reach.
  * @returns {PickTarget | undefined} The nearest of what there is to pick
- *   that gives something, an item or silver coins, the first of them if
- *   several are as near, or else the nearest of the rest, or `undefined`
- *   if there is nothing to pick.
+ *   that gives something, an item or silver coins, or else the nearest of
+ *   the rest.  Of several as near, it is the first of them.  It is
+ *   `undefined` if there is nothing to pick.
  */
 function choosePickTarget(
   pose: Pose,

@@ -48,7 +48,7 @@ export interface WaterBody {
 
 /**
  * The water of the mountain lake and of the stream that runs into it: as
- * dark at night as the slopes of the hills around it, so that it darkens
+ * dark at night as the slopes of the surrounding hills, so that it darkens
  * with them.
  */
 export const MOUNTAIN_WATER: WaterBody = {

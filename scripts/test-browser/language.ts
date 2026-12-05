@@ -260,12 +260,12 @@ async function turnMenuLanguage(
 }
 
 /**
- * Checks that a page speaks English at first, and that once Traditional
- * Chinese is chosen in its settings menu, which offers every language in
- * order, round, it words its panel, its title and its prompt in it at
- * once, and that Nancy speaks it when the player talks to her, and that
- * once English is chosen again, it words them all in English again at
- * once, the bubble too while it is shown.
+ * Checks that a page speaks English at first.  Its settings menu offers
+ * every language in order, round.  Once Traditional Chinese is chosen
+ * there, the page words its panel, its title and its prompt in it at once,
+ * and Nancy speaks it when the player talks to her.  Once English is chosen
+ * again, the page words them all in English again at once, the bubble too
+ * while it is shown.
  *
  * The player stands by Nancy, facing her, as {@link checkTalk} leaves it.
  *

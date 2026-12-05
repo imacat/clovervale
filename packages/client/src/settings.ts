@@ -49,8 +49,8 @@ export interface InterpolationSettings {
 export interface CompensationSettings {
   /**
    * Whether the page asks the server to judge each slash of its player on
-   * the world as the page showed it when the slash started, rather than on
-   * the world as it is when the slash starts on the server.
+   * the world as the page showed it when the slash started.  Otherwise, the
+   * server judges it on the world as it is when the slash starts there.
    */
   isEnabled: boolean;
 }

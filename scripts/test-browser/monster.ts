@@ -54,9 +54,9 @@ export interface MonsterLook {
 /**
  * How far along the X axis the player walks toward the spawn stones, in
  * meters.  Anywhere along the stretch from there to the far side of the
- * stones, the player is less than 1.8 meters from the home of the monster,
- * which never wanders more than 3 meters from its home, so the player is
- * within the 5 meters the monster notices a player from, wherever the
+ * stones, the player is less than 1.8 meters from the home of the monster.
+ * The monster never wanders more than 3 meters from its home, so the player
+ * is within the 5 meters the monster notices a player from, wherever the
  * monster is.
  */
 const APPROACH_X = 9.7;
@@ -232,7 +232,7 @@ export async function stepWithin(
 }
 
 /**
- * Sums up the damage of the hits a page has shown on the monster.
+ * Sums up the damage dealt by the hits a page has shown on the monster.
  *
  * @param {MonsterLook} look - How the page shows the hits.
  * @returns {number} The damage.
@@ -260,19 +260,19 @@ function checkHitsOnce(look: MonsterLook, name: string): void {
 }
 
 /**
- * Checks that a player that walks to the monster and slashes it once it
- * has come to the player lowers its health in its own page and in the
- * page of another player, and that each page shows the hit once, for as
- * much as the health went down.  The player walks away from the monster
- * as soon as both pages tell that its health went down and the monster
- * has hurt the player, before the hits are checked, so that the monster
- * has little time to hurt it more.
+ * Checks that a player that walks to the monster and slashes it once it has
+ * come to the player lowers its health in its own page and in the page of
+ * another player.  Each page shows the hit once, for as much as the health
+ * went down.  The player walks away from the monster as soon as both pages
+ * tell that its health went down and the monster has hurt the player.  It
+ * does so before the hits are checked, so that the monster has little time
+ * to hurt it more.
  *
- * The player walks right in the first view to the path, back along the
+ * The player walks right in the first view to the path, and back along the
  * path to a stretch where its way is clear to the spawn stones of the
- * monster, and right again between the stones until the monster notices
- * it, which it does by then wherever it has wandered.  It slashes as it
- * walks toward the monster, which leaves it facing that way, as a
+ * monster.  It walks right again between the stones until the monster
+ * notices it, which it does by then wherever it has wandered.  It slashes
+ * as it walks toward the monster, which leaves it facing that way, as a
  * slashing player does not turn.  It walks away along the same stretch.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -358,7 +358,7 @@ export async function checkMonster(
     look.own?.action === 'Walk' &&
     Math.abs(((look.own.yaw - turn * 45 + 540) % 360) - 180) <=
       YAW_TOLERANCE;
-  // Two keys let go of one after the other would leave the player facing
+  // Two keys released one after the other would leave the player facing
   // the way of the later one, and a slash that comes into effect with the
   // walk would leave it facing the way it faced before.  A slash started
   // once the server tells the player walks the way of the keys keeps it

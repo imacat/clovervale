@@ -94,7 +94,7 @@ export interface FrameStage {
   readView(now: number, delay: number | null): PlayersView;
   /**
    * Shows every set of figures, the bubbles of what the players say and
-   * the hits and the heals as things are at a frame.
+   * the hits and the healing as things are at a frame.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    */

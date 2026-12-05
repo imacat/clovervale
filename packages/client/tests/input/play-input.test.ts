@@ -55,7 +55,7 @@ class DiagonalKeys implements InputDevice {
   }
 
   /**
-   * Resolves no turn of the camera.
+   * Resolves no camera turn.
    *
    * @returns {CameraTurn} No turn.
    */
@@ -87,12 +87,12 @@ class DiagonalKeys implements InputDevice {
     return this.#keys.resolveDirection(heading);
   }
 
-  /** Lets go of nothing. */
+  /** Releases nothing. */
   holdPlay(): void {
     // The keys stay held down.
   }
 
-  /** Lets go of nothing. */
+  /** Releases nothing. */
   releaseAll(): void {
     // The keys stay held down.
   }

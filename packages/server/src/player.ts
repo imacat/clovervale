@@ -389,9 +389,9 @@ export class Player {
 
   /**
    * Takes the player out of the dialogue it is in, if any, as its peer
-   * drops, keeping it as the talk to go on with the next time the player
-   * and that villager meet, in place of any talk kept before.  A player in
-   * no dialogue keeps the talk it kept, if any.
+   * drops.  The player keeps the dialogue as the talk to go on with the
+   * next time it and that villager meet, in place of any talk kept before.
+   * A player in no dialogue keeps the talk it kept, if any.
    */
   pauseDialogue(): void {
     if (this.#dialogue !== null) {

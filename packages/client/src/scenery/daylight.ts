@@ -424,8 +424,8 @@ function liftDirection(direction: Vector3): Vector3 {
  * through the dusk on the other side, low and warm as it rises and sets,
  * pale and only faintly warm at noon.  The moon crosses the sky the same
  * way while the sun is down, but lower, blue and dim.  Whichever is up
- * lights the village and casts its shadows, and neither gives any light as
- * it rises or sets.  Everything changes smoothly, through midnight too.
+ * lights the village and casts its shadows, and each gives no light as it
+ * rises or sets.  Everything changes smoothly, through midnight too.
  *
  * @param {number} time - The time of day, from 0 up to 1.
  * @returns {DaylightLook} How the village looks then.
@@ -558,10 +558,10 @@ export function findLightLevel(look: DaylightLook): number {
  * melting into the sky.
  *
  * The shadows are sharp, and of everything, on a small square of ground
- * around the player, and coarser, and of the large things alone, those in
- * the layer {@link FAR_SHADOW_LAYER}, on a large square around it over the
- * whole valley, blending into each other short of the edge of the small
- * one.
+ * around the player.  They are coarser, and of the large things alone,
+ * those in the layer {@link FAR_SHADOW_LAYER}, on a large square around it
+ * over the whole valley.  The two blend into each other short of the edge
+ * of the small one.
  */
 export class Daylight {
   readonly #fog: Fog;

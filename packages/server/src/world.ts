@@ -334,10 +334,10 @@ export class World extends EventTarget implements QuestWorld {
 
   /**
    * Takes a player that leaves the game out of the world, if it is in it,
-   * with whatever it carries, and its quests with it, and has every
-   * villager of the world let go of it, as {@link Resident.forget} tells,
-   * whether it was in the world or not.  Nothing that was said to it, or
-   * within its hearing, in the world is told to it anymore.
+   * with whatever it carries, and its quests with it.  Either way, it has
+   * every villager of the world release it, as {@link Resident.forget}
+   * tells.  Nothing that was said to it, or within its hearing, in the
+   * world is told to it anymore.
    *
    * @param {number} id - The identifier of the player.
    */
@@ -357,7 +357,7 @@ export class World extends EventTarget implements QuestWorld {
    * has not answered, but the player keeps the dialogue, as
    * {@link Player.pauseDialogue} tells.  Its quests are taken out of the
    * world with it, which takes back what they asked of the villagers there,
-   * but the villagers do not let go of it.
+   * but the villagers do not release it.
    *
    * @param {number} id - The identifier of the player.
    * @returns {Player | null} The player, with everything it has, or `null`
@@ -376,16 +376,16 @@ export class World extends EventTarget implements QuestWorld {
 
   /**
    * Brings back into the world a player taken out of it by
-   * {@link World.parkPlayer}, for a new peer, with everything it had,
-   * standing where it stood and going on with what it was doing, but
-   * wanting neither to move nor to interact until the new peer tells it
-   * otherwise, and taking the inputs of the new peer from the first on.
-   * The inputs of the peer before that never come into effect.  It is told
-   * nothing more of what was said within its hearing before it was taken
-   * out.  Its quests are taken into the world as for a player that arrives
-   * where it stands, so that each asks the villager of the world it asks of
-   * what the player needs, as the book of its quests, {@link Player.book},
-   * tells.  Then the villager of the world the player keeps a talk with, as
+   * {@link World.parkPlayer}, for a new peer, with everything it had.  It
+   * stands where it stood and goes on with what it was doing.  It wants
+   * neither to move nor to interact until the new peer tells it otherwise,
+   * and takes the inputs of the new peer from the first on.  The inputs of
+   * the peer before that never come into effect.  It is told nothing more
+   * of what was said within its hearing before it was taken out.  Its
+   * quests are taken into the world as for a player that arrives where it
+   * stands, so that each asks the villager of the world it asks of what the
+   * player needs, as the book of its quests, {@link Player.book}, tells.
+   * Then the villager of the world the player keeps a talk with, as
    * {@link Player.keptTalk} tells, if any, goes on with it as it sees fit,
    * as {@link Resident.resumeTalk} tells.
    *
@@ -421,15 +421,16 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
-   * Brings a player from another world into this one, with its health,
-   * what it carries, its silver coins, the villagers who have told it who
-   * they are, how far it has gotten with the quests, whether it has reached
-   * the end of the story, and the inputs of its peer still to come.  It
-   * stops whatever it was doing and idles where it arrives, but still
-   * wants to move the way it did, and is told nothing more of what was
-   * said within its hearing in the world it left, but is still told what
-   * the villagers there said to it in passing, or within its hearing, that
-   * it has not been told yet, before anything said to it here.
+   * Brings a player from another world into this one.  It keeps its health,
+   * what it carries, its silver coins, and the villagers who have told it
+   * who they are.  It also keeps how far it has gotten with the quests,
+   * whether it has reached the end of the story, and the inputs of its peer
+   * still to come.  It stops whatever it was doing and idles where it
+   * arrives, but still wants to move the way it did.  It is told nothing
+   * more of what was said within its hearing in the world it left.  It is
+   * still told what the villagers there said to it in passing, or within
+   * its hearing, that it has not been told yet, before anything said to it
+   * here.
    *
    * @param {Player} player - The player, as it left the other world.
    * @param {Pose | null} arrival - Where it is to stand, and which way it
@@ -477,22 +478,22 @@ export class World extends EventTarget implements QuestWorld {
   /**
    * Receives an input of a player from its peer.
    *
-   * A move changes the way the player wants to move, and an interaction
-   * makes it slash, drink from the fountain or talk to a villager, as the
-   * rules tell from where it stands and which way it faces then, unless it
-   * is doing any of them already or dead.  A pick, a put-down or a use
-   * changes what the player carries, and a reply the dialogue it is in, as
-   * a step of the world tells.  Any input shows from the step at which it
-   * comes into effect: no sooner than the next one, and no sooner than the
-   * player has taken as many steps since its previous input came into
-   * effect as the input tells.
+   * A move changes the way the player wants to move.  An interaction makes
+   * it slash, drink from the fountain or talk to a villager, as the rules
+   * tell from where it stands and which way it faces then.  An interaction
+   * does nothing while the player is dead or doing any of them already.  A
+   * pick, a put-down or a use changes what the player carries, and a reply
+   * the dialogue it is in, as a step of the world tells.  Any input shows
+   * from the step at which it comes into effect: no sooner than the next
+   * one, and no sooner than the player has taken as many steps since its
+   * previous input came into effect as the input tells.
    *
    * @param {number} id - The identifier of the player.
    * @param {StampedInput} input - The input.
-   * @returns {boolean} Whether the input was accepted.  It is not if the
-   *   player is not in the world, if the number of the input is no higher
-   *   than that of the input before it, or if too many inputs of the
-   *   player are waiting to come into effect.
+   * @returns {boolean} Whether the input was accepted.  It is refused if
+   *   the player is not in the world, or if the number of the input is no
+   *   higher than that of the input before it.  It is also refused while
+   *   too many inputs of the player are waiting to come into effect.
    */
   receiveInput(id: number, input: StampedInput): boolean {
     return this.#roster.find(id)?.mover.receiveInput(input) ?? false;
@@ -540,19 +541,19 @@ export class World extends EventTarget implements QuestWorld {
    *
    * Then the strikes are judged, as {@link Referee} tells.  A slash that
    * starts at the step is judged as {@link Referee.judgeSlash} tells, on
-   * the world as the snapshots recorded told it, with the world after the
-   * step as one more of them, and with the player itself where it stands
-   * after the step.  A strike of a living monster hits every player alive
-   * in front of it and within its reach after the step, for the bite damage
-   * of its kind, and a strike of a villager hits only those of the players
-   * it strikes at that it can strike then, as {@link Referee.letStrike}
-   * tells, before the monsters strike; a player killed by one strike is not
-   * hit by another.  The players cannot hurt
+   * the world as the snapshots recorded told it.  The world after the step
+   * counts as one more of them, and the player itself is taken where it
+   * stands after the step.  A strike of a living monster hits every player
+   * alive in front of it and within its reach after the step, for as much
+   * damage as the bite of its kind does.  A strike of a villager hits only
+   * those of the players it strikes at that it can strike then, as
+   * {@link Referee.letStrike} tells, before the monsters strike; a player
+   * killed by one strike is not hit by another.  The players cannot hurt
    * each other.  Every hit is an event, which names the monster by its
    * identifier.
    *
-   * A player with no health left dies, and lies where it fell for a while,
-   * neither moving, turning, interacting, picking nor putting down, neither
+   * A player with no health left dies, and lies where it fell for a while.
+   * It neither moves, turns, interacts, picks nor puts down, and is neither
    * hurt nor chased by the monsters, though its inputs still change the way
    * it wants to move.  Then it comes back at a spawn point, at full health,
    * idling but wanting to move the way it does by then, and carrying what
@@ -570,14 +571,14 @@ export class World extends EventTarget implements QuestWorld {
    *
    * A pick that comes into effect at the step, while the player could start
    * to interact, gets the player what {@link findInteractable} finds within
-   * its reach for a pick to use, from where it stands after the step, with
-   * the monsters as they were before the step, as {@link ItemKeeper.pick}
-   * tells.  The picks are judged player by
-   * player, in the order the players came in, so that of two players who
-   * pick the same thing at the same step, the one who came in first gets
-   * it, and the other gets nothing.  A put-down that comes into effect at
-   * the step, while the player is alive, takes the item out of the slot of
-   * the inventory of the player it names and lays it on the ground where
+   * its reach for a pick to use, as {@link ItemKeeper.pick} tells.  The
+   * search starts from where the player stands after the step, with the
+   * monsters as they were before the step.  The picks are judged player by
+   * player, in the order the players came in.  Of two players who pick the
+   * same thing at the same step, the one who came in first gets it, and the
+   * other gets nothing.  A put-down that comes into effect at the step,
+   * while the player is alive, takes the item out of the slot of the
+   * inventory of the player it names.  It lays the item on the ground where
    * the player stands after the step, as {@link ItemKeeper.drop} tells.  A
    * put-down that names an empty slot, or one the inventory does not have,
    * does nothing.  A use that comes into effect at the step, while the
@@ -619,14 +620,14 @@ export class World extends EventTarget implements QuestWorld {
    *
    * @returns {WorldNews} Every player in the world and every monster that
    *   is to be seen, as {@link World.listPlayers} and
-   *   {@link World.listMonsters} tell, what there is to pick, as
-   *   {@link World.describeItems} tells, and the events that have happened
-   *   since the news was last taken, in the order they happened.  For each
-   *   player, in the order they came in, it also holds what the player
-   *   alone is told of itself, as {@link World.describePrivateView} tells;
-   *   what the villagers have said to it in passing, or within its hearing,
-   *   and what was said within its hearing, since the news was last taken,
-   *   each in the order it was said; and its whole journal.
+   *   {@link World.listMonsters} tell, and what there is to pick, as
+   *   {@link World.describeItems} tells.  Then come the events that have
+   *   happened since the news was last taken, in the order they happened.
+   *   For each player, in the order they came in, it also holds what the
+   *   player alone is told of itself, as {@link World.describePrivateView}
+   *   tells; what the villagers have said to it in passing, or within its
+   *   hearing, and what was said within its hearing, since the news was
+   *   last taken, each in the order it was said; and its whole journal.
    */
   takeNews(): WorldNews {
     return {
@@ -724,10 +725,10 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
-   * Has a player take on an appearance, as its peer asks, which every
-   * player of the world sees it with from then on, whether another player
-   * has it or not, if the player is in the world; otherwise nothing
-   * changes.
+   * Has a player take on the appearance its peer asks for.  Nothing changes
+   * while the player is not in the world.  Every player of the world sees
+   * it with that appearance from then on, whether another player has it or
+   * not.
    *
    * @param {number} id - The identifier of the player.
    * @param {number} appearance - The number of the appearance, from 1.
@@ -796,9 +797,10 @@ export class World extends EventTarget implements QuestWorld {
    * everyone is to be told.
    *
    * @returns {WorldItems} The patches of clover that have their clover, the
-   *   items on the ground, in the order they were put down, the
-   *   containers that have been looted, in ascending order, and, in the
-   *   village, the latest step at which a villager took a four-leaf clover.
+   *   items on the ground, in the order they were put down, and the
+   *   containers that have been looted, in ascending order.  In the
+   *   village, it also holds the latest step at which a villager took a
+   *   four-leaf clover.
    */
   describeItems(): WorldItems {
     return this.#residents.reduce(

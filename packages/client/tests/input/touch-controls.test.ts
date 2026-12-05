@@ -50,7 +50,7 @@ const VIEW_FINGER = 2;
 const OTHER_FINGER = 3;
 
 /**
- * Makes the controls with a finger pressed on the middle of the stick and
+ * Makes the controls with a finger pressed at the middle of the stick and
  * pushed by some way.
  *
  * @param {number} x - How far to the right, in pixels.
@@ -274,7 +274,7 @@ describe('the touch controls held', () => {
     expect(controls.pressView(4, 0, 0)).toBe(false);
   });
 
-  it('let go of every finger when told', () => {
+  it('releases every finger when told', () => {
     const controls: TouchControls = pushStick(STICK.radius, 0);
     controls.pressView(VIEW_FINGER, 400, 200);
     controls.movePointer(VIEW_FINGER, 400 + TURN_REACH, 200);

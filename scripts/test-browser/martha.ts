@@ -205,30 +205,27 @@ function describeMarthaLook(look: MarthaLook): string {
 
 /**
  * Checks that Martha comes over to a player that has climbed out of her
- * well, talks with it, fights it with her pitchfork, and sits down beaten.
+ * well, talks with it, fights it with her pitchfork, and sits down once beaten.
  *
- * Both pages see her come away from her porch with her pitchfork, which
- * is no longer drawn against the wall of her house, and stand by the
- * player on her guard; the page of the player shows her asking who it is,
- * with the reply that tells of the envoy, as Edwin has told it who he is,
- * and Esc changes nothing.  Enter has her own up to being the spy.
- * Reloaded then, the page has its player back, and she comes over again
- * and owns up again, without asking who it is again; the camera is turned
- * and zoomed back the way it was.  Enter again ends the dialogue, after
- * which she fights the player, her
- * health shown.  The player slashes at her, stepping up to her and
- * turning to face her, until she sits beaten on the ground, her pitchfork
- * dropped beside her, which both pages show, and it gets her token, which
- * shows in the bag and in a notice, though, as it carries Edwin's message
- * and her token, the page shows no ending before the gate guard lets the
- * player through.  The camera of the
- * page of the player is turned to look at the two of them from the side,
- * and zoomed in, while she talks and fights, and turned and zoomed back
- * after; the keys that turn the player turn it the way the camera then
- * has them.
- * The views of her on her guard, of a thrust of her pitchfork, frame by
- * frame, of the fight and of her sitting are saved if the environment
- * names a directory for them.
+ * Both pages see her come away from her porch with her pitchfork, which is
+ * no longer drawn against the wall of her house, and stand by the player on
+ * her guard; the page of the player shows her asking who it is, with the
+ * reply that tells of the envoy, as Edwin has told it who he is, and Esc
+ * changes nothing.  Enter has her own up to being the spy.  Reloaded then,
+ * the page has its player back, and she comes over again and owns up again,
+ * without asking who it is again; the camera is turned and zoomed back the
+ * way it was.  Enter again ends the dialogue, after which she fights the
+ * player, her health shown.  The player slashes at her, stepping up to her
+ * and turning to face her, until she sits beaten on the ground, her
+ * pitchfork dropped beside her, which both pages show.  It gets her token,
+ * which shows in the bag and in a notice.  Though it then carries Edwin's
+ * message and her token, the page shows no ending before the gate guard lets
+ * the player through.  The camera of the page of the player is turned to
+ * look at the two of them from the side, and zoomed in, while she talks and
+ * fights, and turned and zoomed back after; the keys that turn the player
+ * turn it the way the camera then has them.  The views of her on her guard,
+ * of a thrust of her pitchfork, frame by frame, of the fight and of her
+ * sitting are saved if the environment names a directory for them.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} actor - The browsing context of the page of the player,

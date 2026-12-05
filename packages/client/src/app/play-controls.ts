@@ -21,9 +21,9 @@
  * @module client/app/play-controls The controls of play: the keys, the
  *   gamepads and the fingers on the screen, the button of the radar, and the
  *   bag, the journal of the quests, the box of the chat, the settings menu,
- *   the help sheet, the picker of the look, the question whether to start
- *   over, the ending sheet and the dialogue box they open and work over
- *   play, under the notice of the connection.
+ *   the help sheet, the picker of the look, the restart question, the ending
+ *   sheet and the dialogue box they open and work over play, under the
+ *   notice of the connection.
  */
 
 import type {
@@ -137,7 +137,7 @@ export interface PlayHooks {
   readonly noteQuestRead: (quest: QuestId) => void;
   /**
    * Starts the game over with a new player, as the person at the page has
-   * asked to.
+   * asked.
    */
   readonly restart: () => void;
   /**
@@ -215,8 +215,8 @@ export interface PlayHooks {
  * as M and Back on the gamepad do, without holding play, and the sheets and
  * the boxes over play: the bag, the journal of the quests, the box of the
  * chat, the settings menu, the help sheet, the picker of the look, the
- * question whether to start over, the ending sheet, the dialogue box, and
- * the prompt of what the space bar does.
+ * restart question, the ending sheet, the dialogue box, and the prompt of
+ * what the space bar does.
  */
 export class PlayControls {
   /** The prompt that tells what the space bar does. */
@@ -239,7 +239,7 @@ export class PlayControls {
   readonly #chat: ChatController;
   /** The help sheet, over play. */
   readonly #help: HelpController;
-  /** The question whether to start the game over, over play. */
+  /** The question asking whether to start the game over, over play. */
   readonly #restart: RestartController;
   /** The picker of the look of the player of the page, over play. */
   readonly #look: LookController;
@@ -552,7 +552,7 @@ export class PlayControls {
   }
 
   /**
-   * Starts listening to the devices, and lets go of everything held on them
+   * Starts listening to the devices, and releases everything held on them
    * as the window loses the focus, as {@link PlayInput.listen} tells.  The
    * buttons of the bag and the settings menu show the buttons of the gamepad
    * that open them from the latest input on a gamepad until the next key
@@ -740,7 +740,7 @@ export class PlayControls {
    * Takes note of an input, and marks the root of the page while the person
    * at the page plays with a gamepad, and while the page is used by touch.
    * The hints of the device played with are shown again as either changes,
-   * as {@link #renderDeviceHints} tells.
+   * as `#renderDeviceHints` tells.
    *
    * @param {InputKind} kind - Where the input comes from.
    * @param {string} pointerType - The type of the pointer pressed, as in a
@@ -760,7 +760,7 @@ export class PlayControls {
   /**
    * Shows the bag, the button of the radar, the journal, the settings
    * menu, the picker of the look, the help sheet and the dialogue box
-   * again, so that their hints tell of the device played with and whether
+   * again.  Their hints then tell of the device played with and whether
    * the page is shown on a touch device.
    */
   #renderDeviceHints(): void {

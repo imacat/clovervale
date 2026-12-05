@@ -270,16 +270,16 @@ export async function walkToClover(
 }
 
 /**
- * Checks that a player picks the four-leaf clover of a patch with the
- * space bar, and sees it in its slots, while the patch is shown without its
+ * Checks that a player picks the four-leaf clover of a patch with the space
+ * bar, and sees it in its slots, while the patch is shown without its
  * clover in both pages and the other page shows nothing in its own slots;
- * that it opens its bag with the I key, moves the cursor of the bag with
- * the arrow keys without walking, opens the menu of the clover with Enter,
- * and drops the clover at its feet with Enter again, where both pages
- * show it lying; and that the player of the other page walks to it, picks
- * it up with the space bar, and sees it in its own slots, while it is gone
- * from the ground in both pages and from the slots of the first.  Neither
- * the pick nor the put-down makes a correction in the first page.
+ * that it opens its bag with I, moves the cursor of the bag with the arrow
+ * keys without walking, opens the menu of the clover with Enter, and drops
+ * the clover at its feet with Enter again, where both pages show it lying;
+ * and that the player of the other page walks to it, picks it up with the
+ * space bar, and sees it in its own slots, while it is gone from the ground
+ * in both pages and from the slots of the first.  Neither the pick nor the
+ * put-down makes a correction in the first page.
  *
  * Each player walks right in the first view to the east side of the plaza,
  * and then down it until its page tells the space bar picks.

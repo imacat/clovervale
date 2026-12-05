@@ -178,12 +178,12 @@ function countHiddenPoints(
 /**
  * Checks the farm fields behind the houses, as the village lays them out.
  *
- * Above its bare earth at {@link FIELD_FLOOR_HEIGHT}, each field reaches
- * no more than {@link FOOTPRINT_TOLERANCE} beyond the ground its fence and
- * its beds take up, so that nothing but that earth lies in its lanes,
- * where players walk and items lie, to sink them into it.  And an item
- * lying on the earth anywhere in a lane can be seen over the beds and the
- * crops by the camera as it starts out, looking from any direction.
+ * Above its bare earth at {@link FIELD_FLOOR_HEIGHT}, each field reaches no
+ * more than {@link FOOTPRINT_TOLERANCE} beyond the ground its fence and its
+ * beds take up.  So in its lanes, the players who walk there and the
+ * items that lie there sink into nothing but that earth.  And an item lying
+ * on the earth anywhere in a lane can be seen over the beds and the crops
+ * by the camera as it starts out, looking from any direction.
  *
  * @param {readonly string[]} files - The file names of the models there
  *   are.

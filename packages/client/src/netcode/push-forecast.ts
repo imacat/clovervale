@@ -444,9 +444,9 @@ function isSamePlace(a: GroundVector, b: GroundVector): boolean {
 
 /**
  * Draws the player of the page pushed out of the way of the pusher of its
- * map, the villager there who pushes the players aside, as
- * {@link findPusher} tells, as the pusher is drawn, while the player rests,
- * before the server tells of the push.
+ * map, as the pusher is drawn, while the player rests, before the server
+ * tells of the push.  The pusher is the villager there who pushes the
+ * players aside, as {@link findPusher} tells.
  *
  * The page leaves it to the server to push a player that rests, and learns
  * of each push only from a snapshot, while the pusher runs on as it is
@@ -465,13 +465,13 @@ function isSamePlace(a: GroundVector, b: GroundVector): boolean {
  * drawn just as without the forecast.
  *
  * So, while the player rests, it is drawn only at places the server has it
- * at, or between two it has it at one step after the other, at a step no
- * later than the one after the step the pusher is drawn at, and it never
- * moves back toward the run of the pusher but as the server moves it.  It
- * reaches into the pusher only for the first few frames the pusher touches
- * it, as the pusher pushes it faster than the forecast draws it, and where
- * the server itself leaves it reaching into the pusher, by a wall or the
- * fence.
+ * at, or between two it has it at one step after the other.  Those places
+ * are at steps no later than the one after the step the pusher is drawn
+ * at.  It never moves back toward the run of the pusher but as the server
+ * moves it.  It reaches into the pusher only for the first few frames the
+ * pusher touches it, as the pusher pushes it faster than the forecast
+ * draws it.  It also does where the server itself leaves it reaching into
+ * the pusher, by a wall or the fence.
  *
  * As the player sets off, starts to interact or dies, or as the owner
  * switches the forecast or the smoothing of the corrections off, the
@@ -482,12 +482,12 @@ function isSamePlace(a: GroundVector, b: GroundVector): boolean {
  * snapshot tells so.  A snapshot that tells of the player resting elsewhere
  * than the forecast foresaw hands over likewise, from where it was drawn to
  * where the snapshot has it.  A handover is drawn as a jump when it moves
- * the player {@link SMOOTHING_LIMIT} or more, when the frame it comes at is
- * drawn more than a few frames' time after the one before, and when the
- * snapshot that tells of the player resting elsewhere shows it has done
- * something else since the frame before, such as dying and coming back to
- * life.  None is drawn while the owner has the player shown without
- * prediction, when it is drawn without the forecast.
+ * the player {@link SMOOTHING_LIMIT} or more, and when the frame it comes
+ * at is drawn more than a few frames' time after the one before.  It is
+ * drawn as a jump, too, when the snapshot that tells of the player resting
+ * elsewhere shows it has done something else since the frame before, such
+ * as dying and coming back to life.  None is drawn while the owner has the
+ * player shown without prediction, when it is drawn without the forecast.
  *
  * While the server stays silent, the forecast foresees the pushes for
  * {@link FORECAST_HORIZON} after the step it last told of, and holds the

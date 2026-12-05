@@ -25,9 +25,10 @@
 import type { Saying, Speech } from './player.ts';
 
 /**
- * What the players of a world are still to be told of what the villagers
- * have said to them in passing, or within their hearing, and of what the
- * players have said within their hearing, each player by its identifier.
+ * What the players of a world are still to be told, each player by its
+ * identifier.  It holds what the villagers have said to them in passing, or
+ * within their hearing.  It also holds what the players have said within
+ * their hearing.
  */
 export class Outbox {
   readonly #speeches = new Map<number, Speech[]>();

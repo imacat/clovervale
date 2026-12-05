@@ -181,9 +181,9 @@ export interface DebugHook {
    */
   readonly listShownHits: () => HitEvent[];
   /**
-   * Lists the heals shown.
+   * Lists the healing events shown.
    *
-   * @returns {HealEvent[]} The heals.
+   * @returns {HealEvent[]} The healing events.
    */
   readonly listShownHeals: () => HealEvent[];
   /**

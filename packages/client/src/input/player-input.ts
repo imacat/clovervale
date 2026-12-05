@@ -94,9 +94,10 @@ export function findKeyCommand(code: string): KeyCommand | null {
 /**
  * Chooses the input the space bar gives the player of the page for what it
  * makes the player do: the input that uses what the player would use,
- * whether or not the player has room for it and whether or not a container
- * holds anything, which is a travel for a way into another map, a pick for
- * something to pick or a container, and an interaction otherwise.
+ * regardless of whether the player has room for it or a container holds
+ * anything.  A way into another map gives the input to travel.  An item
+ * to pick up or a container gives the input to pick.  Anything else gives
+ * the input to interact.
  *
  * @param {SpaceAction} action - What the space bar makes the player do.
  * @returns {PlayerInput} The input.

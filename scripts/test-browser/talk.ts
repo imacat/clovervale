@@ -94,7 +94,7 @@ const TALK_LEAST_Z = -6.55;
 /** The greatest position along the Z axis of that stretch, in meters. */
 const TALK_MOST_Z = -6.25;
 /**
- * The farthest the foot of the bubble of what Nancy says may be from where
+ * How far at most the foot of the bubble of what Nancy says may be from where
  * she stands along the ground, in meters.
  */
 const SPEECH_NEARNESS = 0.05;
@@ -178,8 +178,8 @@ const LEAST_PHONE_TEXT_SIZE = 15;
 /**
  * Checks that a page shows the words of the bubble it shows as large on a
  * phone, held upright or on its side, as at least
- * {@link LEAST_PHONE_TEXT_SIZE} pixels, and that it shows them at the same
- * size as before once back at its own size.  The bubble is saved at each
+ * {@link LEAST_PHONE_TEXT_SIZE} pixels.  Once back at its own size, the
+ * page shows them at the same size as before.  The bubble is saved at each
  * size, if the environment names a directory to.
  *
  * @param {BidiSession} session - The session with the browser.
@@ -250,11 +250,11 @@ async function checkSpeechSize(
 /**
  * Checks that a player that talks to Nancy behind a slow connection shows
  * what she says, her welcome the first time its page talks to her, in a
- * bubble above her head in its own page, for a while
- * and then no more, and nowhere in the page of another player, which shows
- * it talking, its words legible on a phone, as {@link checkSpeechSize}
- * checks.  Its own page prompts it to talk by her.  The player does not
- * slash, in either page, and its own page makes no correction.
+ * bubble above her head in its own page.  The bubble shows for a while and
+ * then no more, its words legible on a phone, as {@link checkSpeechSize}
+ * checks.  The page of another player shows the player talking, but shows
+ * the bubble nowhere.  Its own page prompts it to talk by her.  The player
+ * does not slash, in either page, and its own page makes no correction.
  *
  * The player is stepped along the Z axis to where Nancy stands straight
  * ahead of it to the right in the first view, and walks right until its
@@ -412,7 +412,7 @@ const SPEECH_EDGE_NEARNESS = 25;
  */
 const LEAST_SPEECH_MARGIN = 4;
 /**
- * The farthest the tip of the tail of a bubble may be from just above the
+ * How far at most the tip of the tail of a bubble may be from just above the
  * head of the one who speaks, along the view, with the head in the view,
  * in CSS pixels.
  */
@@ -438,8 +438,8 @@ const SPEECH_SIDE_Z = -5.6;
 const SPEECH_RETURN_Z = -6.2;
 /**
  * How far short of where it brings Nancy to the edge of the view a player
- * lets go of the key that walks it there, in meters, which is farther than
- * it walks on before the key is let go of.
+ * releases the key that walks it there, in meters.  That is farther than
+ * it walks on before the key is released.
  */
 const SPEECH_STOP_SHORT = 0.4;
 /** The most taps of a key a player then steps the rest of the way with. */
@@ -725,7 +725,7 @@ async function checkSpeechEdge(
   );
   // Walking west brings her right across the view, and east, left.
   // The player stops short of where she is to be, as it walks on
-  // until the key is let go of, and steps the rest of the way.
+  // until the key is released, and steps the rest of the way.
   const isRight: boolean =
     (await readSpeechScreen(session, context, id)).footX < target;
   const short: number =
@@ -789,14 +789,14 @@ async function checkSpeechEdge(
 /**
  * Checks that a page keeps the bubble of Nancy wholly on the screen, its
  * tail pointing at her, with her near the left edge of the view and near
- * the right, on a phone held upright and on its side and at its own size,
- * and that the bubble takes no more than {@link MOST_SPEECH_SHARE} of the
- * width of the view.  Its player talks to her, steps south of her, and
- * walks off to one side until she stands near the edge, with the camera
- * brought nearer first where the view is too wide for her to get there
- * otherwise, and then goes back to talk to her again.  The camera is put
- * back after.  Each bubble is saved, if the environment names a directory
- * to.
+ * the right.  That holds on a phone held upright and on its side, and at
+ * its own size.  The bubble takes no more than {@link MOST_SPEECH_SHARE} of
+ * the width of the view.  Its player talks to her, steps south of her, and
+ * walks off to one side until she stands near the edge.  Where the view is
+ * too wide for her to get there otherwise, the camera is brought nearer
+ * first.  The player then goes back to talk to her again.  The camera is
+ * put back after.  Each bubble is saved, if the environment names a
+ * directory to.
  *
  * The player is to stand by Nancy, level with her and facing her from the
  * west, where it is left after.

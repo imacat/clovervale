@@ -78,15 +78,15 @@ interface Block {
   /** How high its top is above the crag, in meters. */
   readonly height: number;
   /**
-   * The number of merlons along the top of its side that faces the
+   * The number of stone teeth along the top of its side that faces the
    * village, from one end to the other, or 0 for none.
    */
-  readonly merlons: number;
+  readonly teeth: number;
   /** Its windows. */
   readonly windows: readonly BlockWindow[];
 }
 
-/** A row of merlons along the top of a wall, on its side to the village. */
+/** A row of stone teeth along the top of a wall, on its side to the village. */
 interface Battlement {
   /** Where the left end of the row is, in meters. */
   readonly left: number;
@@ -96,7 +96,7 @@ interface Battlement {
   readonly front: number;
   /** How high the top of the wall is above the crag, in meters. */
   readonly height: number;
-  /** The number of merlons, from one end to the other. */
+  /** The number of teeth, from one end to the other. */
   readonly count: number;
 }
 
@@ -144,8 +144,8 @@ interface FortressLook {
   /**
    * How much it glows in the color of the sky in full daylight, hazed by
    * the air between it and the village, as a share of the brightness of
-   * the sky, or `null` for the windows, which glow with the light in them
-   * instead.
+   * the sky.  It is `null` for the windows, which glow with the light in
+   * them instead.
    */
   readonly haze: number | null;
   /**
@@ -245,7 +245,7 @@ const CRAG_HALF_DEPTH: number = (CRAG_BACK - CRAG_FRONT) / 2;
  * The points on the edge of the top of the crag, in order around it from
  * the middle of its back, past its right side as seen from the village:
  * its corners, and the middle of each side, few enough that its slopes
- * are as large and plain as those of the ridges around it.
+ * are as large and plain as those of the surrounding ridges.
  */
 const CRAG_EDGES: readonly CragEdge[] = [
   [0, 1],
@@ -324,18 +324,17 @@ const CRAG_COLOR_TURN: Range = [0.2, 0.55];
 /**
  * How large the fortress stands on the crag, as a share of the sizes and
  * places its blocks, battlements, roof, windows and doors are given in
- * below, so that it leaves the slopes of the pass room to stand as
- * mountains.
+ * below.  It leaves the slopes of the pass room to stand as mountains.
  */
 const FORTRESS_SCALE = 0.72;
 /** How deep the blocks sink into the crag, in meters. */
 const BLOCK_DEPTH = 1;
-/** How wide a merlon is, in meters. */
-const MERLON_WIDTH = 1.4;
-/** How tall a merlon is, in meters. */
-const MERLON_HEIGHT = 1.6;
-/** How thick a merlon is, in meters. */
-const MERLON_DEPTH = 1.2;
+/** How wide a tooth is, in meters. */
+const TOOTH_WIDTH = 1.4;
+/** How tall a tooth is, in meters. */
+const TOOTH_HEIGHT = 1.6;
+/** How thick a tooth is, in meters. */
+const TOOTH_DEPTH = 1.2;
 /** How tall the roof of the keep is, in meters. */
 const ROOF_HEIGHT = 5;
 /** How far the roof of the keep reaches out beyond it, as a share. */
@@ -358,7 +357,7 @@ const CURTAIN: Block = {
   width: 38,
   depth: 18,
   height: 14,
-  merlons: 0,
+  teeth: 0,
   windows: [],
 };
 /** Where the front of the curtain wall is, from the middle, in meters. */
@@ -373,7 +372,7 @@ const GATE: Block = {
   width: 5,
   depth: 5,
   height: 15,
-  merlons: 2,
+  teeth: 2,
   windows: [],
 };
 
@@ -387,7 +386,7 @@ const KEEP: Block = {
   width: 11,
   depth: 11,
   height: 22,
-  merlons: 0,
+  teeth: 0,
   windows: [
     [-1.8, 19],
     [1.8, 19],
@@ -405,7 +404,7 @@ const TOWERS: readonly Block[] = [-1, 1].flatMap((side: number) => [
     width: 7,
     depth: 7,
     height: 18,
-    merlons: 3,
+    teeth: 3,
     windows: [[0, 14]],
   },
   {
@@ -414,7 +413,7 @@ const TOWERS: readonly Block[] = [-1, 1].flatMap((side: number) => [
     width: 6,
     depth: 6,
     height: 17,
-    merlons: 3,
+    teeth: 3,
     windows: [[0, 12]],
   },
 ]);
@@ -427,13 +426,13 @@ const BLOCKS: readonly Block[] = [CURTAIN, GATE, KEEP, ...TOWERS];
  * the curtain wall between the corner towers and the gatehouse.
  */
 const BATTLEMENTS: readonly Battlement[] = [
-  ...BLOCKS.filter((block: Block) => block.merlons > 0).map(
+  ...BLOCKS.filter((block: Block) => block.teeth > 0).map(
     (block: Block): Battlement => ({
       left: block.x - block.width / 2,
       right: block.x + block.width / 2,
       front: block.z - block.depth / 2,
       height: block.height,
-      count: block.merlons,
+      count: block.teeth,
     }),
   ),
   ...[-1, 1].map(
@@ -479,22 +478,22 @@ function createBlockShape(block: Block): BufferGeometry {
 }
 
 /**
- * Creates the shapes of the merlons of a battlement.
+ * Creates the shapes of the teeth of a battlement.
  *
  * @param {Battlement} battlement - The battlement.
- * @returns {BufferGeometry[]} The merlons, at the size their parts are
+ * @returns {BufferGeometry[]} The teeth, at the size their parts are
  *   given in, standing on the ground.
  */
-function createMerlonShapes(battlement: Battlement): BufferGeometry[] {
-  const room: number = battlement.right - battlement.left - MERLON_WIDTH;
+function createToothShapes(battlement: Battlement): BufferGeometry[] {
+  const room: number = battlement.right - battlement.left - TOOTH_WIDTH;
   return Array.from({ length: battlement.count }, (_, index: number) => {
-    const shape = new BoxGeometry(MERLON_WIDTH, MERLON_HEIGHT, MERLON_DEPTH);
+    const shape = new BoxGeometry(TOOTH_WIDTH, TOOTH_HEIGHT, TOOTH_DEPTH);
     shape.translate(
       battlement.left +
-        MERLON_WIDTH / 2 +
+        TOOTH_WIDTH / 2 +
         (room * index) / Math.max(battlement.count - 1, 1),
-      battlement.height + MERLON_HEIGHT / 2,
-      battlement.front + MERLON_DEPTH / 2,
+      battlement.height + TOOTH_HEIGHT / 2,
+      battlement.front + TOOTH_DEPTH / 2,
     );
     return shape;
   });
@@ -509,7 +508,7 @@ function createMerlonShapes(battlement: Battlement): BufferGeometry[] {
 function createStoneShape(): BufferGeometry {
   const shape: BufferGeometry = mergeGeometries([
     ...BLOCKS.map(createBlockShape),
-    ...BATTLEMENTS.flatMap(createMerlonShapes),
+    ...BATTLEMENTS.flatMap(createToothShapes),
   ]);
   return raiseOntoCrag(shape, 0);
 }
@@ -752,9 +751,9 @@ export function createFortress(): Group {
 
 /**
  * The fortress, which takes on the color of the sky instead of its own, as
- * far as told, as the mountains do, its walls, its slate and its crag
- * glowing in the color of the sky as their own colors fade, as bright as a
- * ridge between the nearest and the farthest.  Untinted, its walls and its
+ * far as told, as the mountains do.  Its walls, its slate and its crag glow
+ * in the color of the sky as their own colors fade, as bright as a ridge
+ * between the nearest and the farthest.  Untinted, its walls and its
  * slate glow a little in the color of the sky still, hazed by the air
  * between the fortress and the village, while its crag, as the ridges,
  * does not.  Its windows only darken, leaving their glow to the light in

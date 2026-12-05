@@ -37,7 +37,7 @@ import type { Modal } from './view-elements.ts';
 const SCROLL_STEP = 48;
 
 /**
- * How far the pointer may move between pressing and letting go for a
+ * How far the pointer may move between pressing and releasing for a
  * click that advances the sheet, in pixels; farther, it is a drag.
  */
 const CLICK_SLOP = 8;

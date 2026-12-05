@@ -124,9 +124,9 @@ export const SILVER_EXPRESSION = `(() => {
 
 /**
  * The expression that lists the controls of the panel with their names as
- * the panel shows them, as pairs of the name and the input, without making
- * JSON of them, for the expressions that find a control by its name to
- * take in.
+ * the panel shows them, as pairs of the name and the input.  It makes no
+ * JSON of them, for the expressions that find a control by its name to take
+ * in.
  */
 export const PANEL_CONTROLS_EXPRESSION = `[
   ...document.querySelectorAll('input[aria-labelledby]'),

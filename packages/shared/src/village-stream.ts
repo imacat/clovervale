@@ -113,8 +113,8 @@ const MAIN_COURSE: readonly CoursePoint[] = [
 
 /**
  * The points the brook runs through, from its spring north-east of the
- * stones around the burrow of the wild dog, just out of reach of the dog,
- * where it seeps out of the ground, and runs as a long tongue, widening
+ * stones around the burrow of the wild dog, just out of reach of the dog.
+ * There it seeps out of the ground, and runs as a long tongue, widening
  * downstream, north-west and then west across the mountain road under the
  * road bridge, into the main course.
  */

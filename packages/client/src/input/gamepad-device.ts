@@ -150,7 +150,7 @@ export class GamepadDevice implements InputDevice {
     this.#pads.holdStickChoice();
   }
 
-  /** Lets go of nothing: the gamepads are read afresh at every frame. */
+  /** Releases nothing: the gamepads are read afresh at every frame. */
   releaseAll(): void {
     // The gamepads hold nothing between their reads.
   }

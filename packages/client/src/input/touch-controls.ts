@@ -111,7 +111,7 @@ export function noticePointerType(isTouch: boolean, type: string): boolean {
  * player in the eight directions of the walking keys, as the left stick of
  * a gamepad does; one dragged elsewhere on the scene turns the view as the
  * right stick does, toward where it is dragged from where it was pressed,
- * the faster the farther, at most as fast as the arrow keys; and two there
+ * faster for a longer drag, at most as fast as the arrow keys; and two there
  * pinch to zoom, in as they spread and out as they close, without turning.
  * Once one of two lifts, the other turns the view afresh from where it is.
  * The stick and the scene each take their fingers apart, so that one
@@ -289,12 +289,12 @@ export class TouchControls implements InputDevice {
     return orientWalk(ahead, aside, heading);
   }
 
-  /** Lets go of every finger, as something opens over play. */
+  /** Releases every finger, as something opens over play. */
   holdPlay(): void {
     this.releaseAll();
   }
 
-  /** Lets go of every finger, as if all were lifted. */
+  /** Releases every finger, as if all were lifted. */
   releaseAll(): void {
     this.#stick = null;
     this.#views.clear();

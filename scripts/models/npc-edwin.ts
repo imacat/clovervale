@@ -151,7 +151,7 @@ function setMaterials(model: Model): void {
 
 /**
  * Adds his head: short, unkempt hair, heavy lids, brows drawn up in the
- * middle, dark rings under the eyes, and a stubbled chin.
+ * middle, dark rings under the eyes, and stubble on his chin.
  *
  * @param {Model} model - The model, with his materials and bones defined.
  */

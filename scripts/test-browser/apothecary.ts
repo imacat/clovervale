@@ -230,14 +230,14 @@ async function saveApothecaryViews(
  * silver coins, with the replies to buy one or not.  Enter asks for one,
  * and the box shows him hand it over, with the same replies again, while
  * the bag shows no change yet.  Each time Enter answers him then, the bag
- * shows three coins fewer and one potion more, a notice tells of the
- * potion, and the box shows him hand over another, with the same replies,
- * while the player still has coins enough, or else say it has too few,
- * after which nothing changes, and Enter ends the dialogue.  Talked
- * to again, the down arrow and Enter choose to buy nothing, and he bids the
- * player farewell.  The views of the shop, of Basil and of the dialogue are
- * saved if the environment names a directory for them.  The player is left
- * where it started, and the camera as it was.
+ * shows three coins fewer and one potion more, and a notice tells of the
+ * potion.  While the player still has coins enough, the box shows him hand
+ * over another, with the same replies.  Once the player has too few, it
+ * shows him say so, after which nothing changes, and Enter ends the
+ * dialogue.  Talked to again, the down arrow and Enter choose to buy
+ * nothing, and he bids the player farewell.  The views of the shop, of
+ * Basil and of the dialogue are saved if the environment names a directory
+ * for them.  The player is left where it started, and the camera as it was.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the

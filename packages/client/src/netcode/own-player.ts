@@ -48,9 +48,9 @@ export interface OwnPlayerSettings {
 
 /**
  * The player of the page as predicted, once the server has told where it
- * starts, with what draws it gliding over its corrections and pushed out
- * of the way of the pushers while it rests, both of which start afresh in
- * every map.
+ * starts.  It comes with what draws it gliding over its corrections and
+ * pushed out of the way of the pushers while it rests, both of which start
+ * afresh in every map.
  */
 export class OwnPlayer {
   /** How the panel has the player drawn. */

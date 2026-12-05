@@ -150,7 +150,7 @@ export class Radar {
   /**
    * Shows the radar as things are at a frame: its middle where the player
    * of the page is shown, or what the camera looks at while it is not, and
-   * the marks of the figures around it.  A change of map has every mark
+   * the marks of the surrounding figures.  A change of map has every mark
    * come on afresh.
    *
    * @param {RadarFrame} frame - What the radar shows at the frame.

@@ -73,11 +73,11 @@ type KeptTalkOutcome = 'resumed' | 'lost' | 'none';
  * draws as a jump; and may then tell its listeners of an event of the story
  * of the player, as {@link StoryTeller.tell} tells.
  *
- * Every line of a quest a villager says to a player, in a dialogue as it
- * is said or in passing, is jotted in the journal of the player, as the
- * book of its quests, {@link Player.book}, jots it, and so is every reply
- * the player chooses to such a line, as it answers, before any effect of
- * the line takes place.  Small talk is not.
+ * Every line of a quest a villager says to a player, in a dialogue as it is
+ * said or in passing, is jotted in the journal of the player, as the book
+ * of its quests, {@link Player.book}, jots it.  So is every reply the
+ * player chooses to such a line, as it answers, before any effect of the
+ * line takes place.  Small talk is not.
  */
 export class Talks {
   readonly #items: ItemKeeper;
@@ -179,11 +179,11 @@ export class Talks {
 
   /**
    * Has a villager who has come up to a player start a dialogue with it,
-   * with the first of the approaches of its script whose condition holds
-   * of the player, as {@link findApproach} finds, if any, whose effects
-   * take place only once the player answers it.  A player that keeps a talk
-   * with the villager in which it answered anything goes on with that talk
-   * instead, as {@link Talks.resume} tells.
+   * with the first of the approaches of its script whose condition holds of
+   * the player, if any, as {@link findApproach} finds.  The effects of the
+   * approach take place only once the player answers it.  A player that
+   * keeps a talk with the villager in which it answered anything goes on
+   * with that talk instead, as {@link Talks.resume} tells.
    *
    * @param {Player} player - The player.
    * @param {VillagerId} villager - The villager.

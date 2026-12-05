@@ -180,8 +180,8 @@ export class SpeechBubble {
    * bubbles of the players stay as they are.
    *
    * A villager says the line it is given, or else, with several lines, one
-   * of them, picked at random, but never the line it said the time before,
-   * save that one who greets first says its first line the first time.
+   * of them, picked at random, but never the line it said the time before.
+   * One who greets first, though, says its first line the first time.
    * It is called by the name it goes by once it has told the player of the
    * page who it is, if it has, as {@link noticeAcquaintances} was last told.
    *
@@ -271,8 +271,9 @@ export class SpeechBubble {
 
   /**
    * Moves the bubble of a player, if it has one, to just above its head,
-   * where the head is now, as it goes on speaking while it moves around,
-   * or keeps the bubble from being seen while the player is off the screen.
+   * where the head is now, as it goes on speaking while it moves around.
+   * While the player is off the screen, it keeps the bubble from being
+   * seen instead.
    * The bubble goes on aging unseen.
    *
    * @param {number} player - The identifier of the player.

@@ -117,8 +117,8 @@ const PICK_ON_STEPS: number = TOBY_ACTIVITY_STEPS.Pick - TOBY_GRAB_STEPS;
  * pace of his run, so that his feet keep to the ground he covers.  As he
  * picks after his hand has grabbed at a four-leaf clover he has found,
  * the model plays the clip of finding one in its place, from where he is in
- * his picking, and he holds the clover in his right hand until he has put
- * it away.
+ * his picking.  He then holds the clover in his right hand until he has
+ * put it away.
  */
 export class TobyModel {
   readonly #root: Object3D;
@@ -263,10 +263,11 @@ export class TobyModel {
 }
 
 /**
- * The figure of Toby, the child who runs around by the gate, as his course
- * has him at the step of the server the page shows, holding a four-leaf
- * clover he finds, as {@link hasTobyFound} tells, in the village, and
- * otherwise as he goes on.  When he finds one, he exclaims a line to the
+ * The figure of Toby, the child who runs around by the gate.  He is shown
+ * where his course has him at the step of the server the page shows.  In
+ * the village, he holds a four-leaf clover when he finds one, as
+ * {@link hasTobyFound} tells.  In another map, he goes on all the same,
+ * but holds no clover.  When he finds one, he exclaims a line to the
  * players nearby, but only while he is on the screen and no other
  * villager's speech bubble is shown.
  */
@@ -403,8 +404,8 @@ export class TobyFigure implements VillagerFigure {
    *
    * @param {string} line - The message of the line.
    * @returns {boolean} Whether it is any line but the one he exclaims as
-   *   he finds a four-leaf clover, or, for that one, whether no other
-   *   bubble of a villager is shown and he is on the screen.
+   *   he finds a four-leaf clover, or, for that one, whether he is on
+   *   the screen with no other bubble of a villager shown.
    */
   canSay(line: string): boolean {
     return (
@@ -418,8 +419,8 @@ export class TobyFigure implements VillagerFigure {
   /**
    * Describes Toby as he is shown, for looking at.
    *
-   * @returns {TobyView | null} How he is shown, or `null` before his model
-   *   has been loaded or he has been shown at any step.
+   * @returns {TobyView | null} How he is shown, or `null` until he has
+   *   been shown at some step with his model loaded.
    */
   describe(): TobyView | null {
     return this.#model?.describe() ?? null;

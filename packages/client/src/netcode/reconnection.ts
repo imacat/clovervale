@@ -30,8 +30,8 @@
 export type NoticeReason = 'full' | 'lost';
 
 /**
- * How long the page waits after it loses its connection before it tries to
- * connect again, in milliseconds.
+ * The delay between losing the connection and trying to connect again, in
+ * milliseconds.
  */
 export const RECONNECT_DELAY = 5000;
 

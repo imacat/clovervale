@@ -1147,7 +1147,7 @@ function listNearestFirst(distances: readonly number[]): number[] {
 
 /**
  * Measures how far a line segment is from the edge of a chunk of a band:
- * the least that any point of it is from that of any of its stretches, as
+ * how close it comes to the nearest stretch of the chunk, as
  * {@link locateOnStretch} measures it.
  *
  * @param {GroundVector} start - One end of the segment.

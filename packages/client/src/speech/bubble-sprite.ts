@@ -214,8 +214,9 @@ function paintTail(width: number, height: number): Sprite {
 
 /**
  * Draws a bubble with the name of a villager and what it says, or with
- * what a player says alone under no name, the same size on the screen
- * however far it is, over everything else, in the fonts of their language.
+ * what a player says alone under no name, in the fonts of their language.
+ * It is the same size on the screen however far it is, over everything
+ * else.
  * The words are drawn as plain text, whatever they hold, a line break in
  * them starting a new line.
  *
@@ -419,9 +420,9 @@ function fitWithin(start: number, size: number, room: number): number {
  * Places a bubble on the screen as a camera shows it in a view.
  *
  * A bubble stands above the head of the one who speaks, but shifts
- * inward as far as it must to stay wholly within the view, at least 8
- * pixels from its edges, its top kept in view before its foot in a view
- * too short for it.  Its tail hangs from its foot, under the one who
+ * inward as far as needed to stay wholly within the view, at least 8
+ * pixels from its edges.  In a view too short for it, its top is kept in
+ * view before its foot.  Its tail hangs from its foot, under the one who
  * speaks as far as it reaches along the foot, which it does to within the
  * round corners.  Once the one who speaks is beyond the edge of the view,
  * the bubble stays at that edge, its tail toward it.  Once the one who

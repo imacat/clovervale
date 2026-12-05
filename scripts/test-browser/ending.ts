@@ -219,7 +219,7 @@ const ROLL_WATCH_DURATION = 3000;
 const LEAST_ROLL = 30;
 /**
  * How far along the mountain road it leaves the valley, in meters: the
- * farther of the corners where the edge of the valley meets the sides of
+ * farther one of the corners where the edge of the valley meets the sides of
  * the road, at the palisade gate across its mouth.
  */
 const MOUTH_Z: number =
@@ -664,7 +664,7 @@ async function setViewSize(
  * @param {string} context - The browsing context of the page.
  * @param {Readonly<{ width: number; height: number }>} viewport - The size
  *   of the view.
- * @returns {Promise<void>} A promise settled once the mouse is let go of.
+ * @returns {Promise<void>} A promise settled once the mouse is released.
  */
 async function dragUp(
   session: BidiSession,
@@ -1181,13 +1181,14 @@ async function checkHelpCredits(
  * first page as ever, has a last page of the credits, which the right
  * arrow turns to; and that the player, left on the road beyond the gate,
  * goes up it, and back and forth through the gate with the guard, without
- * the ending showing again, as {@link checkGateAfterEnding} tells.  The
- * views of the sheet as it unrolls, of the end of the story and of the
+ * the ending showing again, as {@link checkGateAfterEnding} tells.  If the
+ * environment names a directory for the views, the view of the sheet as it
+ * unrolls is saved.  So are the views of the end of the story and of the
  * credits on a desktop, in both languages, and on a phone held on its side
- * and upright, of the page of the credits of the help sheet, and up the
- * road beyond the gate are saved if the environment names a directory for
- * them.  The sheets are left closed, the page in English at the size of
- * its window, and the player a little way inside the mouth of the road.
+ * and upright.  So are the views of the page of the credits of the help
+ * sheet and up the road beyond the gate.  The sheets are left closed, the
+ * page in English at the size of its window, and the player a little way
+ * inside the mouth of the road.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose player

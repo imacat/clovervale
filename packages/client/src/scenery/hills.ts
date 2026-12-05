@@ -21,7 +21,7 @@
  * @module client/scenery/hills Raising the low ridges that flank the valley
  *   of the village and run on past its mouth into the mountain lake, and
  *   the main ridge that climbs on from the head of the valley to the
- *   mountains, with pine trees on their slopes.
+ *   mountains.  Pine trees stand on their slopes.
  */
 
 import {
@@ -169,11 +169,11 @@ const GATE_ALONG: number = PALISADE_GATE_POSE.z - BOUNDARY.z;
 
 /**
  * The points the crest of the main ridge runs through along the valley,
- * on its east side, from out in the mountain lake, where it falls into the
- * water, past the palisade gate, down to its lowest a little way up the
- * valley, then rising round behind the village, and straight on behind
- * the head of the valley to the junction where the spur on the west side
- * joins it.
+ * on its east side.  It runs from out in the mountain lake, where it falls
+ * into the water, past the palisade gate, down to its lowest a little way
+ * up the valley.  It then rises round behind the village, and runs
+ * straight on behind the head of the valley to the junction where the spur
+ * on the west side joins it.
  */
 const MAIN_RIDGE: readonly CrestPoint[] = [
   [23, 100, 7],
@@ -288,7 +288,7 @@ const BACK_RUN = 30;
 
 /**
  * The rows of the back slope of the ridges along the valley, beyond their
- * crest: how far out each lies, as a share of {@link BACK_RUN}, and how
+ * crest: how far out each row lies, as a share of {@link BACK_RUN}, and how
  * high, as a share of the height of their crest, or `null` for their outer
  * foot, sunk into the ground.
  */
@@ -299,9 +299,9 @@ const BACK_ROWS: readonly HillRow[] = [
 
 /**
  * The rows of either side of the main ridge on from where the spur joins
- * it, from its crest down to its foot: how far out each lies, as a share
- * of the half-width of the ridge, and how high, as a share of the height of
- * its crest, or `null` for its foot, sunk into the ground.
+ * it, from its crest down to its foot: how far out each row lies, as a
+ * share of the half-width of the ridge, and how high, as a share of the
+ * height of its crest, or `null` for its foot, sunk into the ground.
  */
 const SPINE_ROWS: readonly HillRow[] = [
   [0, 1],
@@ -338,8 +338,8 @@ const FOOT_DEPTH = 1.5;
 
 /**
  * The rows of the inner slope of the ridges along the valley, from their
- * inner foot on the ground up to their crest: how far out each lies, as a
- * share of the way from the foot to the crest, and how high, as a share of
+ * inner foot on the ground up to their crest: how far out each row lies, as
+ * a share of the way from the foot to the crest, and how high, as a share of
  * the height of the crest.
  */
 const INNER_ROWS: readonly HillRow[] = [
@@ -371,10 +371,10 @@ const SHORE_FALL_WAVES: readonly GroundWave[] = [
  */
 const SHORE_MARGIN = 1.2;
 /**
- * From how far east along the X axis the main ridge runs down to the bank
- * of the mountain lake, in meters: past the flat ground the players walk
- * on beside the end of the mountain road, so that farther east the ridge
- * meets the bank with no grass between.
+ * From how far to the east along the X axis the main ridge runs down to
+ * the bank of the mountain lake, in meters: past the flat ground the
+ * players walk on beside the end of the mountain road, so that farther
+ * east the ridge meets the bank with no grass between.
  */
 const EAST_BANK_FROM = 11;
 /**
@@ -733,7 +733,7 @@ function findColumns({ feet, crest }: RidgeStretch): RidgeColumn[] {
 
 /**
  * Moves a point of the slopes a little at random, and raises or lowers it
- * a little, so that the facets around it are irregular.
+ * a little, so that the surrounding facets are irregular.
  *
  * @param {HillPoint} point - The point.
  * @param {() => number} random - The source of numbers that seem random.
@@ -1280,19 +1280,19 @@ function placeTrees(
 }
 
 /**
- * Creates the ridges that flank the valley, rising from the ground right at
- * the boundary that the players cannot leave, so that the players stop at
- * their foot, but for the gorge west of the road beyond the palisade gate,
- * where the spur stands back past the stream, in few, large, irregular
- * facets.  The main ridge on the east side climbs on from behind the head
- * of the valley to the mountains, into the crest of the nearest ridge; the
- * spur on the west side joins it in a Y behind the head of the valley.
- * Both run on past the palisade gate on either side of the mountain road,
- * fall smoothly into the mountain lake that ends the road, and end under
- * its water.  A forest of pine trees covers the slopes that face the
- * village and the road, up to short of the crests, every tree below the far
- * mountains on the sky seen from the floor of the valley.  They are the
- * same every time.
+ * Creates the ridges that flank the valley, in few, large, irregular
+ * facets.  They rise from the ground right at the boundary that the players
+ * cannot leave, so that the players stop at their foot.  The exception is
+ * the gorge west of the road beyond the palisade gate, where the spur
+ * stands back past the stream.  The main ridge on the east side climbs on
+ * from behind the head of the valley to the mountains, into the crest of
+ * the nearest ridge.  The spur on the west side joins it in a Y behind the
+ * head of the valley.  Both run on past the palisade gate on either side of
+ * the mountain road, fall smoothly into the mountain lake that ends the
+ * road, and end under its water.  A forest of pine trees covers the slopes
+ * that face the village and the road, up to short of the crests, every tree
+ * below the far mountains on the sky seen from the floor of the valley.
+ * They are the same every time.
  *
  * @param {Object3D} mountains - The mountains behind the hills, standing
  *   around the origin of the world.
@@ -1321,7 +1321,7 @@ export function createHills(mountains: Object3D): Group {
 
 /**
  * The hills, which take on the color of the sky instead of their own, as
- * far as told, as the mountains do, each part glowing in the color of the
+ * far as told, as the mountains do.  Each part glows in the color of the
  * sky a little darker than the mountains as its own color fades, the trees
  * darker than the slopes.
  */

@@ -153,7 +153,7 @@ export async function startBot(
       }
       follow(next);
     } catch (error: unknown) {
-      // A bot told to stop has left, whether or not it got back in.
+      // A bot told to stop has left, whether it got back in or failed to.
       if (isToldToStop()) {
         finished.resolve();
       } else {

@@ -22,7 +22,7 @@
  *   them.
  */
 
-/** The least and the most of something. */
+/** The least and the greatest value of something. */
 export type Range = readonly [least: number, most: number];
 
 /**

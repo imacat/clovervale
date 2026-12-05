@@ -34,7 +34,10 @@ import type { PlainMessageId } from '../messages/en.ts';
 /** A message that tells the page what a player nearby says. */
 export type HeardMessage = SaidMessage | PhrasedMessage;
 
-/** The type of a message that tells what a player nearby says. */
+/**
+ * The values of the type field of a message that tells what a player
+ * nearby says.
+ */
 type HeardType = HeardMessage['type'];
 
 /** The message of a type that tells what a player nearby says. */

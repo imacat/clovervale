@@ -281,8 +281,8 @@ export async function checkNight(
 
 /**
  * Checks that two pages on a server whose day goes on, one joining after
- * the other, tell the same time of day for one and the same moment, and
- * that it goes on at the pace of the day of the server in both, against
+ * the other, tell the same time of day for one and the same moment.  The
+ * time of day goes on in both at the pace of the day of the server, against
  * the time that passes on the clock of the browser.  The pages are left on
  * that server.
  *

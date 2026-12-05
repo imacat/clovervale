@@ -129,9 +129,9 @@ const IDLE_DURATION = 2.4;
 const HEAD: HeadFit = { center: [0, 0.83, 0], scale: 0.88 };
 
 /**
- * The height of the ankles above the ground with the soles flat on it,
- * which keeps the soles about 2 mm above it, the clearance baking keeps
- * under every frame, so that no frame is lifted and each clip starts and
+ * The height of the ankles above the ground with the soles flat on it.
+ * That keeps the soles about 2 mm above the ground, the clearance baking
+ * keeps under every frame.  So no frame is lifted, and each clip starts and
  * ends on the very pose the next one takes up.
  */
 const ANKLE_HEIGHT = 0.062;

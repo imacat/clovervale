@@ -232,10 +232,10 @@ function easeShare(share: number): number {
  *
  * He goes around the same loop forever, from step 0 on, as the server
  * counts its steps.  At the end of his run by the cottage, he squats down
- * at the edge of a patch of clover, facing it, picks at the leaves for a
- * few seconds, stands up, turns around, through facing the side of his run
- * toward the fence, and runs in a straight line to the other end, where he
- * does the same, and runs back.  He stays still but for his run.
+ * at the edge of a patch of clover, facing it, and picks at the leaves for
+ * a few seconds.  He stands up, turns around, through facing the side of
+ * his run toward the fence, and runs in a straight line to the other end.
+ * There he does the same, and runs back.  He stays still but for his run.
  *
  * @param {number} step - The number of the step, which may fall between
  *   two steps, to show him between them.

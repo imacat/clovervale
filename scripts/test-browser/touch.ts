@@ -713,7 +713,7 @@ async function checkTouchHeld(
 /**
  * Checks that the stick of a page used by touch walks the player, whichever
  * way is open, while a finger on the scene turns the view at once, and that
- * the player stops once the stick is let go.
+ * the player stops once the stick is released.
  *
  * @param {TouchPage} page - The page.
  * @param {TouchLook} before - How the page shows itself beforehand.
@@ -876,12 +876,12 @@ async function checkTouchAction(page: TouchPage): Promise<void> {
 
 /**
  * Checks that turning the phone of a page used by touch upright, with a
- * finger held on the stick, lays the page out again at once and lets go of
+ * finger held on the stick, lays the page out again at once and releases
  * the finger.
  *
  * @param {TouchPage} page - The page, on a phone held on its side.
  * @param {readonly [number, number]} stick - The middle of the stick.
- * @returns {Promise<void>} A promise settled once all fingers are let go.
+ * @returns {Promise<void>} A promise settled once all fingers are released.
  * @throws {Error} If the page does not do so.
  */
 async function checkTouchTurn(
@@ -993,7 +993,7 @@ async function checkTouchShortRadar(page: TouchPage): Promise<void> {
  * of the chat opens with the keyboard on its line, which alone is left the
  * menu of a long press, and closes by tapping, each laid out well, holding
  * the controls while open; and that turning the phone around lays the
- * page out again at once and lets go of a finger held on the stick; and
+ * page out again at once and releases a finger held on the stick; and
  * that the radar, opened by tapping on a phone held on its side whose view
  * the bars of the browser cut short, keeps clear of the action button, and
  * that the bag opens and closes there, laid out well.  Each layout is

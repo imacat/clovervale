@@ -61,7 +61,7 @@ export class SayQueue {
    *
    * @param {number} now - The time now, in milliseconds.
    * @returns {string | null} The line, to be said at once, or `null` if
-   *   there is none or it is not due yet.
+   *   none is due.
    */
   takeDue(now: number): string | null {
     if (

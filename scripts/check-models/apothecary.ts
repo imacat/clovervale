@@ -260,10 +260,11 @@ function checkShopDoor(basil: Placement, failures: string[]): void {
  *
  * The house, the herb rack, the crates, the potted plant and the barrels,
  * and Basil through his idle clip, each reach no farther than
- * {@link FOOTPRINT_TOLERANCE} out of the ground they take up, from the top
- * of the doorstep up to the eaves, so that nobody walks into what stands
- * there.  The props stand at least {@link PATH_CLEARANCE} from every
- * patch of clover and every spawn point, and from the course Toby runs.
+ * {@link FOOTPRINT_TOLERANCE} out of the ground they take up.  That holds
+ * from the top of the doorstep up to the eaves, so that nobody walks into
+ * what stands there.  The props stand at least {@link PATH_CLEARANCE} from
+ * every patch of clover and every spawn point, and from the course Toby
+ * runs.
  * A player in front of the door, facing Basil, talks to him, and walks
  * there from the plaza.
  *

@@ -47,9 +47,9 @@ export interface TimePreviewSettings {
  *
  * Between snapshots, and when none arrive, it runs on the clock of the
  * page.  Every snapshot keeps it in step with the clock of the server, so
- * that it does not drift however long the page stays open, and it is
- * right again at once when a page that has not been drawn for a while is
- * drawn again.
+ * that it does not drift however long the page stays open.  It is right
+ * again at once when a page that has not been drawn for a while is drawn
+ * again.
  */
 export class DayClock {
   readonly #clock = new ServerClock();

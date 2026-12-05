@@ -33,9 +33,9 @@ import type {
 /**
  * How much of the journal of its player each peer has been told: how many
  * entries of each quest, only of the quests the player has opened.  A peer
- * is told nothing of a quest its player has not opened, until it opens it,
- * and is then told the whole journal again if the quest has any entries,
- * so that they stand in the order the player was shown them.
+ * is told nothing of a quest its player has not opened, until it opens it.
+ * The peer is then told the whole journal again if the quest has any
+ * entries, so that they stand in the order the player was shown them.
  */
 export class ToldJournals {
   /** The number of entries each peer has been told, by quest. */

@@ -58,7 +58,7 @@ import {
 type Corner = readonly [x: number, y: number, z: number];
 
 /**
- * A cross section of the hull of a boat: where its rim is along the boat,
+ * A slice across the hull of a boat: where its rim is along the boat,
  * half its width there and how high it is, then the same for the edges of
  * its bottom, all from the middle of its bottom, in meters.
  */
@@ -76,7 +76,7 @@ type HullSection = readonly [
  * basin east to the tip of its long east arm: where across and along the
  * ground, in meters.  It bends in to a headland at the end of the hills on
  * either side of the road, the west one nearer, with a bay between each
- * and the road, and runs square across the end of the road, where the
+ * and the road.  It runs square across the end of the road, where the
  * players stop, and the near landing.
  */
 const NEAR_SHORE: readonly CurvePoint[] = [
@@ -213,7 +213,7 @@ const POST_DEPTH = 0.3;
 const POST_RISE = 0.45;
 
 /**
- * The cross sections of the hull of the boat, six meters long and 2.2
+ * The slices across the hull of the boat, six meters long and 2.2
  * meters wide, from its square stern to its bow, the bow last, where both
  * sides meet in its stem.
  */
@@ -227,12 +227,12 @@ const HULL: readonly HullSection[] = [
 const BOAT_DRAFT = 0.2;
 /**
  * How high the floor of the boat is above its bottom, in meters: above the
- * water around it, so that no water shows inside it.
+ * surrounding water, so that no water shows inside it.
  */
 const BOAT_FLOOR = 0.28;
 /** How high the benches across the boat are above its bottom, in meters. */
 const BENCH_HEIGHT = 0.42;
-/** The cross sections of the hull where the benches stand across it. */
+/** The slices across the hull where the benches stand. */
 const BENCH_SECTIONS: readonly number[] = [1, 2];
 /** Half the width of a bench across the boat, along it, in meters. */
 const BENCH_HALF_WIDTH = 0.15;
@@ -552,10 +552,10 @@ function addQuad(
 }
 
 /**
- * Finds where a cross section of the hull of the boat reaches at a height
+ * Finds where a slice across the hull of the boat reaches at a height
  * above its bottom, between the edge of its bottom and its rim.
  *
- * @param {HullSection} section - The cross section.
+ * @param {HullSection} section - The slice.
  * @param {number} height - The height above the bottom, in meters.
  * @returns {[number, number]} Where it is along the boat, and half the
  *   width of the boat there, in meters.
@@ -574,9 +574,9 @@ function findHullWidth(
 }
 
 /**
- * Finds a corner of a cross section of the hull of the boat on one side.
+ * Finds a corner of a slice across the hull of the boat on one side.
  *
- * @param {HullSection} section - The cross section.
+ * @param {HullSection} section - The slice.
  * @param {number} side - The side: -1 for the left, or 1 for the right.
  * @param {'rim' | 'bottom' | number} level - Where: on the rim, on the
  *   edge of the bottom, or at a height above the bottom, in meters.
@@ -616,7 +616,7 @@ function createHull(wood: MeshStandardMaterial): Mesh {
     if (next === undefined) {
       return;
     }
-    // The sides, the bottom and the floor up to the next cross section.
+    // The sides, the bottom and the floor up to the next slice.
     for (const side of [-1, 1]) {
       addQuad(positions, [
         findHullCorner(section, side, 'bottom'),
@@ -729,19 +729,19 @@ function createBoat(wood: MeshStandardMaterial): Group {
 /**
  * Creates the mountain lake that lies across the mountain road beyond the
  * palisade gate: still, low-poly water with a bare bank all round, a long
- * arm reaching east and a shorter, round basin west, its near shore
+ * arm reaching east and a shorter, round basin west, the near shore
  * running square across the end of the road where the players stop, in
  * bays and round the headlands at the end of the hills on either side, and
- * its far shore running along the foot of the mountains and round a
+ * the far shore running along the foot of the mountains and round a
  * lakeside meadow, where the road leaves it on toward the pass.  A plank
  * landing reaches out over the water from either shore, the near one at
  * the end of the road, the far one where the road leaves, the crossing
- * between them a little aslant, and a rowing boat with its oars lies tied
+ * between them a little aslant.  A rowing boat with its oars lies tied
  * up alongside the far one, its bow toward the far shore, with nobody to
  * row it across.  It is the same every time.
  *
  * @returns {Group} The lake, named `mountain-lake`, with its water, its
- *   bank, its near and its far landing, and the boat as its children, in
+ *   bank, the near and the far landing, and the boat as its children, in
  *   that order.
  */
 export function createMountainLake(): Group {
@@ -767,9 +767,9 @@ export function createMountainLake(): Group {
 
 /**
  * The mountain lake, whose water and bank take on the color of the sky
- * instead of their own, as far as told, as the hills around them do, so
- * that they darken at night with them instead of staying a bright blue and
- * a pale rim round it.  Its landings and the boat keep their own colors.
+ * instead of their own, as far as told, as the surrounding hills do.  They
+ * darken at night with the hills instead of staying a bright blue and a
+ * pale rim round it.  Its landings and the boat keep their own colors.
  */
 export class TintedMountainLake implements SkyTinted {
   /** The lake. */

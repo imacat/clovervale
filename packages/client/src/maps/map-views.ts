@@ -35,8 +35,9 @@ export interface MapView {
   readonly leastElevation: number;
   /**
    * The way the camera looks along the ground as the player of the page
-   * comes into the map, as the turn around the Y axis from +Z toward +X, in
-   * degrees, or `null` for the camera to look the way the player faces.
+   * comes into the map, in degrees, as the turn around the Y axis from +Z
+   * toward +X.  It is `null` for the camera to look the way the player
+   * faces.
    */
   readonly arrivalHeading: number | null;
 }

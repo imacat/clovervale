@@ -119,7 +119,7 @@ const DAY: DayCycle = {
   length: DEFAULT_DAY_LENGTH,
 };
 
-/** A snapshot, and when it was received. */
+/** A snapshot and when it was received. */
 interface TimedSnapshot {
   /** The number of simulation steps the snapshot tells. */
   readonly step: number;

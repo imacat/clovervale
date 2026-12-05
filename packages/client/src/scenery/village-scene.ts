@@ -19,9 +19,9 @@
 
 /**
  * @module client/scenery/village-scene Building the village, with the models
- *   that stand in it whoever is connected, and lighting it through the day,
- *   with the glow of the forge, and the light in the windows of the houses
- *   and of the fortress far off.
+ *   that stand in it whoever is connected, and lighting it through the day.
+ *   Its lighting includes the glow of the forge and the light in the windows
+ *   of the houses and of the fortress far off.
  */
 
 import {
@@ -229,8 +229,8 @@ function createEarthStrip(strip: EarthStrip, height: number): Mesh {
  * gate, the mountains beyond them, which come down to its far shore, with
  * pine trees beyond it, the border fortress that guards the pass far off
  * along that road, and the sky, the fog and the light, as at noon until
- * told the time.  The water of the lake darkens at night with the hills
- * around it.
+ * told the time.  The water of the lake darkens at night with the
+ * surrounding hills.
  *
  * @returns {VillageScene} The village.
  */
@@ -275,7 +275,7 @@ export function createVillageScene(): VillageScene {
     new TintedStream(stream),
   ];
   scene.add(...skyTinted.map((scenery: SkyTinted) => scenery.object));
-  // The ground and the scenery around it are drawn on the base of the
+  // The ground and the surrounding scenery are drawn on the base of the
   // radar, with the models that stand in the village but the villagers.
   for (const scenery of scene.children) {
     showOnRadar(scenery);

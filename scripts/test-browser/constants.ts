@@ -80,7 +80,7 @@ export const ROUTE_MOST_Z = 8.95;
 /** How long the monster may take to come to the player, in milliseconds. */
 export const MONSTER_TIMEOUT = 15_000;
 /**
- * How long a key is tapped to step a player, in milliseconds, which is
+ * How long a key is tapped to step a player, in milliseconds.  That is
  * longer than a step of the simulation, so that the press and the release
  * never come into effect at the same step and leave the player as it was.
  */

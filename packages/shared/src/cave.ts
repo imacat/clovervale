@@ -23,10 +23,10 @@
  *   and the ground they take up.
  *
  * The cave has a frame of its own, apart from the village.  Z runs south
- * from the foot of the old well shaft, along the middle of the passage,
- * and X runs east across it, so that north is -Z, as in the village, and
- * the passage runs from the well shaft to the burrow the way the village
- * runs from the old well to the burrow.
+ * from the foot of the old well shaft, along the middle of the passage, and
+ * X runs east across it.  So north is -Z, as in the village, and the
+ * passage runs from the well shaft to the burrow the way the village runs
+ * from the old well to the burrow.
  */
 
 import type { ItemKindId } from './items.ts';

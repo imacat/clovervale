@@ -153,8 +153,8 @@ export function buildCaveBars(): BuiltModel {
 }
 
 /**
- * Adds a long bone between two points, thin along its shaft and knobbed at
- * its ends.
+ * Adds a long bone between two points, thin along its shaft, with a knob at
+ * each end.
  *
  * @param {Model} model - The model.
  * @param {string} material - The material.

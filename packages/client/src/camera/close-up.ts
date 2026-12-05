@@ -72,7 +72,7 @@ export function findCloseUpOrbit(yaw: number, leastElevation: number): Orbit {
  * camera from there to where it is told, easing in and out, the short way
  * round.  Once it is told to go back, it moves the camera back the same
  * way, from wherever it has gotten to, as quickly as it came, to exactly
- * where the camera stood, and then lets go of the camera.  Told to come
+ * where the camera stood, and then releases the camera.  Told to come
  * close again before it is back, it turns round from wherever it has
  * gotten to.
  */
@@ -129,7 +129,7 @@ export class CloseUp {
     return blendOrbits(home, target, this.#progress);
   }
 
-  /** Lets go of the camera at once, wherever it stands. */
+  /** Releases the camera at once, wherever it stands. */
   stop(): void {
     this.#home = null;
     this.#target = null;

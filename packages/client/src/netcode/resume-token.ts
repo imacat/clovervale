@@ -27,12 +27,12 @@ import type { PageStorage } from '../page/page-storage.ts';
 /** The key the token is kept under. */
 const STORAGE_KEY = 'clovervale.resumeToken';
 
-/** What starts the name of the lock a page holds its token by. */
+/** What starts the name of the lock by which a page holds its token. */
 const LOCK_PREFIX = 'clovervale.resume.';
 
 /**
  * How long a page waits for the lock of the token it finds kept, in
- * milliseconds, for a page it was reloaded from to let go of it.
+ * milliseconds, for a page it was reloaded from to release it.
  */
 export const LOCK_WAIT = 1000;
 
@@ -48,15 +48,15 @@ export function findTabLocks(): LockManager | null {
 }
 
 /**
- * The token the page has its player back with, kept in its tab, and held
- * by a lock among the pages of the browser for as long as the page lives,
- * so that a copy of the tab, which finds the same token kept, does not
- * take the player of the page it was copied from.
+ * The token the page has its player back with, kept in its tab.  The page
+ * holds it by a lock among the pages of the browser for as long as it
+ * lives.  A copy of the tab finds the same token kept.  The lock keeps that
+ * copy from taking the player of the page it was copied from.
  *
  * A page that finds the lock of the token kept held by another page for
- * longer than it waits drops the token, and connects for a new player; a
- * page that gets the lock, as a reloaded page does once the page it was
- * reloaded from has let go of it, connects with the token.  Without locks,
+ * longer than it waits drops the token, and connects for a new player.  A
+ * page that gets the lock connects with the token.  A reloaded page gets
+ * it once the page it was reloaded from has released it.  Without locks,
  * or with locks that fail, a page always connects with the token kept.
  */
 export class ResumeTokenKeeper {
@@ -66,7 +66,7 @@ export class ResumeTokenKeeper {
   readonly #locks: LockManager | null;
   /** Whether the token kept is held by another page, and so dropped. */
   #isDropped = false;
-  /** Lets go of the lock the page holds, if it holds one. */
+  /** Releases the lock the page holds, if it holds one. */
   #release: (() => void) | null = null;
 
   /**
@@ -124,7 +124,7 @@ export class ResumeTokenKeeper {
 
   /**
    * Forgets the token kept, as the player of the page leaves the game for
-   * good, and has the page let go of the lock it holds, so that the page,
+   * good, and has the page release the lock it holds, so that the page,
    * reloaded too, connects for a new player.
    */
   forget(): void {

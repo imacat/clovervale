@@ -112,7 +112,7 @@ const HIT: HitEvent = {
   damage: 20,
 };
 
-/** A heal to put in events messages. */
+/** A healing event to put in events messages. */
 const HEAL: HealEvent = {
   type: 'heal',
   id: 5,
@@ -507,7 +507,7 @@ describe('the server message codec', () => {
     ['a step', { step: 1.5 }],
     ['a known kind of target', { target: { kind: 'tree', id: 1 } }],
     ['an amount of health', { amount: -30 }],
-  ])('rejects an events message with a heal without %s', (_, flaw) => {
+  ])('rejects an events message with a healing event without %s', (_, flaw) => {
     const data = JSON.stringify({
       type: 'events',
       events: [HEAL, { ...HEAL, ...flaw }],

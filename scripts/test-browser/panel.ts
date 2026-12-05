@@ -60,9 +60,9 @@ interface PanelLook {
 
 /**
  * Checks that the panel of a page starts folded up to its title, which is
- * clear of the icon of the bag and of the settings button, and that clicking
- * the title opens it and clicking it again folds it up again.  The panel
- * is left folded up.
+ * clear of the icon of the bag and of the settings button.  Clicking the
+ * title opens it, and clicking it again folds it up again.  The panel is
+ * left folded up.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page.

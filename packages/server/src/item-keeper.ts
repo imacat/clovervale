@@ -190,7 +190,7 @@ export class ItemKeeper {
    * holds.  A four-leaf clover so picked is gone from its patch until it
    * regrows {@link CLOVER_REGROW_DURATION} seconds later, an item picked up
    * from the ground is gone from there, and a container so looted holds
-   * nothing from then on.  A container that holds nothing gives nothing.
+   * nothing from then on.  An empty container gives nothing.
    *
    * @param {Player} player - The player.
    * @param {PickTarget} target - What it picks, as it is now.

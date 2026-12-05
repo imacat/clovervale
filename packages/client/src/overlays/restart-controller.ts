@@ -32,7 +32,7 @@ import type { RestartView } from './restart-view.ts';
 import { WayBack } from './settings-page.ts';
 import type { SettingsPage } from './settings-page.ts';
 
-/** The question whether to start the game over, over play. */
+/** The question asking whether to start the game over, over play. */
 export class RestartController implements Overlay, SettingsPage {
   /** What the buttons of the gamepads do while the question is open. */
   readonly padScreen: Overlay['padScreen'] = 'choice';

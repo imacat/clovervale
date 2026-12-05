@@ -243,37 +243,34 @@ async function talkToToby(
  * Checks that a player plays the quest of Toby, hurt, through, as a player
  * who has beaten Martha.
  *
- * The player walks to the patch of clover by the gate, facing it, and
- * talks to Toby as he picks there.  The dialogue box shows him telling of
- * his fall, with the reply that promises to ask the village chief, while
- * he goes on running his course and the player stands still; Enter ends
- * it.  The journal, opened with J, lists the quest first, still on, and
- * any other quest after it done, and shows his fall and the promise as
- * what was said in the quest, and does so again once the page is loaded
- * again.  Talked to again, he only moans in a bubble that it hurts.  The
- * player walks up to Martha, idling on her porch, and talks to her behind
- * a slow connection: the dialogue box shows her welcome, with the reply
- * that asks her for medicine for Toby, and Enter has her offer her
- * ointment, with the bag as it was.  Reloaded then, the page shows her
- * offering it again, with the bag still as it was, and its camera is
- * turned back the way it looked, its connection slow again; Enter ends the
- * dialogue, and her
- * ointment shows in the bag and in a notice, and talked to again, she only
- * tells the player in a bubble to hurry.  She
- * never chatters meanwhile.  Off her porch, in the bag, the menu of the
- * ointment offers only to drop it; dropped, it lies on the ground at the
- * feet of the player, which picks it up again with the space bar, and
- * drops it again.  Talked to without it, Martha asks after Toby, and told
- * the ointment is lost, offers another jar, which is in the bag once Enter
- * ends the dialogue.  Back by Toby, talked to, the dialogue box shows him
- * moaning that it hurts, with the reply that puts the ointment on and
- * tells him to take care, and Enter has him thank the player, with the bag
- * as it was; Enter ends the dialogue, which takes the ointment out of the
- * bag and gives the player a four-leaf clover, told in a notice, and
- * talked to again, he says one of his ordinary lines in a bubble.  The
- * views of each dialogue, of the bag with the ointment, and of the
- * ointment on the ground are saved if the environment names a directory
- * for them.
+ * The player walks to the patch of clover by the gate, facing it, and talks
+ * to Toby as he picks there.  The dialogue box shows him telling of his
+ * fall, with the reply that promises to ask the village chief, while he goes
+ * on running his course and the player stands still; Enter ends it.  The
+ * journal, opened with J, lists the quest first, still on, and any other
+ * quest after it done.  It shows his fall and the promise as what was said
+ * in the quest, and does so again once the page is loaded again.  Talked to
+ * again, he only moans in a bubble that it hurts.  The player walks up to
+ * Martha, idling on her porch, and talks to her behind a slow connection:
+ * the dialogue box shows her welcome, with the reply that asks her for
+ * medicine for Toby, and Enter has her offer her ointment, with the bag as
+ * it was.  Reloaded then, the page shows her offering it again, with the bag
+ * still as it was, and its camera is turned back the way it looked, its
+ * connection slow again; Enter ends the dialogue, and her ointment shows in
+ * the bag and in a notice, and talked to again, she only tells the player in
+ * a bubble to hurry.  She never chatters meanwhile.  Off her porch, in the
+ * bag, the menu of the ointment offers only to drop it; dropped, it lies on
+ * the ground at the feet of the player, which picks it up again with the
+ * space bar, and drops it again.  Talked to without it, Martha asks after
+ * Toby, and told the ointment is lost, offers another jar, which is in the
+ * bag once Enter ends the dialogue.  Back by Toby, talked to, the dialogue
+ * box shows him moaning that it hurts, with the reply that puts the ointment
+ * on and tells him to take care, and Enter has him thank the player, with
+ * the bag as it was; Enter ends the dialogue, which takes the ointment out
+ * of the bag and gives the player a four-leaf clover, told in a notice, and
+ * talked to again, he says one of his ordinary lines in a bubble.  The views
+ * of each dialogue, of the bag with the ointment, and of the ointment on the
+ * ground are saved if the environment names a directory for them.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the

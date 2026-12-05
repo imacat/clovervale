@@ -71,7 +71,7 @@ export type ClovervaleStage = (typeof CLOVERVALE_STAGES)[number];
 export type QuestStage = TobyStage | ClovervaleStage;
 
 /**
- * The type of an event of the story a villager tells of a player: Toby has
+ * The kinds of events of the story a villager tells of a player: Toby has
  * told it of his fall, Martha has given it her ointment, Toby has had the
  * ointment from it, Edwin has given it his message, Martha has confronted
  * it, owning up to being the spy, or it has beaten Martha.
@@ -126,7 +126,7 @@ export type QuestOpening =
   | {
       /** That an event of the story opens it. */
       readonly type: 'cue';
-      /** The event, and the villager who tells of it. */
+      /** The event and the villager who tells of it. */
       readonly cue: StoryCue;
     }
   | {
@@ -207,17 +207,17 @@ export interface Quest {
   readonly awaits: readonly StoryCue[];
   /**
    * What the quest asks of a villager for the player, as far as it has
-   * gotten, whenever the player arrives somewhere in particular in the map
-   * of that villager, as one that climbs out of the well does, or, if the
-   * request says so, whenever it comes into that map, or `null` for
-   * nothing.
+   * gotten, or `null` for nothing.  It asks whenever the player arrives
+   * somewhere in particular in the map of that villager, as one that climbs
+   * out of the well does.  If the request says so, it also asks whenever
+   * the player comes into that map.
    */
   readonly request: StoryRequest | null;
 
   /**
    * Moves the quest on, if the event is one it waits for.
    *
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
+   * @param {StoryCue} cue - The event and the villager who tells of it.
    * @returns {boolean} Whether the quest moved on.
    */
   advance(cue: StoryCue): boolean;
@@ -360,7 +360,7 @@ abstract class StagedQuest<S extends QuestStage> implements Quest {
   /**
    * Moves the quest on, if the event is one it waits for.
    *
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
+   * @param {StoryCue} cue - The event and the villager who tells of it.
    * @returns {boolean} Whether the quest moved on.
    */
   advance(cue: StoryCue): boolean {

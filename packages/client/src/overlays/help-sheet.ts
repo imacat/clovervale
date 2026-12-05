@@ -50,11 +50,11 @@ const CLOSE_KEYS: ReadonlySet<string> = new Set([
  * it shows the welcome to the game before its pages.
  *
  * The sheet opens only when told, and takes no key while closed.  While it
- * is open, Esc and Enter close it, but not held down and repeating, the
+ * is open, Esc and Enter close it, but not held down and repeating.  The
  * left and right arrows turn to the page before and after, stopping at the
- * first and the last, and it takes every other key of the game too, so
- * that nothing else on the page does anything with it, and leaves every
- * other key to the browser.  While it shows the welcome, any key pressed,
+ * first and the last.  It takes every other key of the game too, so that
+ * nothing else on the page does anything with it, and leaves every other
+ * key to the browser.  While it shows the welcome, any key pressed,
  * but for one that repeats, moves on to its pages instead, the sheet
  * staying open.
  */

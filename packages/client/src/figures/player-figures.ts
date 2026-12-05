@@ -105,7 +105,7 @@ export class PlayerFigures implements FigureSet {
    *
    * Each player stands where its state tells, facing the way it tells, in
    * the model of the appearance it tells, which is changed for another as
-   * its appearance changes, and plays the clip of the action it tells,
+   * its appearance changes.  It plays the clip of the action it tells,
    * which starts over whenever the action count of the player changes, with
    * a health bar above it that shows its health.  A player without a model
    * to show it with is left out.

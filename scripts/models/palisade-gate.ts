@@ -76,22 +76,22 @@ const WATTLE_STAKE_HEIGHT_SPREAD = 0.25;
 const WATTLE_LEAN = 4;
 
 /**
- * The heights of the rows of withies woven between the stakes of the water
+ * The heights of the rows of branches woven between the stakes of the water
  * fence, in meters.
  */
-const WITHY_HEIGHTS: readonly number[] = [0.14, 0.28, 0.42, 0.54];
+const BRANCH_HEIGHTS: readonly number[] = [0.14, 0.28, 0.42, 0.54];
 
-/** How thick a withy is, in meters. */
-const WITHY_SIZE = 0.045;
+/** How thick a branch is, in meters. */
+const BRANCH_SIZE = 0.045;
 
 /**
- * How far in front of or behind the stakes a withy passes, in meters, in
+ * How far in front of or behind the stakes a branch passes, in meters, in
  * and out from one stake to the next.
  */
-const WITHY_WEAVE = 0.035;
+const BRANCH_WEAVE = 0.035;
 
-/** How far a withy tilts from level, at most, in degrees. */
-const WITHY_TILT = 3;
+/** How far a branch tilts from level, at most, in degrees. */
+const BRANCH_TILT = 3;
 
 /**
  * How far out from the middle each post of the gate stands, to its middle,
@@ -350,7 +350,7 @@ function addRails(
  * Adds the water fence, where the palisade crosses the stream, which lets
  * the water through and nobody else: a low wattle of thin stakes driven
  * into the bed of the stream, of uneven heights, each leaning a little its
- * own way, with rows of withies woven between them, in front of one stake
+ * own way, with rows of branches woven between them, in front of one stake
  * and behind the next.
  *
  * @param {Model} model - The model, with its materials defined.
@@ -400,19 +400,19 @@ function addWaterFence(
       ),
     );
   });
-  WITHY_HEIGHTS.forEach((height: number, row: number) => {
+  BRANCH_HEIGHTS.forEach((height: number, row: number) => {
     stakes.slice(1).forEach((to: number, index: number) => {
       const from: number = stakes[index] ?? to;
       const weave: number = (index + row) % 2 === 0 ? 1 : -1;
       model.add(
-        'withy',
-        place(createBox(to - from + 0.1, WITHY_SIZE, WITHY_SIZE), {
+        'branch',
+        place(createBox(to - from + 0.1, BRANCH_SIZE, BRANCH_SIZE), {
           pos: [
             (from + to) / 2,
             height + (random() - 0.5) * 0.06,
-            weave * WITHY_WEAVE,
+            weave * BRANCH_WEAVE,
           ],
-          rot: [0, 0, (random() * 2 - 1) * WITHY_TILT],
+          rot: [0, 0, (random() * 2 - 1) * BRANCH_TILT],
         }),
       );
     });
@@ -482,7 +482,7 @@ export function buildPalisadeGate(): BuiltModel {
   model.setMaterial('beam', '#7a4f2c');
   model.setMaterial('plank', '#b07a48');
   model.setMaterial('plankDark', '#a06c3e');
-  model.setMaterial('withy', '#8c7444');
+  model.setMaterial('branch', '#8c7444');
   const random: () => number = createRandom(SEED);
   for (const side of [-1, 1]) {
     model.add(

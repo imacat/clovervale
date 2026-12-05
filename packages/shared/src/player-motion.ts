@@ -247,12 +247,13 @@ export function createMotion(
  * Takes an input of a player in, which shows from the next step on.
  *
  * A move changes the way the player wants to move.  An interaction makes
- * the player slash, drink from the fountain or talk to a villager, as
- * {@link findInteraction} tells from where it stands and which way it faces
- * at the step it starts, and from where Toby and the monsters are then,
- * unless the player cannot interact then, as {@link canInteract} tells, in
- * which case it does none of them, then or later.  A pick, a put-down, a
- * use, a reply or a travel leaves the motion as it is.
+ * the player slash, drink from the fountain or talk to a villager.
+ * {@link findInteraction} tells which, from where the player stands and
+ * which way it faces at the step it starts, and from where Toby and the
+ * monsters are then.  If the player cannot interact then, as
+ * {@link canInteract} tells, it does none of them, then or later.  An
+ * input to pick, put down, use, reply or travel leaves the motion as it
+ * is.
  *
  * @param {PlayerMotion} motion - The motion of the player.
  * @param {PlayerInput} input - The input.
@@ -277,16 +278,16 @@ export function applyInput(
  *
  * In a map with a villager who pushes the players aside, as
  * {@link findPusher} tells, as Toby does in the village, the villager is
- * first where its course has it at the step, and a living player in its way
- * is pushed aside, as {@link Pusher.pushAside} tells, whatever it is doing.
+ * first where its course has it at the step.  A living player in its way is
+ * pushed aside, as {@link Pusher.pushAside} tells, whatever it is doing.
  * Then a player that slashes, drinks from the fountain or talks to a
  * villager stands still, without turning, for as long as that lasts,
  * whichever way it wants to move.  Any other player that wants to move
  * walks that way, facing it, and idles otherwise.  A walking player does
- * not go through the obstacles of the map, nor through such a villager,
- * nor out of the map: it slides along what it walks into at an angle, and
- * walks in place against what it walks straight into.  A dead player
- * stays exactly as it is.
+ * not go through the obstacles of the map, nor through such a villager, nor
+ * out of the map: it slides along what it walks into at an angle, and walks
+ * in place against what it walks straight into.  A dead player stays
+ * exactly as it is.
  *
  * @param {PlayerMotion} motion - The motion of the player.
  * @param {number} step - The number of the step, as the server counts

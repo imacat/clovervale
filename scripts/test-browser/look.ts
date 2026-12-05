@@ -43,7 +43,7 @@ import {
 } from './page.ts';
 
 /**
- * The farthest the camera may be from the player it has come close to, in
+ * How far at most the camera may be from the player it has come close to, in
  * meters.
  */
 const CLOSE_DISTANCE = 5;

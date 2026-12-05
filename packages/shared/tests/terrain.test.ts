@@ -43,9 +43,9 @@ const WIDE: Boundary = { x: 0, z: 0, radius: 1000 };
 
 /**
  * A boundary along an outline round its middle, with a notch in its edge
- * toward +X, a straight side toward -X, and a road two meters wide that
- * leads out of it through the straight front of the outline toward +Z, to
- * 13 meters from its middle.
+ * toward +X and a straight side toward -X.  A road two meters wide leads
+ * out of it through the straight front of the outline toward +Z, to 13
+ * meters from its middle.
  */
 const OUTLINED: Boundary = {
   x: 0,

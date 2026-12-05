@@ -99,7 +99,7 @@ const CAVE_SAMPLE_SPACING = 0.2;
  * that the slope must rise to there: a slope of 42 degrees at least.
  */
 const CAVE_SLOPE_RISE = 0.9;
-/** The farthest the flame of a torch may be from where it is to burn. */
+/** How far at most the flame of a torch may be from where it is to burn. */
 const FLAME_TOLERANCE = 0.03;
 /** The most points the check of the ground of the cave reports. */
 const GROUND_REPORT_LIMIT = 5;

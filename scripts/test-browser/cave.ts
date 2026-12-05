@@ -136,7 +136,7 @@ interface CaveLook {
    * first.
    */
   readonly notices: readonly string[];
-  /** The latest heals the page has shown, the latest last. */
+  /** The latest healing events the page has shown, the latest last. */
   readonly heals: readonly HealEvent[];
 }
 
@@ -405,7 +405,7 @@ function describeCaveLook(look: CaveLook): string {
     `${look.isBagOpen ? 'open' : 'closed'} with ${JSON.stringify(look.slots)} ` +
     `and the silver coins ${JSON.stringify(look.silver)} ` +
     `naming "${look.bagItemName}" and the menu ${JSON.stringify(look.menu)}, ` +
-    `the notices ${JSON.stringify(look.notices)}, the heals ` +
+    `the notices ${JSON.stringify(look.notices)}, the healing events ` +
     JSON.stringify(look.heals)
   );
 }
@@ -530,12 +530,12 @@ async function lootContainer(
 
 /**
  * Has the player of a page, by the barrel in the corner of the east store
- * room, walk over to the barrel by the passage, which holds no item but
- * silver coins, and loot it, and waits until the page shows the barrel
- * open, the coins counted in the bag and their notice, with nothing more in
- * the slots.  The view of the bag opened then is saved for the owner to
- * look at, if the environment names a directory for the views, and the bag
- * is closed again.
+ * room, walk over to the barrel by the passage and loot it.  That barrel
+ * holds no item but silver coins.  The function then waits until the page
+ * shows the barrel open, the coins counted in the bag and their notice,
+ * with nothing more in the slots.  The view of the bag opened then is saved
+ * for the owner to look at, if the environment names a directory for the
+ * views, and the bag is closed again.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
@@ -1211,44 +1211,45 @@ async function checkPotionUse(
 
 /**
  * Checks that a player in its cave talks to the prisoner through the bars
- * of his cell, loots the chests and two barrels of the store rooms, sees
- * what it takes in its bag, and uses the healing potion from it.
+ * of his cell and loots the chests and two barrels of the store rooms.  The
+ * player then sees what it takes in its bag, and uses the healing potion
+ * from it.
  *
  * The player walks north along the middle of the passage to before the
- * prisoner, and east up to the bars of his cell, which stop it, where its
- * page tells the space bar talks to him.  Once the space bar is pressed,
- * the dialogue box shows his plea and the one reply, without a bubble or a
- * prompt, worded again once Traditional Chinese is chosen in the panel,
- * and once English is again.  A key that would walk the player held down
- * then moves it not at all, the dogs stand still meanwhile, and the keys
- * of the browser are left to it.  Enter has
- * him tell who he is, still as the prisoner.  Reloaded then, the page has
- * its player back in the dialogue, with him telling who he is again, still
- * as the prisoner, waiting for an answer, and its camera is turned back
- * the way it looked; Esc changes nothing then.
- * Enter has him hand over his message under his name, with the bag as it
- * was, and Enter again ends the dialogue, after which the message shows
- * in the bag and in a notice, and the page calls him by his name.  Talked
- * to again, he only reminds the player in a bubble to hurry,
- * without a dialogue.  It walks on to the
- * east store room, up to the chest at its back, where its page tells the
- * space bar opens it; once it is pressed, the chest shows open, the sword
+ * prisoner.  It walks east up to the bars of his cell, which stop it, and
+ * its page tells the space bar talks to him there.  Once the space bar is
+ * pressed, the dialogue box shows his plea and the one reply, without a
+ * bubble or a prompt.  They are worded again once Traditional Chinese is
+ * chosen in the panel, and once English is again.  A key that would walk
+ * the player held down then moves it not at all.  The dogs stand still
+ * meanwhile, and the keys of the browser are left to it.  Enter has him
+ * tell who he is, still as the prisoner.  Reloaded then, the page has its
+ * player back in the dialogue.  He tells who he is again, still as the
+ * prisoner, waiting for an answer.  The camera of the page is turned back
+ * the way it looked, and Esc changes nothing then.  Enter has him hand over
+ * his message under his name, with the bag as it was.  Enter again ends the
+ * dialogue.  The message then shows in the bag and in a notice, and the
+ * page calls him by his name.  Talked to again, he only reminds the player
+ * in a bubble to hurry, without a dialogue.  It walks on to the east store
+ * room, up to the chest at its back, where its page tells the space bar
+ * opens it.  Once the space bar is pressed, the chest shows open, the sword
  * shows in the bag, and the space bar does nothing more there.  It loots
- * the barrel with a clover in the corner, then the barrel by the passage,
- * whose five silver coins the bag counts beside its coin, told in a notice
- * and filling no slot.  It then loots the chest of the west store room and
- * the barrel with the healing potion in its corner, and opens its bag.  The
- * bag shows the sword, the leather armor and a clover, worded in
- * Traditional Chinese for a moment, with the name of the sword under the
- * slots once its slot is clicked.  Once the slot of the potion is
- * clicked, the menu of the potion offers to use it and to drop it.  If the
- * fights have left the player hurt, both can be chosen, and with Enter,
- * the potion is gone from the bag, and the player gets health back, as
- * much as a potion gives or as it lacks, shown as a heal.  If they have
- * not, using it is grayed out, and Enter leaves the potion in the bag, the
- * menu open and the player at full health.  It closes the bag.  Each item
- * looted is told in a notice, in Traditional Chinese too once it is chosen.
- * It ends in the middle of the passage, before the store rooms.
+ * the barrel with a clover in the corner, then the barrel by the passage.
+ * The bag counts the five silver coins of that barrel beside its coin, told
+ * in a notice and filling no slot.  It then loots the chest of the west
+ * store room and the barrel with the healing potion in its corner, and
+ * opens its bag.  The bag shows the sword, the leather armor and a clover,
+ * worded in Traditional Chinese for a moment.  Once the slot of the sword
+ * is clicked, its name shows under the slots.  Once the slot of the potion
+ * is clicked, the menu of the potion offers to use it and to drop it.  If
+ * the fights have left the player hurt, both can be chosen.  With Enter,
+ * the potion is then gone from the bag.  The player gets back as much
+ * health as a potion gives, or as much as it lacks, and the page shows the
+ * healing.  If the player is not hurt, using it is grayed out, and Enter
+ * leaves the potion in the bag, the menu open and the player at full
+ * health.  It closes the bag.  Each item looted is told in a notice, in
+ * Traditional Chinese too once it is chosen.  It ends in the middle of the
+ * passage, before the store rooms.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page of the
@@ -1352,8 +1353,8 @@ function countHitsOn(seen: CaveLook, id: number, monsterId: number): number {
 /**
  * Has the player of a page in its cave slash at a wild dog of the cave if
  * it is not slashing already and the dog stands within the reach of a
- * slash, after a tap of the keys that turn it toward the dog if it does not
- * face it.  Does nothing otherwise.
+ * slash, and does nothing otherwise.  If the player does not face the dog,
+ * a tap of the keys that turn it toward the dog comes before the slash.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
@@ -1433,10 +1434,11 @@ async function goDownBurrow(
  * Has the player of a page in its cave fight a wild dog of the cave until
  * the page tells the dog is dead.  The player stands where it is, and
  * presses the space bar for a slash whenever the page tells it is not
- * slashing already and the dog stands alive within the reach of a slash,
- * after a tap of the keys that turn it toward the dog if it does not face
- * it.  A dog that comes to the player is never out of the reach of its
- * slashes for long, as the dog stops in front of it to bite.
+ * slashing already and the dog stands alive within the reach of a slash.
+ * If it does not face the dog, a tap of the keys that turn it toward the
+ * dog comes before the slash.  A dog that comes to the player is never out
+ * of the reach of its slashes for long, as the dog stops in front of it to
+ * bite.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} context - The browsing context of the page, whose camera
@@ -1484,20 +1486,21 @@ async function fightCaveDog(
 
 /**
  * Checks that a player goes down into a cave of its own at the burrow of
- * the wild dog among the spawn stones, and climbs back up out of it by the
- * rope at the bottom of the old well shaft.  In the burrow, its page tells
- * the space bar goes down, and once the space bar is pressed, the page
- * shows the cave, lit by its torches, with the player at the landing at the
- * foot of the slope, alone but for the two wild dogs of the cave, while the
- * other page no longer shows the player.  The dog by the cells notices the
- * player at once, and the player kills it there with its slashes, as
- * {@link fightCaveDog} tells; it then walks north until the other dog
- * notices it, and kills that one too.  The prisoner, on the screen, then
- * calls out for help in a bubble.  The player talks to the prisoner
- * and loots the store rooms, as {@link checkCaveChambers} tells, and walks
- * on north down the passage to the rope, where its
- * page tells the space bar climbs up, and once it is pressed, both pages
- * show the player beside the old well in the yard of the chief's house.
+ * the wild dog among the spawn stones.  The player then climbs back up out
+ * of the cave by the rope at the bottom of the old well shaft.  In the
+ * burrow, its page tells the space bar goes down.  Once the space bar is
+ * pressed, the page shows the cave, lit by its torches, with the player at
+ * the landing at the foot of the slope.  The player is alone but for the
+ * two wild dogs of the cave, and the other page no longer shows it.  The
+ * dog by the cells notices the player at once, and the player kills it
+ * there with its slashes, as {@link fightCaveDog} tells; it then walks
+ * north until the other dog notices it, and kills that one too.  The
+ * prisoner, on the screen, then calls out for help in a bubble.  The player
+ * talks to the prisoner and loots the store rooms, as
+ * {@link checkCaveChambers} tells.  It walks on north down the passage to
+ * the rope, where its page tells the space bar climbs up.  Once the space
+ * bar is pressed, both pages show the player beside the old well in the
+ * yard of the chief's house.
  *
  * The player walks to the spawn stones as in {@link checkMonster}.  The dog
  * is left alive: while it stands where a slash would hit it, the space bar

@@ -96,7 +96,7 @@ const OPEN_MODELS: readonly ModelId[] = [
  */
 const WAY_HALF_WIDTH = 2;
 
-/** How far apart players walk up the mountain road side by side, in meters. */
+/** How far apart players walk abreast up the mountain road, in meters. */
 const ROAD_STEP = 0.3;
 
 /** A gap in a fence that the way goes through. */
@@ -461,8 +461,8 @@ describe('VILLAGE_TERRAIN', () => {
       VILLAGE_TERRAIN.isClear(placePoint(shop, { x, z }));
     // As the model of the shop has it, the stump of the anvil is an octagon
     // centered at (3.08, 0.887), 0.34 m from its center to its corners and
-    // 0.314 m to its sides, and the anvil on it runs along the Z axis from
-    // the tip of its horn at z = 0.367 to its heel at z = 1.227, between
+    // 0.314 m to its sides.  The anvil on it runs along the Z axis from the
+    // tip of its horn at z = 0.367 to its heel at z = 1.227, between
     // x = 2.95 and x = 3.21.  A player a little closer than touching either
     // is in its way.
     for (let degrees = 0; degrees < 360; degrees += 15) {

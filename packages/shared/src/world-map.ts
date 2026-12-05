@@ -115,11 +115,11 @@ export interface WorldMap {
 }
 
 /**
- * The village, which every player shares, with the fountain on its plaza,
- * the way down the burrow of the wild dog, among the spawn stones outside
- * the village gate, whichever way the player faces, to the foot of the
- * slope in the cave, and its patches of clover, in which a player who dies
- * there comes back to life.
+ * The village, which every player shares, and which brings back to life a
+ * player who dies in it.  It has the fountain on its plaza and its patches of
+ * clover.  It also has the way down the burrow of the wild dog, among the
+ * spawn stones outside the village gate, whichever way the player faces, to
+ * the foot of the slope in the cave.
  */
 const VILLAGE: WorldMap = {
   id: 'village',
@@ -155,11 +155,11 @@ const VILLAGE: WorldMap = {
 };
 
 /**
- * The cave, of which every player who goes down has one of its own, with
- * the way up the rope at the bottom of the old well shaft, facing it, to
- * beside the old well in the yard of the chief's house, and its chests and
- * barrels, whose monsters stand still while its player is in a dialogue,
- * and from which a player who dies there leaves for the village.
+ * The cave, of which every player who goes down has one of its own.  It has
+ * its chests and barrels, and the way up the rope at the bottom of the old
+ * well shaft, facing it, to beside the old well in the yard of the chief's
+ * house.  Its monsters stand still while its player is in a dialogue, and a
+ * player who dies there leaves it for the village.
  */
 const CAVE: WorldMap = {
   id: 'cave',

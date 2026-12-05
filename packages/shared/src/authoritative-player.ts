@@ -89,11 +89,11 @@ interface WaitingInput {
 /**
  * A player as the server moves it.
  *
- * The inputs of its peer come into effect in the order they were received,
- * each no sooner than the next step, and no sooner than the player has
- * taken as many steps with the previous input in effect as the input tells.
- * So the player takes as many steps between two inputs as its peer did,
- * whenever the inputs arrive in time for that.
+ * The inputs of its peer come into effect in the order they were received.
+ * Each comes no sooner than the next step, and no sooner than the player
+ * has taken as many steps with the previous input in effect as the input
+ * tells.  So the player takes as many steps between two inputs as its peer
+ * did, whenever the inputs arrive in time for that.
  */
 export class AuthoritativePlayer {
   #motion: PlayerMotion;
@@ -155,8 +155,8 @@ export class AuthoritativePlayer {
   }
 
   /**
-   * Hands the player over to a new peer, as one that has had no input from
-   * it: the inputs still waiting for their turn never come into effect,
+   * Hands the player over to a new peer, as one that has not had any input
+   * from it: the inputs still waiting for their turn never come into effect,
    * the inputs of the new peer are taken from the first on, and the player
    * wants neither to move nor to interact until they tell otherwise.  It
    * goes on with whatever it is doing where it stands.

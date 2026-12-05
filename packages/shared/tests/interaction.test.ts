@@ -135,7 +135,7 @@ const NANCY: Placement = findPlacement('nancy');
 /**
  * Makes the pose of a player some way south of Nancy.
  *
- * @param {number} distance - How far from her it stands, from center to
+ * @param {number} distance - How far it stands from her, from center to
  *   center, in meters.
  * @param {number} yaw - The way it faces, 180 to face her.
  * @returns {Pose} The pose.

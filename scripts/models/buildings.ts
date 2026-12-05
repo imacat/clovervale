@@ -1330,7 +1330,7 @@ export function buildChiefHouse(): BuiltModel {
   const putOnWall: PutOnWall = addHouse(model, plan);
   const front: number = plan.depth / 2;
 
-  // The boxes of flowers under the windows of the ground floor, beside the
+  // The boxes of flowers under the windows of the first floor, beside the
   // porch, as a cottage has under its window.
   for (const u of [-2.75, 2.75]) {
     model.add(

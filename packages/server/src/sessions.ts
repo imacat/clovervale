@@ -43,7 +43,7 @@ interface Session {
  * The players the server holds, whether their peers are connected or have
  * dropped, each with the token its peer has it back with: random, so that
  * no other peer can guess it, and given to its peer alone.  A player whose
- * peer has dropped is held for a while, and then let go.
+ * peer has dropped is held for a while, and then released.
  */
 export class Sessions {
   /** How long a player whose peer has dropped is held, in milliseconds. */
@@ -59,7 +59,7 @@ export class Sessions {
    * Starts without players.
    *
    * @param {number} window - How long a player whose peer has dropped is
-   *   held, in milliseconds; 0 or less lets it go at once.
+   *   held, in milliseconds; at 0 or less, it is released at once.
    * @param {(id: number) => void} expire - Lets a player go, once its peer
    *   has been away too long, by its identifier.
    */
@@ -95,7 +95,7 @@ export class Sessions {
 
   /**
    * Finds the player a token stands for, for a peer that hands it back,
-   * which no longer has to be let go if its peer had dropped.
+   * which no longer has to be released if its peer had dropped.
    *
    * @param {string | null} token - The token, or `null` if the peer hands
    *   back none.
@@ -158,7 +158,7 @@ export class Sessions {
   }
 
   /**
-   * Lets go of every player held without calling for any to be let go, as
+   * Releases every player held without calling for any to be released, as
    * the server stops.
    */
   clear(): void {

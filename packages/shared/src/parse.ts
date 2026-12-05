@@ -19,10 +19,10 @@
 
 /**
  * @module shared/parse Parsing decoded values received from the wire, which
- *   are rejected unless they are well formed.
+ *   are rejected unless they are well-formed.
  */
 
-/** What a parse function throws for a value that is not well formed. */
+/** What a parse function throws for a value that is not well-formed. */
 export class MalformedValueError extends Error {}
 
 /**
@@ -46,7 +46,7 @@ function isCount(value: unknown): value is number {
 }
 
 /**
- * Rejects a decoded value that is not well formed.
+ * Rejects a decoded value that is not well-formed.
  *
  * @returns {never} Never; it always throws.
  * @throws {MalformedValueError} Always.

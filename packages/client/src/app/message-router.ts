@@ -80,8 +80,8 @@ export interface RouterStage extends SnapshotStage {
    */
   showSaid(saying: PlayerSaying): void;
   /**
-   * Takes the hits and the heals the server tells of, to show each once
-   * its moment comes.
+   * Takes the hits and the healing events the server tells of, to show each
+   * once its moment comes.
    *
    * @param {readonly GameEvent[]} events - The events.
    */

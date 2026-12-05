@@ -45,7 +45,7 @@ import {
 } from './pose.ts';
 
 /**
- * The farthest the face of the hammer may stop above the iron at the blow,
+ * How far at most the face of the hammer may stop above the iron at the blow,
  * or sink into it, in meters.
  */
 const STRIKE_TOLERANCE = 0.003;

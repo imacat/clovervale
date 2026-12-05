@@ -18,8 +18,8 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/input/camera-keys Turning the arrow keys held into turns of
- *   the camera.
+ * @module client/input/camera-keys Turning the arrow keys held into camera
+ *   turns.
  */
 
 /**

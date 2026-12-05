@@ -116,7 +116,7 @@ export class BagController implements Overlay, DeviceHintView, OnScreenButton {
 
   /**
    * Carries out a command for the bag, as {@link InventoryBag.pressKey}
-   * tells: the I key opens and closes it, and while it is open the arrow
+   * tells: it opens and closes with I, and while it is open the arrow
    * keys, Enter and Esc do nothing else, and the keys of play do nothing
    * at all.
    *

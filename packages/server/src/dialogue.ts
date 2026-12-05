@@ -129,10 +129,11 @@ export interface DialogueReply {
   /** The message of the reply. */
   readonly text: string;
   /**
-   * The name of the node the reply leads to, or the names of the nodes it
-   * may lead to, in order, of which it leads to the first whose condition
-   * holds of the player as it stands once what the line it answers brings
-   * about has come about, or `null` for a reply that ends the dialogue.
+   * The name of the node the reply leads to, the names of the nodes it may
+   * lead to, or `null` for a reply that ends the dialogue.  Of several
+   * nodes, in order, it leads to the first whose condition holds of the
+   * player as it stands once what the line it answers brings about has come
+   * about.
    */
   readonly next: string | readonly string[] | null;
 }
@@ -260,8 +261,8 @@ export function findOpening(
  *   but not including 1, which is drawn once if there is a line to choose.
  * @returns {string | null} The name of the node of one of the lines of the
  *   chatter of the script of the villager whose condition holds of the
- *   player, at random, each as likely as any other, or `null` if none does,
- *   or if the villager has no script.
+ *   player, or `null` if none does, or if the villager has no script.  The
+ *   line is chosen at random, each as likely as any other.
  */
 export function chooseChatter(
   villager: VillagerId,

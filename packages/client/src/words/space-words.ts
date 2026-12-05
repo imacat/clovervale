@@ -66,11 +66,12 @@ interface SpaceWords {
  * @param {readonly VillagerId[]} [acquaintances] - The villagers who have
  *   told the player who they are, as the server last told, none by default,
  *   which tells what a villager is called.
- * @returns {string} What the player does, that it does nothing while it
- *   cannot interact, as while it is dead, while the item within its reach
- *   to pick does not fit in its inventory, or while the container within
- *   its reach is empty, silver coins fitting in any inventory, or `–`
- *   while there is no player, in the language of the page.
+ * @returns {string} What the player does, in the language of the page, or
+ *   `–` while there is no player.  It tells that the player does nothing
+ *   while it cannot interact, as while it is dead.  It tells the same while
+ *   the item within its reach to pick does not fit in its inventory, or
+ *   while the container within its reach is empty.  Silver coins fit in
+ *   any inventory.
  */
 export function describeSpaceKey(
   translator: Translator,

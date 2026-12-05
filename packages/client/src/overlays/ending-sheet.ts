@@ -132,7 +132,7 @@ export class EndingWatch {
  * The player advancing
  * while it unrolls or rolls up does nothing, so that no press skips the
  * credits.  While it is open, Esc, Space and Enter advance it, unless they
- * repeat, the up and down arrows scroll it, and it takes every other key
+ * repeat, and the up and down arrows scroll it.  It takes every other key
  * of the game too, so that nothing else on the page does anything with
  * it, and leaves every other key to the browser.
  */

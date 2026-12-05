@@ -27,13 +27,13 @@ import type { Object3D } from 'three';
 
 import type { GroundVector } from '@clovervale/shared';
 
-/** How long a number floats, in seconds. */
+/** How long a marker floats, in seconds. */
 const MARKER_DURATION = 1;
-/** How high above the ground a number starts by default, in meters. */
+/** How high above the ground a marker starts by default, in meters. */
 const START_HEIGHT = 2.3;
-/** How fast a number rises, in meters per second. */
+/** How fast a marker rises, in meters per second. */
 const RISE_SPEED = 0.8;
-/** The height of a number, in meters. */
+/** The height of a marker, in meters. */
 const MARKER_HEIGHT = 0.45;
 /** The width of the picture a number is drawn on, in pixels. */
 const CANVAS_WIDTH = 128;

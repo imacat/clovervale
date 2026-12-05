@@ -140,8 +140,8 @@ export function plotOnRadar(
 }
 
 /**
- * Tells whether the radar shows a point: whether it is no farther than 1
- * from its middle.
+ * Tells whether the radar shows a point: whether it is within 1 of its
+ * middle.
  *
  * @param {RadarPoint} point - The point.
  * @returns {boolean} Whether it does.

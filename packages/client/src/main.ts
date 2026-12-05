@@ -405,9 +405,10 @@ function followPageVisibility(): void {
  * may name, and connects to it again whenever the page loses the
  * connection, as {@link Reconnection} tells.  Every time, the page hands
  * back the token it was last welcomed with in its tab, if any, for the
- * server to give it its player back, unless the page is a copy of a tab
- * still open, as {@link ResumeTokenKeeper} tells.  Settings that name no
- * server a page can connect to leave the page disconnected for good.
+ * server to give it its player back.  It does not when the page is a copy
+ * of a tab still open, as {@link ResumeTokenKeeper} tells.  Settings that
+ * name no server a page can connect to leave the page disconnected for
+ * good.
  *
  * @returns {Promise<void>} A promise settled once the page is connecting,
  *   or is disconnected.

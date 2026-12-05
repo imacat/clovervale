@@ -231,9 +231,9 @@ function measureEdgeReach(
  * @param {Boundary} boundary - The boundary.
  * @param {GroundVector} direction - The direction, of any length.
  * @returns {number} The distance from the middle to where the direction
- *   leaves the road, by its side or its end, in meters, or 0 if the
- *   boundary has no road, for a direction that does not lead toward +Z,
- *   or for a direction of zero length.
+ *   leaves the road, by its side or its end, in meters.  It is 0 if the
+ *   boundary has no road, for a direction that does not lead toward +Z, or
+ *   for a direction of zero length.
  */
 function measureCorridorReach(
   boundary: Boundary,
@@ -861,7 +861,7 @@ function keepWithin(spot: Spot, boundary: Boundary): boolean {
     }
   }
   const toNearest: number = (x - dx) * (x - dx) + (z - dz) * (z - dz);
-  // The ground beyond the edge is no nearer than the box around it.
+  // The ground beyond the edge is no nearer than its bounding box.
   if (annex !== undefined && measureFromBounds(spot, annex) < toNearest) {
     const pulled: GroundVector = pullIntoOutline(spot, annex);
     const ax: number = pulled.x - boundary.x;

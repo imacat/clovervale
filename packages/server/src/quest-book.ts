@@ -71,7 +71,7 @@ export interface QuestWorld extends EventTarget {
 
 /** An event a quest listens for, and what stops the listening. */
 interface Listening {
-  /** The event, and the villager who tells of it. */
+  /** The event and the villager who tells of it. */
   readonly cue: StoryCue;
   /** Stops the listening. */
   readonly controller: AbortController;
@@ -96,23 +96,22 @@ interface AskedVillager {
  * In a world it has been taken into, the book opens each quest there is,
  * unless the player has opened it already, as what opens it, as
  * {@link QuestType.opening} tells, happens there: as the villager of the
- * world who tells of the event that opens it tells of it for the player,
- * or as the world tells of the player coming into it, if it is of the map
- * that opens it.  An open quest listens to each villager of the
- * world that tells of an event it waits for, and moves on as soon as one
- * does, and only then.  As the event arrives, the quest no longer listens
- * for it, nor for any other it no longer waits for, and listens for those
- * it waits for from then on.  As the world tells of the player arriving
- * somewhere in particular in it, as one that climbs out of the well does,
- * or, for a request asked whenever the player comes into the map, of the
- * player coming into it, however it comes, each quest asks the villager of
- * the world it asks of what the player needs of it, as
- * {@link Quest.request} tells.  Once the quest moves on to ask that
- * villager for another need, the request is replaced; once it moves on to
- * ask nothing, the request is taken back, unless the event of that
- * villager moved it on, which fulfills the request.  Once the book is taken
- * out of the world, nothing there moves the quests on, and every request
- * is taken back.
+ * world who tells of the event that opens it tells of it for the player, or
+ * as the world tells of the player coming into it, if it is of the map that
+ * opens it.  An open quest listens to each villager of the world that tells
+ * of an event it waits for, and moves on as soon as one does, and only
+ * then.  As the event arrives, the quest no longer listens for it, nor for
+ * any other it no longer waits for, and listens for those it waits for from
+ * then on.  Each quest asks the villager of the world it asks of what the
+ * player needs of it, as {@link Quest.request} tells.  It asks as the world
+ * tells of the player arriving somewhere in particular in it, as one that
+ * climbs out of the well does.  For a request asked whenever the player
+ * comes into the map, it asks as the world tells of the player coming into
+ * it, however it comes.  Once the quest moves on to ask that villager for
+ * another need, the request is replaced; once it moves on to ask nothing,
+ * the request is taken back, unless the event of that villager moved it on,
+ * which fulfills the request.  Once the book is taken out of the world,
+ * nothing there moves the quests on, and every request is taken back.
  */
 export class QuestBook {
   readonly #player: number;
@@ -144,8 +143,7 @@ export class QuestBook {
 
   /**
    * The quests the player has opened: those it is still on, in the order it
-   * opened them, and then those it has done, in the order it did them, the
-   * last done last.
+   * opened them, and then those it has done, in the order it did them.
    *
    * @returns {readonly Quest[]} The quests.
    */
@@ -325,11 +323,12 @@ export class QuestBook {
   /**
    * Moves a quest on as an event it waits for arrives: it no longer listens
    * for that event, nor for any other it no longer waits for, listens for
-   * those it waits for from then on, and changes what it asks, if it does.
-   * A quest the event has the player do goes to the end of the quests.
+   * those it waits for from then on, and changes the request it has out,
+   * if it has one.  A quest the event has the player do goes to the end of
+   * the quests.
    *
    * @param {Quest} quest - The quest.
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
+   * @param {StoryCue} cue - The event and the villager who tells of it.
    */
   #hear(quest: Quest, cue: StoryCue): void {
     if (quest.advance(cue) && quest.isDone) {
@@ -358,7 +357,7 @@ export class QuestBook {
    * Listens, in the world the player is in, for an event of the player
    * once, until it happens or the book leaves the world.
    *
-   * @param {StoryCue} cue - The event, and the villager who tells of it.
+   * @param {StoryCue} cue - The event and the villager who tells of it.
    * @param {() => void} react - What comes of the event.
    * @returns {AbortController | null} What stops the listening, or `null`
    *   if the villager is not in the world.

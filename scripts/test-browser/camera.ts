@@ -157,10 +157,10 @@ function describeCameraView(view: CameraView): string {
 }
 
 /**
- * Checks that a page has its camera follow the player of another page once
- * the player is chosen in its panel, while the player walks, and that it
- * has the camera on its own player again once the other page has left.
- * The other page is closed.
+ * Checks that a page has its camera follow the player of another page while
+ * the player walks, once the player is chosen in its panel.  The page then
+ * has the camera on its own player again once the other page has left.  The
+ * other page is closed.
  *
  * @param {BidiSession} session - The session with the browser.
  * @param {string} watcher - The browsing context of the page whose camera

@@ -226,7 +226,7 @@ export function tearSides(random: () => number, height: number): TornEdge {
 /**
  * Tears a random number of notches and rips at random places along a side
  * of a scroll, as many as its length has room for, at least
- * `SIDE_TEAR_SPACING` pixels apart, with a shallow dip somewhere between
+ * `SIDE_TEAR_SPACING` pixels apart.  A shallow dip lies somewhere between
  * each two.  The tears are kept clear of the corners and of the top and
  * bottom.
  *

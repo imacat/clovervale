@@ -200,11 +200,11 @@ const ATTEMPT_LIMIT = 5;
  * Its player walks to one of the points, in a straight line if nothing is
  * in the way or around what is otherwise, stays there for a while, and
  * walks on to another, chosen at random, again and again.  A player that
- * does not get where it is going sets out again from where it ends up, and
- * walks a little way in a direction chosen at random if it finds no way
- * from there, until it gives up on the point and moves on to another.  A
- * player that dies gives up the rest of its walk, and sets out again from
- * where it comes back.
+ * does not get where it is going sets out again from where it ends up.  If
+ * it finds no way from there, it walks a little way in a direction chosen
+ * at random.  It keeps at this until it gives up on the point and moves on
+ * to another.  A player that dies gives up the rest of its walk, and sets
+ * out again from where it comes back.
  *
  * On getting to a point where it has something to say, the player speaks
  * with the speak chance of the patrol: it stands there for
@@ -214,7 +214,7 @@ const ATTEMPT_LIMIT = 5;
  * tells.  A player that dies before it speaks says nothing.
  *
  * A player whose health has fallen to the thirsty health of the patrol
- * walks to the fountain instead, once it has come to rest, and drinks from
+ * walks to the fountain instead, once it has come to rest.  It drinks from
  * it again and again until it is at full health, then patrols on to
  * another point.  It gives up on the fountain as it does on a point it
  * does not get to, and on dying.
@@ -371,9 +371,9 @@ export class Patroller {
   }
 
   /**
-   * Has the player give up its visit to the fountain, if it is on one, and
-   * head again for the point it was heading for, if any, having set out for
-   * it as many times as it had before the visit.
+   * Has the player give up its visit to the fountain, if it is on one.  The
+   * player heads again for the point it was heading for, if any, having set
+   * out for it as many times as it had before the visit.
    */
   #leaveFountain(): void {
     const state: PatrolState = this.#state;

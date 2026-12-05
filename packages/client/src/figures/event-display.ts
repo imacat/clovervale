@@ -18,9 +18,9 @@
 // AI assistance: Claude Code (Anthropic)
 
 /**
- * @module client/figures/event-display The hits and the heals the server tells
- *   of, each shown once its moment comes, with a number that floats up from
- *   whoever it befalls.
+ * @module client/figures/event-display The hits and the healing events the
+ *   server tells of, each shown once its moment comes, with a number that
+ *   floats up from whoever it befalls.
  */
 
 import type { Object3D } from 'three';
@@ -46,11 +46,11 @@ const OWN_HIT_COLOR = '#ff4b3e';
 const PLAYER_HIT_COLOR = '#ff9a3d';
 /** The color of the number of a hit on a monster. */
 const MONSTER_HIT_COLOR = '#ffe14d';
-/** The color of the number of a heal on any player. */
+/** The color of the number that shows any player healed. */
 const HEAL_COLOR = '#7cf5c0';
 /**
- * The most hits, and the most heals, that are remembered as shown, for
- * looking at.
+ * The most hits, and the most healing events, that are remembered as shown,
+ * for looking at.
  */
 const SHOWN_HIT_LIMIT = 100;
 
@@ -123,7 +123,7 @@ const TARGET_KINDS: Readonly<Record<EntityRef['kind'], TargetKind>> = {
   },
 };
 
-/** The type of an event. */
+/** The values of the type field of an event. */
 type GameEventType = GameEvent['type'];
 
 /** The event of a type. */
@@ -138,18 +138,18 @@ type EventHandlers = {
 };
 
 /**
- * The hits and the heals the server tells of, each shown once its moment
- * comes, with a number that floats up from whoever was hit or healed, and
- * the latest of them remembered as shown.
+ * The hits and the healing events the server tells of, each shown once its
+ * moment comes, with a number that floats up from whoever was hit or
+ * healed, and the latest of them remembered as shown.
  */
 export class EventDisplay {
-  /** The numbers of the hits and the heals floating up. */
+  /** The numbers of the hits and the healing events floating up. */
   readonly #markers: HitMarkers;
   /** The events from the server that are yet to be shown. */
   readonly #schedule = new EventSchedule();
   /** The latest hits that have been shown, the latest last. */
   readonly #shownHits: HitEvent[] = [];
-  /** The latest heals that have been shown, the latest last. */
+  /** The latest healing events that have been shown, the latest last. */
   readonly #shownHeals: HealEvent[] = [];
   /** How each type of event is shown. */
   readonly #handlers: EventHandlers = {
@@ -188,10 +188,10 @@ export class EventDisplay {
   }
 
   /**
-   * Shows the hits and the heals whose moment has come in what is shown, each
-   * once, with a number that floats up from whoever was hit or healed, where
-   * it is shown.  A hit or a heal of whoever is not shown is not shown
-   * either.
+   * Shows the hits and the healing events whose moment has come in what is
+   * shown, each once, with a number that floats up from whoever was hit or
+   * healed, where it is shown.  Nothing is shown for whoever is hit or
+   * healed but not shown.
    *
    * @param {PlayersView} view - The players and the monsters as they are
    *   shown.
@@ -242,9 +242,9 @@ export class EventDisplay {
   }
 
   /**
-   * Lists the latest heals that have been shown, the latest last.
+   * Lists the latest healing events that have been shown, the latest last.
    *
-   * @returns {HealEvent[]} The heals.
+   * @returns {HealEvent[]} The healing events.
    */
   listShownHeals(): HealEvent[] {
     return [...this.#shownHeals];

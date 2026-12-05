@@ -54,8 +54,8 @@ describe('planModels', () => {
   });
 
   it('reports every NPC who stands in the way in the village', () => {
-    // The village keeps the ground an NPC stands on clear of players whether
-    // or not the model is there, so the model must not go missing unseen.
+    // The village keeps the ground an NPC stands on clear of players even
+    // without the model, so the model must not go missing unseen.
     const npcs: string[] = VILLAGE_PLACEMENTS.map(
       (placement: Placement) => MODEL_FILES[placement.model],
     ).filter((file: string) => file.startsWith('npc-'));

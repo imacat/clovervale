@@ -139,6 +139,6 @@ export interface InputDevice extends CameraHold {
    */
   holdPlay(): void;
 
-  /** Lets go of everything held on the device, as the page loses focus. */
+  /** Releases everything held on the device, as the page loses focus. */
   releaseAll(): void;
 }

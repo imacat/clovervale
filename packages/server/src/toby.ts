@@ -36,10 +36,10 @@ import type { ResidentView } from './resident.ts';
 /**
  * Toby, the child who hunts for four-leaf clover, who runs his course as
  * the number of the step tells.  At a step at which his hand grabs at a
- * patch of clover, he takes the four-leaf clover of the patch if it has
- * its clover, as what there is to pick in the world tells, and exclaims
- * {@link TOBY_FOUND_LINE} in passing as he does, which every player of the
- * world within hearing of him then hears, and nobody else.
+ * patch of clover, he takes the four-leaf clover of the patch if it has its
+ * clover, as what there is to pick in the world tells.  As he does, he
+ * exclaims {@link TOBY_FOUND_LINE} in passing.  Every player of the world
+ * within hearing of him then hears it, and nobody else does.
  */
 export class Toby extends BaseResident {
   /** What the slashes of the players can strike of Toby: nothing. */
@@ -53,9 +53,10 @@ export class Toby extends BaseResident {
 
   /**
    * Has Toby take the four-leaf clover of the patch of clover his hand
-   * grabs at, if it grabs at this step, as {@link findTobyGrab} tells, and
-   * the patch has its clover, before the players pick at it, and exclaim
-   * {@link TOBY_FOUND_LINE} as he does.
+   * grabs at, before the players pick at it, and exclaim
+   * {@link TOBY_FOUND_LINE} as he does.  He does so only if his hand grabs
+   * at this step, as {@link findTobyGrab} tells, and the patch has its
+   * clover.
    */
   override startStep(): void {
     const step: number = this.world.getStep();

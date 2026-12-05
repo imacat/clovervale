@@ -154,7 +154,7 @@ export class PlayInput implements CommandTarget {
   }
 
   /**
-   * Starts listening to the devices, and lets go of everything held on
+   * Starts listening to the devices, and releases everything held on
    * them as the window loses the focus.
    *
    * @param {Window} window - The window of the page.
@@ -173,7 +173,7 @@ export class PlayInput implements CommandTarget {
 
   /**
    * Reads the devices at a frame, carrying out the commands they give, and
-   * zooms the camera as each zooms it.
+   * zooms the camera as each device asks.
    *
    * @param {number} seconds - The time since they were last read, in
    *   seconds.

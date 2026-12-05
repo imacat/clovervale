@@ -84,7 +84,7 @@ export interface PlayersView {
   readonly time: number | null;
 }
 
-/** A snapshot, and when the server took it. */
+/** A snapshot and when the server took it. */
 interface TimedSnapshot {
   /** When the server took the snapshot, on its own clock, in milliseconds. */
   readonly time: number;

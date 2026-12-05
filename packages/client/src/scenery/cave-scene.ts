@@ -91,15 +91,15 @@ const AMBIENT_INTENSITY = 0.9;
 /** The color of the light of a torch. */
 const TORCH_COLOR = '#ffa04a';
 /**
- * The strength of the light of a torch, in candela, which falls off with
- * the distance rather than its square, so that the wall beside the torch is
- * lit warmly without a hot spot, and the floor across the passage is still
- * lit.
+ * The strength of the light of a torch, in candela.  The light falls off
+ * with the distance rather than its square, so that the wall beside the
+ * torch is lit warmly without a hot spot, and the floor across the passage
+ * is still lit.
  */
 const TORCH_INTENSITY = 3.2;
 /** How the light of a torch falls off with the distance. */
 const TORCH_DECAY = 1;
-/** The farthest the light of a torch reaches, in meters. */
+/** How far the light of a torch reaches, in meters. */
 const TORCH_RANGE = 9;
 /**
  * How far out from its flame, away from the wall, the light of a torch

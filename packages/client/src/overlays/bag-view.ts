@@ -356,11 +356,11 @@ function drawSilverCoin(): SVGElement {
 const MENU_SPACING = 4;
 
 /**
- * Keeps a number within a range, the low end winning over the high.
+ * Keeps a number within a range, the lower bound winning over the upper.
  *
  * @param {number} value - The number.
- * @param {number} low - The low end of the range.
- * @param {number} high - The high end of the range.
+ * @param {number} low - The lower bound of the range.
+ * @param {number} high - The upper bound of the range.
  * @returns {number} The nearest number within the range.
  */
 function clampWithin(value: number, low: number, high: number): number {
@@ -437,13 +437,13 @@ export function describeSlots(
  * top right.  Its slots lie in a square grid on its flap, each item drawn small
  * as what it is, with its cursor.  While the menu of the item the cursor is on
  * is open, it lies over the other slots, below the slot or, where the slots
- * have no room for it there, above it, with the actions that cannot be chosen
- * now grayed out.  A few lines stand in light words, on the flap where the
+ * have no room for it there, above it.  Its actions that cannot be chosen now
+ * are grayed out.  A few lines stand in light words, on the flap where the
  * page has room for them, and beside or below the backpack, together on a dark
  * backing, where it does not.  At the top right of the flap are the silver
  * coins of the player, drawn as a small silver coin followed by their number,
  * shown even when there are none.  Under the slots is a line that names the
- * item the cursor is on, blank for an empty slot, and, a little apart from it,
+ * item the cursor is on, blank for an empty slot.  A little apart from it is
  * a smaller line that tells the keys, or the buttons of the gamepad, or what
  * to tap on a touch device.  A click on the icon, a slot, an action of the
  * menu or the cross is left to the caller; no click on any part of the
@@ -522,7 +522,7 @@ export function createBagView(
   const hint: HTMLDivElement = document.createElement('div');
   hint.className = 'bag-hint';
   // The coins, the name of the item and the line that tells the keys, kept
-  // together where they stand off the flap.
+  // together where they stand clear of the flap.
   const notes: HTMLDivElement = document.createElement('div');
   notes.className = 'bag-notes';
   notes.append(silver, itemName, hint);

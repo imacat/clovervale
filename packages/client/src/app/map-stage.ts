@@ -20,7 +20,7 @@
 /**
  * @module client/app/map-stage What stands wherever the player of the page is,
  *   and the map it stands in: the latest snapshots, the figures, the hits
- *   and the heals, and the bubbles of what is said, all of which start
+ *   and the healing, and the bubbles of what is said, all of which start
  *   afresh in every map.
  */
 
@@ -117,7 +117,7 @@ export interface StageParts {
 /**
  * What stands wherever the player of the page is, which goes with it from
  * map to map, and the map it is in: the latest snapshots it is shown from,
- * every set of figures, the hits and the heals, and the bubbles of what the
+ * every set of figures, the hits and the healing, and the bubbles of what the
  * villagers and the players say.
  */
 export class MapStage implements FrameStage, RouterStage, SenderStage {
@@ -125,7 +125,7 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
   readonly #timeline = new SnapshotTimeline();
   /** Every set of figures shown. */
   readonly #figures: FigureRegistry;
-  /** The hits and the heals the server tells of. */
+  /** The hits and the healing the server tells of. */
   readonly #events: EventDisplay;
   /** The bubbles of what the villagers and the players say. */
   readonly #speech: SpeechBubble;
@@ -217,8 +217,8 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
   }
 
   /**
-   * Takes the hits and the heals the server tells of, to show each once
-   * its moment comes, as {@link EventDisplay.receive} tells.
+   * Takes the hits and the healing events the server tells of, to show each
+   * once its moment comes, as {@link EventDisplay.receive} tells.
    *
    * @param {readonly GameEvent[]} events - The events.
    */
@@ -278,7 +278,7 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
    * in from now on, as {@link noteComingMap} took note of, shows that map,
    * as {@link MapSwitch.enter} tells, after forgetting what was shown of
    * the map left: the snapshots, and with them the players and the monsters
-   * seen, the hits and the heals, as {@link EventDisplay.clear} tells, what
+   * seen, the hits and the healing, as {@link EventDisplay.clear} tells, what
    * a villager or a player there was saying, and every set of figures, as
    * {@link FigureRegistry.clear} tells.  The items, the monsters and the
    * events of each map are numbered on their own, so that nothing of one
@@ -306,7 +306,7 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
   }
 
   /**
-   * Forgets the map coming, the snapshots, the hits and the heals, as
+   * Forgets the map coming, the snapshots, the hits and the healing, as
    * {@link EventDisplay.clear} tells, every bubble of what a villager or a
    * player was saying, and every set of figures, as
    * {@link FigureRegistry.clear} tells, as the page disconnects.  A page
@@ -325,11 +325,11 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
 
   /**
    * Shows every set of figures as things are at a frame, as
-   * {@link FigureRegistry.show} tells, with the bubbles of what the players
-   * say kept above their heads as they move around, and the hits and the
-   * heals whose moment has come, as {@link EventDisplay.show} tells.  A
-   * bubble is not seen while its player is off the screen, and is taken
-   * away once its player is shown no more.
+   * {@link FigureRegistry.show} tells.  The bubbles of what the players say
+   * are kept above their heads as they move around.  The hits and the
+   * healing events whose moment has come are shown, as
+   * {@link EventDisplay.show} tells.  A bubble is not seen while its player
+   * is off the screen, and is taken away once its player is shown no more.
    *
    * @param {FigureFrame} frame - How things are shown at the frame.
    */
@@ -380,7 +380,7 @@ export class MapStage implements FrameStage, RouterStage, SenderStage {
   /**
    * Makes the descriptions of the debug hook that tell of what stands
    * wherever the player of the page is: the map, the figures, the latest
-   * snapshot, the hits and the heals, and the bubbles of what is said.
+   * snapshot, the hits and the healing, and the bubbles of what is said.
    *
    * @returns {StageDescriptions} The descriptions.
    */
