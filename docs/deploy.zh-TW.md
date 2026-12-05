@@ -44,7 +44,7 @@ title: 執行與部署
 
     MAX_CONNECTIONS=64 node server/server.mjs
 
-隨便找個靜態網頁伺服器提供 `client/` 目錄，再用 Firefox 打開。例如：
+隨便找個靜態網頁伺服器提供 `client/` 目錄，再用瀏覽器打開。例如：
 
     python3 -m http.server --directory client 8000
 

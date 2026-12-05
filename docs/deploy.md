@@ -51,7 +51,7 @@ environment variable takes precedence over the file.
     MAX_CONNECTIONS=64 node server/server.mjs
 
 Serve the `client/` directory with any static web server, and open it in
-Firefox.  For example:
+a web browser.  For example:
 
     python3 -m http.server --directory client 8000
 
