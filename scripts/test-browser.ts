@@ -391,9 +391,10 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 try {
   const passed: string[] = await checkClient();
   const last: string = passed.pop() ?? '';
+  const steps: string = [...passed, `and ${last}`].join(', ');
   console.log(
     'Browser check passed: two clients draw their scenes, connect, ' +
-      `${[...passed, `and ${last}`].join(', ')}.`,
+      `${steps}.`,
   );
 } catch (error: unknown) {
   const reason: string = error instanceof Error ? error.message : String(error);
