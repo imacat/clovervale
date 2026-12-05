@@ -416,7 +416,9 @@ export function createJournalView(
     );
     if (quest === null) {
       title.textContent = translator.translate('journal.title');
-      list.replaceChildren(...journal.quests.map(drawQuest));
+      list.replaceChildren(
+        ...journal.quests.map((listed, index) => drawQuest(listed, index)),
+      );
       said.replaceChildren();
     } else {
       title.textContent = nameQuest(translator, quest);
