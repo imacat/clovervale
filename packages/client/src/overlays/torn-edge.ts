@@ -372,8 +372,10 @@ function tearAlong(
   const isSide: boolean = edge === 'left' || edge === 'right';
   const isStartKept: boolean = keptCorners.includes(START_CORNERS[edge]);
   const isEndKept: boolean = keptCorners.includes(END_CORNERS[edge]);
-  const start: number = isStartKept ? (isSide ? 35 : 30) : 10;
-  const end: number = isEndKept ? (isSide ? 50 : 66) : 84;
+  const keptStart: number = isSide ? 35 : 30;
+  const keptEnd: number = isSide ? 50 : 66;
+  const start: number = isStartKept ? keptStart : 10;
+  const end: number = isEndKept ? keptEnd : 84;
   const slot: number = (end - start) / TEARS_PER_EDGE;
   // The tears along the edges beside reach as deep as the deepest tear.
   const last: number =
