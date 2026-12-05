@@ -170,24 +170,24 @@ async function checkMeetings(
   files: readonly string[],
 ): Promise<MeetingResult[]> {
   const isThere = (file: string): boolean => files.includes(file);
-  const outcomes: MeetingResult[] = [];
-  for (const meeting of MEETINGS) {
-    const canCheck: boolean =
-      meeting.presence === 'partial'
-        ? meeting.files.some(isThere)
-        : meeting.files.every(isThere);
-    if (canCheck) {
-      outcomes.push(await meeting.check(files));
-    } else if (meeting.presence === 'required') {
-      outcomes.push({
-        summary: '',
-        failures: [`${meeting.name} cannot be checked`],
-      });
-    } else {
-      outcomes.push({ summary: '', failures: [] });
-    }
-  }
-  return outcomes;
+  return Promise.all(
+    MEETINGS.map(async (meeting): Promise<MeetingResult> => {
+      const canCheck: boolean =
+        meeting.presence === 'partial'
+          ? meeting.files.some(isThere)
+          : meeting.files.every(isThere);
+      if (canCheck) {
+        return meeting.check(files);
+      }
+      if (meeting.presence === 'required') {
+        return {
+          summary: '',
+          failures: [`${meeting.name} cannot be checked`],
+        };
+      }
+      return { summary: '', failures: [] };
+    }),
+  );
 }
 
 /**

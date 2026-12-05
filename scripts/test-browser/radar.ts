@@ -144,14 +144,17 @@ export async function checkRadar(
     'radar',
     `ws://127.0.0.1:${String(relay.port)}`,
   );
-  const contexts: string[] = [];
-  for (const name of ['the page of the radar', 'the page beside it']) {
-    const created = (await session.send('browsingContext.create', {
-      type: 'window',
-    })) as { context: string };
-    contexts.push(created.context);
-    await loadClient(session, created.context, url, name);
-  }
+  const contexts: string[] = await Promise.all(
+    ['the page of the radar', 'the page beside it'].map(
+      async (name: string): Promise<string> => {
+        const created = (await session.send('browsingContext.create', {
+          type: 'window',
+        })) as { context: string };
+        await loadClient(session, created.context, url, name);
+        return created.context;
+      },
+    ),
+  );
   const [context] = contexts;
   if (context === undefined) {
     throw new Error('The check of the radar opened no page.');
@@ -197,7 +200,9 @@ export async function checkRadar(
     ACTION_TIMEOUT,
     describe('With M pressed again'),
   );
-  for (const each of contexts) {
-    await session.send('browsingContext.close', { context: each });
-  }
+  await Promise.all(
+    contexts.map((each: string) =>
+      session.send('browsingContext.close', { context: each }),
+    ),
+  );
 }
