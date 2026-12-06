@@ -21,6 +21,8 @@
  * @module bots/main The entry point of the bots program.
  */
 
+import { readFileSync } from 'node:fs';
+
 import { log } from '@clovervale/shared/node';
 
 import { startBot } from './bot.ts';
@@ -32,6 +34,29 @@ import {
   readBotsSettings,
 } from './options.ts';
 import type { BotsOptions } from './options.ts';
+
+/**
+ * The version of the program, set when the program is built, or
+ * `undefined` when it runs from source.
+ */
+declare const CLOVERVALE_VERSION: string | undefined;
+
+/**
+ * Returns the version of the program.
+ *
+ * @returns {string} The version set when the program was built, or else
+ *   the version in the package.json of the package.
+ */
+function readVersion(): string {
+  if (typeof CLOVERVALE_VERSION === 'string') {
+    return CLOVERVALE_VERSION;
+  }
+  const file: URL = new URL('../package.json', import.meta.url);
+  const manifest = JSON.parse(readFileSync(file, 'utf8')) as {
+    version: string;
+  };
+  return manifest.version;
+}
 
 /**
  * Runs the bots until the program is asked to stop.
@@ -99,7 +124,8 @@ async function runBots(args: string[]): Promise<void> {
     return;
   }
   if (!stopping.isAsked) {
-    log('info', `Clovervale bots patrolling on ${serverUrl}.`);
+    const version: string = readVersion();
+    log('info', `Clovervale bots ${version} patrolling on ${serverUrl}.`);
   }
 }
 

@@ -32,6 +32,8 @@ import { WebSocket as NodeClient } from 'ws';
 
 import { SERVER_FULL_CLOSE_CODE } from '@clovervale/shared';
 
+import packageJson from '../package.json' with { type: 'json' };
+
 /** The entry point of the game server program. */
 const MAIN_FILE: string = path.resolve(import.meta.dirname, '../src/main.ts');
 
@@ -124,6 +126,13 @@ describe('the game server program', () => {
     const line: string = await startProgram(['--port', '0']);
     expect(line).toMatch(
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} .*listening on port [1-9]\d*/,
+    );
+  });
+
+  it('tells its version once listening', async () => {
+    const line: string = await startProgram(['--port', '0']);
+    expect(line).toContain(
+      `Clovervale server ${packageJson.version} listening on`,
     );
   });
 
