@@ -145,11 +145,12 @@ export class Sessions {
    * game for good, whether its peer is connected or has dropped.
    *
    * @param {number} id - The identifier of the player.
+   * @throws {Error} If the player is not held.
    */
   remove(id: number): void {
     const session: Session | undefined = this.#sessions.get(id);
     if (session === undefined) {
-      return;
+      throw new Error(`Player ${String(id)} is not held.`);
     }
     if (session.timer !== null) {
       clearTimeout(session.timer);

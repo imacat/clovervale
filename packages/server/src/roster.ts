@@ -172,18 +172,19 @@ export class Roster {
 
   /**
    * Lets a player say something to the players nearby, at once, unless it
-   * is not in the world or said its last line or phrase less than
-   * {@link SAY_INTERVAL} seconds ago.
+   * said its last line or phrase less than {@link SAY_INTERVAL} seconds
+   * ago.
    *
    * @param {number} id - The identifier of the player.
    * @returns {Player[]} The players who hear what it says: every player
    *   within {@link SAY_RANGE} meters of it, itself among them, in the
    *   order they came in, or none if it may not say anything now.
+   * @throws {Error} If the player is not in the world.
    */
   letSpeak(id: number): Player[] {
     const speaker: Player | undefined = this.#players.get(id);
     if (speaker === undefined) {
-      return [];
+      throw new Error(`Player ${String(id)} is not in the world.`);
     }
     const step: number = this.#getStep();
     const { saidStep } = speaker;

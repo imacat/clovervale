@@ -1460,10 +1460,7 @@ describe('Toby exclaiming as he finds a four-leaf clover', () => {
     stepToGrab(world, TOBY_PATCHES[1]);
     const near: number = admitBystander(world, 1, 1.5);
     world.step();
-    const player: Player | null = world.parkPlayer(near);
-    if (player === null) {
-      throw new Error('The player was not in the village.');
-    }
+    const player: Player = world.parkPlayer(near);
     world.restorePlayer(player);
     expect(findSpeeches(world.takeNews(), near)).toEqual(FOUND);
     expect(findSpeeches(world.takeNews(), near)).toEqual([]);
@@ -3184,11 +3181,8 @@ describe('a world of the cave', () => {
     faceEdwin(world, id);
     talkTo(world, id);
     reply(world, id, 0);
-    const player: Player | null = world.parkPlayer(id);
+    const player: Player = world.parkPlayer(id);
     expect(world.describePrivateView(id)).toBeNull();
-    if (player === null) {
-      throw new Error('The player was not in the cave.');
-    }
     expect(player.dialogue).toBeNull();
     world.step();
     world.restorePlayer(player);
@@ -3209,10 +3203,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave();
     faceEdwin(world, id);
     talkTo(world, id);
-    const player: Player | null = world.parkPlayer(id);
-    if (player === null) {
-      throw new Error('The player was not in the cave.');
-    }
+    const player: Player = world.parkPlayer(id);
     world.restorePlayer(player);
     expect(world.describePrivateView(id)?.dialogue).toMatchObject({
       villager: 'edwin',
@@ -4060,10 +4051,7 @@ describe('Martha in the village', () => {
     const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
     talkToMartha(world, id);
     reply(world, id);
-    const player: Player | null = world.parkPlayer(id);
-    if (player === null) {
-      throw new Error('The player was not in the village.');
-    }
+    const player: Player = world.parkPlayer(id);
     world.step();
     world.restorePlayer(player);
     expect(world.describePrivateView(id)?.dialogue).toMatchObject({
@@ -4084,10 +4072,7 @@ describe('Martha in the village', () => {
     const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
     talkToMartha(world, id);
     reply(world, id);
-    const player: Player | null = world.parkPlayer(id);
-    if (player === null) {
-      throw new Error('The player was not in the village.');
-    }
+    const player: Player = world.parkPlayer(id);
     player.mover.relocate(findSpawnPoint(0), 0);
     world.restorePlayer(player);
     expect(world.describePrivateView(id)?.dialogue).toBeNull();
@@ -4500,10 +4485,7 @@ describe('a player who says a line', () => {
     const speaker: number = admitListener(world, 1, 0);
     const listener: number = admitListener(world, 2, 1.5);
     world.say(speaker, 'Hello there!');
-    const player: Player | null = world.parkPlayer(listener);
-    if (player === null) {
-      throw new Error('The player was not in the world.');
-    }
+    const player: Player = world.parkPlayer(listener);
     world.restorePlayer(player);
     const news: WorldNews = world.takeNews();
     expect(findSayings(news, listener)).toEqual([]);

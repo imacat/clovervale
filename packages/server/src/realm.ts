@@ -168,38 +168,40 @@ export class Realm {
   }
 
   /**
-   * Takes a player whose peer has dropped out of the world it is in, if it
-   * is in one, for it to come back later, as {@link World.parkPlayer}
-   * tells: nothing in any world sees it until then, and its private worlds,
-   * if it has any, stand still, with everything in them, until then.  The
-   * player is told which map it is in again once it is back, and its whole
-   * journal, as {@link Realm.composeMessages} tells.
+   * Takes a player whose peer has dropped out of the world it is in, for it
+   * to come back later, as {@link World.parkPlayer} tells: nothing in any
+   * world sees it until then, and its private worlds, if it has any, stand
+   * still, with everything in them, until then.  The player is told which
+   * map it is in again once it is back, and its whole journal, as
+   * {@link Realm.composeMessages} tells.
    *
    * @param {number} id - The identifier of the player.
+   * @throws {Error} If the player is in no world.
    */
   parkPlayer(id: number): void {
     this.#toldMaps.forget(id);
     this.#toldJournals.forget(id);
     const world: World | null = this.findWorld(id);
-    const player: Player | null = world?.parkPlayer(id) ?? null;
-    if (world !== null && player !== null) {
-      this.#parked.set(id, { player, world });
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
     }
+    const player: Player = world.parkPlayer(id);
+    this.#parked.set(id, { player, world });
   }
 
   /**
    * Brings a player whose peer has dropped back for a new peer, into the
    * world it was taken out of, as {@link World.restorePlayer} tells, with a
    * private world going on from where it stood still, as
-   * {@link World.skipTo} tells.  Nothing happens if no player of the
-   * identifier is away.
+   * {@link World.skipTo} tells.
    *
    * @param {number} id - The identifier of the player.
+   * @throws {Error} If the player is not away.
    */
   resumePlayer(id: number): void {
     const parked: ParkedPlayer | undefined = this.#parked.get(id);
     if (parked === undefined) {
-      return;
+      throw new Error(`Player ${String(id)} is not away.`);
     }
     this.#parked.delete(id);
     parked.world.skipTo(this.#stepCount);
@@ -228,9 +230,14 @@ export class Realm {
    * @param {number} id - The identifier of the player.
    * @param {StampedInput} input - The input.
    * @returns {boolean} Whether the input was accepted.
+   * @throws {Error} If the player is in no world.
    */
   receiveInput(id: number, input: StampedInput): boolean {
-    return this.findWorld(id)?.receiveInput(id, input) ?? false;
+    const world: World | null = this.findWorld(id);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    return world.receiveInput(id, input);
   }
 
   /**
@@ -240,12 +247,14 @@ export class Realm {
    *
    * @param {number} id - The identifier of the player.
    * @param {ChatMessage} message - What its peer sent.
+   * @throws {Error} If the player is in no world.
    */
   receiveChat(id: number, message: ChatMessage): void {
     const world: World | null = this.findWorld(id);
-    if (world !== null) {
-      hearChat(world, id, message);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
     }
+    hearChat(world, id, message);
   }
 
   /**
@@ -253,9 +262,14 @@ export class Realm {
    * world it is in, as {@link World.noteEndingSeen} tells.
    *
    * @param {number} id - The identifier of the player.
+   * @throws {Error} If the player is in no world.
    */
   noteEndingSeen(id: number): void {
-    this.findWorld(id)?.noteEndingSeen(id);
+    const world: World | null = this.findWorld(id);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    world.noteEndingSeen(id);
   }
 
   /**
@@ -281,9 +295,14 @@ export class Realm {
    *
    * @param {number} id - The identifier of the player.
    * @param {QuestId} quest - The quest.
+   * @throws {Error} If the player is in no world.
    */
   noteQuestRead(id: number, quest: QuestId): void {
-    this.findWorld(id)?.noteQuestRead(id, quest);
+    const world: World | null = this.findWorld(id);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    world.noteQuestRead(id, quest);
   }
 
   /**
@@ -293,9 +312,14 @@ export class Realm {
    *
    * @param {number} id - The identifier of the player.
    * @param {number} appearance - The number of the appearance, from 1.
+   * @throws {Error} If the player is in no world.
    */
   changeAppearance(id: number, appearance: number): void {
-    this.findWorld(id)?.changeAppearance(id, appearance);
+    const world: World | null = this.findWorld(id);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    world.changeAppearance(id, appearance);
   }
 
   /**
@@ -382,11 +406,15 @@ export class Realm {
    *
    * @param {number} id - The identifier of the player.
    * @param {MapId} map - The map.
+   * @throws {Error} If the player has no private world.
    */
   #deletePrivateWorld(id: number, map: MapId): void {
     const worlds: Map<MapId, World> | undefined = this.#privateWorlds.get(id);
-    worlds?.delete(map);
-    if (worlds?.size === 0) {
+    if (worlds === undefined) {
+      throw new Error(`Player ${String(id)} has no private world.`);
+    }
+    worlds.delete(map);
+    if (worlds.size === 0) {
       this.#privateWorlds.delete(id);
     }
   }

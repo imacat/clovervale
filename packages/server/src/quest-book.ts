@@ -256,8 +256,13 @@ export class QuestBook {
    * particular, or if the quest asks it however the player comes.
    *
    * @param {MapEntryEvent} entry - That the player came into the world.
+   * @throws {Error} If the book is in no world.
    */
   #noteEntry({ map, arrival }: MapEntryEvent): void {
+    const world: QuestWorld | null = this.#world;
+    if (world === null) {
+      throw new Error('The book is in no world.');
+    }
     for (const type of this.#listUnopened()) {
       const { opening } = type;
       if (opening.type === 'entry' && opening.map === map) {
@@ -272,7 +277,7 @@ export class QuestBook {
       ) {
         continue;
       }
-      const taker: RequestTaker | undefined = this.#world?.findRequestTaker(
+      const taker: RequestTaker | undefined = world.findRequestTaker(
         request.villager,
       );
       if (taker !== undefined) {
@@ -361,12 +366,16 @@ export class QuestBook {
    * @param {() => void} react - What comes of the event.
    * @returns {AbortController | null} What stops the listening, or `null`
    *   if the villager is not in the world.
+   * @throws {Error} If the book is in no world.
    */
   #listen(cue: StoryCue, react: () => void): AbortController | null {
-    const resident: EventTarget | undefined = this.#world?.findResident(
-      cue.villager,
-    );
-    if (resident === undefined || this.#stay === null) {
+    const world: QuestWorld | null = this.#world;
+    const stay: AbortController | null = this.#stay;
+    if (world === null || stay === null) {
+      throw new Error('The book is in no world.');
+    }
+    const resident: EventTarget | undefined = world.findResident(cue.villager);
+    if (resident === undefined) {
       return null;
     }
     const heard = new AbortController();
@@ -378,7 +387,7 @@ export class QuestBook {
           react();
         }
       },
-      { signal: AbortSignal.any([this.#stay.signal, heard.signal]) },
+      { signal: AbortSignal.any([stay.signal, heard.signal]) },
     );
     return heard;
   }

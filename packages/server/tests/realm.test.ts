@@ -1017,16 +1017,6 @@ describe('a player whose peer drops', () => {
       Math.hypot(pushed.x - stopped.x, pushed.z - stopped.z),
     ).toBeGreaterThan(0.2);
   });
-
-  it('is gone for good once it is taken out of the realm', () => {
-    const realm = new Realm(RESIDENT_FACTORIES, createRandom());
-    const id: number = addDigger(realm);
-    goDown(realm, id);
-    realm.parkPlayer(id);
-    realm.removePlayer(id);
-    realm.resumePlayer(id);
-    expect(findMap(realm, id)).toBeNull();
-  });
 });
 
 describe('what the realm has sent to each player', () => {

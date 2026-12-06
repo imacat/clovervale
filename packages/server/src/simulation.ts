@@ -104,6 +104,7 @@ export function runSimulation(
  *   the players of the connected peers, by their connections.
  * @param {number} unsentLimit - The most bytes that may wait to be sent to
  *   a peer.
+ * @throws {Error} If the player of an open peer is in no world.
  */
 function sendSnapshots(
   realm: Realm,
@@ -120,7 +121,11 @@ function sendSnapshots(
       socket.terminate();
       continue;
     }
-    for (const message of composed.get(id) ?? []) {
+    const messages: ServerMessage[] | undefined = composed.get(id);
+    if (messages === undefined) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    for (const message of messages) {
       let data: string | undefined = encoded.get(message);
       if (data === undefined) {
         data = encodeServerMessage(message);

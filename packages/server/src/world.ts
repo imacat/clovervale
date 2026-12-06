@@ -351,8 +351,8 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
-   * Takes a player whose peer has dropped out of the world, if it is in it,
-   * for it to come back later as {@link World.restorePlayer} tells.  It
+   * Takes a player whose peer has dropped out of the world, for it to come
+   * back later as {@link World.restorePlayer} tells.  It
    * leaves the dialogue it is in, if any, and nothing comes of the line it
    * has not answered, but the player keeps the dialogue, as
    * {@link Player.pauseDialogue} tells.  Its quests are taken out of the
@@ -360,13 +360,13 @@ export class World extends EventTarget implements QuestWorld {
    * but the villagers do not release it.
    *
    * @param {number} id - The identifier of the player.
-   * @returns {Player | null} The player, with everything it has, or `null`
-   *   if it is not in the world.
+   * @returns {Player} The player, with everything it has.
+   * @throws {Error} If the player is not in the world.
    */
-  parkPlayer(id: number): Player | null {
+  parkPlayer(id: number): Player {
     const player: Player | undefined = this.#roster.find(id);
     if (player === undefined) {
-      return null;
+      throw new Error(`Player ${String(id)} is not in the world.`);
     }
     player.pauseDialogue();
     player.book.leave();
@@ -491,12 +491,17 @@ export class World extends EventTarget implements QuestWorld {
    * @param {number} id - The identifier of the player.
    * @param {StampedInput} input - The input.
    * @returns {boolean} Whether the input was accepted.  It is refused if
-   *   the player is not in the world, or if the number of the input is no
-   *   higher than that of the input before it.  It is also refused while
-   *   too many inputs of the player are waiting to come into effect.
+   *   the number of the input is no higher than that of the input before
+   *   it.  It is also refused while too many inputs of the player are
+   *   waiting to come into effect.
+   * @throws {Error} If the player is not in the world.
    */
   receiveInput(id: number, input: StampedInput): boolean {
-    return this.#roster.find(id)?.mover.receiveInput(input) ?? false;
+    const player: Player | undefined = this.#roster.find(id);
+    if (player === undefined) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
+    }
+    return player.mover.receiveInput(input);
   }
 
   /**
@@ -703,13 +708,18 @@ export class World extends EventTarget implements QuestWorld {
 
   /**
    * Has a player have seen the ending through, as its peer tells once its
-   * player has closed the scroll of the ending, if the player is in the
-   * world and has reached the end of the story; otherwise nothing changes.
+   * player has closed the scroll of the ending, if the player has reached
+   * the end of the story; otherwise nothing changes.
    *
    * @param {number} id - The identifier of the player.
+   * @throws {Error} If the player is not in the world.
    */
   noteEndingSeen(id: number): void {
-    this.#roster.find(id)?.seeEnding();
+    const player: Player | undefined = this.#roster.find(id);
+    if (player === undefined) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
+    }
+    player.seeEnding();
   }
 
   /**
@@ -730,30 +740,36 @@ export class World extends EventTarget implements QuestWorld {
 
   /**
    * Has a player have read a quest in its journal, as its peer tells, if
-   * the player is in the world and has opened the quest, which stays read
-   * for good; otherwise nothing changes.
+   * the player has opened the quest, which stays read for good; otherwise
+   * nothing changes.
    *
    * @param {number} id - The identifier of the player.
    * @param {QuestId} quest - The quest.
+   * @throws {Error} If the player is not in the world.
    */
   noteQuestRead(id: number, quest: QuestId): void {
-    this.#roster.find(id)?.book.markRead(quest);
+    const player: Player | undefined = this.#roster.find(id);
+    if (player === undefined) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
+    }
+    player.book.markRead(quest);
   }
 
   /**
-   * Has a player take on the appearance its peer asks for.  Nothing changes
-   * while the player is not in the world.  Every player of the world sees
-   * it with that appearance from then on, whether another player has it or
-   * not.
+   * Has a player take on the appearance its peer asks for.  Every player
+   * of the world sees it with that appearance from then on, whether another
+   * player has it or not.
    *
    * @param {number} id - The identifier of the player.
    * @param {number} appearance - The number of the appearance, from 1.
+   * @throws {Error} If the player is not in the world.
    */
   changeAppearance(id: number, appearance: number): void {
     const player: Player | undefined = this.#roster.find(id);
-    if (player !== undefined) {
-      player.appearance = appearance;
+    if (player === undefined) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
     }
+    player.appearance = appearance;
   }
 
   /**
@@ -762,12 +778,13 @@ export class World extends EventTarget implements QuestWorld {
    * The line is made of the text as {@link cleanSayText} tells, and is
    * heard as {@link Roster.letSpeak} tells: by every player of the world
    * within hearing of the player then, the player itself among them, and
-   * by nobody else.  Nothing is said if the player is not in the world, if
-   * nothing is left of the text to say, or if the player said its last
-   * line or phrase too short a while ago, in this world or another.
+   * by nobody else.  Nothing is said if nothing is left of the text to
+   * say, or if the player said its last line or phrase too short a while
+   * ago, in this world or another.
    *
    * @param {number} id - The identifier of the player.
    * @param {string} text - The text its peer sent.
+   * @throws {Error} If the player is not in the world.
    */
   say(id: number, text: string): void {
     const line: string | null = cleanSayText(text);
@@ -781,13 +798,14 @@ export class World extends EventTarget implements QuestWorld {
    *
    * The phrase is heard as a line is, as {@link World.say} tells: by every
    * player of the world within hearing of the player then, the player
-   * itself among them, and by nobody else.  Nothing is said if the player
-   * is not in the world, if the code is not that of a phrase a player can
-   * say, as {@link isPhraseCode} tells, or if the player said its last line
-   * or phrase too short a while ago, in this world or another.
+   * itself among them, and by nobody else.  Nothing is said if the code is
+   * not that of a phrase a player can say, as {@link isPhraseCode} tells,
+   * or if the player said its last line or phrase too short a while ago, in
+   * this world or another.
    *
    * @param {number} id - The identifier of the player.
    * @param {string} code - The code its peer sent.
+   * @throws {Error} If the player is not in the world.
    */
   sayPhrase(id: number, code: string): void {
     if (isPhraseCode(code)) {
@@ -801,6 +819,7 @@ export class World extends EventTarget implements QuestWorld {
    *
    * @param {number} id - The identifier of the player.
    * @param {Saying} saying - What it says.
+   * @throws {Error} If the player is not in the world.
    */
   #tellNearby(id: number, saying: Saying): void {
     for (const hearer of this.#roster.letSpeak(id)) {
