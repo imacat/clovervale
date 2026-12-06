@@ -1052,6 +1052,8 @@ export class World extends EventTarget implements QuestWorld {
    * @param {InteractionInput} input - The input the player uses it with.
    * @returns {Trip | null} Where the player leaves for, or `null` if
    *   it does not leave.
+   * @throws {Error} If the villager to talk with has no resident in the
+   *   world.
    */
   #use(
     player: Player,
@@ -1071,9 +1073,18 @@ export class World extends EventTarget implements QuestWorld {
       case 'fountain':
         this.#referee.heal(player, FOUNTAIN_HEALING);
         return null;
-      case 'villager':
-        this.findResident(target.villager.id)?.talk(player);
+      case 'villager': {
+        const resident: Resident | undefined = this.findResident(
+          target.villager.id,
+        );
+        if (resident === undefined) {
+          throw new Error(
+            `Villager ${target.villager.id} has no resident in the world.`,
+          );
+        }
+        resident.talk(player);
         return null;
+      }
       case 'passage':
         return {
           player,
