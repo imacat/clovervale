@@ -62,8 +62,9 @@ interface LanguageLook {
 /** What Nancy says, either line of hers. */
 const NANCY_LINES: ReadonlySet<string> = new Set([
   NANCY_WELCOME,
-  'There are wild dogs at the village gate, and no one can go out. What ' +
-    'are we going to do?',
+  'A pack of wild dogs has been hanging around the village gate ' +
+    "lately, and everyone's too scared to go outside. Nobody knows " +
+    'where they came from. What are we going to do?',
 ]);
 /**
  * The languages the settings menu offers, by their own names, in the code
@@ -97,7 +98,7 @@ const ZH_TW_NANCY = '南茜';
 /** What Nancy says in Traditional Chinese, either line of hers. */
 const ZH_TW_NANCY_LINES: ReadonlySet<string> = new Set([
   '歡迎來到四葉谷！有事可以找村長，她住在後面最大的那間房子。',
-  '村口有野狗，大家都沒辦法出門，怎麼辦？',
+  '最近村口跑來一群野狗，大家都不敢出門。不知道是從哪裡冒出來的。怎麼辦？',
 ]);
 
 /** Reads what a page shows in words, as JSON. */

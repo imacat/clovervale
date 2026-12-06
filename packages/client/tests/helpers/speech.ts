@@ -50,8 +50,9 @@ export const NANCY_WELCOME_ZH_TW =
 
 /** What Nancy says of the wild dogs, in English. */
 export const NANCY_DOGS_LINE =
-  'There are wild dogs at the village gate, and no one can go out. What ' +
-  'are we going to do?';
+  'A pack of wild dogs has been hanging around the village gate ' +
+  "lately, and everyone's too scared to go outside. Nobody knows " +
+  'where they came from. What are we going to do?';
 
 /**
  * Makes a source of random numbers that gives the same numbers, in turn,

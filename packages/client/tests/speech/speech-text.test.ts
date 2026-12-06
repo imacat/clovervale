@@ -32,7 +32,8 @@ import {
 import { NANCY_DOGS_LINE } from '../helpers/speech.ts';
 
 /** What Nancy says of the wild dogs, in Traditional Chinese. */
-const NANCY_DOGS_LINE_ZH_TW = '村口有野狗，大家都沒辦法出門，怎麼辦？';
+const NANCY_DOGS_LINE_ZH_TW =
+  '最近村口跑來一群野狗，大家都不敢出門。不知道是從哪裡冒出來的。怎麼辦？';
 
 describe('wrapText', () => {
   /**
@@ -70,10 +71,12 @@ describe('wrapText', () => {
 
   it('breaks Chinese between characters, not before punctuation', () => {
     expect(wrapText(NANCY_DOGS_LINE_ZH_TW, 6, measure)).toEqual([
-      '村口有野狗，',
-      '大家都沒辦法',
-      '出門，怎麼',
-      '辦？',
+      '最近村口跑來',
+      '一群野狗，大',
+      '家都不敢出',
+      '門。不知道是',
+      '從哪裡冒出來',
+      '的。怎麼辦？',
     ]);
   });
 

@@ -308,7 +308,8 @@ export const ZH_CN_MESSAGES: MessageTable = {
   'villager.nancy.name': '南茜',
   'villager.nancy.line.1':
     '欢迎来到四叶谷！有什么事可以去找村长，她就住在后面那座最大的房子里。',
-  'villager.nancy.line.2': '村口有野狗，大家都没法出门，怎么办？',
+  'villager.nancy.line.2':
+    '最近村口跑来一群野狗，大家都不敢出门。也不知道是从哪儿冒出来的。怎么办？',
   'villager.emma.name': '铁匠艾玛',
   'villager.emma.line.1': '等一下，我先打完这把刀。',
   'villager.emma.line.2': '别站太近，火星会喷到你。',

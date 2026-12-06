@@ -330,7 +330,7 @@ export const ES_MESSAGES: MessageTable = {
   'villager.nancy.line.1':
     '¡Hola! Te damos la bienvenida a Valtrébol. Si necesitas algo, ve a ver a la alcaldesa. Vive en la casa más grande, al fondo del pueblo.',
   'villager.nancy.line.2':
-    'Hay perros salvajes en la entrada del pueblo y nadie puede salir. ¿Qué vamos a hacer?',
+    'Hace poco llegó una jauría de perros salvajes a la entrada del pueblo, y todos tienen miedo de salir. Nadie sabe de dónde vinieron. ¿Qué vamos a hacer?',
   'villager.emma.name': 'Emma la herrera',
   'villager.emma.line.1': 'Espera un momento, que primero termino esta hoja.',
   'villager.emma.line.2': 'No te acerques tanto, que te saltan las chispas.',

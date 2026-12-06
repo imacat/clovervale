@@ -327,7 +327,7 @@ export const EN_MESSAGES = {
   'villager.nancy.line.1':
     'Welcome to Clovervale! If you need anything, go see the village chief. She lives in the biggest house, right at the back.',
   'villager.nancy.line.2':
-    'There are wild dogs at the village gate, and no one can go out. What are we going to do?',
+    "A pack of wild dogs has been hanging around the village gate lately, and everyone's too scared to go outside. Nobody knows where they came from. What are we going to do?",
   'villager.emma.name': 'Blacksmith Emma',
   'villager.emma.line.1': 'Just a moment, let me finish this blade first.',
   'villager.emma.line.2': "Don't stand too close, the sparks will catch you.",
