@@ -21,10 +21,10 @@ later, and so on until a server welcomes it, which closes the notice;
 a server that still keeps the player of the page welcomes it back with
 that player.  A server that turns the page away for being full has the
 notice tell so, and the page tries no more.  A server whose protocol
-does not match the page has the page stay on it, or, once the page has
-played on another, reload, for the client of that server.  An address
-that names no server a page can connect to leaves the page disconnected
-for good.</p>
+does not match the page has the page close the connection to it and stay
+as it is, or, once the page has played on another, reload, for the
+client of that server.  An address that names no server a page can
+connect to leaves the page disconnected for good.</p>
 </div></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
@@ -92,8 +92,9 @@ being full.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Takes note that a server has welcomed the page, which closes the
 notice that the connection is lost.  A server whose protocol does not
-match leaves the page on it, trying no more, or reloads the page if a
-server whose protocol matched has welcomed it before.</p>
+match has the page close the connection to it, trying no more, or
+reloads the page if a server whose protocol matched has welcomed it
+before.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

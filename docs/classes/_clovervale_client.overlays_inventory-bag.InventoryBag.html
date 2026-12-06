@@ -16,15 +16,15 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The bag of the player of the page: whether it is open, the slot its
 cursor is on, and the menu of what to do with the item there, if open.</p>
-<p>The bag opens and closes with the I key or a click on its icon.  While it
+<p>The bag opens and closes with I or a click on its icon.  While it
 is open, the arrow keys move its cursor over the slots, laid out in
-<a href="../variables/_clovervale_client.overlays_inventory-bag.BAG_COLUMNS.html" class="tsd-kind-variable">BAG_COLUMNS</a> rows of as many slots, stopping at the edges, and
-Enter or a click on a slot that holds an item opens the menu of the item.
+<a href="../variables/_clovervale_client.overlays_inventory-bag.BAG_COLUMNS.html" class="tsd-kind-variable">BAG_COLUMNS</a> rows of as many slots, stopping at the edges.  Enter
+or a click on a slot that holds an item opens the menu of the item.
 While the menu is open, the up and down arrows move its cursor over the
-<a href="#menuentries" class="tsd-kind-accessor">menuEntries</a>, and Enter or a click on one carries it out, which
+<a href="#menuentries" class="tsd-kind-accessor">menuEntries</a>.  Enter or a click on one carries it out, which
 closes the menu and leaves the bag open, unless it cannot be chosen, in
 which case nothing happens.  Esc closes the menu if it is open, and the
-bag otherwise.  The I key held down and repeating neither opens nor
+bag otherwise.  Holding I down so that it repeats neither opens nor
 closes the bag.  While the bag is open, it takes every other key of the
 game too, so that nothing else on the page does anything with it, and
 leaves every other key to the browser.</p>
@@ -116,9 +116,9 @@ leaves every other key to the browser.</p>
 <div class="tsd-signature" id="menuentriesmenuentries"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">menuEntries</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_client.overlays_inventory-bag.MenuEntry.html" class="tsd-signature-type tsd-kind-interface">MenuEntry</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>What the menu of the item in the slot the cursor of the bag is on
-lists, whether or not the menu is open: using the item, if it can be
-used, which can be chosen only while the player is alive and lacks
-health, and then dropping it, which can always be chosen.</p>
+lists, regardless of whether the menu is open: using the item, if it
+can be used, which can be chosen only while the player is alive and
+lacks health, and then dropping it, which can always be chosen.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/_clovervale_client.overlays_inventory-bag.MenuEntry.html" class="tsd-signature-type tsd-kind-interface">MenuEntry</a><span class="tsd-signature-symbol">[]</span></h4><p>The actions, in the order the menu
 lists them, or none for an empty slot.</p>

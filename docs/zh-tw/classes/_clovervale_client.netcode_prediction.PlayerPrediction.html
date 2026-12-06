@@ -19,10 +19,10 @@ once the server has all its inputs.</p>
 <p>The player moves by the rules of the server, at the rate of the server,
 from the moment of an input, on the ground of the map it is in.  It takes
 no steps while it rests, and so leaves it to the server to push it out of
-the way of the villagers who push the players aside then, which shows
-when a snapshot tells of it, as a correction.</p>
+the way of the villagers who push the players aside then.  Such a push
+shows as a correction, when a snapshot tells of it.</p>
 <p>Each step the page takes is numbered as the step of the server at which
-the server is to take the same step, and the villager who pushes the
+the server is to take the same step.  The villager who pushes the
 players aside is where it is at that step of the server, to stop the
 player or push it aside.  From one step to the
 next, the numbers go up by one, as the server takes a step of a player
@@ -166,10 +166,10 @@ player is after, as of the last time it was brought up to a time.</p>
 <div class="tsd-signature" id="toldsteptoldstep"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">toldStep</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>The number of the step of the server after which the server told the
-predicted motion of the player, just as it is, if the page has not
-moved the player on from there by a step of its own, or <code>null</code> if it
-has.  The motion is then just what the server had after that step, and
-no input the page took in since has come into effect in it.</p>
+predicted motion of the player, just as it is.  While it is a number,
+the motion is just what the server had after that step, and no input
+the page took in since has come into effect in it.  It is <code>null</code> once
+the page has moved the player on from there by a step of its own.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><p>The number of the step.</p>
 </div></li></ul></section></section></details>
@@ -202,8 +202,9 @@ milliseconds, which is no earlier than any time told before.</p>
 it there, once the server has told that the player is in that map.</p>
 <p>The player becomes what the server tells, moved on by the inputs the
 server had not gotten to and by the steps the page has taken that the
-server had not, as in <a href="#reconcile" class="tsd-kind-method">PlayerPrediction.reconcile</a>, but by the
-rules and on the ground of that map, as it goes on moving from then on.
+server had not, as in <a href="#reconcile" class="tsd-kind-method">PlayerPrediction.reconcile</a>.  It is moved
+on by the rules and on the ground of that map, though, as it goes on
+moving from then on.
 That is no correction, and the player is drawn there at once, without
 gliding from where it was.  The inputs go on being numbered from where
 they were.</p>
@@ -330,9 +331,10 @@ milliseconds, which is no earlier than any time told before.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Sets the player right by what the server tells of it.</p>
 <p>The player becomes what the server tells, moved on by the inputs the
-server had not gotten to, and by the steps the page has taken that the
-server had not, which are the steps of the server that follow.  If that
-is not what was predicted, it is a correction, which shows at once.</p>
+server had not gotten to.  It is moved on, too, by the steps the page
+has taken that the server had not, which are the steps of the server
+that follow.  If that is not what was predicted, it is a correction,
+which shows at once.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

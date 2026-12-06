@@ -165,8 +165,9 @@ on speaking while it moves around.</p>
 <div class="tsd-signature tsd-anchor-link" id="followplayer-1"><span class="tsd-kind-call-signature">followPlayer</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">head</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Vector3</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#followplayer-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Moves the bubble of a player, if it has one, to just above its head,
-where the head is now, as it goes on speaking while it moves around,
-or keeps the bubble from being seen while the player is off the screen.
+where the head is now, as it goes on speaking while it moves around.
+While the player is off the screen, it keeps the bubble from being
+seen instead.
 The bubble goes on aging unseen.</p>
 </div>
 <div class="tsd-parameters">
@@ -255,8 +256,8 @@ just above its head, for as long as <a href="../functions/_clovervale_client.spe
 tells, in place of any bubble of a villager shown before.  The
 bubbles of the players stay as they are.</p>
 <p>A villager says the line it is given, or else, with several lines, one
-of them, picked at random, but never the line it said the time before,
-save that one who greets first says its first line the first time.
+of them, picked at random, but never the line it said the time before.
+One who greets first, though, says its first line the first time.
 It is called by the name it goes by once it has told the player of the
 page who it is, if it has, as <a href="#noticeacquaintances" class="tsd-kind-method">noticeAcquaintances</a> was last told.</p>
 </div>

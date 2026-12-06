@@ -16,7 +16,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>What stands wherever the player of the page is, which goes with it from
 map to map, and the map it is in: the latest snapshots it is shown from,
-every set of figures, the hits and the heals, and the bubbles of what the
+every set of figures, the hits and the healing, and the bubbles of what the
 villagers and the players say.</p>
 </div></section>
 <section class="tsd-panel">
@@ -123,7 +123,7 @@ villagers and the players say.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Makes the descriptions of the debug hook that tell of what stands
 wherever the player of the page is: the map, the figures, the latest
-snapshot, the hits and the heals, and the bubbles of what is said.</p>
+snapshot, the hits and the healing, and the bubbles of what is said.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <a href="../types/_clovervale_client.app_map-stage.StageDescriptions.html" class="tsd-signature-type tsd-kind-type-alias">StageDescriptions</a></h4><p>The descriptions.</p>
 </div></li></ul></section>
@@ -248,8 +248,8 @@ the first snapshot.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="receiveevents-1"><span class="tsd-kind-call-signature">receiveEvents</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">events</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/_clovervale_shared.combat.GameEvent.html" class="tsd-signature-type tsd-kind-type-alias">GameEvent</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#receiveevents-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Takes the hits and the heals the server tells of, to show each once
-its moment comes, as <a href="_clovervale_client.figures_event-display.EventDisplay.html#receive" class="tsd-kind-method">EventDisplay.receive</a> tells.</p>
+<div class="tsd-comment tsd-typography"><p>Takes the hits and the healing events the server tells of, to show each
+once its moment comes, as <a href="_clovervale_client.figures_event-display.EventDisplay.html#receive" class="tsd-kind-method">EventDisplay.receive</a> tells.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -270,7 +270,7 @@ first snapshot of a map the server has told the player of the page is
 in from now on, as <a href="#notecomingmap" class="tsd-kind-method">noteComingMap</a> took note of, shows that map,
 as <a href="_clovervale_client.maps_map-switch.MapSwitch.html#enter" class="tsd-kind-method">MapSwitch.enter</a> tells, after forgetting what was shown of
 the map left: the snapshots, and with them the players and the monsters
-seen, the hits and the heals, as <a href="_clovervale_client.figures_event-display.EventDisplay.html#clear" class="tsd-kind-method">EventDisplay.clear</a> tells, what
+seen, the hits and the healing, as <a href="_clovervale_client.figures_event-display.EventDisplay.html#clear" class="tsd-kind-method">EventDisplay.clear</a> tells, what
 a villager or a player there was saying, and every set of figures, as
 <a href="_clovervale_client.figures_figure-registry.FigureRegistry.html#clear" class="tsd-kind-method">FigureRegistry.clear</a> tells.  The items, the monsters and the
 events of each map are numbered on their own, so that nothing of one
@@ -307,7 +307,7 @@ the first snapshot there, or <code>null</code> otherwise.</p>
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="returnhome-1"><span class="tsd-kind-call-signature">returnHome</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#returnhome-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Forgets the map coming, the snapshots, the hits and the heals, as
+<div class="tsd-comment tsd-typography"><p>Forgets the map coming, the snapshots, the hits and the healing, as
 <a href="_clovervale_client.figures_event-display.EventDisplay.html#clear" class="tsd-kind-method">EventDisplay.clear</a> tells, every bubble of what a villager or a
 player was saying, and every set of figures, as
 <a href="_clovervale_client.figures_figure-registry.FigureRegistry.html#clear" class="tsd-kind-method">FigureRegistry.clear</a> tells, as the page disconnects.  A page
@@ -323,11 +323,11 @@ fountain, as a page does before it connects.</p>
 <div class="tsd-signature tsd-anchor-link" id="show-1"><span class="tsd-kind-call-signature">show</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">frame</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_client.figures_figure-set.FigureFrame.html" class="tsd-signature-type tsd-kind-interface">FigureFrame</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#show-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Shows every set of figures as things are at a frame, as
-<a href="_clovervale_client.figures_figure-registry.FigureRegistry.html#show" class="tsd-kind-method">FigureRegistry.show</a> tells, with the bubbles of what the players
-say kept above their heads as they move around, and the hits and the
-heals whose moment has come, as <a href="_clovervale_client.figures_event-display.EventDisplay.html#show" class="tsd-kind-method">EventDisplay.show</a> tells.  A
-bubble is not seen while its player is off the screen, and is taken
-away once its player is shown no more.</p>
+<a href="_clovervale_client.figures_figure-registry.FigureRegistry.html#show" class="tsd-kind-method">FigureRegistry.show</a> tells.  The bubbles of what the players say
+are kept above their heads as they move around.  The hits and the
+healing events whose moment has come are shown, as
+<a href="_clovervale_client.figures_event-display.EventDisplay.html#show" class="tsd-kind-method">EventDisplay.show</a> tells.  A bubble is not seen while its player
+is off the screen, and is taken away once its player is shown no more.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

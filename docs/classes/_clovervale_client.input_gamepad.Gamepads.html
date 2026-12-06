@@ -136,9 +136,9 @@ standard mapping, do not count.</p>
 seconds.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="../types/_clovervale_client.input_gamepad.PadButton.html" class="tsd-signature-type tsd-kind-type-alias">PadButton</a><span class="tsd-signature-symbol">[]</span></h4><p>The buttons pressed since the pads were last
-read, once for each pad that pressed them, the left stick pushed
-beyond its dead zone as the way it is pushed most, and the left
-stick held long enough to repeat.</p>
+read, once for each pad that pressed them.  They include the left
+stick pushed beyond its dead zone, as the way it is pushed most, and
+the left stick held long enough to repeat.</p>
 </div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="resolveturn"><span>resolve<wbr/>Turn</span><a href="#resolveturn" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -185,7 +185,7 @@ beyond its dead zone, or none while paused.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>How many times farther the camera is to be from what
 it looks at: above 1 to zoom out, below 1 to zoom in, and 1 while
-paused, or while neither or both of LB and RB are held.</p>
+paused, or while LB and RB are both held or both released.</p>
 </div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">

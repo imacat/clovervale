@@ -70,10 +70,10 @@ it takes back.</p>
 <h3 class="tsd-anchor-link" id="request"><code class="tsd-tag">Readonly</code><span>request</span><a href="#request" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">request</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_shared.quests.StoryRequest.html" class="tsd-signature-type tsd-kind-interface">StoryRequest</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-comment tsd-typography"><p>What the quest asks of a villager for the player, as far as it has
-gotten, whenever the player arrives somewhere in particular in the map
-of that villager, as one that climbs out of the well does, or, if the
-request says so, whenever it comes into that map, or <code>null</code> for
-nothing.</p>
+gotten, or <code>null</code> for nothing.  It asks whenever the player arrives
+somewhere in particular in the map of that villager, as one that climbs
+out of the well does.  If the request says so, it also asks whenever
+the player comes into that map.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stage"><code class="tsd-tag">Readonly</code><span>stage</span><a href="#stage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -95,7 +95,7 @@ nothing.</p>
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">cue</span>: <a href="_clovervale_shared.quests.StoryCue.html" class="tsd-signature-type tsd-kind-interface">StoryCue</a></span>
-<div class="tsd-comment tsd-typography"><p>The event, and the villager who tells of it.</p>
+<div class="tsd-comment tsd-typography"><p>The event and the villager who tells of it.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>Whether the quest moved on.</p>
 </div></li></ul></section>
