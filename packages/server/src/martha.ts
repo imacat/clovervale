@@ -49,7 +49,7 @@ import { MarthaQueue, chooseApproach } from './martha-queue.ts';
 import type { Waiting } from './martha-queue.ts';
 import { MonsterBody } from './monster-body.ts';
 import type { AttackStep, WalkOutcome } from './monster-body.ts';
-import type { Player } from './player.ts';
+import type { Dialogue, Player } from './player.ts';
 import { BaseResident } from './resident.ts';
 import type {
   RequestTaker,
@@ -409,10 +409,15 @@ export class Martha
    *
    * @param {Player} player - The player, back, in no dialogue, keeping a
    *   talk with her.
+   * @throws {Error} If the player keeps no talk.
    */
   override resumeTalk(player: Player): void {
+    const kept: Dialogue | null = player.keptTalk;
+    if (kept === null) {
+      throw new Error(`Player ${String(player.id)} keeps no talk.`);
+    }
     if (
-      player.keptTalk?.isApproach === false &&
+      !kept.isApproach &&
       isVillagerFree(MARTHA_VILLAGER, [this.state]) &&
       measureDistance(player.mover.motion, this.#body.position) <= TALK_REACH
     ) {
