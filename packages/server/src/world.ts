@@ -629,10 +629,10 @@ export class World extends EventTarget implements QuestWorld {
    *   {@link World.describeItems} tells.  Then come the events that have
    *   happened since the news was last taken, in the order they happened.
    *   For each player, in the order they came in, it also holds what the
-   *   player alone is told of itself, as {@link World.describePrivateView}
-   *   tells; what the villagers have said to it in passing, or within its
-   *   hearing, and what was said within its hearing, since the news was
-   *   last taken, each in the order it was said; and its whole journal.
+   *   player alone is told of itself, as {@link PrivateView} tells; what
+   *   the villagers have said to it in passing, or within its hearing, and
+   *   what was said within its hearing, since the news was last taken, each
+   *   in the order it was said; and its whole journal.
    */
   takeNews(): WorldNews {
     return {
@@ -660,32 +660,19 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
-   * Describes what only a player itself is to be told of itself, as it is
-   * now.
-   *
-   * @param {number} id - The identifier of the player.
-   * @returns {PrivateView | null} How far the player has gotten with the
-   *   inputs of its peer, how its latest slash was judged, or `null` before
-   *   its first, what it carries, in the order of the slots, its silver
-   *   coins, the dialogue it is in as it stands, or `null` if none, the
-   *   villagers who have told it who they are, in the order they did, the
-   *   stage of each quest it has taken on and whether it has read it,
-   *   whether it has reached the end of the story, whether it has seen the ending through, and how each
-   *   monster to be seen stands toward it, in the order
-   *   {@link World.listMonsters} tells them; or `null` if the player is not
-   *   in the world.
-   */
-  describePrivateView(id: number): PrivateView | null {
-    const player: Player | undefined = this.#roster.find(id);
-    return player === undefined ? null : this.#describeView(player);
-  }
-
-  /**
    * Describes what only a player of the world itself is to be told of
-   * itself, as it is now, as {@link World.describePrivateView} tells.
+   * itself, as it is now.
    *
    * @param {Player} player - The player.
-   * @returns {PrivateView} What it is to be told.
+   * @returns {PrivateView} How far the player has gotten with the inputs of
+   *   its peer, how its latest slash was judged, or `null` before its
+   *   first, what it carries, in the order of the slots, its silver coins,
+   *   the dialogue it is in as it stands, or `null` if none, the villagers
+   *   who have told it who they are, in the order they did, the stage of
+   *   each quest it has taken on and whether it has read it, whether it has
+   *   reached the end of the story, whether it has seen the ending through,
+   *   and how each monster to be seen stands toward it, in the order
+   *   {@link World.listMonsters} tells them.
    */
   #describeView(player: Player): PrivateView {
     return {

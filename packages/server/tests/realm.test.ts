@@ -78,7 +78,7 @@ import { NavigationGraph } from '../../shared/src/navigation.ts';
 
 import { Realm } from '../src/realm.ts';
 import { RESIDENT_FACTORIES } from '../src/resident-factories.ts';
-import type { World } from '../src/world.ts';
+import type { PlayerNews, World } from '../src/world.ts';
 import { createRandom } from './helpers.ts';
 
 /** How far a walking player goes in one simulation step, in meters. */
@@ -551,7 +551,7 @@ describe('the caves of the realm', () => {
     turnPlayer(realm, id, patch);
     giveInput(realm, id, { type: 'pick' });
     realm.step();
-    expect(realm.findWorld(id)?.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(realm, id)?.inventory).toEqual([
       'clover',
     ]);
     walkInVillage(realm, id, BURROW);
@@ -575,7 +575,7 @@ describe('the caves of the realm', () => {
     walkAlong(realm, id, [{ x: 0, z: chest.z }]);
     walkToRope(realm, id);
     travel(realm, id);
-    expect(realm.findWorld(id)?.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(realm, id)?.inventory).toEqual([
       'sword',
     ]);
     walkInVillage(realm, id, BURROW);
@@ -622,7 +622,7 @@ describe('a player at the rope in the cave', () => {
     walkToContainer(realm, id, barrel);
     giveInput(realm, id, { type: 'pick' });
     realm.step();
-    expect(realm.findWorld(id)?.describePrivateView(id)?.silver).toBe(5);
+    expect(viewPlayer(realm, id)?.silver).toBe(5);
     const back: GroundVector[] | null = new NavigationGraph(
       CAVE_TERRAIN,
     ).findPath(findPlayer(realm, id), BY_ROPE);
@@ -630,7 +630,7 @@ describe('a player at the rope in the cave', () => {
     walkToRope(realm, id);
     travel(realm, id);
     expect(findMap(realm, id)).toBe('village');
-    expect(realm.findWorld(id)?.describePrivateView(id)?.silver).toBe(5);
+    expect(viewPlayer(realm, id)?.silver).toBe(5);
     const [snapshot] = listSnapshots(realm.composeMessages().get(id) ?? []);
     expect(snapshot?.silver).toBe(5);
     expect(snapshot?.inventory).toEqual([]);
@@ -758,7 +758,8 @@ function findMartha(realm: Realm, id: number): MonsterState | undefined {
 }
 
 /**
- * Tells what a player of a realm alone is told of itself now.
+ * Tells what a player of a realm alone is told of itself now, taking the
+ * news of its world, as {@link World.takeNews} tells.
  *
  * @param {Realm} realm - The realm.
  * @param {number} id - The identifier of the player.
@@ -766,7 +767,12 @@ function findMartha(realm: Realm, id: number): MonsterState | undefined {
  *   world.
  */
 function viewPlayer(realm: Realm, id: number): PrivateView | null {
-  return realm.findWorld(id)?.describePrivateView(id) ?? null;
+  return (
+    realm
+      .findWorld(id)
+      ?.takeNews()
+      .news.find((player: PlayerNews) => player.id === id)?.view ?? null
+  );
 }
 
 /**

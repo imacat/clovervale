@@ -95,6 +95,7 @@ import type {
   Placement,
   PlayerState,
   Pose,
+  PrivateView,
   Quest,
   QuestId,
   QuestJSON,
@@ -212,6 +213,33 @@ function findJournal(news: WorldNews, id: number): readonly JournalEntry[] {
   );
 }
 
+/**
+ * Finds what a player alone is told of itself in the news of its world.
+ *
+ * @param {WorldNews} news - The news, as {@link World.takeNews} takes it.
+ * @param {number} id - The identifier of the player.
+ * @returns {PrivateView | null} What it is told, or `null` if the player
+ *   is not in the world.
+ */
+function findView(news: WorldNews, id: number): PrivateView | null {
+  return (
+    news.news.find((player: PlayerNews) => player.id === id)?.view ?? null
+  );
+}
+
+/**
+ * Tells what a player of a world alone is told of itself now, taking the
+ * news of the world, as {@link World.takeNews} tells.
+ *
+ * @param {World} world - The world.
+ * @param {number} id - The identifier of the player.
+ * @returns {PrivateView | null} What it is told, or `null` if it is not in
+ *   the world.
+ */
+function viewPlayer(world: World, id: number): PrivateView | null {
+  return findView(world.takeNews(), id);
+}
+
 /** The number of the last input a test has given a world. */
 let lastSequence = 0;
 
@@ -299,9 +327,9 @@ function findPlayer(world: World, id: number): PlayerState {
  */
 function tellQuests(world: World, id: number): QuestJSON[] {
   return (
-    world
-      .describePrivateView(id)
-      ?.quests.map((quest: Quest): QuestJSON => quest.toJSON()) ?? []
+    viewPlayer(world, id)?.quests.map(
+      (quest: Quest): QuestJSON => quest.toJSON(),
+    ) ?? []
   );
 }
 
@@ -353,7 +381,7 @@ function findAttitude(
   const index: number = world
     .listMonsters()
     .findIndex((monster: MonsterState) => monster.id === monsterId);
-  return world.describePrivateView(id)?.attitudes[index];
+  return viewPlayer(world, id)?.attitudes[index];
 }
 
 /**
@@ -733,7 +761,7 @@ describe('a player who interacts by the fountain', () => {
     interactPlayer(world, id, world.time - 200);
     world.step();
     expect(findPlayer(world, id).action).toBe('Drink');
-    expect(world.describePrivateView(id)?.slash).toBeNull();
+    expect(viewPlayer(world, id)?.slash).toBeNull();
   });
 
   it('slashes facing away from the fountain', () => {
@@ -744,7 +772,7 @@ describe('a player who interacts by the fountain', () => {
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id).action).toBe('Slash');
-    expect(world.describePrivateView(id)?.slash).toMatchObject({
+    expect(viewPlayer(world, id)?.slash).toMatchObject({
       isHit: false,
     });
   });
@@ -760,9 +788,10 @@ describe('a player who interacts by Nancy', () => {
     interactPlayer(world, id, world.time - 200);
     world.step();
     expect(findPlayer(world, id).action).toBe('Talk');
-    expect(world.describePrivateView(id)?.slash).toBeNull();
+    const news: WorldNews = world.takeNews();
+    expect(findView(news, id)?.slash).toBeNull();
     stepTimes(world, TALK_STEPS);
-    expect(world.takeNews().events).toEqual([]);
+    expect([...news.events, ...world.takeNews().events]).toEqual([]);
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
   });
 
@@ -774,7 +803,7 @@ describe('a player who interacts by Nancy', () => {
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id).action).toBe('Slash');
-    expect(world.describePrivateView(id)?.slash).toMatchObject({
+    expect(viewPlayer(world, id)?.slash).toMatchObject({
       isHit: false,
     });
   });
@@ -905,7 +934,7 @@ describe('a slash', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
     world.step();
-    expect(world.describePrivateView(id)?.slash).toBeNull();
+    expect(viewPlayer(world, id)?.slash).toBeNull();
   });
 });
 
@@ -922,7 +951,7 @@ describe('a slash that names the time its peer showed', () => {
         target: { kind: 'monster', id: VILLAGE_DOG_ID },
       }),
     );
-    expect(world.describePrivateView(id)?.slash).toEqual({
+    expect(viewPlayer(world, id)?.slash).toEqual({
       step: world.stepCount,
       rewind: world.time - viewTime,
       isHit: true,
@@ -938,7 +967,7 @@ describe('a slash that names the time its peer showed', () => {
     expect(world.takeNews().events).not.toContainEqual(
       expect.objectContaining({ attacker: { kind: 'player', id } }),
     );
-    expect(world.describePrivateView(id)?.slash).toEqual({
+    expect(viewPlayer(world, id)?.slash).toEqual({
       step: world.stepCount,
       rewind: 0,
       isHit: false,
@@ -950,7 +979,7 @@ describe('a slash that names the time its peer showed', () => {
     const { id } = runGetaway(world);
     interactPlayer(world, id, world.time + 1000);
     world.step();
-    expect(world.describePrivateView(id)?.slash).toMatchObject({
+    expect(viewPlayer(world, id)?.slash).toMatchObject({
       rewind: 0,
       isHit: false,
     });
@@ -961,7 +990,7 @@ describe('a slash that names the time its peer showed', () => {
     const { id } = runGetaway(world);
     interactPlayer(world, id, 0);
     world.step();
-    expect(world.describePrivateView(id)?.slash).toMatchObject({
+    expect(viewPlayer(world, id)?.slash).toMatchObject({
       rewind: LAG_COMPENSATION_LIMIT,
     });
   });
@@ -972,7 +1001,7 @@ describe('a slash that names the time its peer showed', () => {
     stepTimes(world, LAG_COMPENSATION_LIMIT / STEP_MILLISECONDS);
     interactPlayer(world, id, viewTime);
     world.step();
-    expect(world.describePrivateView(id)?.slash).toMatchObject({
+    expect(viewPlayer(world, id)?.slash).toMatchObject({
       rewind: LAG_COMPENSATION_LIMIT,
       isHit: false,
     });
@@ -1227,13 +1256,13 @@ describe('a player who picks by a patch of clover', () => {
     const full: readonly number[] = world.describeItems().clovers;
     pickItem(world, id);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['clover']);
     expect(world.describeItems().clovers).toEqual(
       full.filter((patch: number) => patch !== PATCH),
     );
     // A pick is no slash, and does not move the player.
     expect(findPlayer(world, id)).toEqual(before);
-    expect(world.describePrivateView(id)?.slash).toBeNull();
+    expect(viewPlayer(world, id)?.slash).toBeNull();
   });
 
   it('leaves the patch to grow a new clover after a while', () => {
@@ -1254,7 +1283,7 @@ describe('a player who picks by a patch of clover', () => {
     world.step();
     pickItem(world, id);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['clover']);
   });
 
   it('gets the clover before another player who picks it at once', () => {
@@ -1264,8 +1293,8 @@ describe('a player who picks by a patch of clover', () => {
     pickItem(world, second);
     pickItem(world, first);
     world.step();
-    expect(world.describePrivateView(first)?.inventory).toEqual(['clover']);
-    expect(world.describePrivateView(second)?.inventory).toEqual([]);
+    expect(viewPlayer(world, first)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, second)?.inventory).toEqual([]);
   });
 
   it('gets the clover before another player who picks it a step later', () => {
@@ -1276,8 +1305,8 @@ describe('a player who picks by a patch of clover', () => {
     world.step();
     pickItem(world, first);
     world.step();
-    expect(world.describePrivateView(first)?.inventory).toEqual([]);
-    expect(world.describePrivateView(second)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, first)?.inventory).toEqual([]);
+    expect(viewPlayer(world, second)?.inventory).toEqual(['clover']);
   });
 
   it('carries no more than its inventory holds', () => {
@@ -1286,12 +1315,12 @@ describe('a player who picks by a patch of clover', () => {
     for (let count = 1; count <= INVENTORY_SIZE; count++) {
       pickItem(world, id);
       world.step();
-      expect(world.describePrivateView(id)?.inventory).toHaveLength(count);
+      expect(viewPlayer(world, id)?.inventory).toHaveLength(count);
       stepTimes(world, REGROW_STEPS);
     }
     pickItem(world, id);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(
+    expect(viewPlayer(world, id)?.inventory).toHaveLength(
       INVENTORY_SIZE,
     );
     expect(world.describeItems().clovers).toContain(PATCH);
@@ -1389,7 +1418,7 @@ describe('Toby picking at a patch of clover', () => {
     world.step();
     world.step();
     expect(world.stepCount).toBe(grab);
-    expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['clover']);
     expect(world.describeItems().villagerFind).not.toBe(grab);
   });
 
@@ -1400,7 +1429,7 @@ describe('Toby picking at a patch of clover', () => {
     pickItem(world, id);
     world.step();
     expect(world.stepCount).toBe(grab);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     expect(world.describeItems().villagerFind).toBe(grab);
   });
 
@@ -1569,14 +1598,14 @@ describe('a player who talks to Toby', () => {
     const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
     const id: number = admitTalker(world, []);
     expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'clover',
     ]);
     for (let count = 2; count < INVENTORY_SIZE; count++) {
       expect(talkToToby(world, id)).toEqual(['toby:villager.toby.gift']);
     }
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(
+    expect(viewPlayer(world, id)?.inventory).toHaveLength(
       INVENTORY_SIZE,
     );
   });
@@ -1589,7 +1618,7 @@ describe('a player who talks to Toby', () => {
     );
     const id: number = admitTalker(world, full);
     expect(talkToToby(world, id)).toEqual(['toby:villager.toby.line.3']);
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(
+    expect(viewPlayer(world, id)?.inventory).toHaveLength(
       INVENTORY_SIZE,
     );
     expect(world.describeItems().items).toEqual([]);
@@ -1621,16 +1650,16 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     const id: number = admitTalker(world, [], []);
     expect(tellQuests(world, id)).toEqual([]);
     expect(talkToToby(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'toby',
       line: 'dialogue.toby.hurt',
       replies: ['dialogue.toby.promise'],
       turn: 1,
     });
     expect(tellQuests(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['spy-token']);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
@@ -1643,7 +1672,7 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     const player: PlayerState = findPlayer(world, id);
     steerPlayer(world, id, { x: 1, z: 0 });
     stepTimes(world, 2 * SIMULATION_RATE);
-    expect(world.describePrivateView(id)?.dialogue).not.toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).not.toBeNull();
     expect(findPlayer(world, id)).toMatchObject({
       x: player.x,
       z: player.z,
@@ -1656,8 +1685,8 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       const world = new RecordingWorld(() => 0.99, RESIDENT_FACTORIES);
       const id: number = admitTalker(world, [], [new TobyQuest(stage)]);
       expect(talkToToby(world, id)).toEqual(['toby:dialogue.toby.moan']);
-      expect(world.describePrivateView(id)?.dialogue).toBeNull();
-      expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
+      expect(viewPlayer(world, id)?.dialogue).toBeNull();
+      expect(viewPlayer(world, id)?.inventory).toEqual(['spy-token']);
       expect(talkToToby(world, id)).toEqual(['toby:dialogue.toby.moan']);
       expect(tellQuests(world, id)).toEqual([
         { id: 'toby-hurt', stage, isRead: false },
@@ -1673,24 +1702,24 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       [new TobyQuest('supplied')],
     );
     expect(talkToToby(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'toby',
       line: 'dialogue.toby.moan',
       replies: ['dialogue.toby.dress'],
       turn: 1,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'martha-ointment',
     ]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'toby',
       line: 'dialogue.toby.thanks',
       replies: [],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'martha-ointment',
     ]);
@@ -1698,8 +1727,8 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
       { id: 'toby-hurt', stage: 'supplied', isRead: false },
     ]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'clover',
     ]);
@@ -1719,13 +1748,13 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     talkToToby(world, id);
     reply(world, id);
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(
+    expect(viewPlayer(world, id)?.inventory).toHaveLength(
       INVENTORY_SIZE,
     );
-    expect(world.describePrivateView(id)?.inventory).not.toContain(
+    expect(viewPlayer(world, id)?.inventory).not.toContain(
       'martha-ointment',
     );
-    expect(world.describePrivateView(id)?.inventory.at(-1)).toBe('clover');
+    expect(viewPlayer(world, id)?.inventory.at(-1)).toBe('clover');
     expect(world.describeItems().items).toEqual([]);
   });
 
@@ -1788,11 +1817,11 @@ describe('a player on the quest of Toby, hurt, who talks to him', () => {
     world.step();
     expect(world.describeItems().items).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.toby.thanks',
     );
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'clover',
     ]);
@@ -1898,7 +1927,7 @@ function isQuestRead(
   id: number,
   quest: QuestId,
 ): boolean | undefined {
-  const quests: readonly Quest[] = world.describePrivateView(id)?.quests ?? [];
+  const quests: readonly Quest[] = viewPlayer(world, id)?.quests ?? [];
   return findQuest(quests, quest)?.isRead;
 }
 
@@ -2006,14 +2035,14 @@ describe('a player who talks to Basil the apothecary', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const id: number = admitShopper(world, 3);
     expect(talkToBasil(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'basil',
       line: 'dialogue.basil.offer',
       replies: OFFER_REPLIES,
       turn: 1,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(3);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.silver).toBe(3);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 
   it('buys a potion for its price as it answers, and may buy another', () => {
@@ -2023,45 +2052,45 @@ describe('a player who talks to Basil the apothecary', () => {
     ]);
     talkToBasil(world, id);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'basil',
       line: 'dialogue.basil.sold',
       replies: OFFER_REPLIES,
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(
+    expect(viewPlayer(world, id)?.silver).toBe(
       2 * HEALING_POTION_PRICE + 1,
     );
-    expect(world.describePrivateView(id)?.inventory).toEqual(['sword']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['sword']);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.basil.sold',
       turn: 3,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(
+    expect(viewPlayer(world, id)?.silver).toBe(
       HEALING_POTION_PRICE + 1,
     );
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'sword',
       'healing-potion',
     ]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'basil',
       line: 'dialogue.basil.short',
       replies: [],
       turn: 4,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(1);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.silver).toBe(1);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'sword',
       'healing-potion',
       'healing-potion',
     ]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.silver).toBe(1);
-    expect(world.describePrivateView(id)?.inventory).toHaveLength(3);
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.silver).toBe(1);
+    expect(viewPlayer(world, id)?.inventory).toHaveLength(3);
   });
 
   it('is told it is short once the potion it buys takes its coins', () => {
@@ -2070,11 +2099,11 @@ describe('a player who talks to Basil the apothecary', () => {
     talkToBasil(world, id);
     reply(world, id, 0);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.basil.short',
     );
-    expect(world.describePrivateView(id)?.silver).toBe(0);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.silver).toBe(0);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'healing-potion',
     ]);
   });
@@ -2085,11 +2114,11 @@ describe('a player who talks to Basil the apothecary', () => {
     talkToBasil(world, id);
     reply(world, id, 0);
     reply(world, id, 1);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.basil.farewell',
     );
-    expect(world.describePrivateView(id)?.silver).toBe(1);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.silver).toBe(1);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'healing-potion',
     ]);
   });
@@ -2099,14 +2128,14 @@ describe('a player who talks to Basil the apothecary', () => {
     const id: number = admitShopper(world, HEALING_POTION_PRICE - 1);
     talkToBasil(world, id);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.basil.short',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.silver).toBe(
+    expect(viewPlayer(world, id)?.silver).toBe(
       HEALING_POTION_PRICE - 1,
     );
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 
   it('buys nothing with a full bag, and nothing is laid on the ground', () => {
@@ -2118,12 +2147,12 @@ describe('a player who talks to Basil the apothecary', () => {
     const id: number = admitShopper(world, HEALING_POTION_PRICE, full);
     talkToBasil(world, id);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.basil.full',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.silver).toBe(HEALING_POTION_PRICE);
-    expect(world.describePrivateView(id)?.inventory).toEqual(full);
+    expect(viewPlayer(world, id)?.silver).toBe(HEALING_POTION_PRICE);
+    expect(viewPlayer(world, id)?.inventory).toEqual(full);
     expect(world.describeItems().items).toEqual([]);
   });
 
@@ -2136,7 +2165,7 @@ describe('a player who talks to Basil the apothecary', () => {
     const id: number = admitShopper(world, 0, full);
     talkToBasil(world, id);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.basil.short',
     );
   });
@@ -2146,16 +2175,16 @@ describe('a player who talks to Basil the apothecary', () => {
     const id: number = admitShopper(world, HEALING_POTION_PRICE);
     talkToBasil(world, id);
     reply(world, id, 1);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'basil',
       line: 'dialogue.basil.farewell',
       replies: [],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.silver).toBe(HEALING_POTION_PRICE);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.silver).toBe(HEALING_POTION_PRICE);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('neither uses nor puts down an item while they talk', () => {
@@ -2166,9 +2195,9 @@ describe('a player who talks to Basil the apothecary', () => {
     useItem(world, id, 1);
     dropItem(world, id, 0);
     world.step();
-    expect(world.describePrivateView(id)?.dialogue).not.toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).not.toBeNull();
     expect(findPlayer(world, id).health).toBe(30);
-    expect(world.describePrivateView(id)?.inventory).toEqual(carried);
+    expect(viewPlayer(world, id)?.inventory).toEqual(carried);
     expect(world.describeItems().items).toEqual([]);
   });
 });
@@ -2181,7 +2210,7 @@ describe('a player who puts an item down', () => {
     world.step();
     dropItem(world, id);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     const player: PlayerState = findPlayer(world, id);
     const [item] = world.describeItems().items;
     expect(item?.kind).toBe('clover');
@@ -2194,14 +2223,14 @@ describe('a player who puts an item down', () => {
     pickClovers(world, id, 3);
     dropItem(world, id, 1);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'clover',
       'clover',
     ]);
     expect(world.describeItems().items).toHaveLength(1);
     dropItem(world, id, 1);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['clover']);
     expect(world.describeItems().items).toHaveLength(2);
   });
 
@@ -2217,11 +2246,11 @@ describe('a player who puts an item down', () => {
     const { id: other }: PlayerState = world.addPlayer([]);
     dropItem(world, other, 0);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'clover',
       'clover',
     ]);
-    expect(world.describePrivateView(other)?.inventory).toEqual([]);
+    expect(viewPlayer(world, other)?.inventory).toEqual([]);
     expect(world.describeItems().items).toEqual([]);
   });
 
@@ -2238,8 +2267,8 @@ describe('a player who puts an item down', () => {
     turnPlayer(world, picker, item ?? PATCH_CENTER);
     pickItem(world, picker);
     world.step();
-    expect(world.describePrivateView(picker)?.inventory).toEqual(['clover']);
-    expect(world.describePrivateView(dropper)?.inventory).toEqual([]);
+    expect(viewPlayer(world, picker)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, dropper)?.inventory).toEqual([]);
     expect(world.describeItems().items).toEqual([]);
   });
 
@@ -2260,7 +2289,7 @@ describe('a player who puts an item down', () => {
       pickItem(world, id);
       world.step();
       expect(
-        world.describePrivateView(id)?.inventory,
+        viewPlayer(world, id)?.inventory,
         `facing ${String(yaw)}`,
       ).toEqual(['clover']);
       expect(world.describeItems().items).toEqual([]);
@@ -2344,16 +2373,16 @@ describe('a player who uses a healing potion', () => {
     useItem(world, id, 1);
     world.step();
     expect(findPlayer(world, id).health).toBe(80);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
-      'clover',
-      'sword',
-    ]);
     expect(world.takeNews().events).toEqual([
       expect.objectContaining({
         type: 'heal',
         target: { kind: 'player', id },
         amount: 50,
       }),
+    ]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
+      'clover',
+      'sword',
     ]);
   });
 
@@ -2365,10 +2394,10 @@ describe('a player who uses a healing potion', () => {
     useItem(world, id, 0);
     world.step();
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
     expect(world.takeNews().events).toEqual([
       expect.objectContaining({ type: 'heal', amount: 20 }),
     ]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 
   it('keeps the potion at full health', () => {
@@ -2377,10 +2406,10 @@ describe('a player who uses a healing potion', () => {
     useItem(world, id, 0);
     world.step();
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(world.takeNews().events).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'healing-potion',
     ]);
-    expect(world.takeNews().events).toEqual([]);
   });
 
   it('keeps the potion while it lies dead', () => {
@@ -2390,10 +2419,10 @@ describe('a player who uses a healing potion', () => {
     useItem(world, id, 0);
     world.step();
     expect(findPlayer(world, id).health).toBe(0);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(world.takeNews().events).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'healing-potion',
     ]);
-    expect(world.takeNews().events).toEqual([]);
   });
 
   it('uses nothing from an empty slot, one out of range, or one that cannot be used', () => {
@@ -2405,8 +2434,8 @@ describe('a player who uses a healing potion', () => {
       world.step();
     }
     expect(findPlayer(world, id).health).toBe(30);
-    expect(world.describePrivateView(id)?.inventory).toEqual(carried);
     expect(world.takeNews().events).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual(carried);
   });
 
   it('gets health back in the cave too', () => {
@@ -2418,7 +2447,7 @@ describe('a player who uses a healing potion', () => {
     useItem(world, id, 0);
     world.step();
     expect(findPlayer(world, id).health).toBe(90);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 });
 
@@ -2426,7 +2455,7 @@ describe('the inventory of a player', () => {
   it('is empty when the player comes into the world', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 
   it('is kept through death', () => {
@@ -2437,7 +2466,7 @@ describe('the inventory of a player', () => {
     killPlayer(world, id);
     stepTimes(world, DEATH_STEPS);
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
-    expect(world.describePrivateView(id)?.inventory).toEqual(['clover']);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['clover']);
   });
 
   it('is told of its player alone', () => {
@@ -2446,7 +2475,7 @@ describe('the inventory of a player', () => {
     const { id: other }: PlayerState = world.addPlayer([]);
     pickItem(world, id);
     world.step();
-    expect(world.describePrivateView(other)?.inventory).toEqual([]);
+    expect(viewPlayer(world, other)?.inventory).toEqual([]);
     for (const player of world.listPlayers()) {
       expect(JSON.stringify(player)).not.toContain('clover');
     }
@@ -2458,7 +2487,7 @@ describe('the inventory of a player', () => {
     pickItem(world, id);
     world.step();
     world.removePlayer(id);
-    expect(world.describePrivateView(id)).toBeNull();
+    expect(viewPlayer(world, id)).toBeNull();
     expect(world.describeItems().items).toEqual([]);
   });
 });
@@ -2515,7 +2544,7 @@ describe('the silver coins of a player', () => {
   it('are none when the player comes into the world', () => {
     const world = new World(createRandom(), RESIDENT_FACTORIES);
     const { id }: PlayerState = world.addPlayer([]);
-    expect(world.describePrivateView(id)?.silver).toBe(0);
+    expect(viewPlayer(world, id)?.silver).toBe(0);
   });
 
   it.each([
@@ -2534,7 +2563,7 @@ describe('the silver coins of a player', () => {
       killVillageDog(world, id, () => {
         rig(value);
       });
-      expect(world.describePrivateView(id)?.silver).toBe(silver);
+      expect(viewPlayer(world, id)?.silver).toBe(silver);
       expect(world.describeItems().items).toEqual([]);
     },
   );
@@ -2547,8 +2576,8 @@ describe('the silver coins of a player', () => {
     killVillageDog(world, id, () => {
       rig(0.99);
     });
-    expect(world.describePrivateView(id)?.silver).toBe(2);
-    expect(world.describePrivateView(other)?.silver).toBe(0);
+    expect(viewPlayer(world, id)?.silver).toBe(2);
+    expect(viewPlayer(world, other)?.silver).toBe(0);
   });
 
   it('come once for each death of the dog', () => {
@@ -2560,7 +2589,7 @@ describe('the silver coins of a player', () => {
     });
     rig(null);
     stepTimes(world, 3 * SIMULATION_RATE);
-    expect(world.describePrivateView(id)?.silver).toBe(2);
+    expect(viewPlayer(world, id)?.silver).toBe(2);
   });
 
   it('are kept through death', () => {
@@ -2569,7 +2598,7 @@ describe('the silver coins of a player', () => {
     killPlayer(world, id);
     stepTimes(world, DEATH_STEPS);
     expect(findPlayer(world, id).health).toBe(PLAYER_HEALTH);
-    expect(world.describePrivateView(id)?.silver).toBe(7);
+    expect(viewPlayer(world, id)?.silver).toBe(7);
   });
 
   it('are told of their player alone', () => {
@@ -2578,7 +2607,7 @@ describe('the silver coins of a player', () => {
     for (const player of world.listPlayers()) {
       expect(player).not.toHaveProperty('silver');
     }
-    expect(world.describePrivateView(id)?.silver).toBe(7);
+    expect(viewPlayer(world, id)?.silver).toBe(7);
   });
 });
 
@@ -2721,11 +2750,11 @@ describe('a world of the cave', () => {
         taken.push(container.item);
       }
       silver += container.silver ?? 0;
-      expect(world.describePrivateView(id)?.inventory).toEqual(taken);
-      expect(world.describePrivateView(id)?.silver).toBe(silver);
+      expect(viewPlayer(world, id)?.inventory).toEqual(taken);
+      expect(viewPlayer(world, id)?.silver).toBe(silver);
       pickOnce(world, id);
-      expect(world.describePrivateView(id)?.inventory).toEqual(taken);
-      expect(world.describePrivateView(id)?.silver).toBe(silver);
+      expect(viewPlayer(world, id)?.inventory).toEqual(taken);
+      expect(viewPlayer(world, id)?.silver).toBe(silver);
       expect(world.describeItems().looted).toContain(number);
     });
     expect([...taken].sort()).toEqual([
@@ -2755,8 +2784,8 @@ describe('a world of the cave', () => {
     }
     walkToContainer(world, id, barrel);
     pickOnce(world, id);
-    expect(world.describePrivateView(id)?.silver).toBe(5);
-    expect(world.describePrivateView(id)?.inventory).toEqual(full);
+    expect(viewPlayer(world, id)?.silver).toBe(5);
+    expect(viewPlayer(world, id)?.inventory).toEqual(full);
     expect(world.describeItems().looted).toEqual([number]);
   });
 
@@ -2776,7 +2805,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave(full);
     walkToContainer(world, id, findContainer('sword'));
     pickOnce(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual(full);
+    expect(viewPlayer(world, id)?.inventory).toEqual(full);
     expect(world.describeItems().looted).toEqual([]);
   });
 
@@ -2793,7 +2822,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave();
     walkToContainer(world, id, barrel);
     pickOnce(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'healing-potion',
     ]);
   });
@@ -2806,14 +2835,14 @@ describe('a world of the cave', () => {
       const stamp = { sequence: ++lastSequence, after: 0 };
       world.receiveInput(id, { type: 'drop', slot: 0, ...stamp });
       world.step();
-      expect(world.describePrivateView(id)?.inventory).toEqual([]);
+      expect(viewPlayer(world, id)?.inventory).toEqual([]);
       const { x, z }: PlayerState = findPlayer(world, id);
       const lying: GroundItem[] = [...world.describeItems().items];
       expect(lying.map((ground: GroundItem) => ground.kind)).toEqual([item]);
       expect(lying[0]?.x).toBeCloseTo(x, 2);
       expect(lying[0]?.z).toBeCloseTo(z, 2);
       pickOnce(world, id);
-      expect(world.describePrivateView(id)?.inventory).toEqual([item]);
+      expect(viewPlayer(world, id)?.inventory).toEqual([item]);
       expect(world.describeItems().items).toEqual([]);
     }
   });
@@ -2988,7 +3017,7 @@ describe('a world of the cave', () => {
     );
     expect(findDog(world, 1)?.mode).toBe('dead');
     expect(findDog(world, 2)).toMatchObject({ health: CAVE_DOG.health });
-    expect(world.describePrivateView(id)?.silver).toBe(0);
+    expect(viewPlayer(world, id)?.silver).toBe(0);
   });
 
   it('has a dog hostile to the player while alive, and defeated once dead', () => {
@@ -3056,7 +3085,7 @@ describe('a world of the cave', () => {
       }),
     ]);
     expect(findDog(world, 2)?.health).toBe(CAVE_DOG.health - SLASH_DAMAGE);
-    expect(world.describePrivateView(id)?.slash).toMatchObject({ isHit: true });
+    expect(viewPlayer(world, id)?.slash).toMatchObject({ isHit: true });
     expect(findDog(world, 1)?.mode ?? 'dead').toBe('dead');
   });
 
@@ -3106,8 +3135,8 @@ describe('a world of the cave', () => {
       x: before.x,
       z: before.z,
     });
-    expect(world.describePrivateView(id)?.slash).toBeNull();
     expect(world.takeNews().events).toEqual([]);
+    expect(viewPlayer(world, id)?.slash).toBeNull();
   });
 
   it('has a player slash at a dog in front of it, rather than talk', () => {
@@ -3136,44 +3165,53 @@ describe('a world of the cave', () => {
     interactPlayer(world, id);
     world.step();
     expect(findPlayer(world, id).action).toBe('Slash');
-    expect(world.describePrivateView(id)?.slash).toMatchObject({ isHit: true });
+    expect(viewPlayer(world, id)?.slash).toMatchObject({ isHit: true });
     stepTimes(world, TALK_STEPS + 1);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('has Edwin plead, tell who he is, and give his message', () => {
     const [world, id] = enterCave();
     faceEdwin(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    let news: WorldNews = world.takeNews();
+    expect(findView(news, id)?.dialogue).toBeNull();
+    expect(findSpeeches(news, id)).toEqual([]);
     talkTo(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    news = world.takeNews();
+    expect(findView(news, id)?.dialogue).toEqual({
       villager: 'edwin',
       line: 'dialogue.edwin.plea',
       replies: ['dialogue.edwin.askWho'],
       turn: 1,
     });
-    expect(world.describePrivateView(id)?.acquaintances).toEqual([]);
+    expect(findView(news, id)?.acquaintances).toEqual([]);
+    expect(findSpeeches(news, id)).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    news = world.takeNews();
+    expect(findView(news, id)?.dialogue).toEqual({
       villager: 'edwin',
       line: 'dialogue.edwin.identity',
       replies: ['dialogue.edwin.offerKey'],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.acquaintances).toEqual([]);
+    expect(findView(news, id)?.acquaintances).toEqual([]);
+    expect(findSpeeches(news, id)).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    news = world.takeNews();
+    expect(findView(news, id)?.dialogue).toMatchObject({
       line: 'dialogue.edwin.errand',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.acquaintances).toEqual(['edwin']);
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(findView(news, id)?.acquaintances).toEqual(['edwin']);
+    expect(findView(news, id)?.inventory).toEqual([]);
+    expect(findSpeeches(news, id)).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    news = world.takeNews();
+    expect(findView(news, id)?.dialogue).toBeNull();
+    expect(findView(news, id)?.inventory).toEqual([
       'clovervale-message',
     ]);
-    expect(findSpeeches(world.takeNews(), id)).toEqual([]);
+    expect(findSpeeches(news, id)).toEqual([]);
   });
 
   it('goes on with Edwin after the reply it chose, once back', () => {
@@ -3182,21 +3220,21 @@ describe('a world of the cave', () => {
     talkTo(world, id);
     reply(world, id, 0);
     const player: Player = world.parkPlayer(id);
-    expect(world.describePrivateView(id)).toBeNull();
+    expect(viewPlayer(world, id)).toBeNull();
     expect(player.dialogue).toBeNull();
     world.step();
     world.restorePlayer(player);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'edwin',
       line: 'dialogue.edwin.identity',
       replies: ['dialogue.edwin.offerKey'],
     });
-    expect(world.describePrivateView(id)?.acquaintances).toEqual([]);
+    expect(viewPlayer(world, id)?.acquaintances).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.edwin.errand',
     );
-    expect(world.describePrivateView(id)?.acquaintances).toEqual(['edwin']);
+    expect(viewPlayer(world, id)?.acquaintances).toEqual(['edwin']);
   });
 
   it('opens the talk with Edwin again if it answered nothing', () => {
@@ -3205,7 +3243,7 @@ describe('a world of the cave', () => {
     talkTo(world, id);
     const player: Player = world.parkPlayer(id);
     world.restorePlayer(player);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'edwin',
       line: 'dialogue.edwin.plea',
       replies: ['dialogue.edwin.askWho'],
@@ -3268,7 +3306,7 @@ describe('a world of the cave', () => {
     faceEdwin(world, id);
     talkTo(world, id);
     reply(world, id, 1);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.edwin.plea',
       turn: 1,
     });
@@ -3282,12 +3320,12 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     talkTo(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
     expect(findSpeeches(world.takeNews(), id)).toEqual([
       { villager: 'edwin', line: 'dialogue.edwin.reminder' },
     ]);
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expect(findSpeeches(world.takeNews(), id)).toEqual([]);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'clovervale-message',
     ]);
   });
@@ -3306,20 +3344,20 @@ describe('a world of the cave', () => {
       after: 0,
     });
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     talkTo(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.edwin.wonder',
       replies: ['dialogue.edwin.tellLost'],
     });
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       line: 'dialogue.edwin.rewrite',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'clovervale-message',
     ]);
   });
@@ -3347,7 +3385,7 @@ describe('a world of the cave', () => {
     const [world, id] = enterCave([], true);
     faceEdwin(world, id);
     talkTo(world, id);
-    expect(world.describePrivateView(id)?.dialogue).not.toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).not.toBeNull();
     const player: PlayerState = findPlayer(world, id);
     const dogs: MonsterState[] = world.listMonsters();
     steerPlayer(world, id, { x: 0, z: 1 });
@@ -3361,7 +3399,7 @@ describe('a world of the cave', () => {
     reply(world, id, 0);
     reply(world, id, 0);
     reply(world, id, 0);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     steerPlayer(world, id, { x: 0, z: 0 });
     stepTimes(world, 10 * SIMULATION_RATE);
     expect(world.listMonsters()).not.toEqual(dogs);
@@ -3513,7 +3551,7 @@ describe('Martha in the village', () => {
       measureDistance(findMartha(world), findPlayer(world, id)),
     ).toBeLessThanOrEqual(1.2);
     expect(findMartha(world).isArmed).toBe(true);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.ask',
       replies: ['dialogue.martha.tellPrisoner'],
@@ -3525,11 +3563,11 @@ describe('Martha in the village', () => {
     const world: World = createVillage();
     const { id }: Player = climbOut(world, [], ['edwin']);
     waitForMartha(world, 'talk');
-    expect(world.describePrivateView(id)?.dialogue?.replies).toEqual([
+    expect(viewPlayer(world, id)?.dialogue?.replies).toEqual([
       'dialogue.martha.tellEnvoy',
     ]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.confession',
       replies: [],
@@ -3611,7 +3649,7 @@ describe('Martha in the village', () => {
     expect(tellQuests(world, id)).toEqual([
       { id: 'clovervale', stage: 'done', isConfronted: true, isRead: false },
     ]);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'clovervale-message',
       'spy-token',
     ]);
@@ -3620,7 +3658,7 @@ describe('Martha in the village', () => {
   it('fights the player once the dialogue is over, with her pitchfork', () => {
     const world: World = createVillage();
     const id: number = startFight(world);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expect(findMartha(world).mode).toBe('chase');
     world.takeNews();
     stepTimes(world, 3 * SIMULATION_RATE);
@@ -3644,8 +3682,8 @@ describe('Martha in the village', () => {
       action: 'Sit',
       isArmed: false,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual(['spy-token']);
-    expect(world.describePrivateView(id)?.silver).toBe(0);
+    expect(viewPlayer(world, id)?.inventory).toEqual(['spy-token']);
+    expect(viewPlayer(world, id)?.silver).toBe(0);
     stepTimes(world, SIT_STEPS);
     expect(findMartha(world)).toMatchObject({
       mode: 'return',
@@ -3726,7 +3764,7 @@ describe('Martha in the village', () => {
     expect(findMartha(world).mode).toBe('idle');
     walkPlayer(world, id, WELL_STAND);
     waitForMartha(world, 'talk');
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ask',
     });
@@ -3755,7 +3793,7 @@ describe('Martha in the village', () => {
     expect(findMartha(world).mode).toBe('approach');
     player.hurt(PLAYER_HEALTH);
     comeBackToWell(world, player.id);
-    expect(world.describePrivateView(player.id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, player.id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ask',
     });
@@ -3767,7 +3805,7 @@ describe('Martha in the village', () => {
     waitForMartha(world, 'talk');
     player.hurt(PLAYER_HEALTH);
     comeBackToWell(world, player.id);
-    expect(world.describePrivateView(player.id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, player.id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ask',
     });
@@ -3782,7 +3820,7 @@ describe('Martha in the village', () => {
     second.hurt(PLAYER_HEALTH);
     world.removePlayer(first);
     comeBackToWell(world, second.id);
-    expect(world.describePrivateView(second.id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, second.id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ask',
     });
@@ -3793,7 +3831,7 @@ describe('Martha in the village', () => {
     const { id }: Player = climbOut(world);
     waitForMartha(world, 'talk');
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.martha.confession',
     );
     expect(tellQuests(world, id)).toEqual([
@@ -3820,7 +3858,7 @@ describe('Martha in the village', () => {
     );
     waitForMartha(world, 'chase');
     expect(findMartha(world).mode).toBe('chase');
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('fights a confronted player that comes back, once it is near', () => {
@@ -3839,7 +3877,7 @@ describe('Martha in the village', () => {
     walkPlayer(world, id, WELL_STAND);
     waitForMartha(world, 'chase', 3);
     expect(findMartha(world).mode).toBe('chase');
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('fights a player that gets away in a fight, without a word', () => {
@@ -3850,7 +3888,7 @@ describe('Martha in the village', () => {
     walkPlayer(world, id, WELL_STAND);
     waitForMartha(world, 'chase', 3);
     expect(findMartha(world).mode).toBe('chase');
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('fights a player she has killed, once it is back', () => {
@@ -3948,11 +3986,11 @@ describe('Martha in the village', () => {
     const first: number = startFight(world);
     const { id: second }: Player = climbOut(world);
     stepTimes(world, SIMULATION_RATE);
-    expect(world.describePrivateView(second)?.dialogue).toBeNull();
+    expect(viewPlayer(world, second)?.dialogue).toBeNull();
     beatMartha(world, first);
     stepTimes(world, SIT_STEPS);
     waitForMartha(world, 'talk');
-    expect(world.describePrivateView(second)?.dialogue?.villager).toBe(
+    expect(viewPlayer(world, second)?.dialogue?.villager).toBe(
       'martha',
     );
   });
@@ -4018,26 +4056,26 @@ describe('Martha in the village', () => {
     const world: World = createVillage();
     const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
     expect(talkToMartha(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.welcome',
       replies: ['dialogue.martha.askMedicine'],
       turn: 1,
     });
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.ointment',
       replies: [],
       turn: 2,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'martha-ointment',
     ]);
     expect(findMartha(world)).toMatchObject({ mode: 'idle', isArmed: false });
@@ -4054,15 +4092,15 @@ describe('Martha in the village', () => {
     const player: Player = world.parkPlayer(id);
     world.step();
     world.restorePlayer(player);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ointment',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'martha-ointment',
     ]);
   });
@@ -4075,22 +4113,22 @@ describe('Martha in the village', () => {
     const player: Player = world.parkPlayer(id);
     player.mover.relocate(findSpawnPoint(0), 0);
     world.restorePlayer(player);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     talkToMartha(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ointment',
       replies: [],
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'martha-ointment',
     ]);
     reply(world, id);
     talkToMartha(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
   });
 
   it('opens afresh for a player whose kept talk leads nowhere', () => {
@@ -4111,7 +4149,7 @@ describe('Martha in the village', () => {
     player.pauseDialogue();
     world.admitPlayer(player, null, []);
     talkToMartha(world, player.id);
-    expect(world.describePrivateView(player.id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, player.id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.welcome',
     });
@@ -4129,8 +4167,8 @@ describe('Martha in the village', () => {
       expect(talkToMartha(world, id)).toEqual([
         'martha:dialogue.martha.hurry',
       ]);
-      expect(world.describePrivateView(id)?.dialogue).toBeNull();
-      expect(world.describePrivateView(id)?.inventory).toEqual([
+      expect(viewPlayer(world, id)?.dialogue).toBeNull();
+      expect(viewPlayer(world, id)?.inventory).toEqual([
         'martha-ointment',
       ]);
     }
@@ -4144,25 +4182,25 @@ describe('Martha in the village', () => {
     reply(world, id);
     dropItem(world, id);
     world.step();
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     talkToMartha(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.wonder',
       replies: ['dialogue.martha.tellLost'],
       turn: 3,
     });
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'martha',
       line: 'dialogue.martha.replace',
       replies: [],
       turn: 4,
     });
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'martha-ointment',
     ]);
     expect(tellQuests(world, id)).toEqual([
@@ -4175,12 +4213,12 @@ describe('Martha in the village', () => {
     const world: World = createVillage();
     const id: number = admitVisitor(world, [], [new TobyQuest('supplied')]);
     expect(talkToMartha(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.martha.wonder',
     );
     reply(world, id);
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'martha-ointment',
     ]);
   });
@@ -4195,7 +4233,7 @@ describe('Martha in the village', () => {
     talkToMartha(world, id);
     reply(world, id);
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual([
+    expect(viewPlayer(world, id)?.inventory).toEqual([
       'spy-token',
       'martha-ointment',
     ]);
@@ -4206,8 +4244,8 @@ describe('Martha in the village', () => {
       const world: World = createVillage();
       const id: number = admitVisitor(world, [], quests);
       expect(talkToMartha(world, id)).toEqual([]);
-      expect(world.describePrivateView(id)?.dialogue).toBeNull();
-      expect(world.describePrivateView(id)?.inventory).toEqual([]);
+      expect(viewPlayer(world, id)?.dialogue).toBeNull();
+      expect(viewPlayer(world, id)?.inventory).toEqual([]);
     }
   });
 
@@ -4220,7 +4258,7 @@ describe('Martha in the village', () => {
       [new ClovervaleQuest(), new TobyQuest('started')],
     );
     waitForMartha(world, 'talk');
-    expect(world.describePrivateView(id)?.dialogue).toMatchObject({
+    expect(viewPlayer(world, id)?.dialogue).toMatchObject({
       villager: 'martha',
       line: 'dialogue.martha.ask',
     });
@@ -4228,22 +4266,22 @@ describe('Martha in the village', () => {
     reply(world, id);
     world.step();
     expect(findMartha(world).mode).toBe('chase');
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
   });
 
   it('ends a talk of the quest as she sets out to a player out of the well', () => {
     const world: World = createVillage();
     const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
     talkToMartha(world, id);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.martha.welcome',
     );
     const { id: climber }: Player = climbOut(world);
     world.step();
     expect(findMartha(world).mode).toBe('approach');
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     waitForMartha(world, 'talk');
-    expect(world.describePrivateView(climber)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, climber)?.dialogue?.line).toBe(
       'dialogue.martha.ask',
     );
   });
@@ -4253,13 +4291,13 @@ describe('Martha in the village', () => {
     const id: number = admitVisitor(world, [], [new TobyQuest('started')]);
     talkToMartha(world, id);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.martha.ointment',
     );
     climbOut(world);
     world.step();
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
-    expect(world.describePrivateView(id)?.inventory).toEqual([]);
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.inventory).toEqual([]);
     expect(tellQuests(world, id)).toEqual([
       { id: 'toby-hurt', stage: 'started', isRead: false },
     ]);
@@ -4602,7 +4640,7 @@ describe('a player who talks to the gate guard', () => {
    *   player is not in the world.
    */
   function isEndingReached(world: World, id: number): boolean | undefined {
-    return world.describePrivateView(id)?.isEndingReached;
+    return viewPlayer(world, id)?.isEndingReached;
   }
 
   /**
@@ -4663,7 +4701,7 @@ describe('a player who talks to the gate guard', () => {
     const world: World = createVillage();
     const { id } = admitTraveler(world, EVIDENCE);
     expect(talkToGuard(world, id)).toEqual([]);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'guard',
       line: 'villager.guard.line.1',
       replies: ['dialogue.guard.showToken'],
@@ -4671,7 +4709,7 @@ describe('a player who talks to the gate guard', () => {
     });
     expect(isEndingReached(world, id)).toBe(false);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toEqual({
+    expect(viewPlayer(world, id)?.dialogue).toEqual({
       villager: 'guard',
       line: 'dialogue.guard.pass',
       replies: [],
@@ -4680,9 +4718,9 @@ describe('a player who talks to the gate guard', () => {
     expect(isEndingReached(world, id)).toBe(false);
     expect(isBeyondGate(findPlayer(world, id))).toBe(false);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expect(isEndingReached(world, id)).toBe(true);
-    expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
+    expect(viewPlayer(world, id)?.inventory).toEqual(EVIDENCE);
     expectStanding(world, id, GATE_OUTSIDE_STAND);
   });
 
@@ -4714,14 +4752,14 @@ describe('a player who talks to the gate guard', () => {
     const world: World = createVillage();
     const { id } = admitTraveler(world, EVIDENCE);
     world.noteEndingSeen(id);
-    expect(world.describePrivateView(id)?.isEndingSeen).toBe(false);
+    expect(viewPlayer(world, id)?.isEndingSeen).toBe(false);
     talkToGuard(world, id);
     reply(world, id);
     reply(world, id);
     expect(isEndingReached(world, id)).toBe(true);
-    expect(world.describePrivateView(id)?.isEndingSeen).toBe(false);
+    expect(viewPlayer(world, id)?.isEndingSeen).toBe(false);
     world.noteEndingSeen(id);
-    expect(world.describePrivateView(id)?.isEndingSeen).toBe(true);
+    expect(viewPlayer(world, id)?.isEndingSeen).toBe(true);
   });
 
   it('is not let through if it dies before it answers her', () => {
@@ -4731,7 +4769,7 @@ describe('a player who talks to the gate guard', () => {
     reply(world, player.id);
     player.hurt(PLAYER_HEALTH);
     reply(world, player.id);
-    expect(world.describePrivateView(player.id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, player.id)?.dialogue).toBeNull();
     expect(isEndingReached(world, player.id)).toBe(false);
     expect(isBeyondGate(findPlayer(world, player.id))).toBe(false);
   });
@@ -4754,11 +4792,11 @@ describe('a player who talks to the gate guard', () => {
     world.step();
     expect(world.describeItems().items).toEqual([]);
     reply(world, id);
-    expect(world.describePrivateView(id)?.dialogue?.line).toBe(
+    expect(viewPlayer(world, id)?.dialogue?.line).toBe(
       'dialogue.guard.pass',
     );
     reply(world, id);
-    expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
+    expect(viewPlayer(world, id)?.inventory).toEqual(EVIDENCE);
     expect(isBeyondGate(findPlayer(world, id))).toBe(true);
     expect(isEndingReached(world, id)).toBe(true);
   });
@@ -4769,7 +4807,7 @@ describe('a player who talks to the gate guard', () => {
     expect(talkInPassing(world, id)).toEqual([
       'guard:dialogue.guard.welcomeBack',
     ]);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expectStanding(world, id, GATE_INSIDE_STAND);
     expect(isEndingReached(world, id)).toBe(false);
   });
@@ -4788,7 +4826,7 @@ describe('a player who talks to the gate guard', () => {
     walkPlayer(world, id, BEFORE_GUARD);
     turnPlayer(world, id, GUARD);
     expect(talkInPassing(world, id)).toEqual(['guard:dialogue.guard.farewell']);
-    expect(world.describePrivateView(id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, id)?.dialogue).toBeNull();
     expectStanding(world, id, GATE_OUTSIDE_STAND);
     expect(isEndingReached(world, id)).toBe(true);
   });
@@ -4800,7 +4838,7 @@ describe('a player who talks to the gate guard', () => {
     expect(talkInPassing(world, player.id)).toEqual([
       'guard:dialogue.guard.farewell',
     ]);
-    expect(world.describePrivateView(player.id)?.dialogue).toBeNull();
+    expect(viewPlayer(world, player.id)?.dialogue).toBeNull();
     expectStanding(world, player.id, GATE_OUTSIDE_STAND);
   });
 
@@ -4827,7 +4865,7 @@ describe('a player who talks to the gate guard', () => {
       const world: World = createVillage();
       const { id } = admitTraveler(world, inventory);
       expect(talkToGuard(world, id)).toEqual(['guard:villager.guard.line.1']);
-      expect(world.describePrivateView(id)?.dialogue).toBeNull();
+      expect(viewPlayer(world, id)?.dialogue).toBeNull();
       expect(isEndingReached(world, id)).toBe(false);
     }
   });
