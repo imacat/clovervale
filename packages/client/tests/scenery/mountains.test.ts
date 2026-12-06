@@ -43,7 +43,14 @@ import {
   CAMERA_MAX_DISTANCE,
   VILLAGE_LEAST_ELEVATION,
 } from '../../src/camera/viewport.ts';
-import { TintedMountains } from '../../src/scenery/mountains.ts';
+import {
+  TintedMountains,
+  createMountains,
+} from '../../src/scenery/mountains.ts';
+import type {
+  MountainRidge,
+  Mountains,
+} from '../../src/scenery/mountains.ts';
 import { createVillageScene } from '../../src/scenery/village-scene.ts';
 import { listCorners, measureReach } from '../helpers/scenery.ts';
 
@@ -517,13 +524,12 @@ describe('TintedMountains', () => {
    *   nearest first.
    */
   function tint(sky: Color, share: number): [Color[], Color[], Color[]] {
-    const scene: Scene = createVillageScene().scene;
-    const ridges: Mesh[] = findRidges(scene);
-    const materials: MeshStandardMaterial[] = ridges.map(
-      (ridge: Mesh) => ridge.material as MeshStandardMaterial,
+    const mountains: Mountains = createMountains();
+    const materials: MeshStandardMaterial[] = mountains.ridges.map(
+      (ridge: MountainRidge) => ridge.mesh.material as MeshStandardMaterial,
     );
     const own: Color[] = materials.map((material) => material.color.clone());
-    new TintedMountains(findMountains(scene)).tint(sky, share);
+    new TintedMountains(mountains).tint(sky, share);
     return [
       own,
       materials.map((material) => material.color.clone()),

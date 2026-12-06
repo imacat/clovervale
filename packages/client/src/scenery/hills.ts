@@ -36,7 +36,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three';
-import type { Color, Object3D } from 'three';
+import type { Color, InstancedMesh, Object3D } from 'three';
 
 import {
   MOUNTAIN_LAKE_NEAR_SHORE,
@@ -327,8 +327,6 @@ const SPINE_WIDENING = 0.5;
  * they take on the color of the sky, being nearer.
  */
 const SLOPE_LOOK: HillLook = { color: '#7ba65e', skyShade: 0.5 };
-/** How the slopes and then the trees look, as the hills have them. */
-const LOOKS: readonly HillLook[] = [SLOPE_LOOK, TREE_LOOK];
 
 /**
  * How deep the hills sink into the ground at their outer foot, and at the
@@ -1279,6 +1277,19 @@ function placeTrees(
   return trees;
 }
 
+/** The ridges that flank the valley, as {@link createHills} creates them. */
+export interface Hills {
+  /**
+   * The hills, named `hills`, standing around the middle of the boundary,
+   * with their slopes as the first child and their trees as the second.
+   */
+  readonly group: Group;
+  /** The slopes of the hills. */
+  readonly slopes: Mesh;
+  /** The pine trees on the hills. */
+  readonly trees: InstancedMesh;
+}
+
 /**
  * Creates the ridges that flank the valley, in few, large, irregular
  * facets.  They rise from the ground right at the boundary that the players
@@ -1296,27 +1307,23 @@ function placeTrees(
  *
  * @param {Object3D} mountains - The mountains behind the hills, standing
  *   around the origin of the world.
- * @returns {Group} The hills, named `hills`, standing around the middle of
- *   the boundary, with their slopes as the first child and their trees as
- *   the second.
+ * @returns {Hills} The hills, with their slopes and their trees.
  */
-export function createHills(mountains: Object3D): Group {
+export function createHills(mountains: Object3D): Hills {
   const random: () => number = createRandom(0x4111);
   const stretches: RidgeStretch[] = findRidgeStretches();
   const columns: RidgeColumn[][] = stretches.map(findColumns);
   const spine: CrestSample[] = traceCrest(MAIN_RIDGE_ON);
   const slopes: Mesh = createSlopes(stretches, columns, spine, random);
+  const trees: InstancedMesh = createPineTrees(
+    placeTrees(slopes, mountains, columns.flat(), spine, random),
+    random,
+  );
   const hills = new Group();
   hills.name = 'hills';
-  hills.add(
-    slopes,
-    createPineTrees(
-      placeTrees(slopes, mountains, columns.flat(), spine, random),
-      random,
-    ),
-  );
+  hills.add(slopes, trees);
   hills.position.set(BOUNDARY.x, 0, BOUNDARY.z);
-  return hills;
+  return { group: hills, slopes, trees };
 }
 
 /**
@@ -1327,16 +1334,19 @@ export function createHills(mountains: Object3D): Group {
  */
 export class TintedHills implements SkyTinted {
   /** The hills. */
-  readonly object: Object3D;
+  readonly object: Group;
+  /** The hills, with their slopes and their trees. */
+  readonly #hills: Hills;
 
   /**
    * Has the hills take on the color of the sky when told.
    *
-   * @param {Object3D} hills - The hills, as {@link createHills} creates
+   * @param {Hills} hills - The hills, as {@link createHills} creates
    *   them.
    */
-  constructor(hills: Object3D) {
-    this.object = hills;
+  constructor(hills: Hills) {
+    this.object = hills.group;
+    this.#hills = hills;
   }
 
   /**
@@ -1348,13 +1358,13 @@ export class TintedHills implements SkyTinted {
    *   from 0 for their own colors to 1 for the color of the sky alone.
    */
   tint(sky: Color, share: number): void {
-    this.object.children.forEach((child: Object3D, index: number) => {
-      const look: HillLook | undefined = LOOKS[index];
-      if (look === undefined || !(child instanceof Mesh)) {
-        return;
-      }
-      tintPart(child.material as MeshStandardMaterial, look, sky, share);
-    });
+    const parts: [Mesh, HillLook][] = [
+      [this.#hills.slopes, SLOPE_LOOK],
+      [this.#hills.trees, TREE_LOOK],
+    ];
+    for (const [part, look] of parts) {
+      tintPart(part.material as MeshStandardMaterial, look, sky, share);
+    }
   }
 }
 

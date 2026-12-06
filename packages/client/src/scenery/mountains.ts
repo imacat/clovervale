@@ -21,8 +21,8 @@
  * @module client/scenery/mountains Raising the mountains around the valley.
  */
 
-import { Group, MathUtils, Mesh } from 'three';
-import type { Color, MeshStandardMaterial, Object3D } from 'three';
+import { Group, MathUtils } from 'three';
+import type { Color, Mesh, MeshStandardMaterial } from 'three';
 
 import type { GroundVector } from '@clovervale/shared';
 
@@ -633,6 +633,27 @@ function createRidge(ridge: Ridge, lake: RidgeLake | null): Mesh {
   return createRing(findRidgePoints(ridge, lake), ridge.color);
 }
 
+/** A ridge of the mountains, and how it melts into the sky. */
+export interface MountainRidge {
+  /** The ridge. */
+  readonly mesh: Mesh;
+  /** The color of its slopes. */
+  readonly color: string;
+  /**
+   * How bright it is when it takes on the color of the sky, as a share
+   * of the brightness of the sky.
+   */
+  readonly skyShade: number;
+}
+
+/** The mountains around the valley, as {@link createMountains} creates them. */
+export interface Mountains {
+  /** The mountains, named `mountains`, with a ridge a child, nearest first. */
+  readonly group: Group;
+  /** The ridges, nearest first. */
+  readonly ridges: readonly MountainRidge[];
+}
+
 /**
  * Creates the mountains around the valley: a few ridges of low-poly peaks
  * and saddles, ringing the village with their crests far beyond where the
@@ -649,16 +670,22 @@ function createRidge(ridge: Ridge, lake: RidgeLake | null): Mesh {
  *
  * @param {RidgeLake | null} [lake] - The lake in front of the nearest
  *   ridge, if any, as by default none.
- * @returns {Group} The mountains, named `mountains`, with a ridge a child,
- *   nearest first.
+ * @returns {Mountains} The mountains, with their ridges.
  */
-export function createMountains(lake: RidgeLake | null = null): Group {
+export function createMountains(lake: RidgeLake | null = null): Mountains {
+  const ridges: MountainRidge[] = RIDGES.map(
+    (ridge: Ridge): MountainRidge => ({
+      mesh: createRidge(ridge, lake),
+      color: ridge.color,
+      skyShade: ridge.skyShade,
+    }),
+  );
   const mountains = new Group();
   mountains.name = 'mountains';
-  for (const ridge of RIDGES) {
-    mountains.add(createRidge(ridge, lake));
+  for (const ridge of ridges) {
+    mountains.add(ridge.mesh);
   }
-  return mountains;
+  return { group: mountains, ridges };
 }
 
 /**
@@ -670,16 +697,19 @@ export function createMountains(lake: RidgeLake | null = null): Group {
  */
 export class TintedMountains implements SkyTinted {
   /** The mountains. */
-  readonly object: Object3D;
+  readonly object: Group;
+  /** The ridges of the mountains, nearest first. */
+  readonly #ridges: readonly MountainRidge[];
 
   /**
    * Has the mountains take on the color of the sky when told.
    *
-   * @param {Object3D} mountains - The mountains, as
+   * @param {Mountains} mountains - The mountains, as
    *   {@link createMountains} creates them.
    */
-  constructor(mountains: Object3D) {
-    this.object = mountains;
+  constructor(mountains: Mountains) {
+    this.object = mountains.group;
+    this.#ridges = mountains.ridges;
   }
 
   /**
@@ -691,13 +721,9 @@ export class TintedMountains implements SkyTinted {
    *   from 0 for their own colors to 1 for the color of the sky alone.
    */
   tint(sky: Color, share: number): void {
-    this.object.children.forEach((child: Object3D, index: number) => {
-      const ridge: Ridge | undefined = RIDGES[index];
-      if (ridge === undefined || !(child instanceof Mesh)) {
-        return;
-      }
-      const material = child.material as MeshStandardMaterial;
+    for (const ridge of this.#ridges) {
+      const material = ridge.mesh.material as MeshStandardMaterial;
       tintTowardSky(material, ridge.color, sky, share, ridge.skyShade * share);
-    });
+    }
   }
 }

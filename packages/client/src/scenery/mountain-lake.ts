@@ -35,7 +35,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import type { Color, MeshPhysicalMaterial, Object3D } from 'three';
+import type { Color, MeshPhysicalMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { MOUNTAIN_LAKE_NEAR_SHORE, findHeading } from '@clovervale/shared';
@@ -726,6 +726,19 @@ function createBoat(wood: MeshStandardMaterial): Group {
   return boat;
 }
 
+/** The mountain lake, as {@link createMountainLake} creates it. */
+export interface MountainLake {
+  /**
+   * The lake, named `mountain-lake`, with its water, its bank, the near
+   * and the far landing, and the boat as its children, in that order.
+   */
+  readonly group: Group;
+  /** The water of the lake. */
+  readonly water: Mesh;
+  /** The bank round the lake. */
+  readonly bank: Mesh;
+}
+
 /**
  * Creates the mountain lake that lies across the mountain road beyond the
  * palisade gate: still, low-poly water with a bare bank all round, a long
@@ -740,11 +753,9 @@ function createBoat(wood: MeshStandardMaterial): Group {
  * up alongside the far one, its bow toward the far shore, with nobody to
  * row it across.  It is the same every time.
  *
- * @returns {Group} The lake, named `mountain-lake`, with its water, its
- *   bank, the near and the far landing, and the boat as its children, in
- *   that order.
+ * @returns {MountainLake} The lake, with its water and its bank.
  */
-export function createMountainLake(): Group {
+export function createMountainLake(): MountainLake {
   const wood: MeshStandardMaterial = createWood();
   const nearLanding: Mesh = createLanding(wood);
   nearLanding.position.set(NEAR_LANDING.x, 0, NEAR_LANDING.z);
@@ -759,10 +770,12 @@ export function createMountainLake(): Group {
     FAR_LANDING.z - CROSSING.z * BOAT_OFFSHORE - CROSSING.x * BOAT_ASIDE,
   );
   boat.rotation.y = CROSSING_TURN;
+  const water: Mesh = createWater();
+  const bank: Mesh = createBank();
   const lake = new Group();
   lake.name = 'mountain-lake';
-  lake.add(createWater(), createBank(), nearLanding, farLanding, boat);
-  return lake;
+  lake.add(water, bank, nearLanding, farLanding, boat);
+  return { group: lake, water, bank };
 }
 
 /**
@@ -773,17 +786,20 @@ export function createMountainLake(): Group {
  */
 export class TintedMountainLake implements SkyTinted {
   /** The lake. */
-  readonly object: Object3D;
+  readonly object: Group;
+  /** The lake, with its water and its bank. */
+  readonly #lake: MountainLake;
 
   /**
    * Has the water and the bank of the lake take on the color of the sky
    * when told.
    *
-   * @param {Object3D} lake - The lake, as {@link createMountainLake}
+   * @param {MountainLake} lake - The lake, as {@link createMountainLake}
    *   creates it.
    */
-  constructor(lake: Object3D) {
-    this.object = lake;
+  constructor(lake: MountainLake) {
+    this.object = lake.group;
+    this.#lake = lake;
   }
 
   /**
@@ -796,14 +812,9 @@ export class TintedMountainLake implements SkyTinted {
    *   the sky alone.
    */
   tint(sky: Color, share: number): void {
-    const [water, bank] = this.object.children;
-    if (water instanceof Mesh) {
-      const material = water.material as MeshPhysicalMaterial;
-      tintWater(material, MOUNTAIN_WATER, sky, share);
-    }
-    if (bank instanceof Mesh) {
-      const material = bank.material as MeshStandardMaterial;
-      tintTowardSky(material, BANK_COLOR, sky, share, BANK_SKY_SHADE * share);
-    }
+    const water = this.#lake.water.material as MeshPhysicalMaterial;
+    tintWater(water, MOUNTAIN_WATER, sky, share);
+    const bank = this.#lake.bank.material as MeshStandardMaterial;
+    tintTowardSky(bank, BANK_COLOR, sky, share, BANK_SKY_SHADE * share);
   }
 }

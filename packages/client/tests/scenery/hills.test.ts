@@ -65,11 +65,13 @@ import type {
 
 import { EARTH_PATHS } from '../../src/scenery/bare-earth.ts';
 import { TintedHills, createHills } from '../../src/scenery/hills.ts';
+import type { Hills } from '../../src/scenery/hills.ts';
 import { MOUNTAIN_LAKE } from '../../src/scenery/mountain-lake.ts';
 import {
   TintedMountains,
   createMountains,
 } from '../../src/scenery/mountains.ts';
+import type { Mountains } from '../../src/scenery/mountains.ts';
 import type { Range } from '../../src/scenery/ranges.ts';
 import {
   BANK_WIDTH as STREAM_BANK_WIDTH,
@@ -896,9 +898,9 @@ describe('TintedHills', () => {
    *   themselves.
    */
   function tint(sky: Color, share: number): [Color[], Color[], Color[]] {
-    const hills: Object3D = createHills(createMountains(MOUNTAIN_LAKE));
-    hills.updateMatrixWorld(true);
-    const materials: MeshStandardMaterial[] = splitHills(hills).map(
+    const hills: Hills = createHills(createMountains(MOUNTAIN_LAKE).group);
+    hills.group.updateMatrixWorld(true);
+    const materials: MeshStandardMaterial[] = splitHills(hills.group).map(
       (part: Mesh) => part.material as MeshStandardMaterial,
     );
     const own: Color[] = materials.map((material) => material.color.clone());
@@ -923,9 +925,9 @@ describe('TintedHills', () => {
   it('gives them the color of the sky, darker than the mountains', () => {
     const sky = new Color('#0e1a3c');
     const [, tinted, glow] = tint(sky, 1);
-    const mountains: Object3D = createMountains();
+    const mountains: Mountains = createMountains();
     new TintedMountains(mountains).tint(sky, 1);
-    const [nearest] = mountains.children;
+    const [nearest] = mountains.group.children;
     expect(nearest).toBeInstanceOf(Mesh);
     const ridge = (nearest as Mesh).material as MeshStandardMaterial;
     for (const color of tinted) {

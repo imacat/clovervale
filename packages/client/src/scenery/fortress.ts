@@ -35,7 +35,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
 } from 'three';
-import type { BufferAttribute, Object3D } from 'three';
+import type { BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { GLASS_MATERIAL } from '@clovervale/models';
@@ -199,16 +199,6 @@ const ROCK_LOOK: FortressLook = {
   haze: 0,
   skyShade: 0.74,
 };
-/**
- * How the walls, the slate, the windows and then the crag look, as the
- * fortress has them.
- */
-const LOOKS: readonly FortressLook[] = [
-  STONE_LOOK,
-  SLATE_LOOK,
-  WINDOW_LOOK,
-  ROCK_LOOK,
-];
 
 /** How deep the crag sinks into the ground, in meters. */
 const BASE_DEPTH = 3;
@@ -715,6 +705,23 @@ function createPart(
   return new Mesh(shape, material);
 }
 
+/** The border fortress, as {@link createFortress} creates it. */
+export interface Fortress {
+  /**
+   * The fortress, named `fortress`, with its walls, its slate, its windows
+   * and its crag as its children, in that order.
+   */
+  readonly group: Group;
+  /** The walls of the fortress. */
+  readonly walls: Mesh;
+  /** The slate of the fortress. */
+  readonly slate: Mesh;
+  /** The windows of the fortress. */
+  readonly windows: Mesh;
+  /** The crag that the fortress stands on. */
+  readonly crag: Mesh;
+}
+
 /**
  * Creates the border fortress that guards the mountain pass on the way out
  * of the valley: a low-poly silhouette of a low, thick curtain wall with
@@ -728,25 +735,36 @@ function createPart(
  * have a few windows toward the village, of the material that the light
  * in the windows of the houses lights.  It is the same every time.
  *
- * @returns {Group} The fortress, named `fortress`, with its walls, its
- *   slate, its windows and its crag as its children, in that order.
+ * @returns {Fortress} The fortress, with its walls, its slate, its
+ *   windows and its crag.
  */
-export function createFortress(): Group {
+export function createFortress(): Fortress {
+  const walls: Mesh = createPart(
+    createStoneShape(),
+    STONE_LOOK,
+    'fortress-stone',
+  );
+  const slate: Mesh = createPart(
+    createSlateShape(),
+    SLATE_LOOK,
+    'fortress-slate',
+  );
+  const windows: Mesh = createPart(
+    createWindowShape(),
+    WINDOW_LOOK,
+    GLASS_MATERIAL,
+  );
+  const crag: Mesh = createPart(createCragShape(), ROCK_LOOK, 'fortress-rock');
   const fortress = new Group();
   fortress.name = 'fortress';
-  fortress.add(
-    createPart(createStoneShape(), STONE_LOOK, 'fortress-stone'),
-    createPart(createSlateShape(), SLATE_LOOK, 'fortress-slate'),
-    createPart(createWindowShape(), WINDOW_LOOK, GLASS_MATERIAL),
-    createPart(createCragShape(), ROCK_LOOK, 'fortress-rock'),
-  );
+  fortress.add(walls, slate, windows, crag);
   fortress.position.set(
     Math.sin(GATE_TURN) * FORTRESS_DISTANCE,
     0,
     Math.cos(GATE_TURN) * FORTRESS_DISTANCE,
   );
   fortress.rotation.y = GATE_TURN;
-  return fortress;
+  return { group: fortress, walls, slate, windows, crag };
 }
 
 /**
@@ -761,16 +779,19 @@ export function createFortress(): Group {
  */
 export class TintedFortress implements SkyTinted {
   /** The fortress. */
-  readonly object: Object3D;
+  readonly object: Group;
+  /** The fortress, with its walls, its slate, its windows and its crag. */
+  readonly #fortress: Fortress;
 
   /**
    * Has the fortress take on the color of the sky when told.
    *
-   * @param {Object3D} fortress - The fortress, as {@link createFortress}
+   * @param {Fortress} fortress - The fortress, as {@link createFortress}
    *   creates it.
    */
-  constructor(fortress: Object3D) {
-    this.object = fortress;
+  constructor(fortress: Fortress) {
+    this.object = fortress.group;
+    this.#fortress = fortress;
   }
 
   /**
@@ -782,17 +803,19 @@ export class TintedFortress implements SkyTinted {
    *   0 for its own colors to 1 for the color of the sky alone.
    */
   tint(sky: Color, share: number): void {
-    this.object.children.forEach((child: Object3D, index: number) => {
-      const look: FortressLook | undefined = LOOKS[index];
-      if (look === undefined || !(child instanceof Mesh)) {
-        return;
-      }
-      const material = child.material as MeshStandardMaterial;
+    const parts: [Mesh, FortressLook][] = [
+      [this.#fortress.walls, STONE_LOOK],
+      [this.#fortress.slate, SLATE_LOOK],
+      [this.#fortress.windows, WINDOW_LOOK],
+      [this.#fortress.crag, ROCK_LOOK],
+    ];
+    for (const [part, look] of parts) {
+      const material = part.material as MeshStandardMaterial;
       const glow: number | null =
         look.haze !== null && look.skyShade !== null
           ? MathUtils.lerp(look.haze, look.skyShade, share)
           : null;
       tintTowardSky(material, look.color, sky, share, glow);
-    });
+    }
   }
 }

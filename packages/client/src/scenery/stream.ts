@@ -40,7 +40,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import type { MeshPhysicalMaterial, Object3D } from 'three';
+import type { MeshPhysicalMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import {
@@ -651,6 +651,16 @@ export function listStreamBanks(): Shape[] {
   );
 }
 
+/** The stream of the village, as {@link createStream} creates it. */
+export interface Stream {
+  /** The stream, named `stream`, in the world. */
+  readonly group: Group;
+  /** The water of the stream. */
+  readonly water: Mesh;
+  /** The pools of deeper water in the stream. */
+  readonly pools: Mesh;
+}
+
 /**
  * Creates the stream of the village, lying flat on the ground: its water,
  * which seeps out of the ground at either spring and widens downstream,
@@ -660,9 +670,9 @@ export function listStreamBanks(): Shape[] {
  * springs, clumps of reeds along its banks and at its springs, and the road
  * bridge over the brook.  It is the same every time.
  *
- * @returns {Group} The stream, named `stream`, in the world.
+ * @returns {Stream} The stream, with its water and its pools.
  */
-export function createStream(): Group {
+export function createStream(): Stream {
   const random: () => number = createRandom(SEED);
   const lines: readonly (readonly BandPoint[])[] = [MAIN_STREAM, BROOK];
   const banks: Mesh = createFlat(
@@ -704,7 +714,7 @@ export function createStream(): Group {
   const stream = new Group();
   stream.name = 'stream';
   stream.add(banks, water, pools, stones, reeds, createRoadBridge());
-  return stream;
+  return { group: stream, water, pools };
 }
 
 /**
@@ -715,17 +725,20 @@ export function createStream(): Group {
  */
 export class TintedStream implements SkyTinted {
   /** The stream. */
-  readonly object: Object3D;
+  readonly object: Group;
+  /** The stream, with its water and its pools. */
+  readonly #stream: Stream;
 
   /**
    * Has the water and the pools of the stream take on the color of the sky
    * when told.
    *
-   * @param {Object3D} stream - The stream, as {@link createStream} creates
+   * @param {Stream} stream - The stream, as {@link createStream} creates
    *   it.
    */
-  constructor(stream: Object3D) {
-    this.object = stream;
+  constructor(stream: Stream) {
+    this.object = stream.group;
+    this.#stream = stream;
   }
 
   /**
@@ -738,15 +751,11 @@ export class TintedStream implements SkyTinted {
    *   the sky alone.
    */
   tint(sky: Color, share: number): void {
-    const [, water, pools] = this.object.children;
-    const looks: [Object3D | undefined, WaterBody][] = [
-      [water, MOUNTAIN_WATER],
-      [pools, POOL_WATER],
+    const looks: [Mesh, WaterBody][] = [
+      [this.#stream.water, MOUNTAIN_WATER],
+      [this.#stream.pools, POOL_WATER],
     ];
     for (const [part, body] of looks) {
-      if (!(part instanceof Mesh)) {
-        continue;
-      }
       tintWater(part.material as MeshPhysicalMaterial, body, sky, share);
     }
   }

@@ -88,7 +88,7 @@ describe('the mountain lake', () => {
   });
 
   it('has its near landing reach back to where the players stop', () => {
-    const lake: Group = createMountainLake();
+    const lake: Group = createMountainLake().group;
     const [, , nearLanding] = lake.children;
     if (nearLanding === undefined) {
       throw new Error('The lake has no near landing.');

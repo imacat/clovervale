@@ -34,7 +34,9 @@ import {
   TintedMountainLake,
   createMountainLake,
 } from '../../src/scenery/mountain-lake.ts';
+import type { MountainLake } from '../../src/scenery/mountain-lake.ts';
 import { TintedStream, createStream } from '../../src/scenery/stream.ts';
+import type { Stream } from '../../src/scenery/stream.ts';
 
 /**
  * Finds the material of a part of the stream or the lake.
@@ -50,7 +52,7 @@ function findMaterial(part: Object3D | undefined): MeshPhysicalMaterial {
 }
 
 describe('the stream', () => {
-  const stream: Object3D = createStream();
+  const stream: Object3D = createStream().group;
   stream.updateMatrixWorld(true);
 
   it('runs into the mountain lake', () => {
@@ -72,8 +74,8 @@ describe('the stream', () => {
 
 describe('TintedStream', () => {
   it('keeps the water and the pools in their own colors when untinted', () => {
-    const stream: Object3D = createStream();
-    const [, water, pools] = stream.children;
+    const stream: Stream = createStream();
+    const [, water, pools] = stream.group.children;
     const materials: MeshPhysicalMaterial[] = [water, pools].map(
       findMaterial,
     );
@@ -88,13 +90,13 @@ describe('TintedStream', () => {
 
   it('darkens the water and the pools at night as the lake water', () => {
     const sky = new Color('#0e1a3c');
-    const stream: Object3D = createStream();
+    const stream: Stream = createStream();
     new TintedStream(stream).tint(sky, 1);
-    const lake: Object3D = createMountainLake();
+    const lake: MountainLake = createMountainLake();
     new TintedMountainLake(lake).tint(sky, 1);
-    const [lakeWater] = lake.children;
+    const [lakeWater] = lake.group.children;
     const expected: MeshPhysicalMaterial = findMaterial(lakeWater);
-    const [, water, pools] = stream.children;
+    const [, water, pools] = stream.group.children;
     for (const material of [water, pools].map(findMaterial)) {
       expect(material.color.equals(expected.color)).toBe(true);
       expect(material.emissive.equals(expected.emissive)).toBe(true);
@@ -103,8 +105,8 @@ describe('TintedStream', () => {
   });
 
   it('dims the glint of the light on the water and the pools at night', () => {
-    const stream: Object3D = createStream();
-    const [, water, pools] = stream.children;
+    const stream: Stream = createStream();
+    const [, water, pools] = stream.group.children;
     const materials: MeshPhysicalMaterial[] = [water, pools].map(
       findMaterial,
     );

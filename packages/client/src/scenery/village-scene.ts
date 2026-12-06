@@ -59,16 +59,21 @@ import { createFarShoreTrees } from './far-shore-trees.ts';
 import { createStrip } from './flat-pieces.ts';
 import { ForgeGlow } from './forge-glow.ts';
 import { TintedFortress, createFortress } from './fortress.ts';
+import type { Fortress } from './fortress.ts';
 import { TintedHills, createHills } from './hills.ts';
+import type { Hills } from './hills.ts';
 import {
   MOUNTAIN_LAKE,
   TintedMountainLake,
   createMountainLake,
 } from './mountain-lake.ts';
+import type { MountainLake } from './mountain-lake.ts';
 import { TintedMountains, createMountains } from './mountains.ts';
+import type { Mountains } from './mountains.ts';
 import { TintedPineTrees } from './pine-trees.ts';
 import type { SkyTinted } from './sky-tint.ts';
 import { TintedStream, createStream } from './stream.ts';
+import type { Stream } from './stream.ts';
 import { layoutVillage } from './village-layout.ts';
 import { WindowGlow } from './window-glow.ts';
 
@@ -260,12 +265,12 @@ export function createVillageScene(): VillageScene {
       ),
     );
   });
-  const mountains: Object3D = createMountains(MOUNTAIN_LAKE);
-  const hills: Object3D = createHills(mountains);
-  const lake: Object3D = createMountainLake();
-  const shoreTrees: InstancedMesh = createFarShoreTrees(mountains);
-  const fortress: Object3D = createFortress();
-  const stream: Object3D = createStream();
+  const mountains: Mountains = createMountains(MOUNTAIN_LAKE);
+  const hills: Hills = createHills(mountains.group);
+  const lake: MountainLake = createMountainLake();
+  const shoreTrees: InstancedMesh = createFarShoreTrees(mountains.group);
+  const fortress: Fortress = createFortress();
+  const stream: Stream = createStream();
   const skyTinted: readonly SkyTinted[] = [
     new TintedMountains(mountains),
     new TintedHills(hills),
