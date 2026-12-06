@@ -11,6 +11,42 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">Changelog</a></li></ul></div>
 <div class="tsd-panel tsd-typography"><h1 id="changelog" class="tsd-anchor-link">Changelog<a href="#changelog" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<h2 id="040-2026126" class="tsd-anchor-link">0.4.0 (2026/12/6)<a href="#040-2026126" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Run the browser check in Chromium through Playwright instead of
+Firefox, so it needs a GPU but no display.  Install Chromium for it once
+with <code>npm run install:browser</code>.</li>
+<li>Stop the browser check at once with a clear error when the browser has
+no WebGL or draws in software.</li>
+<li>Add a minimap, shown and hidden with M, the gamepad's BACK or the map
+button, with the players, villagers and monsters nearby, the villagers
+and monsters marked by whether they are friendly, hostile or defeated.</li>
+<li>Add a quest list, opened with J, the gamepad's X or the book button,
+with each quest's dialogues and the replies chosen.</li>
+<li>List finished quests in the quest list most recently finished first.</li>
+<li>Mark new quests with a red dot in the quest list and on its button until
+they are read.</li>
+<li>Rename the Inventory to the Backpack, and open it in the middle of the
+screen over a picture of a leather backpack.</li>
+<li>Give the parchment sheets torn edges, folded corners and an aged look,
+different each time one opens.</li>
+<li>Mark the chosen row of Settings and the quest list with a small clover.</li>
+<li>Frame Settings, the Look picker, the Start over question and the
+connection notice in wood.</li>
+<li>Turn the crystal fountain in the plaza back into a water fountain.</li>
+<li>Add a Preview ending button to the debug panel that shows the ending on
+this page alone, leaving the player's progress as it is.</li>
+<li>Tear the left and right edges of the ending scroll as well.</li>
+<li>Ring the minimap with a wooden rim.</li>
+<li>Hang up on an incompatible game server when the page first connects to
+it, instead of leaving an idle player in the village.</li>
+<li>Have the game server catch up at most a second of simulation after a
+stall, and skip the rest.</li>
+<li>Reword Nancy's line about the wild dogs at the village gate, giving
+players more of a hint about the story.</li>
+<li>Have the game server log to standard error, with the player's number
+and IP address, when a player finishes the game.</li>
+</ul>
 <h2 id="030-2026123" class="tsd-anchor-link">0.3.0 (2026/12/3)<a href="#030-2026123" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li>Add fenced farm fields behind the village houses.</li>
@@ -124,7 +160,7 @@ stages the release and no longer packs the archives.</li>
 <div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#changelog"><span>Changelog</span></a><a href="#030-2026123"><span>0.3.0 (2026/12/3)</span></a><a href="#021-20261125"><span>0.2.1 (2026/11/25)</span></a><a href="#020-20261124"><span>0.2.0 (2026/11/24)</span></a><a href="#010-20261119"><span>0.1.0 (2026/11/19)</span></a></div></details></div>
+<div class="tsd-accordion-details"><a href="#changelog"><span>Changelog</span></a><a href="#040-2026126"><span>0.4.0 (2026/12/6)</span></a><a href="#030-2026123"><span>0.3.0 (2026/12/3)</span></a><a href="#021-20261125"><span>0.2.1 (2026/11/25)</span></a><a href="#020-20261124"><span>0.2.0 (2026/11/24)</span></a><a href="#010-20261119"><span>0.1.0 (2026/11/19)</span></a></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">Clovervale</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

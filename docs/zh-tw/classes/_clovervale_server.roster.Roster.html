@@ -158,8 +158,8 @@ in the world.</p>
 <div class="tsd-signature tsd-anchor-link" id="letspeak-1"><span class="tsd-kind-call-signature">letSpeak</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">[]</span><a href="#letspeak-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lets a player say something to the players nearby, at once, unless it
-is not in the world or said its last line or phrase less than
-<a href="../variables/_clovervale_shared.shared_chat.SAY_INTERVAL.html" class="tsd-kind-variable">SAY_INTERVAL</a> seconds ago.</p>
+said its last line or phrase less than <a href="../variables/_clovervale_shared.shared_chat.SAY_INTERVAL.html" class="tsd-kind-variable">SAY_INTERVAL</a> seconds
+ago.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -170,7 +170,11 @@ is not in the world or said its last line or phrase less than
 <h4 class="tsd-returns-title">Returns <a href="_clovervale_server.player.Player.html" class="tsd-signature-type tsd-kind-class">Player</a><span class="tsd-signature-symbol">[]</span></h4><p>The players who hear what it says: every player
 within <a href="../variables/_clovervale_shared.shared_chat.SAY_RANGE.html" class="tsd-kind-variable">SAY_RANGE</a> meters of it, itself among them, in the
 order they came in, or none if it may not say anything now.</p>
-</div></li></ul></section>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the player is not in the world.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="list"><span>list</span><a href="#list" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
