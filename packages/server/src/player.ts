@@ -80,6 +80,11 @@ export class Player {
   readonly mover: AuthoritativePlayer;
   /** The quests the player has opened, as the server keeps them going. */
   readonly book: QuestBook;
+  /**
+   * The IP address the player connects from.  It changes when the player
+   * reconnects.  It is `null` when unknown.
+   */
+  peerAddress: string | null = null;
   /** The latest slash of the player, as judged, or `null` before its first. */
   lastSlash: SlashJudgment | null = null;
   /**
@@ -208,9 +213,18 @@ export class Player {
     return this.#isEndingReached;
   }
 
-  /** Has the player reach the end of the story. */
+  /**
+   * Has the player reach the end of the story.
+   *
+   * A line saying so goes to the standard error.  The line names the
+   * player by its identifier.  It also gives the IP address the player
+   * connects from, when that is known.
+   */
   reachEnding(): void {
     this.#isEndingReached = true;
+    const from: string =
+      this.peerAddress === null ? '' : ` from ${this.peerAddress}`;
+    console.error(`Player ${String(this.id)}${from} has finished the game.`);
   }
 
   /**

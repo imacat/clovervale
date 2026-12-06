@@ -115,6 +115,28 @@ function isSocketAnswering(socketPath: string): Promise<boolean> {
 }
 
 /**
+ * Reads the address of the client a request comes from.
+ *
+ * It is the address a proxy added last to the X-Forwarded-For header, as
+ * Apache does, so any address a client sent along is passed over.  A
+ * request without the header comes from the other end of the connection,
+ * whose address is unknown on a Unix socket file.
+ *
+ * @param {IncomingMessage} request - The request.
+ * @returns {string | null} The address, or `null` if it is not known.
+ */
+export function readPeerAddress(request: IncomingMessage): string | null {
+  const forwarded: string = [request.headers['x-forwarded-for'] ?? []]
+    .flat()
+    .join(',');
+  const last: string = forwarded.split(',').at(-1)?.trim() ?? '';
+  if (last !== '') {
+    return last;
+  }
+  return request.socket.remoteAddress ?? null;
+}
+
+/**
  * Refuses an HTTP request that is not a WebSocket handshake.
  *
  * @param {IncomingMessage} _request - The request.

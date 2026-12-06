@@ -21,7 +21,7 @@
  * @module server/tests/world Tests for the world and its players.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   APPEARANCE_COUNT,
@@ -4561,6 +4561,14 @@ describe('a player who talks to the gate guard', () => {
   /** The message from Clovervale and the token of the spy. */
   const EVIDENCE: readonly ItemKindId[] = ['clovervale-message', 'spy-token'];
 
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   /**
    * Brings a player into a village, before the gate guard, facing her.
    *
@@ -4694,6 +4702,30 @@ describe('a player who talks to the gate guard', () => {
     expect(isEndingReached(world, id)).toBe(true);
     expect(world.describePrivateView(id)?.inventory).toEqual(EVIDENCE);
     expectStanding(world, id, GATE_OUTSIDE_STAND);
+  });
+
+  it('logs once that the player has finished the game', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    world.notePeerAddress(id, '203.0.113.5');
+    talkToGuard(world, id);
+    reply(world, id);
+    expect(console.error).not.toHaveBeenCalled();
+    reply(world, id);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      `Player ${String(id)} from 203.0.113.5 has finished the game.`,
+    );
+  });
+
+  it('logs a player whose peer address is unknown by its number', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    talkToGuard(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      `Player ${String(id)} has finished the game.`,
+    );
   });
 
   it('has seen the ending once its peer says so, only once reached', () => {

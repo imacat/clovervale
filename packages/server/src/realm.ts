@@ -259,6 +259,23 @@ export class Realm {
   }
 
   /**
+   * Has a player know the address of the client of its new peer, in the
+   * world it is in, as {@link World.notePeerAddress} tells.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {string | null} address - The address, or `null` if it is not
+   *   known.
+   * @throws {Error} If the player is in no world.
+   */
+  notePeerAddress(id: number, address: string | null): void {
+    const world: World | null = this.findWorld(id);
+    if (world === null) {
+      throw new Error(`Player ${String(id)} is in no world.`);
+    }
+    world.notePeerAddress(id, address);
+  }
+
+  /**
    * Has a player have read a quest in its journal, as its peer tells, in
    * the world it is in, as {@link World.noteQuestRead} tells.
    *

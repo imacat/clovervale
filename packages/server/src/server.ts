@@ -21,7 +21,7 @@
  * @module server/server The WebSocket game server.
  */
 
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 
 import { WebSocket, WebSocketServer } from 'ws';
 import type { RawData } from 'ws';
@@ -37,7 +37,7 @@ import {
 import type { ClientMessage, DayCycle } from '@clovervale/shared';
 
 import { isChatMessage } from './chat-channels.ts';
-import { openListener } from './listener.ts';
+import { openListener, readPeerAddress } from './listener.ts';
 import { MessageAllowance } from './message-allowance.ts';
 import { Realm } from './realm.ts';
 import { RESIDENT_FACTORIES } from './resident-factories.ts';
@@ -233,7 +233,7 @@ export async function startServer(
     playerIds.delete(socket);
     realm.parkPlayer(id);
   };
-  sockets.on('connection', (socket: WebSocket) => {
+  sockets.on('connection', (socket: WebSocket, request: IncomingMessage) => {
     const playerId: number | null = admitPeer(
       socket,
       realm,
@@ -245,6 +245,7 @@ export async function startServer(
     if (playerId === null) {
       return;
     }
+    realm.notePeerAddress(playerId, readPeerAddress(request));
     const allowance = new MessageAllowance(
       limits.messageRate,
       limits.messageBurst,

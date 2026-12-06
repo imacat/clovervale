@@ -713,6 +713,22 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
+   * Has a player know the address of the client of its new peer.
+   *
+   * @param {number} id - The identifier of the player.
+   * @param {string | null} address - The address, or `null` if it is not
+   *   known.
+   * @throws {Error} If the player is not in the world.
+   */
+  notePeerAddress(id: number, address: string | null): void {
+    const player: Player | undefined = this.#roster.find(id);
+    if (player === undefined) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
+    }
+    player.peerAddress = address;
+  }
+
+  /**
    * Has a player have read a quest in its journal, as its peer tells, if
    * the player is in the world and has opened the quest, which stays read
    * for good; otherwise nothing changes.
