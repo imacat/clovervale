@@ -26,9 +26,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readSettingsFile } from '../src/node.ts';
+import { log, readSettingsFile } from '../src/node.ts';
 
 describe('readSettingsFile', () => {
   let dir: string;
@@ -57,5 +57,42 @@ describe('readSettingsFile', () => {
 
   it('refuses a file that cannot be read', () => {
     expect(() => readSettingsFile(dir)).toThrow(dir);
+  });
+});
+
+describe('log', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 7, 9, 5, 3) });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('says a line on the standard output after the local time', () => {
+    log('info', 'The server is listening.');
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 The server is listening.',
+    );
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('says an error on the standard error after the local time', () => {
+    log('error', 'The server failed.');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 The server failed.',
+    );
+    expect(console.log).not.toHaveBeenCalled();
+  });
+
+  it('puts the local time before every line', () => {
+    log('error', 'The options are wrong.\nUsage: server');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 The options are wrong.\n' +
+        '2026-12-07 09:05:03 Usage: server',
+    );
   });
 });

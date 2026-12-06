@@ -4733,7 +4733,13 @@ describe('a player who talks to the gate guard', () => {
     expect(console.error).not.toHaveBeenCalled();
     reply(world, id);
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      `Player ${String(id)} from 203.0.113.5 has finished the game.`,
+      expect.stringMatching(
+        new RegExp(
+          String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ` +
+            String.raw`Player ${String(id)} from 203\.0\.113\.5 ` +
+            String.raw`has finished the game\.$`,
+        ),
+      ),
     );
   });
 
@@ -4744,7 +4750,12 @@ describe('a player who talks to the gate guard', () => {
     reply(world, id);
     reply(world, id);
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      `Player ${String(id)} has finished the game.`,
+      expect.stringMatching(
+        new RegExp(
+          String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ` +
+            String.raw`Player ${String(id)} has finished the game\.$`,
+        ),
+      ),
     );
   });
 

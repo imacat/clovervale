@@ -22,6 +22,7 @@
  */
 
 import type { DayCycle } from '@clovervale/shared';
+import { log } from '@clovervale/shared/node';
 
 import {
   SETTINGS_FILE,
@@ -64,7 +65,7 @@ async function runServer(args: string[]): Promise<void> {
       readServerSettings(SETTINGS_FILE, process.env),
     );
   } catch (error: unknown) {
-    console.error(error instanceof Error ? error.message : error);
+    log('error', error instanceof Error ? error.message : error);
     console.error(USAGE);
     process.exitCode = 2;
     return;
@@ -77,7 +78,7 @@ async function runServer(args: string[]): Promise<void> {
   );
   const stop = (): void => {
     server.stop().catch((error: unknown) => {
-      console.error(error);
+      log('error', error);
       process.exitCode = 1;
     });
   };
@@ -88,12 +89,12 @@ async function runServer(args: string[]): Promise<void> {
     server.socketPath === null
       ? `port ${String(server.port)}`
       : `socket ${server.socketPath}`;
-  console.log(`Clovervale server listening on ${place}.`);
+  log('info', `Clovervale server listening on ${place}.`);
 }
 
 try {
   await runServer(process.argv.slice(2));
 } catch (error: unknown) {
-  console.error(error);
+  log('error', error);
   process.exitCode = 1;
 }

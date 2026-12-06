@@ -21,6 +21,8 @@
  * @module bots/main The entry point of the bots program.
  */
 
+import { log } from '@clovervale/shared/node';
+
 import { startBot } from './bot.ts';
 import type { RunningBot } from './bot.ts';
 import {
@@ -60,7 +62,7 @@ async function runBots(args: string[]): Promise<void> {
       readBotsSettings(SETTINGS_FILE, process.env),
     );
   } catch (error: unknown) {
-    console.error(error instanceof Error ? error.message : error);
+    log('error', error instanceof Error ? error.message : error);
     console.error(USAGE);
     process.exitCode = 2;
     return;
@@ -82,7 +84,7 @@ async function runBots(args: string[]): Promise<void> {
       const bot: RunningBot = await startBot(serverUrl);
       bots.push(bot);
       bot.finished.catch((error: unknown) => {
-        console.error(error instanceof Error ? error.message : error);
+        log('error', error instanceof Error ? error.message : error);
         process.exitCode = 1;
       });
       if (stopping.isAsked) {
@@ -91,13 +93,13 @@ async function runBots(args: string[]): Promise<void> {
       }
     }
   } catch (error: unknown) {
-    console.error(error instanceof Error ? error.message : error);
+    log('error', error instanceof Error ? error.message : error);
     process.exitCode = 1;
     stop();
     return;
   }
   if (!stopping.isAsked) {
-    console.log(`Clovervale bots patrolling on ${serverUrl}.`);
+    log('info', `Clovervale bots patrolling on ${serverUrl}.`);
   }
 }
 

@@ -38,6 +38,7 @@ import type {
   SlashJudgment,
   VillagerId,
 } from '@clovervale/shared';
+import { log } from '@clovervale/shared/node';
 
 import { QuestBook } from './quest-book.ts';
 
@@ -224,7 +225,7 @@ export class Player {
     this.#isEndingReached = true;
     const from: string =
       this.peerAddress === null ? '' : ` from ${this.peerAddress}`;
-    console.error(`Player ${String(this.id)}${from} has finished the game.`);
+    log('error', `Player ${String(this.id)}${from} has finished the game.`);
   }
 
   /**

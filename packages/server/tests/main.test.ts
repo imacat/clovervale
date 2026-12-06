@@ -122,7 +122,9 @@ describe('the game server program', () => {
 
   it('listens on the port of --port', async () => {
     const line: string = await startProgram(['--port', '0']);
-    expect(line).toMatch(/listening on port [1-9]\d*/);
+    expect(line).toMatch(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} .*listening on port [1-9]\d*/,
+    );
   });
 
   it('fails without listening when the options are wrong', async () => {

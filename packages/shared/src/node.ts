@@ -23,7 +23,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { parseEnv } from 'node:util';
+import { format, parseEnv } from 'node:util';
 
 /**
  * Reads a settings file.
@@ -46,4 +46,30 @@ export function readSettingsFile(file: string): NodeJS.Dict<string> {
     });
   }
   return parseEnv(content);
+}
+
+/**
+ * Says something in the log, every line after the local date and time, as
+ * `YYYY-MM-DD HH:MM:SS `.
+ *
+ * @param {'info' | 'error'} level - Whether it is information, which goes
+ *   to the standard output, or an error, which goes to the standard error.
+ * @param {unknown} message - What to say, as the console would show it.
+ */
+export function log(level: 'info' | 'error', message: unknown): void {
+  const now = new Date();
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  const time: string =
+    `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-` +
+    `${pad(now.getDate())} ${pad(now.getHours())}:` +
+    `${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const text: string = format(message)
+    .split('\n')
+    .map((line: string): string => `${time} ${line}`)
+    .join('\n');
+  if (level === 'info') {
+    console.log(text);
+  } else {
+    console.error(text);
+  }
 }
