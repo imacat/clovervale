@@ -20,6 +20,10 @@ another.</p>
 <a href="../variables/_clovervale_shared.combat.DEATH_DURATION.html" class="tsd-kind-variable">DEATH_DURATION</a> seconds, after which it is alive again at full
 health.</p>
 </div></section>
+<section class="tsd-panel">
+<h4>Implements</h4>
+<ul class="tsd-hierarchy">
+<li><a href="../interfaces/_clovervale_shared.node.LogSource.html" class="tsd-signature-type tsd-kind-interface">LogSource</a></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -111,7 +115,8 @@ change.</p>
 <h3 class="tsd-anchor-link" id="id"><code class="tsd-tag">Readonly</code><span>id</span><a href="#id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The identifier of the player.</p>
-</div></section>
+</div><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/_clovervale_shared.node.LogSource.html">LogSource</a>.<a href="../interfaces/_clovervale_shared.node.LogSource.html#id">id</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="lastslash"><span>last<wbr/>Slash</span><a href="#lastslash" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">lastSlash</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_clovervale_shared.combat.SlashJudgment.html" class="tsd-signature-type tsd-kind-interface">SlashJudgment</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol"> = null</span></div>
@@ -127,7 +132,8 @@ change.</p>
 <div class="tsd-signature"><span class="tsd-kind-property">peerAddress</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol"> = null</span></div>
 <div class="tsd-comment tsd-typography"><p>The IP address the player connects from.  It changes when the player
 reconnects.  It is <code>null</code> when unknown.</p>
-</div></section>
+</div><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/_clovervale_shared.node.LogSource.html">LogSource</a>.<a href="../interfaces/_clovervale_shared.node.LogSource.html#peeraddress">peerAddress</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="saidstep"><span>said<wbr/>Step</span><a href="#saidstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">saidStep</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol"> = null</span></div>
@@ -439,9 +445,8 @@ A player in no dialogue keeps the talk it kept, if any.</p>
 <div class="tsd-signature tsd-anchor-link" id="reachending-1"><span class="tsd-kind-call-signature">reachEnding</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#reachending-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Has the player reach the end of the story.</p>
-<p>A line saying so goes to the standard error.  The line names the
-player by its identifier.  It also gives the IP address the player
-connects from, when that is known.</p>
+<p>A line saying so goes to the log on the standard error, about the
+player, as <a href="../functions/_clovervale_shared.node.log.html" class="tsd-kind-function">log</a> tells.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
