@@ -35,10 +35,12 @@ import {
   readResumeProtocol,
 } from '@clovervale/shared';
 import type { ClientMessage, DayCycle } from '@clovervale/shared';
+import { AnonymousSource, log } from '@clovervale/shared/node';
 
 import { isChatMessage } from './chat-channels.ts';
 import { openListener, readPeerAddress } from './listener.ts';
 import { MessageAllowance } from './message-allowance.ts';
+import type { Player } from './player.ts';
 import { Realm } from './realm.ts';
 import { RESIDENT_FACTORIES } from './resident-factories.ts';
 import { Sessions } from './sessions.ts';
@@ -190,6 +192,12 @@ const NORMAL_CLOSURE = 1000;
  * player.  A peer that connects with the token of a player held is never
  * turned away.
  *
+ * The log tells when a peer connects for a new player or has its player
+ * back, and when it is turned away.  It also tells when a peer has its
+ * player quit the game, when a peer disconnects, whether on its own or
+ * taken over, and when a player is let go after its peer has been away too
+ * long.
+ *
  * A Unix socket file is created for its owner and its group to connect to.
  * A socket file that nothing listens on anymore is replaced.
  *
@@ -219,8 +227,14 @@ export async function startServer(
   });
   const realm = new Realm(RESIDENT_FACTORIES);
   const playerIds = new Map<WebSocket, number>();
+  // The players that quit the game, whose sessions end without expiring.
+  const quitting = new Set<number>();
   const sessions = new Sessions(limits.resumeWindow, (id: number) => {
+    const player: Player = realm.findPlayer(id);
     realm.removePlayer(id);
+    if (!quitting.delete(id)) {
+      log('info', 'Session expired; player removed.', player);
+    }
   });
   /**
    * Takes the player of a peer out of its world, as its connection closes
@@ -234,6 +248,7 @@ export async function startServer(
     realm.parkPlayer(id);
   };
   sockets.on('connection', (socket: WebSocket, request: IncomingMessage) => {
+    const peerAddress: string | null = readPeerAddress(request);
     const playerId: number | null = admitPeer(
       socket,
       realm,
@@ -241,11 +256,13 @@ export async function startServer(
       playerIds,
       maxConnections,
       parkPlayer,
+      peerAddress,
     );
     if (playerId === null) {
       return;
     }
-    realm.notePeerAddress(playerId, readPeerAddress(request));
+    // The player of the peer once it has quit the game, or else `null`.
+    let quitter: Player | null = null;
     const allowance = new MessageAllowance(
       limits.messageRate,
       limits.messageBurst,
@@ -267,13 +284,19 @@ export async function startServer(
       }
       dispatchMessage(realm, playerId, message, socket, () => {
         parkPlayer(socket, playerId);
+        quitter = realm.findPlayer(playerId);
+        log('info', 'Quit the game.', quitter);
+        quitting.add(playerId);
         sessions.remove(playerId);
       });
     });
     socket.on('close', () => {
       if (playerIds.get(socket) === playerId) {
         parkPlayer(socket, playerId);
+        log('info', 'Disconnected.', realm.findPlayer(playerId));
         sessions.park(playerId);
+      } else if (quitter !== null) {
+        log('info', 'Disconnected.', quitter);
       }
     });
     socket.on('error', () => {
@@ -315,7 +338,10 @@ export async function startServer(
  * A peer that connects for a new player while the server already holds as
  * many players as it takes is closed with {@link SERVER_FULL_CLOSE_CODE},
  * and gets no player.  Another peer whose player is taken over is
- * disconnected, its player parked first.
+ * disconnected, its player parked first.  The player is given the IP
+ * address of the peer.  The log tells whether the peer is turned away, has a
+ * new player, or has its player back, and when another peer is
+ * disconnected.
  *
  * @param {WebSocket} socket - The connection of the peer.
  * @param {Realm} realm - The worlds the players are in.
@@ -327,6 +353,8 @@ export async function startServer(
  *   once.
  * @param {(socket: WebSocket, id: number) => void} parkPlayer - Parks the
  *   player of another peer whose player is taken over.
+ * @param {string | null} peerAddress - The IP address of the peer, or
+ *   `null` if it is unknown.
  * @returns {number | null} The identifier of the player of the peer, or
  *   `null` if the peer is turned away.
  */
@@ -337,6 +365,7 @@ function admitPeer(
   playerIds: Map<WebSocket, number>,
   maxConnections: number,
   parkPlayer: (socket: WebSocket, id: number) => void,
+  peerAddress: string | null,
 ): number | null {
   const resumed: number | null = sessions.claim(
     readResumeProtocol(socket.protocol),
@@ -346,6 +375,7 @@ function admitPeer(
       socket.terminate();
     });
     socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
+    log('info', 'Turned away: server full.', new AnonymousSource(peerAddress));
     return null;
   }
   if (resumed !== null) {
@@ -353,12 +383,17 @@ function admitPeer(
       if (id === resumed) {
         parkPlayer(other, id);
         other.close(NORMAL_CLOSURE, 'The player is played elsewhere.');
+        log('info', 'Disconnected.', realm.findPlayer(id));
       }
     }
     realm.resumePlayer(resumed);
   }
   const playerId: number = resumed ?? realm.addPlayer().id;
   playerIds.set(socket, playerId);
+  realm.notePeerAddress(playerId, peerAddress);
+  const how: string =
+    resumed === null ? 'Connected as a new player.' : 'Reconnected, resuming.';
+  log('info', how, realm.findPlayer(playerId));
   return playerId;
 }
 

@@ -4736,14 +4736,14 @@ describe('a player who talks to the gate guard', () => {
       expect.stringMatching(
         new RegExp(
           String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ` +
-            String.raw`Player ${String(id)} from 203\.0\.113\.5 ` +
-            String.raw`has finished the game\.$`,
+            String.raw`203\.0\.113\.5 Player#${String(id)} ` +
+            String.raw`Finished the game\.$`,
         ),
       ),
     );
   });
 
-  it('logs a player whose peer address is unknown by its number', () => {
+  it('logs a dash for a player whose peer address is unknown', () => {
     const world: World = createVillage();
     const { id } = admitTraveler(world, EVIDENCE);
     talkToGuard(world, id);
@@ -4753,7 +4753,7 @@ describe('a player who talks to the gate guard', () => {
       expect.stringMatching(
         new RegExp(
           String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ` +
-            String.raw`Player ${String(id)} has finished the game\.$`,
+            String.raw`- Player#${String(id)} Finished the game\.$`,
         ),
       ),
     );

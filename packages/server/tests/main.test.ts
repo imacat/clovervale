@@ -26,6 +26,8 @@ import type { ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket as NodeClient } from 'ws';
@@ -189,6 +191,22 @@ describe('the game server program', () => {
     writeFileSync(path.join(directory, '.env'), 'MAX_CONNECTIONS=-1\n');
     await expect(startProgram(['--port', '0'])).rejects.toThrow(
       /exited with code [1-9][^]*MAX_CONNECTIONS/,
+    );
+  });
+
+  it('says it has shut down once it stops', async () => {
+    await startProgram(['--port', '0']);
+    const stdout: Readable | null | undefined = program?.stdout;
+    let output = '';
+    stdout?.on('data', (chunk: string) => {
+      output += chunk;
+    });
+    expect(await stopProgram('SIGTERM')).toBe(0);
+    if (stdout !== null && stdout !== undefined) {
+      await finished(stdout);
+    }
+    expect(output).toMatch(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} - - Clovervale server shut down/m,
     );
   });
 

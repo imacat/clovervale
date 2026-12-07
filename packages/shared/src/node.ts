@@ -48,24 +48,61 @@ export function readSettingsFile(file: string): NodeJS.Dict<string> {
   return parseEnv(content);
 }
 
+/** Whom a line of the log is about: a player, or a peer with no player. */
+export interface LogSource {
+  /** The number of the player, or `null` if there is none. */
+  readonly id: number | null;
+  /** The IP address it connects from, or `null` if it is unknown. */
+  readonly peerAddress: string | null;
+}
+
+/** A peer with no player, known only by its IP address. */
+export class AnonymousSource implements LogSource {
+  /** The number of the player, which there is none of. */
+  readonly id: null = null;
+  /** The IP address the peer connects from, or `null` if it is unknown. */
+  readonly peerAddress: string | null;
+
+  /**
+   * Starts a peer with no player.
+   *
+   * @param {string | null} peerAddress - The IP address it connects from,
+   *   or `null` if it is unknown.
+   */
+  constructor(peerAddress: string | null) {
+    this.peerAddress = peerAddress;
+  }
+}
+
 /**
- * Says something in the log, every line after the local date and time, as
- * `YYYY-MM-DD HH:MM:SS `.
+ * Says something in the log.  Every line starts with the local date and
+ * time, the IP address, and the number of the player, as
+ * `YYYY-MM-DD HH:MM:SS <IP> Player#<number> `.  Either of the last two is
+ * `-` when it is missing.
  *
  * @param {'info' | 'error'} level - Whether it is information, which goes
  *   to the standard output, or an error, which goes to the standard error.
  * @param {unknown} message - What to say, as the console would show it.
+ * @param {LogSource} [source] - Whom it is about.  Without it, both the IP
+ *   address and the number of the player are missing.
  */
-export function log(level: 'info' | 'error', message: unknown): void {
+export function log(
+  level: 'info' | 'error',
+  message: unknown,
+  source: LogSource = new AnonymousSource(null),
+): void {
   const now = new Date();
   const pad = (value: number): string => String(value).padStart(2, '0');
   const time: string =
     `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-` +
     `${pad(now.getDate())} ${pad(now.getHours())}:` +
     `${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const address: string = source.peerAddress ?? '-';
+  const id: string = source.id === null ? '-' : `Player#${String(source.id)}`;
+  const prefix = `${time} ${address} ${id}`;
   const text: string = format(message)
     .split('\n')
-    .map((line: string): string => `${time} ${line}`)
+    .map((line: string): string => `${prefix} ${line}`)
     .join('\n');
   if (level === 'info') {
     console.log(text);

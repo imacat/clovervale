@@ -39,6 +39,7 @@ import type {
   VillagerId,
 } from '@clovervale/shared';
 import { log } from '@clovervale/shared/node';
+import type { LogSource } from '@clovervale/shared/node';
 
 import { QuestBook } from './quest-book.ts';
 
@@ -69,7 +70,7 @@ export interface PlayerSetup {
  * {@link DEATH_DURATION} seconds, after which it is alive again at full
  * health.
  */
-export class Player {
+export class Player implements LogSource {
   /** The identifier of the player. */
   readonly id: number;
   /**
@@ -217,15 +218,12 @@ export class Player {
   /**
    * Has the player reach the end of the story.
    *
-   * A line saying so goes to the standard error.  The line names the
-   * player by its identifier.  It also gives the IP address the player
-   * connects from, when that is known.
+   * A line saying so goes to the log on the standard error, about the
+   * player, as {@link log} tells.
    */
   reachEnding(): void {
     this.#isEndingReached = true;
-    const from: string =
-      this.peerAddress === null ? '' : ` from ${this.peerAddress}`;
-    log('error', `Player ${String(this.id)}${from} has finished the game.`);
+    log('error', 'Finished the game.', this);
   }
 
   /**

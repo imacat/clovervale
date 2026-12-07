@@ -845,6 +845,17 @@ export class World extends EventTarget implements QuestWorld {
   }
 
   /**
+   * Finds a player in the world.
+   *
+   * @param {number} id - The identifier of the player.
+   * @returns {Player | null} The player, or `null` if it is not in the
+   *   world.
+   */
+  findPlayer(id: number): Player | null {
+    return this.#roster.find(id) ?? null;
+  }
+
+  /**
    * Lists every player in the world as it is now.
    *
    * @returns {PlayerState[]} The players, in the order they came in.

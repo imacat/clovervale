@@ -35,7 +35,15 @@ import type { Server, Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { WebSocket as NodeClient } from 'ws';
 
 import {
@@ -405,6 +413,12 @@ function waitUntilRawClosed(socket: Socket): Promise<void> {
     });
   });
 }
+
+// The log stays silent for the whole file, since a server may still log as
+// a test ends.
+beforeAll(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
 
 afterEach(() => {
   for (const socket of rawPeers.splice(0)) {
@@ -1179,6 +1193,188 @@ describe('the game server', () => {
     expect(back.closeCode).not.toBe(SERVER_FULL_CLOSE_CODE);
     expect(takeover.isClosed).toBe(false);
     expect(watcher.isClosed).toBe(false);
+  });
+});
+
+describe('the game server log', () => {
+  let server: RunningServer | undefined;
+  /** The peers welcomed, each with the identifier of its player. */
+  const welcomed: [Peer, number][] = [];
+  /** The peers turned away. */
+  const turnedAway: Peer[] = [];
+
+  /**
+   * Starts the server.
+   *
+   * @param {number} resumeWindow - How long a dropped player is kept, in
+   *   milliseconds.
+   * @param {number} maxConnections - The most players the server holds.
+   * @returns {Promise<RunningServer>} The running server.
+   */
+  async function start(
+    resumeWindow: number,
+    maxConnections: number,
+  ): Promise<RunningServer> {
+    server = await startServer(
+      0,
+      DAY,
+      { ...DEFAULT_PEER_LIMITS, resumeWindow },
+      maxConnections,
+    );
+    return server;
+  }
+
+  /**
+   * Connects a peer to the server, with a token to have a player back with.
+   *
+   * @param {RunningServer} target - The server.
+   * @param {string | null} [resumeToken] - The token, if any.
+   * @returns {Promise<[Peer, WelcomeMessage]>} The peer, and its welcome.
+   */
+  async function connectTo(
+    target: RunningServer,
+    resumeToken?: string | null,
+  ): Promise<[Peer, WelcomeMessage]> {
+    const peer = new Peer(target.port ?? 0, resumeToken ?? undefined);
+    const welcome: WelcomeMessage = await peer.receiveWelcome();
+    welcomed.push([peer, welcome.playerId]);
+    return [peer, welcome];
+  }
+
+  /**
+   * Makes a pattern of a line of the log about a peer with a known IP
+   * address.
+   *
+   * @param {number | null} id - The number of the player, or `null` if
+   *   there is none.
+   * @param {string} message - What the line says.
+   * @returns {RegExp} The pattern.
+   */
+  function matchLine(id: number | null, message: string): RegExp {
+    const text: string = message.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(
+      String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?!- )\S+ ` +
+        `${id === null ? '-' : `Player#${String(id)}`} ${text}$`,
+    );
+  }
+
+  /**
+   * Counts the lines of the log that match a pattern.
+   *
+   * @param {RegExp} line - The pattern of the lines.
+   * @returns {number} The number of lines.
+   */
+  function countLines(line: RegExp): number {
+    const calls: unknown[][] = vi.mocked(console.log).mock.calls;
+    return calls.filter((call: unknown[]) => line.test(String(call[0])))
+      .length;
+  }
+
+  /**
+   * Waits until the log has as many lines that match a pattern.
+   *
+   * @param {RegExp} line - The pattern of the lines.
+   * @param {number} [count] - The number of lines, 1 by default.
+   * @returns {Promise<void>} A promise settled once the log has them.
+   */
+  async function waitForLines(line: RegExp, count = 1): Promise<void> {
+    await vi.waitFor(
+      () => {
+        expect(countLines(line)).toBeGreaterThanOrEqual(count);
+      },
+      { timeout: MESSAGE_TIMEOUT },
+    );
+  }
+
+  beforeEach(() => {
+    vi.mocked(console.log).mockClear();
+  });
+
+  afterEach(async () => {
+    // Every connection is over before the next test reads the log.
+    for (const peer of turnedAway.splice(0)) {
+      peer.leave();
+      await peer.waitUntilClosed();
+    }
+    const connections: [Peer, number][] = welcomed.splice(0);
+    for (const [peer] of connections) {
+      peer.leave();
+    }
+    for (const [, id] of connections) {
+      const count: number = connections.filter(
+        ([, other]: [Peer, number]) => other === id,
+      ).length;
+      await waitForLines(matchLine(id, 'Disconnected.'), count);
+    }
+    await server?.stop();
+    server = undefined;
+  });
+
+  it('logs a new player that connects, and disconnects', async () => {
+    const [peer, { playerId }] = await connectTo(
+      await start(DEFAULT_PEER_LIMITS.resumeWindow, DEFAULT_MAX_CONNECTIONS),
+    );
+    await waitForLines(matchLine(playerId, 'Connected as a new player.'));
+    peer.leave();
+    await waitForLines(matchLine(playerId, 'Disconnected.'));
+  });
+
+  it('logs a player that reconnects with its token', async () => {
+    const target: RunningServer = await start(
+      DEFAULT_PEER_LIMITS.resumeWindow,
+      DEFAULT_MAX_CONNECTIONS,
+    );
+    const [peer, welcome] = await connectTo(target);
+    peer.leave();
+    await peer.waitUntilClosed();
+    await connectTo(target, welcome.resumeToken);
+    await waitForLines(matchLine(welcome.playerId, 'Reconnected, resuming.'));
+  });
+
+  it('logs the peer a player is taken over from as disconnected', async () => {
+    const target: RunningServer = await start(
+      DEFAULT_PEER_LIMITS.resumeWindow,
+      DEFAULT_MAX_CONNECTIONS,
+    );
+    const [first, welcome] = await connectTo(target);
+    await connectTo(target, welcome.resumeToken);
+    await first.waitUntilClosed();
+    await waitForLines(matchLine(welcome.playerId, 'Disconnected.'));
+    await waitForLines(matchLine(welcome.playerId, 'Reconnected, resuming.'));
+  });
+
+  it('logs a player that quits the game, and not as expired', async () => {
+    const [peer, { playerId }] = await connectTo(
+      await start(DEFAULT_PEER_LIMITS.resumeWindow, DEFAULT_MAX_CONNECTIONS),
+    );
+    peer.send(createQuitMessage());
+    await peer.waitUntilClosed();
+    await waitForLines(matchLine(playerId, 'Quit the game.'));
+    await waitForLines(matchLine(playerId, 'Disconnected.'));
+    expect(
+      countLines(matchLine(playerId, 'Session expired; player removed.')),
+    ).toBe(0);
+  });
+
+  it('logs a peer turned away as full by its IP address', async () => {
+    const target: RunningServer = await start(
+      DEFAULT_PEER_LIMITS.resumeWindow,
+      0,
+    );
+    const peer = new Peer(target.port ?? 0);
+    turnedAway.push(peer);
+    await peer.waitUntilClosed();
+    await waitForLines(matchLine(null, 'Turned away: server full.'));
+  });
+
+  it('logs a dropped player let go once away too long', async () => {
+    const [peer, { playerId }] = await connectTo(
+      await start(300, DEFAULT_MAX_CONNECTIONS),
+    );
+    peer.leave();
+    await waitForLines(
+      matchLine(playerId, 'Session expired; player removed.'),
+    );
   });
 });
 

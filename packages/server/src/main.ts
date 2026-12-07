@@ -65,8 +65,9 @@ function readVersion(): string {
  *
  * The server listens on the Unix socket file of the `--socket` option, or
  * else on the TCP port of the `--port` option, or else on the default port,
- * and stops on SIGTERM and SIGINT.  Its day lasts as many minutes as the
- * `--day-length` option tells, or the default length, and starts at the
+ * and stops on SIGTERM and SIGINT, saying so once it has.  Its day lasts as
+ * many minutes as the `--day-length` option tells, or the default length,
+ * and starts at the
  * default time of day, unless the `--hold-time` option holds the clock of
  * the world at a fixed time of day.  It takes as many peers at once as the
  * `MAX_CONNECTIONS` setting tells, or the default number, and turns every
@@ -102,10 +103,15 @@ async function runServer(args: string[]): Promise<void> {
     maxConnections,
   );
   const stop = (): void => {
-    server.stop().catch((error: unknown) => {
-      log('error', error);
-      process.exitCode = 1;
-    });
+    server.stop().then(
+      () => {
+        log('info', 'Clovervale server shut down.');
+      },
+      (error: unknown) => {
+        log('error', error);
+        process.exitCode = 1;
+      },
+    );
   };
   // Be ready to stop before saying so, as a signal may follow at once.
   process.once('SIGTERM', stop);

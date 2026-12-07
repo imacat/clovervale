@@ -27,7 +27,15 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { WebSocketServer } from 'ws';
 
 import {
@@ -229,6 +237,12 @@ function measureOffset(
     point.z - (start.z + along * dz),
   );
 }
+
+// The log of the server stays silent for the whole file, since a server may
+// still log as a test ends.
+beforeAll(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
 
 describe('startBot', () => {
   let server: RunningServer | null;

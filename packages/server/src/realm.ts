@@ -223,6 +223,25 @@ export class Realm {
   }
 
   /**
+   * Finds a player the realm holds, in a world or away while its peer has
+   * dropped.
+   *
+   * @param {number} id - The identifier of the player.
+   * @returns {Player} The player.
+   * @throws {Error} If the realm does not hold the player.
+   */
+  findPlayer(id: number): Player {
+    const player: Player | null =
+      this.#parked.get(id)?.player ??
+      this.findWorld(id)?.findPlayer(id) ??
+      null;
+    if (player === null) {
+      throw new Error(`Player ${String(id)} is not held.`);
+    }
+    return player;
+  }
+
+  /**
    * Receives an input of a player from its peer, for the world the player
    * is in, as {@link World.receiveInput} tells.  The inputs of a player go
    * along with it from one world into another.

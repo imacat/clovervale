@@ -28,7 +28,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { log, readSettingsFile } from '../src/node.ts';
+import { AnonymousSource, log, readSettingsFile } from '../src/node.ts';
 
 describe('readSettingsFile', () => {
   let dir: string;
@@ -75,7 +75,7 @@ describe('log', () => {
   it('says a line on the standard output after the local time', () => {
     log('info', 'The server is listening.');
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 The server is listening.',
+      '2026-12-07 09:05:03 - - The server is listening.',
     );
     expect(console.error).not.toHaveBeenCalled();
   });
@@ -83,16 +83,40 @@ describe('log', () => {
   it('says an error on the standard error after the local time', () => {
     log('error', 'The server failed.');
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 The server failed.',
+      '2026-12-07 09:05:03 - - The server failed.',
     );
     expect(console.log).not.toHaveBeenCalled();
   });
 
-  it('puts the local time before every line', () => {
-    log('error', 'The options are wrong.\nUsage: server');
+  it('puts the IP address and the number of the player after the time', () => {
+    log('info', 'Disconnected.', { id: 7, peerAddress: '203.0.113.5' });
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 203.0.113.5 Player#7 Disconnected.',
+    );
+  });
+
+  it('puts a dash for the number of a peer with no player', () => {
+    log('info', 'Turned away.', new AnonymousSource('203.0.113.5'));
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 203.0.113.5 - Turned away.',
+    );
+  });
+
+  it('puts a dash for the IP address of a player without one', () => {
+    log('info', 'Disconnected.', { id: 7, peerAddress: null });
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03 - Player#7 Disconnected.',
+    );
+  });
+
+  it('puts the same start before every line', () => {
+    log('error', 'The options are wrong.\nUsage: server', {
+      id: 7,
+      peerAddress: '203.0.113.5',
+    });
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 The options are wrong.\n' +
-        '2026-12-07 09:05:03 Usage: server',
+      '2026-12-07 09:05:03 203.0.113.5 Player#7 The options are wrong.\n' +
+        '2026-12-07 09:05:03 203.0.113.5 Player#7 Usage: server',
     );
   });
 });
