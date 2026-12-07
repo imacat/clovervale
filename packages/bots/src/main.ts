@@ -68,11 +68,12 @@ function readVersion(): string {
  * village, each starting over now and then, as {@link startBot} tells.  A
  * setting is an environment variable, or else a line of the `.env` file in
  * the working directory, if there is one.  The bots leave on SIGTERM and
- * SIGINT.  A bot the server disconnects says so, and makes the program fail
- * once every bot has left.  When the options or the settings are wrong, the
- * program says why and how to use it, and fails without connecting.  When a
- * bot cannot connect, the program says why, and fails, the bots that did
- * connect leaving at once.
+ * SIGINT.  The program logs its version and the server as it starts, before
+ * any bot connects.  A bot the server disconnects says so, and makes the
+ * program fail once every bot has left.  When the options or the settings
+ * are wrong, the program says why and how to use it, and fails without
+ * connecting.  When a bot cannot connect, the program says why, and fails,
+ * the bots that did connect leaving at once.
  *
  * @param {string[]} args - The command-line arguments, without the program
  *   itself.
@@ -104,12 +105,14 @@ async function runBots(args: string[]): Promise<void> {
   };
   process.once('SIGTERM', stop);
   process.once('SIGINT', stop);
+  const version: string = readVersion();
+  log('info', `Clovervale bots ${version} connecting to ${serverUrl}.`);
   try {
     for (let index = 0; index < count; index++) {
       const bot: RunningBot = await startBot(serverUrl);
       bots.push(bot);
-      bot.finished.catch((error: unknown) => {
-        log('error', error instanceof Error ? error.message : error);
+      // The bot logs its own errors.
+      bot.finished.catch(() => {
         process.exitCode = 1;
       });
       if (stopping.isAsked) {
@@ -117,15 +120,11 @@ async function runBots(args: string[]): Promise<void> {
         break;
       }
     }
-  } catch (error: unknown) {
-    log('error', error instanceof Error ? error.message : error);
+  } catch {
+    // The bot that could not connect has logged why.
     process.exitCode = 1;
     stop();
     return;
-  }
-  if (!stopping.isAsked) {
-    const version: string = readVersion();
-    log('info', `Clovervale bots ${version} patrolling on ${serverUrl}.`);
   }
 }
 

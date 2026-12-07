@@ -238,10 +238,48 @@ function measureOffset(
   );
 }
 
-// The log of the server stays silent for the whole file, since a server may
+/**
+ * Makes a pattern of a line of the log, which never gives an address.
+ *
+ * @param {number | null} id - The number of the player, or `null` if there
+ *   is none.
+ * @param {string} message - What the line says.
+ * @returns {RegExp} The pattern.
+ */
+function matchLine(id: number | null, message: string): RegExp {
+  const text: string = message.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} - ` +
+      `${id === null ? '-' : `Player#${String(id)}`} ${text}$`,
+  );
+}
+
+/**
+ * Counts the lines of the log that match a pattern.
+ *
+ * @param {'log' | 'error'} method - The console method that wrote them.
+ * @param {RegExp} line - The pattern of the lines.
+ * @returns {number} The number of lines.
+ */
+function countLines(method: 'log' | 'error', line: RegExp): number {
+  const calls: unknown[][] =
+    method === 'log'
+      ? vi.mocked(console.log).mock.calls
+      : vi.mocked(console.error).mock.calls;
+  return calls.filter((call: unknown[]) => line.test(String(call[0])))
+    .length;
+}
+
+// The log stays silent for the whole file, since a server or a bot may
 // still log as a test ends.
 beforeAll(() => {
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+beforeEach(() => {
+  vi.mocked(console.log).mockClear();
+  vi.mocked(console.error).mockClear();
 });
 
 describe('startBot', () => {
@@ -477,6 +515,13 @@ describe('startBot', () => {
       for (const delay of [600, 800]) {
         const previous: number = bot.playerId;
         await waitUntil(() => bot.playerId !== previous);
+        expect(bot.id).toBe(bot.playerId);
+        expect(
+          countLines('log', matchLine(previous, 'Quit the game.')),
+        ).toBe(1);
+        expect(
+          countLines('log', matchLine(bot.playerId, 'Joined the game.')),
+        ).toBe(1);
         const elapsed: number = performance.now() - since;
         since = performance.now();
         expect(elapsed).toBeGreaterThanOrEqual(delay - 100);
@@ -493,6 +538,13 @@ describe('startBot', () => {
     },
     TEST_TIMEOUT,
   );
+
+  it('logs that it joined the game, as its player', async () => {
+    const bot: RunningBot = await startTestBot(PATROL);
+    expect(bot.peerAddress).toBeNull();
+    expect(bot.id).toBe(bot.playerId);
+    expect(countLines('log', matchLine(bot.id, 'Joined the game.'))).toBe(1);
+  });
 
   it('leaves the village when stopped', async () => {
     const watcher: Watcher = watchServer(url);
@@ -513,12 +565,24 @@ describe('startBot', () => {
     await server?.stop();
     server = null;
     await expect(bot.finished).rejects.toThrow('disconnected');
+    expect(
+      countLines(
+        'error',
+        matchLine(bot.playerId, 'The server disconnected the bot.'),
+      ),
+    ).toBe(1);
   });
 
   it('fails when no server is listening', async () => {
     await server?.stop();
     server = null;
     await expect(startBot(url)).rejects.toThrow();
+    expect(
+      countLines(
+        'error',
+        matchLine(null, 'The connection to the server failed.'),
+      ),
+    ).toBe(1);
   });
 });
 
@@ -542,9 +606,7 @@ describe('startBot on a full server', () => {
 
   it('fails saying the server is full', async () => {
     const bot: RunningBot = await startBot(url, PATROL);
-    await expect(startBot(url, PATROL)).rejects.toThrow(
-      `The server at ${url} is full.`,
-    );
+    await expect(startBot(url, PATROL)).rejects.toThrow('The server is full.');
     bot.stop();
     await expect(bot.finished).resolves.toBeUndefined();
   });

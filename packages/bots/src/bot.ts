@@ -34,12 +34,27 @@ import {
   isCurrentWelcome,
 } from '@clovervale/shared';
 import type { ClientMessage, ServerMessage } from '@clovervale/shared';
+import { log } from '@clovervale/shared/node';
+import type { LogSource } from '@clovervale/shared/node';
 
 import { DEFAULT_PATROL, Patroller } from './patroller.ts';
 import type { PatrolSettings } from './patroller.ts';
 
-/** A bot connected to a game server. */
-export interface RunningBot {
+/**
+ * A bot connected to a game server, which is the source of its lines in the
+ * log.
+ */
+export interface RunningBot extends LogSource {
+  /**
+   * The number of the player of the bot, or `null` while it has none, as
+   * after its player quits to start over until its new one is welcomed.
+   */
+  readonly id: number | null;
+  /**
+   * The address of the peer, which there is none of, as the bot always
+   * connects to the one server it is set up for.
+   */
+  readonly peerAddress: null;
   /**
    * The identifier of the player of the bot, which is that of its new
    * player each time it starts over.
@@ -81,6 +96,14 @@ export const DEFAULT_RESTART: RestartSettings = {
   drawRandom: Math.random,
 };
 
+/** Whom the log of a bot is about, as it learns its player. */
+interface BotSource extends LogSource {
+  /** The number of the player of the bot, or `null` while it has none. */
+  id: number | null;
+  /** The address of the peer, which there is none of. */
+  readonly peerAddress: null;
+}
+
 /** A player of a bot, on a connection of its own to a game server. */
 interface BotPlayer {
   /** The identifier of the player. */
@@ -112,6 +135,9 @@ interface BotPlayer {
  * its player quits the game for good, and the bot comes back as a new
  * player, with an appearance the server chooses anew.
  *
+ * The bot logs as its player joins the game and quits it to start over,
+ * and logs its errors, with itself as the source.
+ *
  * @param {string} url - The WebSocket URL of the server, or its Unix
  *   socket file as a ws+unix: URL, as in `ws+unix:/run/game.sock`.
  * @param {PatrolSettings} [patrol] - How the bot patrols, or between the
@@ -128,23 +154,36 @@ export async function startBot(
   patrol: PatrolSettings = DEFAULT_PATROL,
   restart: RestartSettings = DEFAULT_RESTART,
 ): Promise<RunningBot> {
-  let player: BotPlayer = await joinGame(url, patrol);
+  const source: BotSource = { id: null, peerAddress: null };
+  let player: BotPlayer;
+  try {
+    player = await joinGame(url, patrol, source);
+  } catch (error: unknown) {
+    log('error', error instanceof Error ? error.message : error, source);
+    throw error;
+  }
   let timer: NodeJS.Timeout | null = null;
   let isStopping = false;
   // The bot can be told to stop at any time, even while it starts over, so
   // whether it has been told to is checked again after each wait.
   const isToldToStop = (): boolean => isStopping;
   const finished: PromiseWithResolvers<void> = Promise.withResolvers();
-  // Whoever does not wait for the bot to finish need not hear of it.
-  finished.promise.catch(() => undefined);
+  // Whoever does not wait for the bot to finish need not hear of it, but
+  // the log does.
+  finished.promise.catch((error: unknown) => {
+    log('error', error instanceof Error ? error.message : error, source);
+  });
   const startOver = async (): Promise<void> => {
     try {
-      await player.quit();
+      log('info', 'Quit the game.', source);
+      const quitting: Promise<void> = player.quit();
+      source.id = null;
+      await quitting;
       if (isToldToStop()) {
         finished.resolve();
         return;
       }
-      const next: BotPlayer = await joinGame(url, patrol);
+      const next: BotPlayer = await joinGame(url, patrol, source);
       if (isToldToStop()) {
         next.close();
         await next.finished;
@@ -188,6 +227,10 @@ export async function startBot(
   };
   follow(player);
   return {
+    get id(): number | null {
+      return source.id;
+    },
+    peerAddress: source.peerAddress,
     get playerId(): number {
       return player.playerId;
     },
@@ -210,13 +253,20 @@ export async function startBot(
  * @param {string} url - The WebSocket URL of the server, or its Unix
  *   socket file as a ws+unix: URL.
  * @param {PatrolSettings} patrol - How the player patrols.
+ * @param {BotSource} source - The source of the log of the bot, which
+ *   takes the number of the player and logs that it joined the game once
+ *   the server has welcomed it.
  * @returns {Promise<BotPlayer>} The player, once the server has welcomed
  *   it.
  * @throws {Error} If the bot cannot connect, the server is full, or the
  *   server leaves, speaks another protocol version or misbehaves before it
  *   welcomes the player.
  */
-function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
+function joinGame(
+  url: string,
+  patrol: PatrolSettings,
+  source: BotSource,
+): Promise<BotPlayer> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     let playerId: number | null = null;
@@ -243,7 +293,7 @@ function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
         }
         message = decodeServerMessage(event.data);
       } catch (error: unknown) {
-        fail(new Error(`The server at ${url} misbehaved.`, { cause: error }));
+        fail(new Error('The server misbehaved.', { cause: error }));
         socket.close();
         return;
       }
@@ -274,11 +324,13 @@ function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
       }
       if (!isCurrentWelcome(message)) {
         const version = String(message.protocolVersion);
-        fail(new Error(`The server at ${url} speaks protocol ${version}.`));
+        fail(new Error(`The server speaks protocol ${version}.`));
         socket.close();
         return;
       }
       playerId = message.playerId;
+      source.id = playerId;
+      log('info', 'Joined the game.', source);
       resolve({
         playerId,
         finished: finished.promise,
@@ -298,19 +350,19 @@ function joinGame(url: string, patrol: PatrolSettings): Promise<BotPlayer> {
     });
     socket.addEventListener('error', () => {
       if (playerId === null) {
-        fail(new Error(`The connection to the server at ${url} failed.`));
+        fail(new Error('The connection to the server failed.'));
       }
     });
     socket.addEventListener('close', (event) => {
       patroller.halt();
       if (event.code === SERVER_FULL_CLOSE_CODE) {
-        fail(new Error(`The server at ${url} is full.`));
+        fail(new Error('The server is full.'));
       } else if (playerId === null) {
-        fail(new Error(`The server at ${url} left without a welcome.`));
+        fail(new Error('The server left without a welcome.'));
       } else if (isStopping) {
         finished.resolve();
       } else {
-        fail(new Error(`The server at ${url} disconnected the bot.`));
+        fail(new Error('The server disconnected the bot.'));
       }
     });
   });
