@@ -22,6 +22,7 @@
  *   on a TCP port or on a Unix socket file.
  */
 
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { STATUS_CODES, createServer } from 'node:http';
@@ -134,6 +135,32 @@ export function readPeerAddress(request: IncomingMessage): string | null {
     return last;
   }
   return request.socket.remoteAddress ?? null;
+}
+
+/**
+ * Tells whether a request comes from a bot, by the secret key the bots
+ * connect with.
+ *
+ * @param {IncomingMessage} request - The request.
+ * @param {string | null} botKey - The secret key the bots connect with, or
+ *   `null` if none.
+ * @returns {boolean} Whether there is a key and the Authorization header of
+ *   the request is `Bearer <key>`.  The time it takes tells nothing of the
+ *   key.
+ */
+export function isBotRequest(
+  request: IncomingMessage,
+  botKey: string | null,
+): boolean {
+  const header: string | undefined = request.headers.authorization;
+  if (botKey === null || header === undefined) {
+    return false;
+  }
+  // Digests of the same length can be compared in constant time.
+  return timingSafeEqual(
+    createHash('sha256').update(header).digest(),
+    createHash('sha256').update(`Bearer ${botKey}`).digest(),
+  );
 }
 
 /**

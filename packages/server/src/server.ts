@@ -38,7 +38,7 @@ import type { ClientMessage, DayCycle } from '@clovervale/shared';
 import { AnonymousSource, log } from '@clovervale/shared/node';
 
 import { isChatMessage } from './chat-channels.ts';
-import { openListener, readPeerAddress } from './listener.ts';
+import { isBotRequest, openListener, readPeerAddress } from './listener.ts';
 import { MessageAllowance } from './message-allowance.ts';
 import type { Player } from './player.ts';
 import { Realm } from './realm.ts';
@@ -196,7 +196,9 @@ const NORMAL_CLOSURE = 1000;
  * back, and when it is turned away.  It also tells when a peer has its
  * player quit the game, when a peer disconnects, whether on its own or
  * taken over, and when a player is let go after its peer has been away too
- * long.
+ * long, and when a player finishes the game.  None of these is told of a
+ * bot: a peer that connects with the Authorization header `Bearer <key>`,
+ * where the key is the secret key the bots connect with.
  *
  * A Unix socket file is created for its owner and its group to connect to.
  * A socket file that nothing listens on anymore is replaced.
@@ -209,6 +211,8 @@ const NORMAL_CLOSURE = 1000;
  *   and keeps the players of those that drop.
  * @param {number} maxConnections - The most players the server holds at
  *   once; 0 turns every peer away.
+ * @param {string | null} [botKey] - The secret key the bots connect with,
+ *   or `null` if there are no bots to tell, by default.
  * @returns {Promise<RunningServer>} The running server.
  * @throws {Error} If the server cannot listen there: the port is taken,
  *   another server is listening on the socket file, or the path of the
@@ -219,6 +223,7 @@ export async function startServer(
   day: DayCycle,
   limits: PeerLimits,
   maxConnections: number,
+  botKey: string | null = null,
 ): Promise<RunningServer> {
   const listener: Server = await openListener(target);
   const sockets = new WebSocketServer({
@@ -257,6 +262,7 @@ export async function startServer(
       maxConnections,
       parkPlayer,
       peerAddress,
+      isBotRequest(request, botKey),
     );
     if (playerId === null) {
       return;
@@ -339,9 +345,10 @@ export async function startServer(
  * many players as it takes is closed with {@link SERVER_FULL_CLOSE_CODE},
  * and gets no player.  Another peer whose player is taken over is
  * disconnected, its player parked first.  The player is given the IP
- * address of the peer.  The log tells whether the peer is turned away, has a
- * new player, or has its player back, and when another peer is
- * disconnected.
+ * address of the peer, and is left out of the log if the peer is a bot.
+ * The log tells whether the peer is turned away, has a new player, or has
+ * its player back, and when another peer is disconnected, but none of
+ * these of a bot.
  *
  * @param {WebSocket} socket - The connection of the peer.
  * @param {Realm} realm - The worlds the players are in.
@@ -355,6 +362,7 @@ export async function startServer(
  *   player of another peer whose player is taken over.
  * @param {string | null} peerAddress - The IP address of the peer, or
  *   `null` if it is unknown.
+ * @param {boolean} isBot - Whether the peer is a bot.
  * @returns {number | null} The identifier of the player of the peer, or
  *   `null` if the peer is turned away.
  */
@@ -366,6 +374,7 @@ function admitPeer(
   maxConnections: number,
   parkPlayer: (socket: WebSocket, id: number) => void,
   peerAddress: string | null,
+  isBot: boolean,
 ): number | null {
   const resumed: number | null = sessions.claim(
     readResumeProtocol(socket.protocol),
@@ -375,7 +384,11 @@ function admitPeer(
       socket.terminate();
     });
     socket.close(SERVER_FULL_CLOSE_CODE, 'The village is full.');
-    log('info', 'Turned away: server full.', new AnonymousSource(peerAddress));
+    log(
+      'info',
+      'Turned away: server full.',
+      new AnonymousSource(peerAddress, isBot),
+    );
     return null;
   }
   if (resumed !== null) {
@@ -391,6 +404,7 @@ function admitPeer(
   const playerId: number = resumed ?? realm.addPlayer().id;
   playerIds.set(socket, playerId);
   realm.notePeerAddress(playerId, peerAddress);
+  realm.findPlayer(playerId).isSilent = isBot;
   const how: string =
     resumed === null ? 'Connected as a new player.' : 'Reconnected, resuming.';
   log('info', how, realm.findPlayer(playerId));

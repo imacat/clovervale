@@ -25,15 +25,17 @@ import { readFileSync } from 'node:fs';
 
 import { log } from '@clovervale/shared/node';
 
-import { startBot } from './bot.ts';
+import { DEFAULT_RESTART, startBot } from './bot.ts';
 import type { RunningBot } from './bot.ts';
 import {
   SETTINGS_FILE,
   USAGE,
+  parseBotKey,
   parseBotsOptions,
   readBotsSettings,
 } from './options.ts';
-import type { BotsOptions } from './options.ts';
+import type { BotsOptions, BotsSettings } from './options.ts';
+import { DEFAULT_PATROL } from './patroller.ts';
 
 /**
  * The version of the program, set when the program is built, or
@@ -65,7 +67,8 @@ function readVersion(): string {
  * setting, or else the default number, connect one after another.  They
  * connect to the server of the `--server` option, or else of the
  * `SERVER_URL` setting, or else to the default server.  They patrol the
- * village, each starting over now and then, as {@link startBot} tells.  A
+ * village, each starting over now and then, as {@link startBot} tells.
+ * They connect with the secret key of the `BOT_KEY` setting, if it is set.  A
  * setting is an environment variable, or else a line of the `.env` file in
  * the working directory, if there is one.  The bots leave on SIGTERM and
  * SIGINT.  The program logs its version and the server as it starts, before
@@ -82,11 +85,11 @@ function readVersion(): string {
  */
 async function runBots(args: string[]): Promise<void> {
   let options: BotsOptions;
+  let botKey: string | null;
   try {
-    options = parseBotsOptions(
-      args,
-      readBotsSettings(SETTINGS_FILE, process.env),
-    );
+    const settings: BotsSettings = readBotsSettings(SETTINGS_FILE, process.env);
+    options = parseBotsOptions(args, settings);
+    botKey = parseBotKey(settings);
   } catch (error: unknown) {
     log('error', error instanceof Error ? error.message : error);
     console.error(USAGE);
@@ -109,7 +112,12 @@ async function runBots(args: string[]): Promise<void> {
   log('info', `Clovervale bots ${version} connecting to ${serverUrl}.`);
   try {
     for (let index = 0; index < count; index++) {
-      const bot: RunningBot = await startBot(serverUrl);
+      const bot: RunningBot = await startBot(
+        serverUrl,
+        DEFAULT_PATROL,
+        DEFAULT_RESTART,
+        botKey,
+      );
       bots.push(bot);
       // The bot logs its own errors.
       bot.finished.catch(() => {

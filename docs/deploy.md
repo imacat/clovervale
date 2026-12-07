@@ -79,6 +79,14 @@ over the file.
 
     SERVER_URL=ws://game.example.com:9000 BOT_COUNT=8 node bots/bots.mjs
 
+The bots keep their own log.  To keep them out of the log of the game
+server too, set the same secret key as `BOT_KEY` on both the game server
+and the bots; a key that differs, or is set on one side only, leaves
+the bots in the log like any player.  Keep the key secret, as anyone
+with it is left out of the log too.  The bots send the key in the
+`Authorization` header, so this does not work when the web server in
+front of the game server uses HTTP authentication for the game.
+
 Deploying
 ---------
 

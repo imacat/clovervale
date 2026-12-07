@@ -4743,6 +4743,21 @@ describe('a player who talks to the gate guard', () => {
     );
   });
 
+  it('does not log that a silent player has finished the game', () => {
+    const world: World = createVillage();
+    const { id } = admitTraveler(world, EVIDENCE);
+    const player: Player | null = world.findPlayer(id);
+    if (player === null) {
+      throw new Error(`Player ${String(id)} is not in the world.`);
+    }
+    player.isSilent = true;
+    talkToGuard(world, id);
+    reply(world, id);
+    reply(world, id);
+    expect(isEndingReached(world, id)).toBe(true);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it('logs a dash for a player whose peer address is unknown', () => {
     const world: World = createVillage();
     const { id } = admitTraveler(world, EVIDENCE);

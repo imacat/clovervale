@@ -36,6 +36,9 @@ const COUNT_SETTING = 'BOT_COUNT';
  */
 const SERVER_SETTING = 'SERVER_URL';
 
+/** The setting that tells the secret key the bots connect with. */
+const BOT_KEY_SETTING = 'BOT_KEY';
+
 /** The settings file of the bots program, in its working directory. */
 export const SETTINGS_FILE = '.env';
 
@@ -43,7 +46,8 @@ export const SETTINGS_FILE = '.env';
 export const USAGE =
   'Usage: bots [--count <number>] [--server <url>]\n' +
   `Settings, in the environment or in the ${SETTINGS_FILE} file of the ` +
-  `working directory: ${COUNT_SETTING}, ${SERVER_SETTING}`;
+  `working directory: ${COUNT_SETTING}, ${SERVER_SETTING}, ` +
+  BOT_KEY_SETTING;
 
 /** The number of bots unless told otherwise. */
 export const DEFAULT_BOT_COUNT = 4;
@@ -71,6 +75,8 @@ export interface BotsSettings {
    * ws+unix: URL.
    */
   readonly [SERVER_SETTING]?: string;
+  /** The secret key the bots connect with. */
+  readonly [BOT_KEY_SETTING]?: string;
 }
 
 /**
@@ -89,7 +95,11 @@ export function readBotsSettings(
 ): BotsSettings {
   const saved: NodeJS.Dict<string> = readSettingsFile(file);
   const settings: { -readonly [Name in keyof BotsSettings]: string } = {};
-  for (const name of [COUNT_SETTING, SERVER_SETTING] as const) {
+  for (const name of [
+    COUNT_SETTING,
+    SERVER_SETTING,
+    BOT_KEY_SETTING,
+  ] as const) {
     const value: string | undefined = env[name] ?? saved[name];
     if (value !== undefined) {
       settings[name] = value;
@@ -140,6 +150,18 @@ export function parseBotsOptions(
     count: count === undefined ? DEFAULT_BOT_COUNT : Number(count),
     serverUrl: server ?? DEFAULT_SERVER_URL,
   };
+}
+
+/**
+ * Parses the secret key the settings tell the bots to connect with.
+ *
+ * @param {BotsSettings} settings - The settings.
+ * @returns {string | null} The key of the `BOT_KEY` setting, or `null` if
+ *   it is not set or empty.
+ */
+export function parseBotKey(settings: BotsSettings): string | null {
+  const value: string | undefined = settings[BOT_KEY_SETTING];
+  return value === undefined || value === '' ? null : value;
 }
 
 /**

@@ -54,6 +54,8 @@ export interface LogSource {
   readonly id: number | null;
   /** The IP address it connects from, or `null` if it is unknown. */
   readonly peerAddress: string | null;
+  /** Whether it is left out of the log. */
+  readonly isSilent: boolean;
 }
 
 /** A peer with no player, known only by its IP address. */
@@ -62,15 +64,20 @@ export class AnonymousSource implements LogSource {
   readonly id: null = null;
   /** The IP address the peer connects from, or `null` if it is unknown. */
   readonly peerAddress: string | null;
+  /** Whether the peer is left out of the log. */
+  readonly isSilent: boolean;
 
   /**
    * Starts a peer with no player.
    *
    * @param {string | null} peerAddress - The IP address it connects from,
    *   or `null` if it is unknown.
+   * @param {boolean} [isSilent] - Whether it is left out of the log, not by
+   *   default.
    */
-  constructor(peerAddress: string | null) {
+  constructor(peerAddress: string | null, isSilent = false) {
     this.peerAddress = peerAddress;
+    this.isSilent = isSilent;
   }
 }
 
@@ -78,7 +85,7 @@ export class AnonymousSource implements LogSource {
  * Says something in the log.  Every line starts with the local date and
  * time, the IP address, and the number of the player, as
  * `YYYY-MM-DD HH:MM:SS <IP> Player#<number> `.  Either of the last two is
- * `-` when it is missing.
+ * `-` when it is missing.  Nothing is said about a silent source.
  *
  * @param {'info' | 'error'} level - Whether it is information, which goes
  *   to the standard output, or an error, which goes to the standard error.
@@ -91,6 +98,9 @@ export function log(
   message: unknown,
   source: LogSource = new AnonymousSource(null),
 ): void {
+  if (source.isSilent) {
+    return;
+  }
   const now = new Date();
   const pad = (value: number): string => String(value).padStart(2, '0');
   const time: string =

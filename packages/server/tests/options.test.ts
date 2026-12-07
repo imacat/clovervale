@@ -35,6 +35,7 @@ import {
 } from '@clovervale/shared';
 
 import {
+  parseBotKey,
   parseDayCycle,
   parseListenTarget,
   parseMaxConnections,
@@ -193,6 +194,20 @@ describe('parseMaxConnections', () => {
   });
 });
 
+describe('parseBotKey', () => {
+  it('has no bot key by default', () => {
+    expect(parseBotKey({})).toBeNull();
+  });
+
+  it('has the bot key of the BOT_KEY setting', () => {
+    expect(parseBotKey({ BOT_KEY: 'a-secret-key' })).toBe('a-secret-key');
+  });
+
+  it('has no bot key when BOT_KEY is empty', () => {
+    expect(parseBotKey({ BOT_KEY: '' })).toBeNull();
+  });
+});
+
 describe('readServerSettings', () => {
   let dir: string;
   let file: string;
@@ -211,8 +226,14 @@ describe('readServerSettings', () => {
   });
 
   it('reads the settings of the file', () => {
-    writeFileSync(file, '# The server.\nMAX_CONNECTIONS=12\n');
-    expect(readServerSettings(file, {})).toEqual({ MAX_CONNECTIONS: '12' });
+    writeFileSync(
+      file,
+      '# The server.\nMAX_CONNECTIONS=12\nBOT_KEY=secret\n',
+    );
+    expect(readServerSettings(file, {})).toEqual({
+      MAX_CONNECTIONS: '12',
+      BOT_KEY: 'secret',
+    });
   });
 
   it('reads the settings of the environment variables', () => {

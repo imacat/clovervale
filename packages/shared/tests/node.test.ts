@@ -89,7 +89,11 @@ describe('log', () => {
   });
 
   it('puts the IP address and the number of the player after the time', () => {
-    log('info', 'Disconnected.', { id: 7, peerAddress: '203.0.113.5' });
+    log('info', 'Disconnected.', {
+      id: 7,
+      peerAddress: '203.0.113.5',
+      isSilent: false,
+    });
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
       '2026-12-07 09:05:03 203.0.113.5 Player#7 Disconnected.',
     );
@@ -103,16 +107,32 @@ describe('log', () => {
   });
 
   it('puts a dash for the IP address of a player without one', () => {
-    log('info', 'Disconnected.', { id: 7, peerAddress: null });
+    log('info', 'Disconnected.', {
+      id: 7,
+      peerAddress: null,
+      isSilent: false,
+    });
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
       '2026-12-07 09:05:03 - Player#7 Disconnected.',
     );
+  });
+
+  it('says nothing about a silent source', () => {
+    log('info', 'Disconnected.', {
+      id: 7,
+      peerAddress: '203.0.113.5',
+      isSilent: true,
+    });
+    log('error', 'Turned away.', new AnonymousSource('203.0.113.5', true));
+    expect(console.log).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it('puts the same start before every line', () => {
     log('error', 'The options are wrong.\nUsage: server', {
       id: 7,
       peerAddress: '203.0.113.5',
+      isSilent: false,
     });
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
       '2026-12-07 09:05:03 203.0.113.5 Player#7 The options are wrong.\n' +

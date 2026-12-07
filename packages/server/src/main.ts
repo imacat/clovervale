@@ -30,10 +30,12 @@ import {
   SETTINGS_FILE,
   USAGE,
   parseDayCycle,
+  parseBotKey,
   parseListenTarget,
   parseMaxConnections,
   readServerSettings,
 } from './options.ts';
+import type { ServerSettings } from './options.ts';
 import { DEFAULT_PEER_LIMITS, startServer } from './server.ts';
 import type { RunningServer } from './server.ts';
 
@@ -71,7 +73,8 @@ function readVersion(): string {
  * default time of day, unless the `--hold-time` option holds the clock of
  * the world at a fixed time of day.  It takes as many peers at once as the
  * `MAX_CONNECTIONS` setting tells, or the default number, and turns every
- * peer away as full when the setting is 0.  A setting is an environment
+ * peer away as full when the setting is 0.  It leaves the bots that connect
+ * with the secret key of the `BOT_KEY` setting out of the log.  A setting is an environment
  * variable, or else a line of the `.env` file in the working directory, if
  * there is one.  When the options or the settings are wrong,
  * the program says why and how to use it, and fails without listening.
@@ -84,12 +87,16 @@ async function runServer(args: string[]): Promise<void> {
   let target: number | string;
   let day: DayCycle;
   let maxConnections: number;
+  let botKey: string | null;
   try {
     target = parseListenTarget(args);
     day = parseDayCycle(args);
-    maxConnections = parseMaxConnections(
-      readServerSettings(SETTINGS_FILE, process.env),
+    const settings: ServerSettings = readServerSettings(
+      SETTINGS_FILE,
+      process.env,
     );
+    maxConnections = parseMaxConnections(settings);
+    botKey = parseBotKey(settings);
   } catch (error: unknown) {
     log('error', error instanceof Error ? error.message : error);
     console.error(USAGE);
@@ -101,6 +108,7 @@ async function runServer(args: string[]): Promise<void> {
     day,
     DEFAULT_PEER_LIMITS,
     maxConnections,
+    botKey,
   );
   const stop = (): void => {
     server.stop().then(

@@ -87,6 +87,11 @@ export class Player implements LogSource {
    * reconnects.  It is `null` when unknown.
    */
   peerAddress: string | null = null;
+  /**
+   * Whether the player is left out of the log.  It changes when the player
+   * reconnects.
+   */
+  isSilent = false;
   /** The latest slash of the player, as judged, or `null` before its first. */
   lastSlash: SlashJudgment | null = null;
   /**

@@ -61,7 +61,7 @@ import type {
   ServerMessage,
 } from '@clovervale/shared';
 
-import { startBot } from '../src/bot.ts';
+import { DEFAULT_RESTART, startBot } from '../src/bot.ts';
 import type { RestartSettings, RunningBot } from '../src/bot.ts';
 import type { PatrolSettings } from '../src/patroller.ts';
 import { SPEAK_CHANCE, STEP_DISTANCE } from '../src/patrol.ts';
@@ -675,6 +675,58 @@ describe('startBot told to stop as it starts over', () => {
     holder.bot = bot;
     await expect(bot.finished).resolves.toBeUndefined();
     expect(count).toBe(2);
+  });
+});
+
+describe('startBot with a bot key', () => {
+  let sockets: WebSocketServer;
+  let url: string;
+  /** The Authorization headers of the connections, in order. */
+  const authorizations: (string | undefined)[] = [];
+
+  beforeEach(async () => {
+    authorizations.length = 0;
+    sockets = new WebSocketServer({ port: 0 });
+    await once(sockets, 'listening');
+    const address: AddressInfo | string | null = sockets.address();
+    if (address === null || typeof address === 'string') {
+      throw new TypeError('The server is not listening on a port.');
+    }
+    url = `ws://localhost:${String(address.port)}`;
+    sockets.on('connection', (socket, request) => {
+      authorizations.push(request.headers.authorization);
+      const day = { origin: DEFAULT_DAY_ORIGIN, length: DEFAULT_DAY_LENGTH };
+      socket.send(
+        encodeServerMessage(createWelcomeMessage(1, day, 'A'.repeat(43))),
+      );
+    });
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolve) => {
+      sockets.close(() => {
+        resolve();
+      });
+    });
+  });
+
+  it('sends its bot key as a bearer token', async () => {
+    const bot: RunningBot = await startBot(
+      url,
+      PATROL,
+      DEFAULT_RESTART,
+      'a-secret-key',
+    );
+    bot.stop();
+    await expect(bot.finished).resolves.toBeUndefined();
+    expect(authorizations).toEqual(['Bearer a-secret-key']);
+  });
+
+  it('sends no Authorization header without a bot key', async () => {
+    const bot: RunningBot = await startBot(url, PATROL);
+    bot.stop();
+    await expect(bot.finished).resolves.toBeUndefined();
+    expect(authorizations).toEqual([undefined]);
   });
 });
 

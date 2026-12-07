@@ -21,6 +21,7 @@
  * @module server/tests/server Tests for the game server.
  */
 
+import { once } from 'node:events';
 import {
   existsSync,
   mkdtempSync,
@@ -1197,6 +1198,8 @@ describe('the game server', () => {
 });
 
 describe('the game server log', () => {
+  /** The secret key the bots connect with. */
+  const BOT_KEY = 'a-secret-key-of-the-bots';
   let server: RunningServer | undefined;
   /** The peers welcomed, each with the identifier of its player. */
   const welcomed: [Peer, number][] = [];
@@ -1209,19 +1212,64 @@ describe('the game server log', () => {
    * @param {number} resumeWindow - How long a dropped player is kept, in
    *   milliseconds.
    * @param {number} maxConnections - The most players the server holds.
+   * @param {string | null} [botKey] - The secret key the bots connect with,
+   *   or `null` for none, by default.
    * @returns {Promise<RunningServer>} The running server.
    */
   async function start(
     resumeWindow: number,
     maxConnections: number,
+    botKey: string | null = null,
   ): Promise<RunningServer> {
     server = await startServer(
       0,
       DAY,
       { ...DEFAULT_PEER_LIMITS, resumeWindow },
       maxConnections,
+      botKey,
     );
     return server;
+  }
+
+  /**
+   * Opens a connection to the server with an Authorization header.
+   *
+   * @param {RunningServer} target - The server.
+   * @param {string | null} authorization - The Authorization header, or
+   *   `null` to send none.
+   * @returns {NodeClient} The connection.
+   */
+  function openAuthorized(
+    target: RunningServer,
+    authorization: string | null,
+  ): NodeClient {
+    return new NodeClient(`ws://localhost:${String(target.port ?? 0)}`, {
+      headers: authorization === null ? {} : { Authorization: authorization },
+    });
+  }
+
+  /**
+   * Connects to the server with an Authorization header, and waits for the
+   * welcome.
+   *
+   * @param {RunningServer} target - The server.
+   * @param {string | null} authorization - The Authorization header, or
+   *   `null` to send none.
+   * @returns {Promise<[NodeClient, number]>} The connection, and the
+   *   identifier of its player.
+   * @throws {Error} If the server starts with anything but a welcome.
+   */
+  async function connectAuthorized(
+    target: RunningServer,
+    authorization: string | null,
+  ): Promise<[NodeClient, number]> {
+    const client: NodeClient = openAuthorized(target, authorization);
+    const [data] = (await once(client, 'message')) as [Buffer];
+    const message: ServerMessage = decodeServerMessage(data.toString('utf8'));
+    if (message.type !== 'welcome') {
+      throw new Error(`The server started with a ${message.type} message.`);
+    }
+    return [client, message.playerId];
   }
 
   /**
@@ -1376,6 +1424,65 @@ describe('the game server log', () => {
       matchLine(playerId, 'Session expired; player removed.'),
     );
   });
+
+  it('leaves a bot out of the log', async () => {
+    const target: RunningServer = await start(
+      300,
+      DEFAULT_MAX_CONNECTIONS,
+      BOT_KEY,
+    );
+    const [bot, botId] = await connectAuthorized(target, `Bearer ${BOT_KEY}`);
+    bot.close();
+    await once(bot, 'close');
+    // The bot has expired by the time a player that came later has.
+    const [peer, { playerId }] = await connectTo(target);
+    peer.leave();
+    await waitForLines(
+      matchLine(playerId, 'Session expired; player removed.'),
+    );
+    expect(countLines(new RegExp(` Player#${String(botId)} `))).toBe(0);
+  });
+
+  it('leaves a bot turned away as full out of the log', async () => {
+    const target: RunningServer = await start(
+      DEFAULT_PEER_LIMITS.resumeWindow,
+      0,
+      BOT_KEY,
+    );
+    const bot: NodeClient = openAuthorized(target, `Bearer ${BOT_KEY}`);
+    await once(bot, 'close');
+    const peer = new Peer(target.port ?? 0);
+    turnedAway.push(peer);
+    await peer.waitUntilClosed();
+    await waitForLines(matchLine(null, 'Turned away: server full.'));
+    expect(countLines(matchLine(null, 'Turned away: server full.'))).toBe(1);
+  });
+
+  it.each([
+    ['a wrong bot key', BOT_KEY, 'Bearer wrong-key'],
+    ['no Authorization header', BOT_KEY, null],
+    ['a server with no bot key', null, `Bearer ${BOT_KEY}`],
+  ])(
+    'logs a peer with %s like any player',
+    async (
+      _case: string,
+      botKey: string | null,
+      authorization: string | null,
+    ) => {
+      const target: RunningServer = await start(
+        DEFAULT_PEER_LIMITS.resumeWindow,
+        DEFAULT_MAX_CONNECTIONS,
+        botKey,
+      );
+      const [client, playerId] = await connectAuthorized(
+        target,
+        authorization,
+      );
+      await waitForLines(matchLine(playerId, 'Connected as a new player.'));
+      client.close();
+      await waitForLines(matchLine(playerId, 'Disconnected.'));
+    },
+  );
 });
 
 describe('the game server on a Unix socket file', () => {

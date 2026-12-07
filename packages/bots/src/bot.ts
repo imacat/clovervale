@@ -55,6 +55,8 @@ export interface RunningBot extends LogSource {
    * connects to the one server it is set up for.
    */
   readonly peerAddress: null;
+  /** Whether the bot is left out of the log, which it never is. */
+  readonly isSilent: false;
   /**
    * The identifier of the player of the bot, which is that of its new
    * player each time it starts over.
@@ -102,6 +104,8 @@ interface BotSource extends LogSource {
   id: number | null;
   /** The address of the peer, which there is none of. */
   readonly peerAddress: null;
+  /** Whether the bot is left out of the log, which it never is. */
+  readonly isSilent: false;
 }
 
 /** A player of a bot, on a connection of its own to a game server. */
@@ -144,6 +148,9 @@ interface BotPlayer {
  *   points of interest of the village by default.
  * @param {RestartSettings} [restart] - When the bot starts over, or as
  *   {@link DEFAULT_RESTART} tells by default.
+ * @param {string | null} [botKey] - The secret key the bot connects with,
+ *   sent as `Authorization: Bearer <key>`, or `null` to send none, by
+ *   default.
  * @returns {Promise<RunningBot>} The bot, once the server has welcomed it.
  * @throws {Error} If the bot cannot connect, the server is full, or the
  *   server leaves, speaks another protocol version or misbehaves before it
@@ -153,11 +160,12 @@ export async function startBot(
   url: string,
   patrol: PatrolSettings = DEFAULT_PATROL,
   restart: RestartSettings = DEFAULT_RESTART,
+  botKey: string | null = null,
 ): Promise<RunningBot> {
-  const source: BotSource = { id: null, peerAddress: null };
+  const source: BotSource = { id: null, peerAddress: null, isSilent: false };
   let player: BotPlayer;
   try {
-    player = await joinGame(url, patrol, source);
+    player = await joinGame(url, patrol, botKey, source);
   } catch (error: unknown) {
     log('error', error instanceof Error ? error.message : error, source);
     throw error;
@@ -183,7 +191,7 @@ export async function startBot(
         finished.resolve();
         return;
       }
-      const next: BotPlayer = await joinGame(url, patrol, source);
+      const next: BotPlayer = await joinGame(url, patrol, botKey, source);
       if (isToldToStop()) {
         next.close();
         await next.finished;
@@ -231,6 +239,7 @@ export async function startBot(
       return source.id;
     },
     peerAddress: source.peerAddress,
+    isSilent: source.isSilent,
     get playerId(): number {
       return player.playerId;
     },
@@ -253,6 +262,8 @@ export async function startBot(
  * @param {string} url - The WebSocket URL of the server, or its Unix
  *   socket file as a ws+unix: URL.
  * @param {PatrolSettings} patrol - How the player patrols.
+ * @param {string | null} botKey - The secret key the bot connects with, or
+ *   `null` if none.
  * @param {BotSource} source - The source of the log of the bot, which
  *   takes the number of the player and logs that it joined the game once
  *   the server has welcomed it.
@@ -265,10 +276,13 @@ export async function startBot(
 function joinGame(
   url: string,
   patrol: PatrolSettings,
+  botKey: string | null,
   source: BotSource,
 ): Promise<BotPlayer> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(url, {
+      headers: botKey === null ? {} : { Authorization: `Bearer ${botKey}` },
+    });
     let playerId: number | null = null;
     let isStopping = false;
     const finished: PromiseWithResolvers<void> = Promise.withResolvers();

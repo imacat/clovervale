@@ -37,6 +37,9 @@ import { DEFAULT_MAX_CONNECTIONS } from './server.ts';
 /** The setting that tells the most peers the server takes at once. */
 const MAX_CONNECTIONS_SETTING = 'MAX_CONNECTIONS';
 
+/** The setting that tells the secret key the bots connect with. */
+const BOT_KEY_SETTING = 'BOT_KEY';
+
 /** The settings file of the game server program, in its working directory. */
 export const SETTINGS_FILE = '.env';
 
@@ -46,12 +49,15 @@ export const USAGE =
   '[--day-length <minutes> | --hold-time <hh:mm>]\n' +
   `Settings, in the environment or in the ${SETTINGS_FILE} file of the ` +
   `working directory: ${MAX_CONNECTIONS_SETTING}=<number> ` +
-  '(0 turns every player away as full)';
+  `(0 turns every player away as full), ${BOT_KEY_SETTING}=<key> ` +
+  '(leaves the bots that connect with it out of the log)';
 
 /** The settings of the game server program, as the texts they are set to. */
 export interface ServerSettings {
   /** The most peers the server takes at once. */
   readonly [MAX_CONNECTIONS_SETTING]?: string;
+  /** The secret key the bots connect with. */
+  readonly [BOT_KEY_SETTING]?: string;
 }
 
 /** The largest TCP port number. */
@@ -174,9 +180,14 @@ export function readServerSettings(
   env: NodeJS.Dict<string>,
 ): ServerSettings {
   const saved: NodeJS.Dict<string> = readSettingsFile(file);
-  const value: string | undefined =
-    env[MAX_CONNECTIONS_SETTING] ?? saved[MAX_CONNECTIONS_SETTING];
-  return value === undefined ? {} : { [MAX_CONNECTIONS_SETTING]: value };
+  const settings: { -readonly [Name in keyof ServerSettings]: string } = {};
+  for (const name of [MAX_CONNECTIONS_SETTING, BOT_KEY_SETTING] as const) {
+    const value: string | undefined = env[name] ?? saved[name];
+    if (value !== undefined) {
+      settings[name] = value;
+    }
+  }
+  return settings;
 }
 
 /**
@@ -199,4 +210,16 @@ export function parseMaxConnections(settings: ServerSettings): number {
     );
   }
   return Number(value);
+}
+
+/**
+ * Parses the secret key the settings tell the bots to connect with.
+ *
+ * @param {ServerSettings} settings - The settings.
+ * @returns {string | null} The key of the `BOT_KEY` setting, or `null` if
+ *   it is not set or empty.
+ */
+export function parseBotKey(settings: ServerSettings): string | null {
+  const value: string | undefined = settings[BOT_KEY_SETTING];
+  return value === undefined || value === '' ? null : value;
 }

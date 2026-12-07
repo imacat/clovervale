@@ -32,6 +32,7 @@ import { DEFAULT_SERVER_PORT } from '@clovervale/shared';
 
 import {
   DEFAULT_BOT_COUNT,
+  parseBotKey,
   parseBotsOptions,
   readBotsSettings,
 } from '../src/options.ts';
@@ -153,6 +154,20 @@ describe('parseBotsOptions', () => {
   });
 });
 
+describe('parseBotKey', () => {
+  it('has no bot key by default', () => {
+    expect(parseBotKey({})).toBeNull();
+  });
+
+  it('has the bot key of the BOT_KEY setting', () => {
+    expect(parseBotKey({ BOT_KEY: 'a-secret-key' })).toBe('a-secret-key');
+  });
+
+  it('has no bot key when BOT_KEY is empty', () => {
+    expect(parseBotKey({ BOT_KEY: '' })).toBeNull();
+  });
+});
+
 describe('readBotsSettings', () => {
   let dir: string;
   let file: string;
@@ -173,11 +188,13 @@ describe('readBotsSettings', () => {
   it('reads the settings of the file', () => {
     writeFileSync(
       file,
-      '# The bots.\nSERVER_URL=wss://game.example.com/ws\nBOT_COUNT=7\n',
+      '# The bots.\nSERVER_URL=wss://game.example.com/ws\nBOT_COUNT=7\n' +
+        'BOT_KEY=secret\n',
     );
     expect(readBotsSettings(file, {})).toEqual({
       BOT_COUNT: '7',
       SERVER_URL: 'wss://game.example.com/ws',
+      BOT_KEY: 'secret',
     });
   });
 
