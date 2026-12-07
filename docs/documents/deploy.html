@@ -105,6 +105,13 @@ precedence over an environment variable, and an environment variable
 over the file.</p>
 <pre><code>SERVER_URL=ws://game.example.com:9000 BOT_COUNT=8 node bots/bots.mjs
 </code></pre>
+<p>The bots keep their own log.  To keep them out of the log of the game
+server too, set the same secret key as <code>BOT_KEY</code> on both the game server
+and the bots; a key that differs, or is set on one side only, leaves
+the bots in the log like any player.  Keep the key secret, as anyone
+with it is left out of the log too.  The bots send the key in the
+<code>Authorization</code> header, so this does not work when the web server in
+front of the game server uses HTTP authentication for the game.</p>
 <h2 id="deploying" class="tsd-anchor-link">Deploying<a href="#deploying" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>The files in <code>support-files/</code> are an example of a deployment at
 <code>https://clovervale.example.com/</code>, with Apache serving the client and
