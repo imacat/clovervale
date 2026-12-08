@@ -18,10 +18,10 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="log"><span class="tsd-kind-call-signature">log</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">level</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;info&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;error&quot;</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">message</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">source</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/_clovervale_shared.node.LogSource.html" class="tsd-signature-type tsd-kind-interface">LogSource</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#log" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Says something in the log.  Every line starts with the local date and
-time, the IP address, and the number of the player, as
-<code>YYYY-MM-DD HH:MM:SS &lt;IP&gt; Player#&lt;number&gt; </code>.  Either of the last two is
-<code>-</code> when it is missing.  Nothing is said about a silent source.</p>
+<div class="tsd-comment tsd-typography"><p>Says something in the log.  Every line starts with the local date, the
+local time with its UTC offset, the IP address, and the number of the
+player, as <code>YYYY-MM-DD HH:MM:SS+HH:MM &lt;IP&gt; Player#&lt;number&gt; </code>.  Either
+of the last two is <code>-</code> when it is missing.  Nothing is said about a silent source.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
