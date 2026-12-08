@@ -5,6 +5,48 @@ title: Changelog
 Changelog
 =========
 
+0.4.0 (2026/12/6)
+-----------------
+
+- Run the browser check in Chromium through Playwright instead of
+  Firefox, so it needs a GPU but no display.  Install Chromium for it once
+  with `npm run install:browser`.
+- Stop the browser check at once with a clear error when the browser has
+  no WebGL or draws in software.
+- Add a minimap, shown and hidden with M, the gamepad's BACK or the map
+  button, with the players, villagers and monsters nearby, the villagers
+  and monsters marked by whether they are friendly, hostile or defeated.
+- Add a quest list, opened with J, the gamepad's X or the book button,
+  with each quest's dialogues and the replies chosen.
+- List finished quests in the quest list most recently finished first.
+- Mark new quests with a red dot in the quest list and on its button until
+  they are read.
+- Rename the Inventory to the Backpack, and open it in the middle of the
+  screen over a picture of a leather backpack.
+- Give the parchment sheets torn edges, folded corners and an aged look,
+  different each time one opens.
+- Mark the chosen row of Settings and the quest list with a small clover.
+- Frame Settings, the Look picker, the Start over question and the
+  connection notice in wood.
+- Turn the crystal fountain in the plaza back into a water fountain.
+- Add a Preview ending button to the debug panel that shows the ending on
+  this page alone, leaving the player's progress as it is.
+- Tear the left and right edges of the ending scroll as well.
+- Ring the minimap with a wooden rim.
+- Hang up on an incompatible game server when the page first connects to
+  it, instead of leaving an idle player in the village.
+- Have the game server catch up at most a second of simulation after a
+  stall, and skip the rest.
+- Reword Nancy's line about the wild dogs at the village gate, giving
+  players more of a hint about the story.
+- Begin every log line of the game server and the bots with the date
+  and time, the IP address and the player's number.
+- Have the game server and the bots log their version at startup, along
+  with the main player events such as joining, leaving and finishing the
+  game.
+- Add an optional `BOT_KEY` setting that keeps the bots out of the game
+  server's log.
+
 0.3.0 (2026/12/3)
 -----------------
 
