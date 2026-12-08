@@ -61,7 +61,10 @@ describe('readSettingsFile', () => {
 });
 
 describe('log', () => {
+  const zone: string | undefined = process.env.TZ;
+
   beforeEach(() => {
+    process.env.TZ = 'Asia/Taipei';
     vi.useFakeTimers({ now: new Date(2026, 11, 7, 9, 5, 3) });
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -70,12 +73,17 @@ describe('log', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+    if (zone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = zone;
+    }
   });
 
   it('says a line on the standard output after the local time', () => {
     log('info', 'The server is listening.');
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 - - The server is listening.',
+      '2026-12-07 09:05:03+08:00 - - The server is listening.',
     );
     expect(console.error).not.toHaveBeenCalled();
   });
@@ -83,7 +91,7 @@ describe('log', () => {
   it('says an error on the standard error after the local time', () => {
     log('error', 'The server failed.');
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 - - The server failed.',
+      '2026-12-07 09:05:03+08:00 - - The server failed.',
     );
     expect(console.log).not.toHaveBeenCalled();
   });
@@ -95,14 +103,14 @@ describe('log', () => {
       isSilent: false,
     });
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 203.0.113.5 Player#7 Disconnected.',
+      '2026-12-07 09:05:03+08:00 203.0.113.5 Player#7 Disconnected.',
     );
   });
 
   it('puts a dash for the number of a peer with no player', () => {
     log('info', 'Turned away.', new AnonymousSource('203.0.113.5'));
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 203.0.113.5 - Turned away.',
+      '2026-12-07 09:05:03+08:00 203.0.113.5 - Turned away.',
     );
   });
 
@@ -113,7 +121,7 @@ describe('log', () => {
       isSilent: false,
     });
     expect(console.log).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 - Player#7 Disconnected.',
+      '2026-12-07 09:05:03+08:00 - Player#7 Disconnected.',
     );
   });
 
@@ -135,8 +143,18 @@ describe('log', () => {
       isSilent: false,
     });
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '2026-12-07 09:05:03 203.0.113.5 Player#7 The options are wrong.\n' +
-        '2026-12-07 09:05:03 203.0.113.5 Player#7 Usage: server',
+      '2026-12-07 09:05:03+08:00 203.0.113.5 Player#7 ' +
+        'The options are wrong.\n' +
+        '2026-12-07 09:05:03+08:00 203.0.113.5 Player#7 Usage: server',
+    );
+  });
+
+  it('puts a negative offset after a time behind UTC', () => {
+    process.env.TZ = 'America/St_Johns';
+    vi.setSystemTime(new Date(2026, 11, 7, 9, 5, 3));
+    log('info', 'The server is listening.');
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(
+      '2026-12-07 09:05:03-03:30 - - The server is listening.',
     );
   });
 });

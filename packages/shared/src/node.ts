@@ -82,10 +82,10 @@ export class AnonymousSource implements LogSource {
 }
 
 /**
- * Says something in the log.  Every line starts with the local date and
- * time, the IP address, and the number of the player, as
- * `YYYY-MM-DD HH:MM:SS <IP> Player#<number> `.  Either of the last two is
- * `-` when it is missing.  Nothing is said about a silent source.
+ * Says something in the log.  Every line starts with the local date, the
+ * local time with its UTC offset, the IP address, and the number of the
+ * player, as `YYYY-MM-DD HH:MM:SS+HH:MM <IP> Player#<number> `.  Either
+ * of the last two is `-` when it is missing.  Nothing is said about a silent source.
  *
  * @param {'info' | 'error'} level - Whether it is information, which goes
  *   to the standard output, or an error, which goes to the standard error.
@@ -103,10 +103,14 @@ export function log(
   }
   const now = new Date();
   const pad = (value: number): string => String(value).padStart(2, '0');
+  const offset: number = -now.getTimezoneOffset();
+  const zone: string =
+    `${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:` +
+    pad(Math.abs(offset) % 60);
   const time: string =
     `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-` +
     `${pad(now.getDate())} ${pad(now.getHours())}:` +
-    `${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    `${pad(now.getMinutes())}:${pad(now.getSeconds())}${zone}`;
   const address: string = source.peerAddress ?? '-';
   const id: string = source.id === null ? '-' : `Player#${String(source.id)}`;
   const prefix = `${time} ${address} ${id}`;

@@ -249,7 +249,7 @@ function measureOffset(
 function matchLine(id: number | null, message: string): RegExp {
   const text: string = message.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(
-    String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} - ` +
+    String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} - ` +
       `${id === null ? '-' : `Player#${String(id)}`} ${text}$`,
   );
 }
